@@ -28,6 +28,11 @@ if (action === 'start-st') {
 if (action === 'start') {
     try { const response = await fetch(`${url}/status`, { signal: AbortSignal.timeout(1000) }); if (response.ok) { console.log('Local controller already running.'); process.exit(0); } } catch {}
     for (const peer of config.exclusiveWith ?? []) {
+        if (peer.probe) {
+            const up = await fetch(`${peer.url}${peer.probe}`, { signal: AbortSignal.timeout(3000) }).then((response) => response.ok, () => false);
+            if (up) { console.error(`${peer.name} holds the GPU; stop it first.`); process.exit(1); }
+            continue;
+        }
         const state = await fetch(`${peer.url}/status`, { signal: AbortSignal.timeout(3000) }).then((response) => (response.ok ? response.json() : null), () => null);
         if (!state) continue;
         const idle = !state.text?.pid && !state.text?.sleeping && !state.waitingText;
