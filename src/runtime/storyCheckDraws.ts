@@ -92,7 +92,7 @@ export const sanitizeChecks = (value: unknown): ChecksRuntimeState => {
 };
 
 const OUTCOME_PROSE: Record<CheckOutcomeWord, string> = {
-  success: "succeeds", failure: "fails", strong: "succeeds cleanly", weak: "succeeds, at a cost", miss: "fails",
+  success: "succeeds", failure: "fails", strong: "succeeds cleanly", weak: "only just succeeds", miss: "fails",
 };
 
 export const CHECK_OUTCOME_HEADER = "The story has already decided these outcomes. "

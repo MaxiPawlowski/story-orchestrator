@@ -59,6 +59,7 @@ export interface PlayerPromise {
   promisee: string;
   quote: string;
   deadline?: string;
+  due?: "today" | "overdue";
   questTitle?: string;
 }
 

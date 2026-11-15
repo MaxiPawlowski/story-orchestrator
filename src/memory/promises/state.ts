@@ -67,11 +67,19 @@ export const evictPromises = (state: PromisesState, horizonMessageId: number | n
   return evicted.length ? { rows: state.rows.filter((row) => !evicted.includes(row)) } : state;
 };
 
+const dueOf = (row: PromiseRow, storyDay: number | null | undefined): PlayerPromise["due"] | undefined => {
+  const dueDay = row.deadline?.dueDay;
+  if (typeof dueDay !== "number" || typeof storyDay !== "number" || storyDay < dueDay) return undefined;
+  return storyDay > dueDay ? "overdue" : "today";
+};
+
 export const playerPromises = (state: PromisesState | undefined, nameOf: (rosterId: string) => string, questStatus?: QuestStatusOf,
-  questTitle?: (questId: string) => string | undefined): PlayerPromise[] =>
+  questTitle?: (questId: string) => string | undefined, storyDay?: number | null): PlayerPromise[] =>
   openRows(state, questStatus).filter((row) => !row.conditional).map((row) => {
     const title = row.questId ? questTitle?.(row.questId) : undefined;
-    return { id: row.id, promisee: nameOf(row.promisee), quote: shownQuote(row), ...(row.deadline ? { deadline: row.deadline.text } : {}), ...(title ? { questTitle: title } : {}) };
+    const due = dueOf(row, storyDay);
+    return { id: row.id, promisee: nameOf(row.promisee), quote: shownQuote(row), ...(row.deadline ? { deadline: row.deadline.text } : {}), ...(due ? { due } : {}),
+      ...(title ? { questTitle: title } : {}) };
   });
 
 export const promiseHooks = (state: PromisesState | undefined, audience: SpanAudienceOf, nameOf: (rosterId: string) => string): string[] =>

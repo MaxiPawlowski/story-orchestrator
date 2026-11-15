@@ -358,5 +358,6 @@ export const PROMISE_COPY = {
   heading: "Your promises",
   to: (name: string) => `To ${name}`,
   by: (deadline: string) => `agreed: "${deadline}"`,
+  due: (due: "today" | "overdue") => (due === "today" ? "due today" : "overdue"),
   quest: (title: string) => `followed by ${title}`,
 };

@@ -330,7 +330,7 @@ export const GUIDE_TOPICS = {
     fields: "checkpoints[].checks[], transitions[].check, roll, modifiers[], narrate, outcome, twist, when, hint, hint_when",
     text: "A seeded roll once per visit: {id, label, quality (code bool), roll {sides, target, dice}, modifiers [{q, v, add, label}], narrate public|hidden}. "
       + "Total = dice + modifiers that hold, read each turn; quality is total >= target. outcome {quality, bands: margin, partial_margin} writes miss|weak|strong; "
-      + "twist {quality} marks matching dice. A transition check is attempted when the rest of its gate holds. A checkpoint check with when (a gate, declared keys, "
+      + "twist {quality} marks all dice equal. A transition check is attempted when the rest of its gate holds. A checkpoint check with when (a gate, declared keys, "
       + "not its own) stays pending until when holds, then rolls once a visit; a swipe takes it back. The next reply is told the outcome; public adds a chip. "
       + "A public modifier hint shows as help, no dice; hint_when gates it.",
   },

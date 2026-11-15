@@ -1,4 +1,4 @@
-import { StoryEngine, parseStory, parseStoryOrThrow, resolveCheck, type NormalizedStory, type PrimitiveValue } from "@engine/index";
+import { StoryEngine, parseStory, parseStoryOrThrow, resolveCheck, resolveRoll, type NormalizedStory, type PrimitiveValue } from "@engine/index";
 import { createChanceSeams } from "./chance";
 import { CHECK_OUTCOME_HEADER, checkOutcomeBlock, checkRecordsAt, createChecks, recordChecks, rollbackChecks, sanitizeChecks, type ChecksRuntimeState } from "./storyCheckDraws";
 import { checkRolls } from "./storyCheckDraws";
@@ -119,6 +119,20 @@ describe("story checks", () => {
     expect(block?.startsWith(CHECK_OUTCOME_HEADER)).toBe(true);
     expect(block).toMatch(/^- Climb: (succeeds|fails)/m);
     expect(checkOutcomeBlock(story, play.checks().records, message + 2)).toBeNull();
+  });
+
+  test("v3.0 56 A1: a weak success promises no cost the list does not name", () => {
+    const story = parseStoryOrThrow(raw());
+    const block = checkOutcomeBlock(story, [{ checkId: "climb", boundary: 1, messageId: 3, visit: 0, draws: [0.5], modifiers: [], total: 13, target: 12, outcome: "weak" }], 3);
+    expect(block).toMatch(/^- Climb: only just succeeds\.$/m);
+    expect(block).not.toMatch(/at a cost/);
+  });
+
+  test("v3.0 56 A2: a twist needs every die to match, not two of three", () => {
+    const roll = { sides: 6, target: 7, dice: 3 };
+    expect(resolveRoll(roll, undefined, [0.1, 0.1, 0.9], {}).twist).toBe(false);
+    expect(resolveRoll(roll, undefined, [0.1, 0.1, 0.1], {}).twist).toBe(true);
+    expect(resolveRoll({ ...roll, dice: 1 }, undefined, [0.1], {}).twist).toBe(false);
   });
 
   test("a story with no checks has no block and no chips", () => {
