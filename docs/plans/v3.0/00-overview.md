@@ -757,3 +757,24 @@ by default. Floors are declared in each plan before any measurement. PLANNED, do
   nothing bundled). S-M. After 48's schema is fixed.
 
 Recommended order: 48 + 54 → 55 → 49 ∥ 50 → 51; 52 any time; 53 waits for a playtest flag.
+
+## Harvest 2026-11-15 follow-ups (plans 56-63)
+
+- Source: `56-harvest-2026-11-15.md`; A1-A3 built 2026-11-15 (`4a7c36717`).
+- The rest is PLANNED, docs only, not scheduled.
+- Every play-prompt change waits for a blind rating.
+
+Plans:
+
+- 57 `57-harvest-suspected-defects.md`: swipe-number revision keys, construction-only loops, empty-reasoning thought leak, flashback
+  time, JSON decorative spaces. Fixture first. S, CPU.
+- 58 `58-extension-conflict-rows.md`: WorldsApart, Deslopper rewrite mode, Deep Swipe Repair rows; "open in editor" link. S, CPU.
+- 59 `59-prose-measures-and-repairs.md`: offline prose-measure scorer beside every rating (first); deterministic repairs, prompt-copy
+  cleaning and retold-line cut, each rated before on. S then M.
+- 60 `60-checks-and-quest-offers.md`: authored weak cost, push a miss, advantage, quest accept chip, label holds, lore on public state.
+  S-M.
+- 61 `61-cited-memory.md`: cited canon, removal evidence, merge citations, quote folding. M; real-LLM measurement.
+- 62 `62-image-identity-and-scene-audio.md`: tagger, art direction, blink swaps (wait for the image track); scene audio. S-M.
+- 63 `63-offstage-messages.md`: phone tab stub; owner question.
+
+Recommended order: 57 ∥ 58 → 59 D1 → 60 → 61; 62 H1 any time; 62 F rows and 63 wait for the owner.

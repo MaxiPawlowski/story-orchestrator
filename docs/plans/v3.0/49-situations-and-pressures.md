@@ -115,3 +115,9 @@ but both touch `validate/gameLayer.ts`, so merge one after the other.
   and story time?
 - Should situations be a top-level list, or fields on a quest (fewer concepts, but no situation spans several quests)?
 - Optional and alternative steps: here, or in 48?
+
+## Harvest 2026-11-15 input (56 C7, owner to confirm)
+
+- Story time moves after n player turns in one day part (mvu-helper). This gives the clock a floor when reads never name a time.
+  It is a derive step, one part at most, counted on committed player turns, and reset by any read or authored move. Fold in
+  here with pressures on story time (3/S).

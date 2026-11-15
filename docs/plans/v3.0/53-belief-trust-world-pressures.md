@@ -41,3 +41,10 @@ dislike the player.
 
 - Is any of this wanted before the owner's playtest shows characters believing the wrong things?
 - F1 here or in 49 (one more field on a pressure owner)?
+
+## Harvest 2026-11-15 input (56 C5, owner to confirm)
+
+- Trust locks (tavernos-hud P1): a relationship cannot cross an authored threshold without a logged deed (helped, protected,
+  confided).
+- It clamps the step only and writes no new key, so it needs no rollback detector.
+- Candidate direction B here (3/M).
