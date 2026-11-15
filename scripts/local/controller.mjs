@@ -9,6 +9,7 @@ import { controllerStatus, withControllerDefaults } from '../../server-plugin/st
 import { createLiveSettings, createSettingsReload, currentMode } from './modes.mjs';
 import { createSettingsRoutes } from './settingsUi.mjs';
 import { createControllerStop } from './controllerStop.mjs';
+import { createLanProxy } from './lanProxy.mjs';
 import { createLedger, guardTextOnExit, killTree, reapOrphans, recordingSpawn, startReaper } from './orphans.mjs';
 
 const configFile = process.argv[2];
@@ -63,3 +64,8 @@ const gateway = createGateway({ arbiter, config: arbiterConfig, allowOrigin: /^h
     } });
 await gateway.listen(config.gatewayPort, '127.0.0.1');
 console.log(`Local residency gateway listening on 127.0.0.1:${config.gatewayPort}`);
+if (config.lanProxy) {
+    const lan = createLanProxy({ ...config.lanProxy, targetPort: config.gatewayPort });
+    await lan.listen();
+    console.log(`LAN model proxy on ${config.lanProxy.host}:${config.lanProxy.port} for ${config.lanProxy.allow.join(', ')}`);
+}

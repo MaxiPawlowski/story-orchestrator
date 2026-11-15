@@ -28,8 +28,13 @@ if (action === 'start-st') {
 if (action === 'start') {
     try { const response = await fetch(`${url}/status`, { signal: AbortSignal.timeout(1000) }); if (response.ok) { console.log('Local controller already running.'); process.exit(0); } } catch {}
     for (const peer of config.exclusiveWith ?? []) {
-        const up = await fetch(`${peer.url}/status`, { signal: AbortSignal.timeout(1000) }).then((response) => response.ok, () => false);
-        if (up) { console.error(`${peer.name} is running on the same GPU; stop it first.`); process.exit(1); }
+        const state = await fetch(`${peer.url}/status`, { signal: AbortSignal.timeout(3000) }).then((response) => (response.ok ? response.json() : null), () => null);
+        if (!state) continue;
+        const idle = !state.text?.pid && !state.text?.sleeping && !state.waitingText;
+        if (!peer.stopWhenIdle || !idle) { console.error(`${peer.name} is running on the same GPU${idle ? '' : ` with ${textState(state.text)}`}; stop it first.`); process.exit(1); }
+        const stopped = await fetch(`${peer.url}/control/stop`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(60000) }).then((response) => response.ok, () => false);
+        if (!stopped) { console.error(`${peer.name} is idle but did not stop; stop it first.`); process.exit(1); }
+        console.log(`${peer.name} was idle; stopped it.`);
     }
     await fs.mkdir(config.stateDir, { recursive: true });
     const log = await fs.open(path.join(config.stateDir, 'controller.log'), 'a');

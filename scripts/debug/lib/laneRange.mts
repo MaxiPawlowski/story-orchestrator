@@ -14,6 +14,7 @@ export const RESERVED_PORTS: Readonly<Record<number, string>> = {
   18078: 'the replay backend (so-replay.mts)',
   18079: "offline lanes' closed port",
   18080: 'the pod tunnel',
+  18885: 'the local Qwen controller LAN proxy (tenazas only)',
   18886: 'the local Qwen controller (config-qwen.json, opencode)',
   18887: 'the local Qwen controller (config-qwen.json, opencode)',
   18888: 'the local controller',
