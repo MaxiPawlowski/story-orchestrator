@@ -27,6 +27,10 @@ if (action === 'start-st') {
 }
 if (action === 'start') {
     try { const response = await fetch(`${url}/status`, { signal: AbortSignal.timeout(1000) }); if (response.ok) { console.log('Local controller already running.'); process.exit(0); } } catch {}
+    for (const peer of config.exclusiveWith ?? []) {
+        const up = await fetch(`${peer.url}/status`, { signal: AbortSignal.timeout(1000) }).then((response) => response.ok, () => false);
+        if (up) { console.error(`${peer.name} is running on the same GPU; stop it first.`); process.exit(1); }
+    }
     await fs.mkdir(config.stateDir, { recursive: true });
     const log = await fs.open(path.join(config.stateDir, 'controller.log'), 'a');
     const child = spawn(process.execPath, [fileURLToPath(new URL('./controller.mjs', import.meta.url)), configFile], { detached: true, windowsHide: true, stdio: ['ignore', log.fd, log.fd] });
