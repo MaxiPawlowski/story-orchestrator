@@ -149,6 +149,22 @@ describe("live head gaze keeps the iris round", () => {
     expect(summary).toEqual(JSON.parse(readFileSync(GOLDEN, "utf8")));
   });
 
+  test("the open ball is opaque from half a pixel above the upper lid curve, so the filled hole never shows under the lash", () => {
+    for (const entry of fixture()) {
+      for (const gaze of [0, 1]) {
+        const offset: [number, number] = [gaze * GAZE_TRAVEL.x[entry.index], 0];
+        const out = renderOpenBall(entry.image, entry.rect, entry.eye, offset, "slide", entry.tone, entry.span);
+        let seam = 0;
+        for (let k = 0; k < out.width * out.height; k++) {
+          const px = entry.rect[0] + k % out.width + 0.5, py = entry.rect[1] + Math.floor(k / out.width) + 0.5, u = (px - entry.eye.x0) / (entry.eye.x1 - entry.eye.x0);
+          const top = curve(entry.eye.top, u), bot = curve(entry.eye.bot, u);
+          if (u > 0.1 && u < 0.9 && py >= top - 0.5 && py <= top + 1 && py < bot - 1 && entry.image.data[k * 4 + 3] === 255 && out.data[k * 4 + 3] < 255) seam++;
+        }
+        expect(seam).toBe(0);
+      }
+    }
+  });
+
   test("the shader mirrors the CPU model", () => {
     expect(FS).toContain("uniform vec4 uSclera[2];");
     expect(FS).toContain("smoothstep(0.1, 0.26, distance(c.rgb / c.a, tone)) * smoothstep(0.25, 0.75, c.a)");
@@ -156,10 +172,13 @@ describe("live head gaze keeps the iris round", () => {
     expect(FS).toContain("uniform vec4 uIris[2];");
     expect(FS).toContain("return 1.0 - smoothstep(s.y + 1.0, s.y + 2.5, abs(x - s.x));");
     expect(FS).toContain("float xe = openAt(e, xf) > openAt(e, xn) ? xf : xn;");
-    expect(FS).toContain("vec3 fill = mix(tone.rgb, bandFill(e, p, top, bot, tone.rgb), held);");
+    expect(FS).toContain("vec3 fill = mix(tone.rgb, bandFill(e, p, top, bot, tone.rgb, 0.0), held);");
+    expect(FS).toContain("vec3 deep = mix(tone.rgb, bandFill(e, p, top, bot, tone.rgb, LID_FILL), held);");
     expect(FS).toContain("float kept = min(1.0, (1.0 - held) * irisWeight(here, tone.rgb) + held * irisWeight(vec4(fill, 1.0), tone.rgb));");
     expect(FS).toContain("float inMoved = trust(q, crv(e, true, uq), crv(e, false, uq), tone.rgb) * spanWeight(e, q.x) * (1.0 - kept);");
-    expect(FS).toContain("c = slideBall(here, texAt(q), irisLeaving(e, p, tone.rgb) * trust(p, top, bot, tone.rgb) * held, irisAt(e, q, tone.rgb) * inMoved, shaded);");
+    expect(FS).toContain("float away = irisLeaving(e, p, tone.rgb) * trust(p, top, bot, tone.rgb) * held;");
+    expect(FS).toContain("c = slideBall(here, texAt(q), away, irisAt(e, q, tone.rgb) * inMoved, mix(here.rgb / max(here.a, 1e-4), shaded, min(away, 1.0)));");
+    expect(FS).toContain("return c * smoothstep(lids.x - 2.0, lids.x - 0.5, p.y)");
     expect(FS).toContain("vec3 rgb = h - away * (h - fill) + toward * (m - fill);");
     expect(FS).toContain("if (w >= 1.0 || s.z < 0.5 || abs(p.x - s.x) > s.y) return w;");
     expect(FS).toContain("return max(inside, irisWeight(texAt(vec2(q.x, inward)), tone) * interior(inward, top, bot));");
