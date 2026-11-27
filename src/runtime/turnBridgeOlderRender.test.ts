@@ -3,7 +3,7 @@ import type { RuntimeManager } from "./runtimeManager";
 import { testOwnership } from "../../test/findings/testOwnership";
 
 const handlers = new Map<string, (...args: unknown[]) => unknown>();
-type Row = { send_date: string; name: string; is_user: boolean; mes: string; swipes?: string[]; swipe_id?: number };
+type Row = { send_date: string; name: string; is_user: boolean; mes: string; swipes?: string[]; swipe_id?: number; extra?: Record<string, unknown> };
 const host = { chat: [] as Row[], chatId: "older-chat" };
 
 jest.mock("./storyLibrary", () => ({ listStoryRecords: () => [] }));
@@ -53,6 +53,45 @@ beforeEach(() => {
   handlers.clear();
   host.chatId = "older-chat";
   host.chat = [0, 1, 2, 3, 4].map((index) => row(index));
+});
+
+describe("v3.0 58 G3: Deep Swipe's reply, made while the chat is cut back", () => {
+  const deepSwipe = async (target: number, temp: boolean) => {
+    const tail = host.chat.slice(target);
+    host.chat.length = target;
+    host.chat.push({ ...row(target, true), mes: "Execute.", ...(temp ? { extra: { isSmallSys: true, isDeepSwipeTemp: true } } : {}) });
+    host.chat.push(row(target + 1, false));
+    const id = host.chat.length - 1;
+    await handlers.get("MESSAGE_RECEIVED")?.(id, "normal");
+    await handlers.get("CHARACTER_MESSAGE_RENDERED")?.(id, "normal");
+    host.chat.length = target;
+    host.chat.push(...tail);
+    await settle();
+  };
+
+  it("commits no boundary and rolls nothing back, after a chat open and in a running session", async () => {
+    const { order } = harness(4);
+    await emit("CHAT_CHANGED");
+    await deepSwipe(2, true);
+    await deepSwipe(1, true);
+    expect(order).toEqual([]);
+  });
+
+  it("control: the same cut chat without the temp row commits the stale id, which is what the guard stops", async () => {
+    const { order } = harness(4);
+    await emit("CHAT_CHANGED");
+    await deepSwipe(2, false);
+    expect(order).toEqual(["commit 3"]);
+  });
+
+  it("the next real reply after the splice commits as usual", async () => {
+    const { order } = harness(4);
+    await emit("CHAT_CHANGED");
+    await deepSwipe(2, true);
+    host.chat.push(row(5, false));
+    await emit("CHARACTER_MESSAGE_RENDERED", 5, "normal");
+    expect(order).toEqual(["commit 5"]);
+  });
 });
 
 describe("a render for a message older than the engine's last boundary", () => {

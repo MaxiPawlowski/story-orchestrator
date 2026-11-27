@@ -1,6 +1,7 @@
 import type { SillyTavernContext } from "./hostTypes";
 import { importSTModule } from "./modules";
 import { argMacroSeam, plainMacroSeam, type HostArgMacro } from "./macroEngine";
+import { inertMacroHandler, inertMacroValue, templateHostOf } from "./templateGuard";
 
 export type StoryOrchestratorHostContext = SillyTavernContext;
 
@@ -68,12 +69,14 @@ export const rearmHostMacros = (): number => plainMacros.rearm();
 
 export const hostArgMacrosAvailable = (): boolean => argMacros.available();
 
+const templateHost = () => templateHostOf(getContext());
+
 export const registerHostMacro = (key: string, value: HostMacroValue | HostArgMacro, description?: string): void => {
   if (typeof value === "object") {
-    argMacros.register(key, value, description);
+    argMacros.register(key, { ...value, handler: inertMacroHandler(value.handler, templateHost) }, description);
     return;
   }
-  plainMacros.register(key, value, description);
+  plainMacros.register(key, inertMacroValue(value, templateHost), description);
 };
 
 export const unregisterHostMacro = (key: string): void => {
