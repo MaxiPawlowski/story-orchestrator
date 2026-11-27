@@ -141,6 +141,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Playing | Scene and time dividers | A labelled line between messages where the story's clock moves on or a new scene starts. |  |
 | Playing | "Because you…" lines | Under the reply where your choice made a story step happen, a short line says so. |  |
 | Playing | Next-move chips | Under the last reply: the story's suggestions for your next move, one click puts one in the box where you type. |  |
+| Playing | Accept chips | Under the last reply, an offered quest gets an Accept chip that puts your acceptance in the box where you type. |  |
 | Playing | Journal cards | A small card under the reply where a person or place goes into your journal. |  |
 | Playing | Gate meter | Author view: under each reply, how close each way out of the checkpoint was. |  |
 | Playing | Animated backdrop | The scene's background moves behind the chat: weather, light and a slow drift that follow the story. |  |

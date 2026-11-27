@@ -10,7 +10,7 @@ const VIEW: InChatView = {
   because: { 2: ["Reached The Yard, because you set the watch."] },
   discovery: { 2: [{ key: "people:keeper:1", page: "people", name: "The keeper", first: true, facts: ["Keeps the gate keys."] }] },
   meter: { 2: { moved: "The Yard", rows: [{ toName: "The Tower", met: 1, total: 2, ready: false, open: ["bell state = rung, now silent"] }] } },
-  chips: { messageId: 2, yours: true, ideas: true, offers: [{ key: "ask", text: "I ask the keeper about the gate." }] },
+  chips: { messageId: 2, yours: true, ideas: true, offers: [{ key: "ask", text: "I ask the keeper about the gate." }], accepts: [] },
 };
 
 const MESSAGES = [

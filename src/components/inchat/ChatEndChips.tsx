@@ -28,6 +28,12 @@ export const ChatEndChips = ({ chips, fill, openIdeas }: ChatEndChipsProps) => {
             {offer.text}
           </Button>
         ))}
+        {chips.accepts.map((accept) => (
+          <Button key={accept.key} size="sm" variant="secondary" icon="fa-handshake" data-so="chat-end-accept" data-quest={accept.key} title={IN_CHAT_COPY.acceptTitle}
+            onClick={() => put(accept.text)}>
+            {accept.label}
+          </Button>
+        ))}
         {chips.ideas && openIdeas && (
           <Button size="sm" variant="ghost" icon="fa-lightbulb" data-so="chat-end-ideas" title={IN_CHAT_COPY.ideasTitle} onClick={openIdeas}>{IN_CHAT_COPY.ideas}</Button>
         )}

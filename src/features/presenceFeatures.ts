@@ -40,6 +40,15 @@ export const PRESENCE_FEATURES: readonly Feature[] = [
     isOn: (settings) => settings.display.inChat.chips,
   },
   {
+    id: "in-chat-quest-accept", name: "Accept chips", area: "play", audience: "player",
+    oneLine: "Under the last reply, an offered quest gets an Accept chip that puts your acceptance in the box where you type.",
+    what: "While the story offers you a quest, the chips at the end of the chat add \"Accept: <quest>\". Clicking it fills the box where you type with \"I'll take it: <quest>.\"; "
+      + "you change or send it yourself, and the story reads the acceptance from the reply as before.",
+    where: settingsAt("#so-in-chat-quest-accept", "Display › Accept chips"),
+    settings: ["display.inChat.questAccept"], doc: "player/drawer-and-hud.md", status: "shipped", needs: ["story"],
+    isOn: (settings) => settings.display.inChat.questAccept,
+  },
+  {
     id: "in-chat-discovery", name: "Journal cards", area: "play", audience: "player",
     oneLine: "A small card under the reply where a person or place goes into your journal.",
     what: "When the story adds someone or somewhere to your journal, or you learn something new about them, a card under that reply names it. Open shows it in the story sheet.",

@@ -7,7 +7,7 @@ const meta: Meta<typeof ChatEndChips> = {
   title: "Inline/InChat/ChatEndChips",
   component: ChatEndChips,
   args: {
-    chips: { messageId: 9, yours: true, ideas: true, offers: [{ key: "ask", text: "I ask the keeper about the gate." }, { key: "wait", text: "I wait by the fire." }] },
+    chips: { messageId: 9, yours: true, ideas: true, offers: [{ key: "ask", text: "I ask the keeper about the gate." }, { key: "wait", text: "I wait by the fire." }], accepts: [] },
     fill: fn(() => ({ ok: true as const })),
     openIdeas: fn(),
   },
@@ -36,7 +36,21 @@ export const RefusedWhileTyping: Story = {
   },
 };
 
-export const IdeasOnly: Story = { args: { chips: { messageId: 9, yours: false, ideas: true, offers: [] } } };
+export const IdeasOnly: Story = { args: { chips: { messageId: 9, yours: false, ideas: true, offers: [], accepts: [] } } };
+
+export const AcceptOfferedQuest: Story = {
+  args: {
+    chips: { messageId: 9, yours: true, ideas: false, offers: [], accepts: [{ key: "key", label: "Accept: Find the lost key", text: "I'll take it: Find the lost key." }] },
+  },
+  play: async ({ canvasElement, args }) => {
+    const chip = canvasElement.querySelector('[data-so="chat-end-accept"]') as HTMLElement;
+    await expect(chip.textContent).toContain("Accept: Find the lost key");
+    await expect(chip.getAttribute("data-quest")).toBe("key");
+    await userEvent.click(chip);
+    await expect(args.fill).toHaveBeenCalledWith("I'll take it: Find the lost key.");
+    await expect(canvasElement.querySelector('[data-so="chat-end-outcome"]')?.getAttribute("data-tone")).toBe("ok");
+  },
+};
 
 const chips = (canvasElement: HTMLElement) => canvasElement.querySelector('[data-so="chat-end-chips"]');
 

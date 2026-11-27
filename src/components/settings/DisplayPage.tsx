@@ -13,7 +13,8 @@ import { BackdropControls } from "./BackdropControls";
 import { CHAT_ELEMENTS, defaultChatElements, type ChatElement } from "@runtime/displayToggles";
 
 const IN_CHAT_IDS: Record<ChatElement, string> = {
-  dividers: "so-in-chat-dividers", because: "so-in-chat-because", chips: "so-in-chat-chips", discovery: "so-in-chat-discovery", gateMeter: "so-in-chat-gate-meter",
+  dividers: "so-in-chat-dividers", because: "so-in-chat-because", chips: "so-in-chat-chips", questAccept: "so-in-chat-quest-accept",
+  discovery: "so-in-chat-discovery", gateMeter: "so-in-chat-gate-meter",
 };
 
 export interface DisplayPageProps {
