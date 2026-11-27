@@ -51,3 +51,33 @@ describe("plan 69 K6b: a text revision change makes a reply's reasoning stale fo
     expect(own.extra.reasoning).toContain("reach the tower");
   });
 });
+
+describe("57 B1: deleting a lower swipe never moves a reply's reasoning revision", () => {
+  const texts = ["Mara strides toward the tower.", "Mara waits by the gate.", "Mara climbs the wall."];
+  const thoughts = ["Mara wants the tower.", "Mara wants to wait.", "Mara wants to climb."];
+  const threeSwipes = (shared: boolean) => {
+    const base = `2026-11-27 ${(stamp += 1)}`;
+    const row = { name: "Mara", is_user: false, send_date: base, swipe_id: 0, swipes: [...texts], mes: texts[0], extra: { reasoning: thoughts[0] } };
+    for (let id = 0; id < texts.length; id += 1) {
+      Object.assign(row, { swipe_id: id, mes: texts[id], send_date: shared ? base : `${base}.${id}`, extra: { reasoning: thoughts[id] } });
+      observeRenderedReasoning(row);
+    }
+    return row;
+  };
+  const deleteMiddle = (row: ReturnType<typeof threeSwipes>) => { row.swipes.splice(1, 1); row.swipe_id = 1; };
+
+  it("swipes sharing a send_date: the survivor keeps its reasoning", () => {
+    const row = threeSwipes(true);
+    deleteMiddle(row);
+    expect(reasoningStale(row)).toBe(false);
+    expect(withoutStaleReasoning([row])[0]).toBe(row);
+  });
+
+  it("swipes with their own send_date: a rewrite of the survivor after the delete is still stale", () => {
+    const row = threeSwipes(false);
+    deleteMiddle(row);
+    expect(reasoningStale(row)).toBe(false);
+    row.mes = "Mara sits down by the fire instead.";
+    expect(reasoningStale(row)).toBe(true);
+  });
+});

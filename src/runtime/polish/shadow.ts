@@ -2,7 +2,7 @@ import type { DeliverySheet, NormalizedStory, RosterMember } from "@engine/index
 import { deliveryNames } from "@engine/validate/delivery";
 import { gameLayer } from "@engine/validate/gameLayer";
 import { routeKey, type RouteResolution } from "@extraction/modelRoute";
-import { candidateKey, CONTINUED_TYPES, rowIneligible, type ConsumptionLedger, type PolishRow } from "../../polish/ledger";
+import { candidateKey, ContinuedPrefixes, CONTINUED_TYPES, rowIneligible, type ConsumptionLedger, type PolishRow } from "../../polish/ledger";
 import { judgePolish, planPolish, type PolishPlan } from "../../polish/plan";
 import type { ContextLine } from "../../polish/prompt";
 import { deliveryResolver, mineRepetitionBy } from "../delivery/mine";
@@ -44,12 +44,10 @@ const contextBefore = (rows: readonly unknown[], id: number): ContextLine[] => r
   .slice(-2)
   .map((row) => ({ speaker: String(row.name ?? ""), text: row.mes as string }));
 
-const revisionOf = (row: PolishRow) => `${String(row.send_date ?? "")}|${typeof row.swipe_id === "number" ? row.swipe_id : 0}`;
-
 export function createShadow(deps: ShadowDeps) {
   const calls: number[] = [];
   const stopped = new Set<number>();
-  const seen = new Map<string, string>();
+  const seen = new ContinuedPrefixes();
 
   const record = (entry: PolishRecord) => {
     deps.host.setRing([...deps.host.ring(), entry].slice(-POLISH_RING_CAP));
@@ -70,8 +68,8 @@ export function createShadow(deps: ShadowDeps) {
     if (!row || rowIneligible(row, type, stopped.has(id))) return null;
     const text = row.mes as string;
     const continued = typeof type === "string" && CONTINUED_TYPES.has(type);
-    const prefix = continued ? seen.get(revisionOf(row)) : "";
-    seen.set(revisionOf(row), text);
+    const prefix = continued ? seen.prefixOf(row, text) : "";
+    seen.remember(row, text);
     if (prefix === undefined || !text.startsWith(prefix)) return null;
     const memberId = typeof row.name === "string" ? deliveryResolver(story)(row.name) : null;
     const member = memberId ? story.roster.find((entry) => entry.id === memberId) : undefined;

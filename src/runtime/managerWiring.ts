@@ -293,7 +293,7 @@ export function wireCoordinators(port: ManagerPort) {
     getTensionTarget: () => engine.activeCheckpoint?.tension_target,
     getTension: () => port.extras().tension,
     setTension: (next) => { port.extras().tension = next; },
-    getPacing: () => port.extras().pacing, ...pacingTrials(view, memory, () => port.extras()),
+    getPacing: () => port.extras().pacing, ...pacingTrials(view, memory, () => ({ ...port.extras(), story: view.getStory(), log: engine.stateLog })),
     ended: () => storyEnded(port.extras().memory.chapters ?? []),
     onHoldChange: lifecycle.notify,
   });
