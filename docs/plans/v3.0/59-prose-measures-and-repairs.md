@@ -141,3 +141,11 @@ Repairs come after the counts, and each repair is blind-rated before it is switc
 - Precision spot check (by Claude, private): gaze hits were all gaze gestures; the first tricolon rule over-counted
   appositive doublets ("X, soft and hollow"), tightened before these counts (plain form needs a short first item and
   1-2 word items; items never open on a clause word).
+
+#### Gates
+
+- `npm run gates:quick`: green 65.9s (typecheck, typecheck:test, lint, jest related, replay --cached).
+- `node C:/dev/backups/story-orchestrator/heavy.mjs p59d1 -- npm run gates -- --jobs=1` on `4725a0029` (no `--resume`,
+  Storybook included): all green in 880.3s (test:replay, test-storybook:ci, test, build, test:debug, typecheck,
+  typecheck:test, lint, debug:typecheck, test:plugin, test:release).
+- No live gate: pure offline module, not wired into the runtime. Not merged.
