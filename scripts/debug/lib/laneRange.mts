@@ -19,6 +19,7 @@ export const RESERVED_PORTS: Readonly<Record<number, string>> = {
   18888: 'the local controller',
   18889: 'the local controller',
   18890: 'the Vast controller tunnel (scripts/remote/ctl-tunnel.sh)',
+  18891: 'the Vast ComfyUI tunnel (LOCAL_PORT=18891 REMOTE_PORT=8188 scripts/remote/ctl-tunnel.sh)',
 };
 
 export const isLaneNumber = (n: number): boolean => Number.isInteger(n) && n >= LANE_MIN && n <= LANE_MAX;

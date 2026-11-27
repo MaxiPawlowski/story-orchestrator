@@ -8,7 +8,7 @@ const predict = Number(flag('--n-predict', '16'));
 const story = (seed) => Array.from({ length: Math.ceil(chars / 120) }, (_, i) => `<|turn>user\nTurn ${i} of the shared scene ${seed}: the caravan moves on through the dunes at dusk.<turn|>\n`).join('').slice(0, chars);
 const head = (name) => `<|turn>system\nYou are ${name}. ${`${name} speaks in short, careful sentences and remembers every promise made to the caravan. `.repeat(12)}<turn|>\n`;
 const recent = ['The wind rises.', 'A lantern goes out at the back of the line.', 'Someone hums an old marching song.', 'The scout returns without her horse.']
-    .map((line) => `<|turn>user\n${line} Everyone looks to the front of the caravan and waits for an answer.<turn|>\n`).join('');
+    .flatMap((line) => [1, 2, 3].map((hour) => `<|turn>user\nHour ${hour}: ${line} Everyone looks to the front of the caravan and waits for an answer.<turn|>\n`)).join('');
 const prompt = (name) => `${head(name)}${story('alpha')}<|turn>system\n[Author's note: keep ${name}'s reply under three sentences.]<turn|>\n${recent}<|turn>user\nWhat do you do next, ${name}?<turn|>\n<|turn>model\n`;
 
 async function streamed(name) {

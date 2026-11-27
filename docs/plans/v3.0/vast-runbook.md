@@ -234,3 +234,73 @@ Still to verify on the 5090 right after renting:
 - Sparse-clone fallback verified in WSL against the local repo (`SO_REPO=/mnt/c/dev/story-orchestrator
   SO_REF=v3.0-linux-controller`): only `scripts/local`, `scripts/remote` and the broker checked out, `.so-ref` a89825e,
   controller up, PONG. On the box it clones GitHub `master` unless `SO_REF` is set.
+
+## Vast 2x3090 text+images 2026-11-27
+
+Instance 62882574: 2x RTX 3090, 32 cores, 125 GB RAM, 120 GB disk, image `nvidia/cuda:12.8.1-cudnn-devel-ubuntu22.04`
+(CUDA 12.8, python 3.10), ssh through the Vast proxy `ssh5.vast.ai:27628`. GPU 0 = text (controller path, section 0),
+GPU 1 = ComfyUI (`scripts/remote/vast-comfy.sh`). Everything on the box binds 127.0.0.1.
+
+```bash
+KEY=$HOME/.ssh/id_ed25519_vast; HOST=ssh5.vast.ai; PORT=27628
+VSSH="ssh -i $KEY -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -p $PORT root@$HOST"
+VSCP="scp -i $KEY -o IdentitiesOnly=yes -P $PORT"
+$VSSH 'SO_PATCH=1 CUDA_ARCH=86 bash -s -- deps' < scripts/remote/vast-bootstrap.sh
+$VSCP scripts/local/llama-patches/so-cache-b11888.patch root@$HOST:/root/so-cache-b11888.patch
+$VSCP $D/mtp-Artemis-31B-v1m-Q8_0.gguf root@$HOST:/root/so-llama/models/mtp-Artemis-31B-v1m-Q8_0.gguf     # D as in section 0; 51 s
+$VSCP scripts/remote/vast-bootstrap.sh scripts/remote/vast-comfy.sh root@$HOST:/root/
+# main GGUF: plain curl from HF fell to ~2 MB/s after 1 GB; aria2c -x16 ran at 75-95 MiB/s (17.4 GiB in ~4 min), then `models` checks sha256
+$VSSH 'apt-get install -y -qq aria2; cd /root/so-llama/models && tmux new -d -s models "aria2c -x16 -s16 -k8M -o Artemis-31B-v1m-Q4_K_M.gguf https://huggingface.co/TheDrummer/Artemis-31B-v1.1-GGUF/resolve/65d0086759d0d45f728b610f48651d4a98d89ed4/Artemis-31B-v1m-Q4_K_M.gguf && bash /root/vast-bootstrap.sh models"'
+$VSSH 'tmux new -d -s build "SO_PATCH=1 CUDA_ARCH=86 bash /root/vast-bootstrap.sh build > /root/build.log 2>&1"'   # ~2 min on 32 cores
+$VSSH 'tmux new -d -s cinstall "bash /root/vast-comfy.sh install > /root/comfy-install.log 2>&1"'           # ~15 min (torch cu128 wheels ~15 MB/s)
+$VSSH 'tmux new -d -s cmodels "bash /root/vast-comfy.sh models > /root/comfy-models.log 2>&1"'             # 65 GB, aria2c, ~20 min
+git archive HEAD scripts/local scripts/remote server-plugin/story-orchestrator-gpu/broker | $VSSH 'rm -rf /root/so-ctl && mkdir -p /root/so-ctl && tar -x -C /root/so-ctl'
+$VSSH 'SO_PATCH=1 CUDA_ARCH=86 CTL_GPU=0 CTL_CTX=32768 MAX_CONTEXT=32768 CACHE_MIB=8192 EST_GPU_MIB=22000 bash /root/vast-bootstrap.sh controller'
+$VSSH 'COMFY_GPU=1 bash /root/vast-comfy.sh serve'
+bash scripts/remote/ctl-tunnel.sh $HOST $PORT                                   # own terminal: 127.0.0.1:18890 -> box 18888
+LOCAL_PORT=18891 REMOTE_PORT=8188 bash scripts/remote/ctl-tunnel.sh $HOST $PORT  # own terminal: 127.0.0.1:18891 -> box ComfyUI 8188
+curl -s http://127.0.0.1:18890/status
+node scripts/remote/memberCacheSmoke.mjs http://127.0.0.1:18890
+node_modules/.bin/esbuild scripts/remote/comfySmoke.mts --bundle --platform=node --format=esm --outfile=$TMP/comfySmoke.mjs
+node $TMP/comfySmoke.mjs http://127.0.0.1:18891 'C:\dev\backups\story-orchestrator\vast-62882574'
+```
+
+Fixes made on the way (branch `v3.0-vast-images`):
+- b11888's build now fetches its web UI from a Hugging Face bucket; the `b9` version (shallow clone build number) is
+  missing and `latest` lacks files the b11888 check wants, so the build failed at `llama-ui-assets`. `build` now
+  configures `-DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_BUILD_UI=OFF` (empty UI table; the server runs `--no-webui` anyway).
+- `CTL_GPU=0` exports `CUDA_VISIBLE_DEVICES` in the controller's tmux wrapper. Only 0 is accepted: the controller's
+  telemetry reads `nvidia-smi` row 0. `EST_GPU_MIB=22000` (the 27000 default is the 5090 estimate and exceeds a 3090).
+- `memberCacheSmoke.mjs` sent a 500-char tail after the last system block, under the planner's `minTailChars` 1200, so
+  nothing was planned (llama.cpp's own prompt cache still restored the prefix: 0 hits counted). The tail is now 12
+  recent turns (~1.5K chars).
+- New `vast-comfy.sh` (phases install|models|serve|status|stop): ComfyUI 0.37.4 `8ff6dc38` (the owner's commit), venv
+  + torch cu128 (got 2.11.0+cu128), custom nodes the product calls only: ComfyUI-RMBG `a7826e67` and
+  comfyui_controlnet_aux `a587a4c1` (the owner's commits). Models from pinned Comfy-Org revisions, sizes checked:
+  Qwen Image 2.1 INT8 trio (product default), Qwen Image 2512 FP8 trio, Wan 2.2 TI2V 5B trio. Disk after: 85 of 120 GB.
+- `comfySmoke.mts`: 2512 t2i base still, then the product's `editGraph` (Qwen 2.1) on it, then the product's
+  `buildLoopGraph` (lite) on the still cut to 672x384 (the browser does that crop in `loops/host.ts`).
+
+Results:
+- Controller: load ~10 s from page cache, `/status` phase text, `memberCache.store` ram, serverKeys on, 8192 MiB cap,
+  `/props` 1 slot n_ctx 32768. PONG through the tunnel 73 tok/s, MTP draft 4/4 accepted.
+- `memberCacheSmoke`: planned 4, hits 2, misses 2 (round 1 prompts 402 tokens new, 4,435 restored; 3.4 s vs 7.6 s).
+- ComfyUI (GPU 1), two full smoke runs: Qwen 2512 still 1344x768 30 steps 81-94 s (no faster warm: the 2512 FP8 set
+  and the 2.1 set do not stay resident together on 24 GB), Qwen 2.1 editGraph 1024 20 steps 50-55 s, Wan lite loop
+  29 frames 43-51 s (mp4 + animated webp). Outputs in `C:\dev\backups\story-orchestrator\vast-62882574\`.
+- nvidia-smi with both loaded: GPU 0 21,439 MiB (llama-server only), GPU 1 18-22 GiB (ComfyUI only); RAM 90 GB
+  available. No cross-GPU allocation.
+
+Lane 41 wiring (a copy; re-seed to undo; backup `settings.json.pre-vast-62882574` beside it):
+- every `127.0.0.1:18888` URL (6 profiles + textgen server URLs, 10 in all) -> `127.0.0.1:18890`;
+- `extension_settings.sd`: `comfy_url` `http://127.0.0.1:18891`, `comfy_workflow` `SO-Vast-Qwen2512.json`
+  (`scripts/remote/qwen2512.st-workflow.json` copied into `user/workflows/`), 1344x768, 30 steps, scale 4; and
+  `stable-diffusion` removed from `disabledExtensions` (the image check needs `#sd_source`);
+- Story Orchestrator `image`: `enabled` true, `backend` `st` (was `comfy`, which needs the media plugin);
+- started with `SILLYTAVERN_ENABLESERVERPLUGINS=false`: the install-wide plugin configs pin the media plugin to
+  `127.0.0.1:8188` and the GPU broker to `managed` on `18888`, both the owner's. Without plugins the lease answers 404,
+  so the picture runs unbrokered (the broker refuses a non-loopback ComfyUI anyway), and nothing of the owner's is
+  edited. `/profile Artemis RunPod RP`.
+- Real chat turn (`st-actions send`, group of 4): a 1,006-char reply in 11.6 s. `/so-image scene`: rendered through
+  ST's ComfyUI path on the box in 108 s ComfyUI time (~112 s in all, director prompt included), attached to the last
+  message as `extra.media`.
