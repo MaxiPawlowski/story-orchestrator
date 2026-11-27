@@ -401,6 +401,21 @@ full render (max 14.95 at frame 57 vs 14.84 recorded, wrap 4.50).
 - GPU still owed (paused): first ComfyUI run of the anchored graph, full + lite re-render of both showcase stills, GIF rebuild,
   re-audit + fresh Sol pass, fill the loop before/after; live ST check of the cinemagraph and the MP4 base swap.
 
+### Owner decision 2026-11-27: selective animation
+
+- Less motion is fine as long as it looks good: keep loop recipe 4 (branch `v3.0-45-vast`). The video model only where it gives a
+  good result: not every place is animated.
+- Rule (branch `v3.0-45-selective`): a place gets a Wan loop when its beat is marked `effects.backdrop.loop: "pre"`, or, under the
+  default `"auto"`, when its still has a clear motion region: sky or water pixels (R or G above half in the scene mask) cover at least
+  `LOOP_MOTION_MIN_SHARE` = 8 % of the picture (`loops/plan.ts` `motionShare`, `autoLoopWanted`; threshold declared before measuring).
+  No mask (no depth map, depth off, an interior) = no auto loop. Every other place shows the still with the cheap layers (parallax,
+  weather). `loop: false` and the Display loops tier still win; the cinemagraph keeps its own mask rule.
+- Host: the loop host reads the shown still's mask through the asset providers, measures it once per mask, and re-checks when assets
+  change (the mask lands after the depth map), so a place becomes eligible without a reload.
+- Showcase masks: harbor 40.6 % (sky 21.2, water 19.4), mountain 66.3 % (sky 17.7, water 48.6): both keep their loops; forest and
+  library have no mask: still only.
+- Fire and fog are not in the mask (B channel reserved), so those places animate only when marked `"pre"` (guide line added).
+
 ## Gate record
 
 (per phase, appended by each agent)

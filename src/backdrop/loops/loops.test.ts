@@ -1,6 +1,6 @@
 import { buildLoopGraph, centerCrop, fitShape, LOOP_ANCHOR_FRAMES, LOOP_NODES, LOOP_SHAPE, LOOP_SHAPES, loopFrames, loopPrefix, loopSeconds } from "./workflow";
 import { backgroundWords, loopPrompt } from "./prompt";
-import { currentTarget, loopModeOf, nextTarget, preTargets, type LoopStory } from "./plan";
+import { autoLoopWanted, currentTarget, LOOP_MOTION_MIN_SHARE, loopModeOf, motionShare, nextTarget, preTargets, type LoopStory } from "./plan";
 import { loopKey, loopKeyText, loopSeed } from "./key";
 import { cinemagraphAuto, cinemagraphLayer } from "./cinemagraph";
 import { BASE_FS, FLOW_GLSL } from "../stage/shaders";
@@ -161,18 +161,29 @@ describe("loop plan", () => {
     expect(preTargets(null)).toEqual([]);
   });
 
-  it("animates the current background unless its checkpoint says false; the default is auto", () => {
-    expect(currentTarget(story, "d", "/backgrounds/royal.jpg")).toBeNull();
-    expect(currentTarget(story, "e", "/backgrounds/japan%20classroom.jpg?t=1")).toMatchObject({ mode: "auto", checkpoint: "e", background: "japan classroom.jpg" });
-    expect(currentTarget(story, null, "/backgrounds/bedroom%20red.jpg")).toMatchObject({ mode: "auto", checkpoint: "" });
-    expect(currentTarget(story, "e", "")).toBeNull();
+  it("animates an unmarked background only when its still has a clear motion region; pre always, false never", () => {
+    expect(currentTarget(story, "d", "/backgrounds/royal.jpg", 0.5)).toBeNull();
+    expect(currentTarget(story, "e", "/backgrounds/japan%20classroom.jpg?t=1")).toBeNull();
+    expect(currentTarget(story, "e", "/backgrounds/japan%20classroom.jpg?t=1", LOOP_MOTION_MIN_SHARE / 2)).toBeNull();
+    expect(currentTarget(story, "e", "/backgrounds/japan%20classroom.jpg?t=1", 0.2)).toMatchObject({ mode: "auto", checkpoint: "e", background: "japan classroom.jpg" });
+    expect(currentTarget(story, null, "/backgrounds/bedroom%20red.jpg", 0.2)).toMatchObject({ mode: "auto", checkpoint: "" });
+    expect(currentTarget(story, "a", "/backgrounds/tavern%20day.jpg")).toMatchObject({ mode: "pre", checkpoint: "a" });
+    expect(currentTarget(story, "e", "", 0.2)).toBeNull();
     expect(loopModeOf({ backdrop_defaults: { loop: false } }, { id: "x" })).toBe(false);
     expect(loopModeOf({ backdrop_defaults: { loop: false } }, { id: "x", effects: { backdrop: { loop: "auto" } } })).toBe("auto");
   });
 
+  it("measures the motion region as the share of sky or water pixels in the scene mask", () => {
+    const pixel = (r: number, g: number) => [r, g, 0, 255];
+    expect(motionShare([...pixel(255, 0), ...pixel(0, 0), ...pixel(0, 200), ...pixel(100, 100)])).toBe(0.5);
+    expect(motionShare([])).toBe(0);
+    expect(autoLoopWanted(null)).toBe(false);
+    expect(autoLoopWanted(LOOP_MOTION_MIN_SHARE)).toBe(true);
+  });
+
   it("serves the current location before the pre-render queue and skips settled ones", () => {
     const pre = preTargets(story);
-    const current = currentTarget(story, "e", "/backgrounds/japan%20classroom.jpg");
+    const current = currentTarget(story, "e", "/backgrounds/japan%20classroom.jpg", 0.2);
     expect(nextTarget(current, pre, new Set())?.background).toBe("japan classroom.jpg");
     expect(nextTarget(current, pre, new Set(["/backgrounds/japan%20classroom.jpg"]))?.background).toBe("tavern day.jpg");
     expect(nextTarget(null, pre, new Set(pre.map((target) => target.still)))).toBeNull();
