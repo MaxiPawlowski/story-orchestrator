@@ -120,9 +120,9 @@ float openAt(int e, float x) {
   return crv(e, false, u) - crv(e, true, u);
 }
 
-vec3 bandFill(int e, vec2 p, float top, float bot, vec3 tone) {
+vec3 bandFill(int e, vec2 p, float top, float bot, vec3 tone, float share) {
   vec4 s = uIris[e]; vec4 box = uEyeBox[e];
-  if (s.z < 0.5 || interior(p.y, top, bot) >= 1.0) return tone;
+  if (s.z < 0.5 || (interior(p.y, top, bot) >= 1.0 && p.y - top > share * max(bot - top, 1.0))) return tone;
   float near = p.x < s.x ? -1.0 : 1.0;
   float xn = s.x + near * (s.y + 3.0), xf = s.x - near * (s.y + 3.0);
   float xe = openAt(e, xf) > openAt(e, xn) ? xf : xn;
@@ -172,17 +172,19 @@ vec4 eyeBall(int e, vec2 p) {
     float uq = clamp((q.x - box.x) / (box.y - box.x), 0.0, 1.0);
     vec4 here = texAt(p);
     float held = spanWeight(e, p.x);
-    vec3 fill = mix(tone.rgb, bandFill(e, p, top, bot, tone.rgb), held);
+    vec3 fill = mix(tone.rgb, bandFill(e, p, top, bot, tone.rgb, 0.0), held);
+    vec3 deep = mix(tone.rgb, bandFill(e, p, top, bot, tone.rgb, LID_FILL), held);
     float kept = min(1.0, (1.0 - held) * irisWeight(here, tone.rgb) + held * irisWeight(vec4(fill, 1.0), tone.rgb));
     float inMoved = trust(q, crv(e, true, uq), crv(e, false, uq), tone.rgb) * spanWeight(e, q.x) * (1.0 - kept);
     vec4 lidEdge = texAt(vec2(p.x, top + 1.0));
-    vec3 shaded = lidEdge.a > 0.5 ? mix(lidEdge.rgb / lidEdge.a, fill, smoothstep(top + 1.0, top + LID_FILL * max(bot - top, 1.0), p.y)) : fill;
-    c = slideBall(here, texAt(q), irisLeaving(e, p, tone.rgb) * trust(p, top, bot, tone.rgb) * held, irisAt(e, q, tone.rgb) * inMoved, shaded);
+    vec3 shaded = lidEdge.a > 0.5 ? mix(lidEdge.rgb / lidEdge.a, deep, smoothstep(top + 1.0, top + LID_FILL * max(bot - top, 1.0), p.y)) : deep;
+    float away = irisLeaving(e, p, tone.rgb) * trust(p, top, bot, tone.rgb) * held;
+    c = slideBall(here, texAt(q), away, irisAt(e, q, tone.rgb) * inMoved, mix(here.rgb / max(here.a, 1e-4), shaded, min(away, 1.0)));
     float lidShade = max(bot - top, 1.0);
     c = mix(here, c, smoothstep(top + LID_SHADE.x * lidShade, top + LID_SHADE.y * lidShade, p.y));
   }
 
-  return c * smoothstep(lids.x - 1.0, lids.x + 0.5, p.y) * (1.0 - smoothstep(lids.y - 0.9, lids.y + 0.6, p.y));
+  return c * smoothstep(lids.x - 2.0, lids.x - 0.5, p.y) * (1.0 - smoothstep(lids.y - 0.9, lids.y + 0.6, p.y));
 }
 
 vec4 mouth(vec2 p, vec4 base) {

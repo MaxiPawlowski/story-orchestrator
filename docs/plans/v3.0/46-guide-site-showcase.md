@@ -438,3 +438,18 @@ captures, the dropped blink, gaze before/after, warp lids before/after; S = Sol,
     established in the live captures). Needs renders of the two wide frames.
 - Owed renders (waiting for a free GPU): S1 (2 blinks, new method), S3 (Tobin's mouth frames, Wren's talk2), W1 (Wren's
   angry/worried mouths), W2 (June's 2 mouth_wide). Code: S2. Reply kept in `.build/review-2026-11-09/sol-rereview-2026-11-27.md`.
+
+S2 fix 2026-11-27 (shader + CPU twin, `src/sprites/liveHead/shaders.ts`, `gaze.ts`):
+- Pale sliver: the open ball faded out from 1 px above to 0.5 px below the upper lid curve, so where the lash layer ended
+  (pixel centre inside the opening) the filled skin hole under the eye showed through as a faint dashed line, at rest too.
+  The ball is now opaque from 0.5 px above the curve (`smoothstep(lids.x - 2.0, lids.x - 0.5)`); its 1 px dilated ring holds
+  the source pixels there. Test "the open ball is opaque from half a pixel above the upper lid curve" failed on the old code
+  (32 seam pixels), passes now.
+- Notch: an arriving iris was added relative to the fill colour, so where the old pixel was sclera but the fill was lid
+  shadow the iris barely showed. The fill is now the old pixel unless the iris is leaving, and the leaving iris is refilled
+  with the sclera beside it at the same depth through the top 35% of the opening (`deep`, was the 2.5 px margin only);
+  `kept` still uses the margin-only fill. Identity at zero move holds (`slideBall` unchanged).
+- Flattened lower edge at gaze down: the source iris already meets the lower lid at rest; moving down puts it under the
+  lid. By design, not changed.
+- Visual check: June gaze captures before/after (`.build/review-s2/s2base`, `s2e`), page speaking sheet for all looks
+  (`.build/review-s2/page-sheet.png`). Golden `gaze-iris.json` updated (CPU twin moved).

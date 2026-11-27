@@ -102,6 +102,7 @@ export function irisSpan(image: PixelImage, rect: Rect, eye: Eye, tone: Tone | n
 }
 
 export const IRIS_ROOM = 0.5;
+export const LID_FILL_SHARE = 0.35;
 
 export function gazeLimits(eye: Eye, span: IrisSpan | null): [number, number] | null {
   if (!span) return null;
@@ -144,8 +145,8 @@ function premultipliedSampler(image: PixelImage, rect: Rect): (x: number, y: num
   };
 }
 
-export function bandFill(sample: (x: number, y: number) => Rgba, eye: Eye, span: IrisSpan | null, px: number, py: number, top: number, bot: number, tone: Tone): Tone {
-  if (!span || interior(py, top, bot) >= 1) return tone;
+export function bandFill(sample: (x: number, y: number) => Rgba, eye: Eye, span: IrisSpan | null, px: number, py: number, top: number, bot: number, tone: Tone, share = 0): Tone {
+  if (!span || (interior(py, top, bot) >= 1 && py - top > share * Math.max(bot - top, 1))) return tone;
   const reach = span[1] + IRIS_SPAN_EDGE[1] + 0.5, near = px < span[0] ? -1 : 1;
   const at = (x: number): number => Math.min(1, Math.max(0, (x - eye.x0) / (eye.x1 - eye.x0)));
   const open = (x: number): number => curve(eye.bot, at(x)) - curve(eye.top, at(x));
@@ -173,11 +174,13 @@ export function renderOpenBall(image: PixelImage, rect: Rect, eye: Eye, offset: 
       };
       const here = sample(px, py), held = spanWeight(px, span), band = bandFill(sample, eye, span, px, py, top, bot, tone);
       const fill = band.map((value, k) => tone[k] + (value - tone[k]) * held) as Tone;
+      const deep = bandFill(sample, eye, span, px, py, top, bot, tone, LID_FILL_SHARE).map((value, k) => tone[k] + (value - tone[k]) * held);
       const kept = Math.min(1, (1 - held) * irisWeight(here, tone) + held * irisWeight([...fill, 1], tone));
       const inMoved = trust(qx, qy, curve(eye.top, uq), curve(eye.bot, uq)) * spanWeight(qx, span) * (1 - kept);
-      c = slideBall(here, sample(qx, qy), irisLeaving(sample, span, px, py, tone) * trust(px, py, top, bot) * held, irisAt(sample, span, qx, qy, tone) * inMoved, fill);
+      const away = irisLeaving(sample, span, px, py, tone) * trust(px, py, top, bot) * held, leave = Math.min(away, 1), inv = 1 / Math.max(here[3], 1e-4);
+      c = slideBall(here, sample(qx, qy), away, irisAt(sample, span, qx, qy, tone) * inMoved, deep.map((value, k) => here[k] * inv + (value - here[k] * inv) * leave) as Tone);
     }
-    const lid = smoothstep(top - 1, top + 0.5, py) * (1 - smoothstep(bot - 0.9, bot + 0.6, py)), at = (j * rect[2] + i) * 4;
+    const lid = smoothstep(top - 2, top - 0.5, py) * (1 - smoothstep(bot - 0.9, bot + 0.6, py)), at = (j * rect[2] + i) * 4;
     for (let k = 0; k < 4; k++) data[at + k] = Math.round(c[k] * lid * 255);
   }
   return { width: rect[2], height: rect[3], data };
