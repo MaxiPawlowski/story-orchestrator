@@ -492,6 +492,7 @@ real-model carrier, or why none is needed.
 | seeded-lore-chance | D | loreChance.test (same boundary identical, 50% over 400 boundaries = 193), checksRegistry (lore-weighted-groups) | M42-F1 (no-model lane, owed) |
 | path-arc | D + RP | arc.measure (path never decreases, 280/280 paths reach the shape end, no escalate in relax), pathArc.test, runtimeManager pacing | M42-F5 (GPU, owed) |
 | cross-voice-trim | D | crossVoice.test, crossVoicePass.test (cut at the first foreign header, thinking untouched, short reply kept), so-voice-census cross (0 of 1768 corpus replies trimmed) | M42-G1 (GPU, owed) |
+| prose-repairs | D | proseRepair.test, proseRepairPass.test (tagged look cut, dash budget 1, speech and questions untouched, idempotent, own switches), v30-59d2-prose-repairs scenario (sendas reply, swipe, switches off; no-model x2), so-prose-measures repair (gaze 1074 -> 744, dash 911 -> 744 / 2404 replies) | 59-D2 blind rating (Sol, owed) |
 | dry-names | D | dryNames.test (append-only, idempotent, loud story-chat textgen only), so-voice-census names (3 near misses / 1768) | M42-G3 (GPU, owed) |
 | lore-budget-evidence | D | loreBudget.test (cut = successful and not activated while overflowed, 2 of 10, uncapped warning), checksRegistry (lore-budget-starved, lore-budget-uncapped) | M42-G4 (no-model lane, owed) |
 | lore-lexical | D | loreLexical.measure (lore-relevance + lore.json goldens), loreSelectLexical.test (fallback, prefilter, tiebreak) | M42-G5 (judge + GPU, owed) |
