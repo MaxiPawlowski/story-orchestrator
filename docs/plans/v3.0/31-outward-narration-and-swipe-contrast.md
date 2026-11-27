@@ -179,3 +179,10 @@ Defaults (rule: off only until the rating passes): branch `v3.0-g1-defaults` fli
 - `npm run docs:settings` and `npm run docs:guide`: no content change (line endings only, discarded); the branch already carried the copy.
 - `npm run gates:quick` green (107.1s). `npm run gates` (no `--resume`, Storybook included): run 1 red (the two items above), run 2 red at test:debug only (`laneLoadAndStops.test.mts` "a control that never mounts", 30 ms poll under load; 3/3 green alone, no code change), run 3 all green in 401.3s (jest 11,058 passed / 1 skipped, test:debug 1,733, Storybook 191 suites / 1,132 tests, replay, release, plugin, lint, typechecks, build).
 - No live run: defaults flip only; the rating rows above are the evidence.
+
+## Live gate 2026-11-27 (31 S2 swipe, Vast lane 41)
+
+Vast 2x3090 box 62882574 (Artemis 31B on GPU 0, patched llama.cpp + MTP + RAM member cache, 32K, one slot, gateway `127.0.0.1:18890`), lane 41 (server plugins off, so no judge, harness or lore-commit plugin), bundle `59f375e3` (master `20a94a454`, staged 18:44Z) frozen from a copy for every row (`st-lanes bundle 41 freeze --from <copy>`), images and sprites off for the rows. Scratch scenario `v30-31-swipe-contrast-live.json` (so-sessions `evidence/phase-c/vast-rows-2026-11-27/rows/scenarios/`),
+`talk.swipeContrast` on for the row and back to off after (default unchanged). **PASS x1**: one real swipe of the last reply, its
+prompt (captured at `GENERATE_AFTER_DATA`) held the rejected-reply block exactly once and quoted that reply's opening; the new swipe
+differs; the next real send's prompt held 0 blocks. Run `runs/2026-11-27T20-30-57-921Z-so-scenario-run`. S0 baselines still owed.

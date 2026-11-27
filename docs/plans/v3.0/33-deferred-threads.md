@@ -138,3 +138,11 @@ rule + a trailing const), `src/memory/parse.ts` `parseArcLine`, `src/extraction/
 - Same run as v3.0 14 §D1 rerun 2026-10-31 (master `e4c9e9f0`, plan 33 merged): F1 39/40 pass, F2 36/40 pass, F3 FAIL (2 rater flags, 0 needle hits in answers).
 - Reach: the LT06 corpus holds no deferred arcs (0 of 40 situations), so the S4 amendment (deferred arc -> `dormant-thread`) changed no prompt in this run. This rerun is a no-regression check only; the amended anchors are unexercised. A corpus row with a put-off thread is owed (CPU) if S4 needs its own measurement.
 - Evidence: `C:/dev/so-lanes/35/b2ext/lt06-g/`.
+
+## H33-LS live suite 2026-11-27 (Vast lane 41)
+
+`so-live-suite` x2 on shipped defaults (plan 33 merged), frozen bundle `59f375e3`: deltas 43/43 x2, facts 13/20 x2, rejected 36/36 x2,
+arcs 2/2, epistemic 2/3, ledger 2/2, intents 11/14 and 12/14. Against the current goldens (scorer-v3 base 2026-10-28: facts 14/20,
+intents 11-12/14, rest equal): facts -0.05 (one fixture): **MISS** on the within-0.02 rule; every other tier within 0.02. Vast batch
+3's on arm (2026-11-01, also post-33) read facts 13/20 too. Floor not retuned. Read-prompt payload golden still owed. Full record:
+`gpu-queue-2026-10-30.md` §Vast rows record 2026-11-27.

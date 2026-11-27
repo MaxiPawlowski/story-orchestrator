@@ -258,3 +258,8 @@ MW1-B2, CPU Sol labels). Floors for those rows are stated there, before any run.
   `chapterRetained.review.test.ts` vectorfox case counts per round instead of exactly one query.
 - No live gate: no ST, no lanes, no GPU (brief). Payload goldens / prefix gate owed with the GPU rows. Floors F-B3 (@150)
   and F-B4 (E0 private) missed; recorded, switches stay on.
+
+## GPU rows status 2026-11-27 (Vast)
+
+Not run on the 2026-11-27 Vast window (`gpu-queue-2026-10-30.md` §Vast rows record 2026-11-27): MW1-PROBE-U (lane scenario unbuilt),
+MW1-A1 (rides A3-R), MW1-A2 (long session per arm, not reached), MW1-A3 (labelled pairs unbuilt), MW1-A4 (rides a GS1 campaign run).

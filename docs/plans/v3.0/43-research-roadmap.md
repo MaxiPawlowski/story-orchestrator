@@ -791,3 +791,10 @@ Follow-up to K (owner: "all entries"). Branch `v3.0-43-k2`.
   current): jest 11,600 passed / 3 skipped, Storybook 1,167, test:debug, replay, release, plugin, lint, typechecks, build.
   Main `dist/index.js` 1,236,237 B of 1,300,000.
 - After the gates run master moved by one docs-only commit (`69fc53b17`, roadmap + gpu queue records); merged in cleanly, no rerun (docs tier needs none).
+
+## M43-L2b live 2026-11-27 (Vast lane 41)
+
+Vast 2x3090 box 62882574 (Artemis 31B on GPU 0, patched llama.cpp + MTP + RAM member cache, 32K, one slot, gateway `127.0.0.1:18890`), lane 41 (server plugins off, so no judge, harness or lore-commit plugin), bundle `59f375e3` (master `20a94a454`, staged 18:44Z) frozen from a copy for every row (`st-lanes bundle 41 freeze --from <copy>`), images and sprites off for the rows. Scratch scenario `v30-43-l2b-lore-aliases-live.json` (so-sessions `evidence/phase-c/vast-rows-2026-11-27/rows/scenarios/`): a
+story-book entry keyed only on a codex person's full name, the chat naming the person by alias, a real reply per arm. **PASS x1**:
+off arm scan copy keys = the full name, not fired; on arm (default) the copy gains the alias and the entry fires from the keyword scan
+(forced 0); book file byte-equal throughout (no lorebook written). Run `runs/2026-11-27T20-36-25-666Z-so-scenario-run`.

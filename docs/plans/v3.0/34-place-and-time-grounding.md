@@ -148,3 +148,12 @@ Gates (branch tree `b2c47f1d`, shared by plans 31 and 34):
 ARMS-34S1 (notes): **PASS**, Sol 25 pairs. Preference on 25 / off 0; categories +0.28/+3.04/+0.12/+0.08; flags 1 vs 19; closure
 25/25; echo 0; place/day-part contradictions 2 vs 20 (down 0.90, floor 0.5). Full numbers with ARMS-31S1/31S2 in plan 31's
 Rating record. `memory.historyNotes` default flipped to on in branch `v3.0-g1-defaults`. Still owed: 34 S2 live gate, S0.
+
+## S2 live gate 2026-11-27 (Vast lane 41)
+
+Vast 2x3090 box 62882574 (Artemis 31B on GPU 0, patched llama.cpp + MTP + RAM member cache, 32K, one slot, gateway `127.0.0.1:18890`), lane 41 (server plugins off, so no judge, harness or lore-commit plugin), bundle `59f375e3` (master `20a94a454`, staged 18:44Z) frozen from a copy for every row (`st-lanes bundle 41 freeze --from <copy>`), images and sprites off for the rows. Scratch scenario `v30-34s2-lore-pins-live.json` (so-sessions `evidence/phase-c/vast-rows-2026-11-27/rows/scenarios/`): an
+owned book with 'Harbour' and 'Cellar' (keys never in chat), `place_lore` harbour -> Harbour, cellar -> Cellar, Cellar in the start
+beat's `world_info` disable set, location moved with `/cp set`, extraction pinned SCENE_NONE. **PASS x1** (a first run stopped at a
+10 s scheduler wait after an 82 s reply, harness; its harbour half had passed too): at harbour the real reply's scan forced, landed
+and fired 'Harbour' (`storyOrchestratorLoreEvidence.lastSettled()`); at cellar the gated entry was not forced, landed or fired; the
+book file byte-equal before and after. Run `runs/2026-11-27T20-39-44-185Z-so-scenario-run`. S0 still owed.
