@@ -787,3 +787,7 @@ Recommended order: 57 ∥ 58 → 59 D1 → 60 → 61; 62 H1 any time; 62 F rows 
 - Conflict rows G4-G8 go to 58.
 - Candidates D-G. PLANNED, docs only.
 - Review of 49-64 and one build order: `65-review-2026-11-27.md`.
+
+## Model default 2026-11-27
+
+- 2026-11-27 (owner): default Sol moves to gpt-6.2-sol; ratings before this date used 6.1-sol, so cross-date rating comparisons carry a rater change. Live PONG/authoring proof on 6.2-sol OWED (subscription quota reached 2026-11-27).

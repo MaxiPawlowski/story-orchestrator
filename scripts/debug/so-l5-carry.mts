@@ -7,7 +7,7 @@ import { build } from 'esbuild';
 import { draftInputs, parseRatings, ratePrompt, readChat, score, type CarryInputLike, type CarryItem, type Rating } from './lib/l5Carry.mts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const MODEL = 'openai/gpt-6.1-sol';
+const MODEL = 'openai/gpt-6.2-sol';
 const USAGE = 'usage: so-l5-carry.mts pick --chat <chat.jsonl> --out <items.json> | rate --items <items.json> --out <ratings.jsonl> [--batch 10] [--max-calls 50] | score --items <items.json> --ratings <ratings.jsonl>';
 
 const arg = (name: string, fallback?: string): string => {

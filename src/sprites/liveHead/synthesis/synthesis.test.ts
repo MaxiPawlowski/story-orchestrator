@@ -173,7 +173,7 @@ describe("vision landmark provider (wired, never called for real here)", () => {
     const { landmarks } = syntheticBust(1);
     const send = jest.fn(async () => ({ ok: true as const, text: `\`\`\`json\n${JSON.stringify({ refused: false, landmarks })}\n\`\`\``, finish: "stop" as const,
       meter: { effort: "high" as const, applied: true, collapsed: false, unsupported: null, budget: 0, chars: 0, tokens: null } }));
-    const provider = visionLandmarkProvider({ target: async () => ({ id: "openai/gpt-6.1-sol", context: 32768, image: true }), send });
+    const provider = visionLandmarkProvider({ target: async () => ({ id: "openai/gpt-6.2-sol", context: 32768, image: true }), send });
     expect(await provider(request, new AbortController().signal)).toEqual(JSON.parse(JSON.stringify(landmarks)));
     const sent = (send.mock.calls[0] as unknown as [ReturnType<typeof visionRigRequest>])[0];
     expect(sent.prompt).toContain("160 x 224"); expect(sent.prompt).toContain("\"landmarks\""); expect(sent.images?.[0].data).toBe("cG5n");
@@ -183,7 +183,7 @@ describe("vision landmark provider (wired, never called for real here)", () => {
     expect(() => readLandmarkAnswer("no json")).toThrow("did not return");
     const none = visionLandmarkProvider({ target: async () => undefined, send: jest.fn() });
     await expect(none(request, new AbortController().signal)).rejects.toThrow("not offered");
-    const failing = visionLandmarkProvider({ target: async () => ({ id: "openai/gpt-6.1-sol", context: 1, image: true }),
+    const failing = visionLandmarkProvider({ target: async () => ({ id: "openai/gpt-6.2-sol", context: 1, image: true }),
       send: async () => ({ ok: false as const, kind: "auth" as const, message: "sign in" }) });
     await expect(failing(request, new AbortController().signal)).rejects.toThrow("sign in");
   });

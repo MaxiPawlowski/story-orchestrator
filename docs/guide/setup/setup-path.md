@@ -131,9 +131,9 @@ The wizard and Ask want a strong tool-calling model, not a roleplay model. More:
 ### The wizard's model
 
 - **What it does:** stories built through reliable tool calls.
-- **Cost:** gpt-6.1-sol takes about 25 s per Ask answer and about half an hour per wizard run, on the subscription.
+- **Cost:** gpt-6.2-sol is the default since 2026-11-27; gpt-6.1-sol took about 25 s per Ask answer and about half an hour per wizard run, on the subscription.
 - **Where:** **Settings → Models → Models per task → Wizard and road ahead**. Left on its default it uses
-  opencode `openai/gpt-6.1-sol` when the harness offers it, else the first DeepSeek profile (paid per token past its
+  opencode `openai/gpt-6.2-sol` when the harness offers it, else the first DeepSeek profile (paid per token past its
   quota), else the memory model.
 - **How to check:** the select names its default as "Default: …", and no repair row reports a model outage.
 

@@ -73,7 +73,7 @@ test('a private OpenCode server (no login, no owner data): the transport\'s real
         assert.match(view.serviceVersion, /^2\./);
         assert.equal(view.logins.openai.state, 'unpaired', 'a fresh server has no OpenAI sign-in');
         assert.match(view.logins.openai.message, /opencode auth login/);
-        const refused = await t.ready('openai/gpt-6.1-sol');
+        const refused = await t.ready('openai/gpt-6.2-sol');
         assert.deepEqual([refused.ok, refused.kind, refused.loginState], [false, 'auth', 'unpaired']);
         const handle = view.handle;
         const modelRows = [...view.models.values()];
@@ -92,7 +92,7 @@ test('a private OpenCode server (no login, no owner data): the transport\'s real
 
         const failed = await t.internals.runSession(handle, {
             agent: transport.TEXT_AGENT, directory: textDir, rules: transport.textRules(), check: transport.toolsDenied,
-            model: { providerID: 'openai', id: 'gpt-6.1-sol' }, prompt: 'Say PONG.', files: [], deadlineMs: 60_000, startedAt: Date.now(), maxOutputChars: 1000,
+            model: { providerID: 'openai', id: 'gpt-6.2-sol' }, prompt: 'Say PONG.', files: [], deadlineMs: 60_000, startedAt: Date.now(), maxOutputChars: 1000,
             signal: null, label: 'isolated-test', allowedTool: () => false,
         });
         assert.deepEqual([failed.ok, failed.kind], [false, 'config'], JSON.stringify(failed));

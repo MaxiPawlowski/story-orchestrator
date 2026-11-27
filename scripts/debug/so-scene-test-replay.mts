@@ -16,7 +16,7 @@ v2.8 plan 48 S7, S8, S9, S11 (CL), offline, no ST. The frontier set (test/measur
 20 synthetic English frontiers) is frozen by sha256 in frontiers.lock.json; every command refuses a set that drifted.
 replay: for each frontier x forced outcome (expected, altered, interrupt) builds the director input and prompt with the
 shipped code (livingUnit.directorInput, prompt.ts, sceneTest.ts) and runs the shipped runDirector (parse, ops + scene check,
-guard, critic, one retry) on the authoring route: opencode openai/gpt-6.1-sol for the director and its critic (never
+guard, critic, one retry) on the authoring route: opencode openai/gpt-6.2-sol for the director and its critic (never
 -fast, never DeepSeek). Writes <dir>/run<k>/drafts/<frontier>-<outcome>.json: every raw answer, the parse, ops, scene, guard
 and critic refusals per attempt, the narrated-player detector, the changed kind and the delivered anchor. Resumable.
 --plumbing answers with canned drafts and verdicts, no model call; plumbing output is never a measurement.

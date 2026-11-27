@@ -17,7 +17,7 @@ const USAGE = `Usage:
 v2.8 plan 21 E0: ranking within the retrieved set.
 sessions     lists the session chats under <root>/T*/T*-*/ the private set may use (40+ spoken messages; a copy sharing
              over half its text with a longer kept chat is dropped). Counts and session ids only.
-label-write  one Sol call per kept session (opencode run --standalone, openai/gpt-6.1-sol, tools off) writes --per
+label-write  one Sol call per kept session (opencode run --standalone, openai/gpt-6.2-sol, tools off) writes --per
              questions with an asking turn and gold ids into <dir>/written/. Resumes: a written session is skipped.
 label-check  one blind claude -p call per written session (tools off, the owner's login) finds each question's answer
              ids without seeing the gold, into <dir>/checked/. Resumes.
