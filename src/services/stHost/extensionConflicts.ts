@@ -19,7 +19,7 @@ interface KnownExtension {
   id: ExtensionConflict;
   folders: readonly string[];
   settingsKey?: string;
-  legacySettingsKey?: string;
+  formerSettingsKey?: string;
   on: (settings: Settings, storage: (key: string) => string | null) => boolean;
 }
 
@@ -61,7 +61,7 @@ const recastAutorun = (settings: Settings): boolean => settings?.enabled !== fal
 const worldsApartOn = (settings: Settings): boolean => settings?.enabled !== false;
 
 // ST Deslopper cc1c5b7 (github.com/closuretxt/st-deslopper): settings at extension_settings.st_deslopper (core/constants.js:2; the
-// pre-rename st_desloper is carried over, :4, settings/settingsManager.js:55-56); `enabled` defaults true, `rewriteSaved` false
+// earlier spelling st_desloper is carried over, :4, settings/settingsManager.js:55-56); `enabled` defaults true, `rewriteSaved` false
 // (settingsManager.js:8, 11); only both on rewrites saved `mes` and saves with no message event (st/cleaner.js:34-37, st/rewrite.js:1-40).
 const deslopperRewrites = (settings: Settings): boolean => settings?.enabled !== false && settings?.rewriteSaved === true;
 
@@ -107,7 +107,7 @@ export const KNOWN_EXTENSIONS: readonly KnownExtension[] = [
   { id: "nemo-lorebook-spacing", folders: ["third-party/NemoPresetExt"], on: nemoSpacing },
   { id: "recast-autorun", folders: ["third-party/recast-post-processing"], settingsKey: "Recast", on: recastAutorun },
   { id: "worldsapart", folders: ["third-party/st-worldsapart"], settingsKey: "worldsApart", on: worldsApartOn },
-  { id: "deslopper-rewrite-saved", folders: ["third-party/st-deslopper"], settingsKey: "st_deslopper", legacySettingsKey: "st_desloper", on: deslopperRewrites },
+  { id: "deslopper-rewrite-saved", folders: ["third-party/st-deslopper"], settingsKey: "st_deslopper", formerSettingsKey: "st_desloper", on: deslopperRewrites },
   { id: "deep-swipe", folders: ["third-party/deep-swipe"], settingsKey: "deep-swipe", on: deepSwipeOn },
   { id: "echocore", folders: ["third-party/SillyTavern-EchoCore", "third-party/SillyTavern-GPT-SoVITS", "third-party/st-direct-tts"], on: echoCoreOn },
   { id: "ejs-template", folders: [EJS_TEMPLATE_FOLDER], settingsKey: "EjsTemplate", on: ejsTemplateOn },
@@ -130,7 +130,7 @@ const loaded = (host: ExtensionConflictHost, disabled: ReadonlySet<string>, fold
   folders.some((folder) => !disabled.has(folder) && typeof host.manifest === "function" && Boolean(host.manifest(folder)));
 
 const settingsOf = (root: Record<string, unknown>, known: KnownExtension): Settings => {
-  const key = [known.settingsKey, known.legacySettingsKey].find((name) => name && isRecord(root[name]));
+  const key = [known.settingsKey, known.formerSettingsKey].find((name) => name && isRecord(root[name]));
   return key ? root[key] as Record<string, unknown> : undefined;
 };
 
