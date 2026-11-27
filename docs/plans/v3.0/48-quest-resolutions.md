@@ -451,3 +451,13 @@ retune; the floors stay as declared.
   rejected lines) in its error on a fail and in its output on a pass, so the next run confirms or refutes the cause.
 - Product, not built (proposal): a Studio warning for a quest lifecycle, resolution or consequence gate that reads a
   non-latching extractor bool, since authors will hit the same trap.
+- Gates on `c1347566a`: `node C:/dev/backups/story-orchestrator/heavy.mjs p48f -- npm run gates:quick` green 197.8s (typecheck,
+  typecheck:test, jest related, replay `--cached`); full `npm run gates -- --jobs=1` via the lock, no `--resume`, Storybook
+  included: `gates: all green in 818.8s` (test:replay 144.7s, test-storybook:ci 288.9s, test 232.8s, build, test:debug,
+  typecheck, typecheck:test, lint, debug:typecheck, test:plugin, test:release all ok).
+- No-model scenario ×2 on lane 43 (offline), bundle frozen from this branch (`058e4bce`, `st-lanes.mts bundle 43 freeze
+  --from <worktree>`): `st-lanes.mts run 43 --bundle <lanes>/43/bundle/058e4bcea5f2ad00 -- scripts/debug/so-scenario.mts run
+  test/scenarios/v30-48-resolutions.json --sandbox --group "Group: Arin, DM Narrator"`: both `ok: true`, 18/18 steps,
+  residue clean; the new last step closes `ransomed` with coins -3. Evidence `<lanes>/43/debug/runs/2026-11-27T21-27-26-272Z-so-scenario-run`,
+  `…/2026-11-27T21-29-11-812Z-so-scenario-run`. Lane 43 unfrozen and stopped.
+- Owed: the real-model journey ×2 on a frozen bundle of this branch (new measurement), then the Sol rating (quota).
