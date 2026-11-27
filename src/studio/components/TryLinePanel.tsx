@@ -19,7 +19,7 @@ export const TRY_LINE_COPY = {
   evidence: "Commitment evidence",
   noEvidence: "No quality has commitment evidence.",
   passes: "passes",
-  held: (reason: string | null) => `held${reason ? `: ${reason}` : ""}`,
+  held: (why: string | null) => (why ? `held: ${why}` : "held"),
   firstCue: (cue: string) => `first offer: "${cue}"`,
 };
 
