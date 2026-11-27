@@ -190,3 +190,20 @@ Repairs come after the counts, and each repair is blind-rated before it is switc
 
 #### Gates
 
+- `npm run gates:quick`: green apart from failures I caused and then fixed (lint max-len, session baseline, Show me target,
+  settings reference). Two earlier defect-replay reds were EBUSY/EPERM on rmdir of `%TEMP%\so-defect-replay-w*`, from
+  another worktree's run (environment). The third run was green.
+- First `heavy.mjs p59d2 -- npm run gates -- --jobs=1` on `b43c88862`: RED at test:release (`suiteCoverage.test.mjs`:
+  `prose-repairs` had no plan 24 matrix row). Fixed in `90870d30b` (row in `v2.8/24-test-plan.md`).
+- `node C:/dev/backups/story-orchestrator/heavy.mjs p59d2 -- npm run gates -- --jobs=1` on `90870d30b` (no `--resume`,
+  Storybook included): all green in 692.2s (test:replay, test-storybook:ci, test, build, test:debug, typecheck,
+  typecheck:test, lint, debug:typecheck, test:plugin, test:release).
+- No-model live (real ST host path, no model): `st-lanes.mts batch --lanes 48 --repeat 2 --strict --bundle C:/dev/so-59-d2
+  test/scenarios/v30-59d2-prose-repairs.json`, frozen bundle `bbd72d29` from the checkout: GREEN x2 (68 s, 62 s;
+  `C:\dev\so-lanes\batch-2026-11-27T20-38-33-166Z.json`). The one failed request per run is `/text-completions/props` 500
+  on the offline lane, which is expected. The scenario shows a `/sendas` reply repaired once, a repeat event writing
+  nothing, a swipe repaired again with its swipe slot updated, and each switch off leaving its own family alone.
+- **Real-model live gate: NOT run, so NOT green.** Lane 41 and the one Vast text slot were in use by another agent. Owed:
+  real replies on a model lane with both repairs on, then counts with `so-prose-measures.mts score` (raw replies via
+  `repair` for the before/after).
+- Not merged.
