@@ -1,5 +1,5 @@
 import {
-  QUEST_FROM, QUEST_LIFECYCLE, isFactionKey, isStoryTimeKey, questClosedKey, questConsequenceKey,
+  LAPSED_RESOLUTION, QUEST_FROM, QUEST_LIFECYCLE, isFactionKey, isStoryTimeKey, questClosedKey, questConsequenceKey,
   type GateLeaf, type GateNode, type Milestone, type PrimitiveValue, type Quality, type Quest, type QuestConsequence, type QuestFrom, type QuestProgress,
   type QuestRequirement, type QuestResolution, type QuestReward, type QuestStep, type ValidationError,
 } from "../schema";
@@ -27,7 +27,6 @@ export const QUEST_LABEL_SOFT_MAX = 40;
 export const AUTHOR_NOTE_MAX = 600;
 export const QUEST_RESOLUTIONS_MAX = 8;
 export const QUEST_CONSEQUENCES_MAX = 8;
-export const LAPSED_RESOLUTION = "lapsed";
 export const TIME_KEYS: readonly string[] = ["message_count", "messages_in_checkpoint", "elapsed", "player_turns_in_checkpoint"];
 const RESERVED_RESOLUTION_IDS: readonly string[] = [...QUEST_LIFECYCLE, "closed"];
 export const SUGAR_IDS: readonly string[] = ["done", "failed"];

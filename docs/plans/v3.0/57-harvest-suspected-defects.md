@@ -1,6 +1,8 @@
 # v3.0 57 — Harvest 2026-11-15: suspected defects (fixture first)
 
 Status 2026-11-15: PLANNED, docs only, not scheduled. Source: `56-harvest-2026-11-15.md` §B and §H2. CPU only, no model.
+Status 2026-11-27 (65 build order items 3, 4): B1 BUILT on `v3.0-57-n1` (reasoning + polish sites; audience `SourceRevision`
+left open, below); B3 measured, count 0, closed with nothing built. B2, B4, H2 not started. Gate record at the end.
 
 ## Why
 
@@ -28,6 +30,23 @@ starts with a failing fixture. A row whose fixture passes on master is closed as
 - Fixture: a message with three swipes; read the reasoning, polish, promise and arc state; delete the middle swipe; read again.
 - Fix shape: one shared `revisionOf` = `send_date` + text hash (the `fingerprintOf` reasoning), used by all three call sites.
 - The polish ledger keys, and anything persisted under the old key, are recomputed on read (no migration; owner rule).
+- As built 2026-11-27 (one key per site, not one shared `revisionOf`: `send_date` + text hash would end the reasoning
+  staleness check and break the continue prefix, whose text grows):
+  - reasoning: `send_date` + hash of the reasoning text (`runtime/reasoningRevision.ts`). A rewrite of `mes` keeps the key, so
+    it still reads stale; a lower swipe's delete no longer moves the key.
+  - polish continue prefix (shadow, stand-in): `ContinuedPrefixes` in `polish/ledger.ts`, the texts seen per `send_date`, longest
+    one the continued text starts with.
+  - polish ledger: a candidate is chat + id + `send_date` + start hash; `swipeId` is gone from `CandidateKey` and
+    `writeMismatch` (`polishReplyText` writes the current `swipe_id` at write time). `PolishRecord.swipeId` in the ring stays
+    as a record of what ran, never a key.
+- Open (decide separately, 65 W1): the audience contract's `SourceRevision.swipeId` is unchanged. Sites: `memory/audience.ts:45-46`,
+  minted at `memory/promises/impl.ts:113`, `memory/arcThreads.ts:44`, `memory/witness/contract.ts:41`,
+  `runtime/yourMove.ts:16` `messageRevision`; read at `memory/recall/cacheKey.ts:17`, `runtime/talkControl.ts:23`,
+  `memory/audienceRules.ts:57` (`mayAdd`). Also on the swipe number, same class: `extraction/chatRows.ts:7` (the read window's
+  `swipeId`, which feeds witness spans) and `runtime/emptyReply.ts:104` (the one-retry guard; a decrement there can at most
+  allow or skip one retry). After a lower swipe's delete an open promise's source reads changed and `mayAdd` fails closed
+  (safe, loses the reminder). Choice for the owner: keep fail-closed, or key audience identity on `send_date` + hash and
+  accept that an edit and a swipe-delete look alike.
 
 ### B2 A construction-only loop never reaches polish (S)
 
@@ -51,6 +70,12 @@ starts with a failing fixture. A row whose fixture passes on master is closed as
   before the tag into reasoning.
 - Guard: never when the text after the tag is empty (`emptyReply.ts` owns that case).
 - Test: `thoughtLeak.test.ts` rows for empty reasoning with the tag, without the tag, and with nothing after the tag.
+- Measured 2026-11-27: **count 0, closed, nothing built.** Scan of the private `so-sessions` archive at its HEAD (`f8da13898`),
+  every `.json`/`.jsonl` blob (113,147): 1,341 unique assistant chat rows (`send_date` + `mes`; 762 with reasoning, 579
+  without). Rows with the template's closing tag `<channel|>` in `mes`: 0; with it and empty `extra.reasoning`: 0; with the
+  opener in `mes`: 0. The tag does occur in the archive, only in raw backend records (controller `replies.jsonl`, bench
+  `rows.jsonl`, blind packs) and in settings/payload dumps, never in a parsed ST row. Counts only; script kept outside the repo.
+  Reopen if a live session shows it.
 
 ### B4 A flashback can move story time (S-M)
 
@@ -112,3 +137,27 @@ starts with a failing fixture. A row whose fixture passes on master is closed as
 - B2 (a) ships on by default once built, below its floor too (the owner's standing rule; no off-until-rated exception).
   The blind rating is recorded as owed.
 - B4: the fix is chosen after the live read (unchanged).
+- Audience `SourceRevision.swipeId` (open item from the B1 build): keep it as is. It fails closed (an open promise loses
+  its reminder after a lower swipe is deleted), which is the privacy-safe side; no change.
+
+## Gate record (2026-11-27): B1 built, B3 measured
+
+Branch `v3.0-57-n1` (worktree `C:/dev/so-57-n1`, from master `4474e70b9`), with 65 N1 (record in 52). Not merged.
+
+- B1, tests first, each failing on master before the fix:
+  - `runtime/reasoningRevision.test.ts` (2): shared `send_date`, survivor keeps its reasoning (master: stale); own
+    `send_date`, a rewrite after the delete still reads stale (master: missed).
+  - `polish/ledger.test.ts` (4): a candidate opened before a lower swipe's delete still writes and dedups (master:
+    `write-mismatch`); `ContinuedPrefixes` finds the continued text after the delete, never a text it does not continue,
+    longest wins. The old assertion that a bare `swipe_id` change is a mismatch was the defect; it now changes the text too.
+  - `runtime/polishShadow.review.test.ts` (1): a continue after the delete records the suffix window (master: no record).
+  - `runtime/polishStandIn.review.test.ts` (1): a continue after the delete polishes the suffix (master: skipped).
+- B1 live, no-model lane 44, frozen bundle `45c6ea15` (this branch), `test/scenarios/v30-57-b1-swipe-delete.json` (a narrator
+  reply, two swipes arriving as ST emits them, shared `send_date`, real `/delswipe 2`, then a continue):
+  - run 1 PASS, run 2 PASS (`The clerk leans on the counter. *She grins again.*`, skipped 0, written +1).
+  - Control on the staged pre-fix bundle `60660cf4`: FAIL (`skipped: 1`, suffix not polished), as expected.
+  - Reasoning has no page handle without a model call (its readers are the inner beat and the memory read); it is proven in
+    jest only. Deviation recorded.
+  - Lane prep and restore as in 52's N1 record (no-model re-applied, `settings.json` restored byte-identical, lane stopped).
+- B3: count 0 (above), nothing built, no live gate (plan rule).
+- Gates: `npm run gates:quick` green 288.9s. Full: `node C:/dev/backups/story-orchestrator/heavy.mjs p57n1 -- npm run gates -- --jobs=2` (no `--resume`, Storybook included) on `4dfeb1ad1`: **all green in 744.5s**, 11 steps (test:replay 148.2s, test 425.0s, test-storybook:ci 586.2s, typecheck, build, test:debug, typecheck:test, debug:typecheck, test:plugin, test:release, lint). The records were added after that run (docs only).

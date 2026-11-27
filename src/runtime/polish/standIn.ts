@@ -1,5 +1,5 @@
 import type { WriteResult } from "@utils/writeResult";
-import { candidateKey, CONTINUED_TYPES, rowIneligible, writeMismatch, type AbandonReason, type ConsumptionLedger, type PolishRow } from "../../polish/ledger";
+import { candidateKey, ContinuedPrefixes, CONTINUED_TYPES, rowIneligible, writeMismatch, type AbandonReason, type ConsumptionLedger, type PolishRow } from "../../polish/ledger";
 import { fingerprintOf } from "../fingerprints";
 import type { RunGuard } from "../runToken";
 
@@ -35,8 +35,6 @@ export interface StandInDeps {
 
 const hash = (row: PolishRow) => fingerprintOf(row);
 
-const revisionOf = (row: PolishRow) => `${String(row.send_date ?? "")}|${typeof row.swipe_id === "number" ? row.swipe_id : 0}`;
-
 const transform = (text: string, config: StandInConfig) => (config.find ? text.split(config.find).join(config.replace) : text);
 
 const hasReasoning = (row: unknown): boolean => {
@@ -46,7 +44,7 @@ const hasReasoning = (row: unknown): boolean => {
 
 export function createStandIn(deps: StandInDeps) {
   const stats: StandInStats = { settled: 0, written: 0, unchanged: 0, skipped: 0, failed: 0, carryHides: 0, abandoned: {} };
-  const seen = new Map<string, string>();
+  const seen = new ContinuedPrefixes();
   const abandon = (reason: AbandonReason) => { stats.abandoned[reason] = (stats.abandoned[reason] ?? 0) + 1; };
 
   const settle = async (messageId: number, type: unknown): Promise<void> => {
@@ -56,7 +54,7 @@ export function createStandIn(deps: StandInDeps) {
     if (!row || rowIneligible(row, config.includeScripted && type === "command" ? "normal" : type, false)) return;
     const text = row.mes as string;
     const continued = typeof type === "string" && CONTINUED_TYPES.has(type);
-    const prefix = continued ? seen.get(revisionOf(row)) ?? null : "";
+    const prefix = continued ? seen.prefixOf(row, text) ?? null : "";
     if (prefix === null || !text.startsWith(prefix)) { stats.skipped += 1; return; }
     stats.settled += 1;
     const run = deps.run();
@@ -70,7 +68,7 @@ export function createStandIn(deps: StandInDeps) {
     if (reason) { abandon(reason); return; }
     if (!run.stillOwns()) { abandon("chat-changed"); return; }
     const next = prefix + transform(text.slice(prefix.length), config);
-    seen.set(revisionOf(row), next);
+    seen.remember(row, next);
     if (next === text) { stats.unchanged += 1; return; }
     if (!deps.write(messageId, row, next).ok) { stats.failed += 1; return; }
     stats.written += 1;
