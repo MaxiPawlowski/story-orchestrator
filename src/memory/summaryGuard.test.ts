@@ -57,13 +57,13 @@ describe("v3.0 41 A2: collapse guard on the rolling short-term summary (memory.s
     const previous = "Wren and Mira reached the inn and spoke at length with Tobin about the road ahead and its many dangers.";
     const short = "Wren, Mira and Tobin talked.";
     expect(short.length).toBeLessThan(previous.length * SUMMARY_MIN_SHARE);
-    expect(guardSummary({ summary: short, previous, window: WINDOW, vocabulary: VOCAB, covered: nothing })).toEqual({ ok: false, reason: "collapsed", dropped: 0 });
+    expect(guardSummary({ summary: short, previous, window: WINDOW, vocabulary: VOCAB, covered: nothing })).toEqual({ ok: false, reason: "collapsed", dropped: 0, names: [] });
     expect(guardSummary({ summary: short, previous, window: "", vocabulary: VOCAB, covered: nothing })).toMatchObject({ ok: true });
     expect(guardSummary({ summary: short, previous: null, window: WINDOW, vocabulary: VOCAB, covered: nothing })).toEqual({ ok: true, entities: ["Wren", "Mira", "Tobin"] });
   });
 
-  it("a refusal names a count, never the dropped names", () => {
+  it("a refusal counts the dropped names and, since v3.0 64 D3, lists them as the previous summary spells them", () => {
     const verdict = guardSummary({ summary: "They left.", previous: CHAIN[0], window: WINDOW, vocabulary: VOCAB, covered: nothing });
-    expect(verdict).toEqual({ ok: false, reason: "dropped-detail", dropped: 6 });
+    expect(verdict).toEqual({ ok: false, reason: "dropped-detail", dropped: 6, names: ["Wren", "Mira", "Lantern Inn", "Tobin", "Grey Quarry", "Esk"] });
   });
 });

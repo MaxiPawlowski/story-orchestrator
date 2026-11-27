@@ -109,6 +109,8 @@ itself. All are on; each can be switched off on its own to compare.
   with the model's own tokenizer, so SillyTavern does not trim further messages between two cuts.
 - **Keep the recent summary from losing names**: a new rolling summary of recent play is refused, and the previous one
   kept, when it drops a person, place or thing that no other memory still holds, or shrinks below 60% of the old one.
+  A summary that dropped names is asked for once more, naming them (one more model call); a name whose line would
+  restate a kept secret is never named.
 - **Settle unclear old-versus-new memories while idle**: when two memories might be an old and a new version of the same
   thing, the memory model gets one short question while nothing is being written; the answer applies at the next reply
   (the old memory is retired, or both are kept). A swipe or edit takes it back.

@@ -1,6 +1,6 @@
 # v3.0 61 — Cited memory: cited canon, removal evidence, merge citations
 
-Status 2026-11-15: PLANNED, docs only, not scheduled. Source: `56-harvest-2026-11-15.md` §E1-E4. Reports:
+Status 2026-11-27: E4 folding + 64 D3 BUILT on branch `v3.0-61-e4` (unmerged, D3 live gate owed; see Gate record); E4 post-summary check, E1-E3 PLANNED. Was 2026-11-15: PLANNED, docs only. Source: `56-harvest-2026-11-15.md` §E1-E4. Reports:
 `cairn-memory.md` P1, `worldhopper.md` P1, `scene-archivist.md` P1-P2.
 
 ## Why
@@ -105,3 +105,38 @@ Status 2026-11-15: PLANNED, docs only, not scheduled. Source: `56-harvest-2026-1
 - E1 (65 B1, Astra 6.2): canon today has three labelled parts, and the player's Memory tab shows only WHAT HAS HAPPENED
   (`memory/canon.ts:17-20`; unlabelled text is shown whole). N flat statements would put current state and facts in front
   of the player. Each statement carries its part (happened, state, fact) and `getCanonProse()` renders the first only.
+
+## Gate record
+
+### E4 quote folding + 64 D3 dropped-name report and named retry, 2026-11-27 (branch `v3.0-61-e4`, 855c1bbf0)
+
+- E4 built (65 A2): `utils/foldedFind.ts` folds per grapheme segment (base + marks) with `foldTerm` (NFKC, curly/straight
+  quotes, dashes) and keeps an offset map, so a match maps back to original offsets; a match that would split a folded
+  segment (half a ligature, a letter without its mark) is refused; case sensitive. Used by promise quote resolution and
+  deadlines (`memory/promises/impl.ts` `locateIn`: exact first, then folded; the stored quote/deadline is the message's own
+  slice, so the span stays byte-exact to the original) and the witness span anchor (`memory/witness/contract.ts`:
+  exact occurrences first, folded only when there is none; ambiguity still refuses).
+- E4 not built: the post-summary promise check (re-attach a promise the summary dropped). Not in 65 build-order item 12;
+  65 A2 says it must test the output, and putting a promise quote into the shared short-term tier needs its own audience
+  decision (the reminder is promisee-private today).
+- 64 D3 built: `guardSummary` returns `names` with `dropped` (as the previous summary spells them, in its order; every
+  other refusal `names: []`). A `dropped-detail` refusal retries once at once (`runtime/shortTermVerdict.ts`
+  `askShortTerm`, token checked after each call) with one prompt line "The last draft dropped names only the existing
+  summary holds. Keep each of them: …" (`buildShortTermSummaryPrompt` `keep`). Names pass `retryNames` first: each name,
+  and the growing joined line, must survive the resting filter (`injector.restingLines`); none left = no retry. A refused
+  retry exhausts the input's `CompactionAttempts` (two model calls per refused input, as before). Journal stays count-only.
+  Rides `memory.summaryGuard` (no new switch); settings copy and player guide updated (`npm run docs:settings`).
+- Privacy proof: `runtime/secretSummaryRetry.review.test.ts` with real `heldSecrets`/`withoutSecretLines`: planted control
+  (previous summary restates the secret; the three-name line restates it joined, not alone); the retry prompt adds exactly
+  one line, its names are substrings of the previous summary, it carries no secret phrase, `keptFrom` false for the
+  resting view and the kept-out member; a secret-only vocabulary name never appears; journal and store carry no name;
+  an accepted retry stores the model text only; nothing survives the filter = no retry.
+- Tests first (failed before the code): `utils/foldedFind.test.ts`, `memory/quoteFold.test.ts`,
+  `memory/summaryGuardNames.test.ts`, the D3 block in `coordinators/compactionRefusal.review.test.ts`, the review test.
+  `summaryGuard.test.ts` "never the dropped names" rewritten (D3 reverses it on purpose). `passProfiles.test.ts` lists the
+  new call site.
+- Gates: `npm run gates:quick` green 153.6 s; `node C:/dev/backups/story-orchestrator/heavy.mjs p61e4 -- npm run gates --
+  --jobs=1` (no --resume) all green in 746.6 s on 855c1bbf0, Storybook included (first run on 93c7778ce RED at test:
+  `passProfiles.test.ts` call-site list, fixed in 855c1bbf0).
+- Live: E4 is pure (no lane run). D3 live gate NOT green: it changes a model-consuming retry and needs real-model proof
+  (owner OK pending; one text slot on the rented box).

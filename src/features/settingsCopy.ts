@@ -289,7 +289,8 @@ export const SETTING_COPY = {
   "memory.summaryGuard": copy(
     "Keep the recent summary from losing names",
     "A new rolling summary of recent messages is refused, and the previous one kept, when it drops a person, place or thing the old summary named that no other "
-      + "memory still holds, or when it shrinks below 60% of the old one. No model call.",
+      + "memory still holds, or when it shrinks below 60% of the old one. A summary that dropped names is asked for once more, naming them (one more model call); "
+      + "a name whose line would restate a kept secret is never named.",
   ),
   "memory.supersedeVerdicts": copy(
     "Settle unclear old-versus-new memories while idle",
