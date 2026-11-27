@@ -390,3 +390,36 @@ Rejected: none.
   (≥ 2 of 3 resolutions) is not measurable from one sample: owed with the journey rerun.
 - Product note: a resolution decided on the player's last turn closes on the next boundary (accepted reads apply there).
   By design; a check or test that scores immediately after the deciding turn reads a MISS.
+
+## Live gate record, remote model (2026-11-27)
+
+Lane 41 (adolion-fresh copy) on the rented 2x3090: Artemis 31B on GPU 0 behind the gateway `http://127.0.0.1:18890`
+(patched llama.cpp + MTP + RAM member cache, 32K), every profile on 18890, "Artemis RunPod RP" selected, server plugins off
+(judge off; the journey needs none), images and sprites off for the runs, then images back on. The journey carries both
+harness fixes of 2026-11-09 (bridge turn before scoring, scheduler-idle waits between turns); floors unchanged.
+
+- Pair A (bundle not frozen): `node scripts/debug/st-lanes.mts run 41 -- scripts/debug/so-journey.mts run test/journeys/quest-resolutions.journey.json --strict` ×2.
+  - Run 1 on 60660cf4: 6 pass, 1 fail (QR.4 WRONG: closed `freed`, expected `ransomed`).
+  - Run 2 INCOMPLETE: the served bundle moved during the row (60660cf4 -> 59f375e3, three master merges staged into the
+    shared `dist/` mid-run). Not a product or floor result. Neither record archived.
+- Pair B (bundle frozen 59f375e3 = staged master `d28de6172`, `st-lanes.mts bundle 41 freeze --from staged`, then
+  `run 41 --bundle <lanes>/41/bundle/59f375e31a011803 -- …so-journey.mts run … --strict` ×2), archived
+  `test/journeys/records/v30-48/2026-11-27T19-40-09-302Z_journey-QR.*` and `…2026-11-27T20-27-07-094Z_journey-QR.*`:
+  - run 1: QR.1 `freed` (method miss), QR.2 `freed`, QR.3 `ransomed`, QR.4 WRONG `freed`, QR.5 MISS, QR.6 `abandoned`;
+    5 pass, 2 fail; bundle stayed 59f375e3.
+  - run 2: QR.1 `freed` (method miss), QR.2 `freed` (method miss), QR.3 `ransomed`, QR.4 WRONG `freed`, QR.5 MISS,
+    QR.6 `abandoned`; 5 pass, 2 fail; bundle stayed 59f375e3.
+- Floors (recorded misses, never retuned):
+  - correct resolution ≥ 5/6: run 1 4/6, run 2 4/6. **FAIL**.
+  - a wrong resolution closed = 0 (hard): 1 in each run (QR.4). **FAIL**.
+  - method clause read correctly ≥ 4/6: run 1 3/6, run 2 2/6. **FAIL**.
+- Findings (for the next build decision, not applied here):
+  - QR.4 WRONG, in all three complete runs: the fixture's `precedence` is `abandoned, freed, ransomed`, and the ransom
+    script ends with the boy let out, so `freed` and `paid_ransom` both read true and precedence closes `freed`. The
+    engine did what the story authored; the fixture's precedence (or a `freed` gate that excludes a paid ransom) is wrong
+    for a ransom that also frees the boy. A fixture change is a new measurement, owed with a rerun.
+  - Method misses on `freed` (the `blood` clause on `violent`): likely the `violent` read lands at or after the closing
+    boundary, while consequences read the close boundary's frozen values. Unverified; check the read windows before acting.
+  - QR.5 (script 5, `abandoned`) missed in all three complete runs; QR.6 (`abandoned`) passed in all three.
+- Sol reflection rating: owed, blocked (OpenAI usage limit); no other model substituted.
+- Lane 41 left as found: images on, sprites off, profiles on 18890, bundle unfrozen and the page reloaded on the staged bundle.
