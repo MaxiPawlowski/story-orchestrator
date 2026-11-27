@@ -6,6 +6,7 @@ import {
   readWIEntry, readWIEntryAt, resolveGroupMemberId, restoreWIEntryAt, setStoryExtensionPrompt, unbindChatLorebook, updateWIEntryByUid, createWIEntry, deleteWIEntryAt,
   upsertWIEntry, vectorInsert, vectorPurge, vectorQuery,
 } from "@services/STAPI";
+import { inertWhileLoaded, templateHostOf } from "@services/stHost/templateGuard";
 import { getChatWindow, getLastMessageText } from "@extraction/chatWindow";
 import { scanningPromptHost } from "./scanMemory";
 import { getGlobalSettings } from "./settingsStore";
@@ -52,7 +53,7 @@ const tokenHost: TokenHost = { countTokens };
 
 const mirrorHost: MirrorHost = {
   ensureLorebook, loadLorebook, upsertWIEntry, disableWIEntry, bindChatLorebook, owner: currentChatOwner, scanActive: scanGatingActive, unbindChatLorebook,
-  listLorebooks: listAllLorebooks, readWIEntry,
+  listLorebooks: listAllLorebooks, readWIEntry, loreText: (text) => inertWhileLoaded(templateHostOf(getContext()), text, true),
 };
 
 export const coordinatorHosts = {

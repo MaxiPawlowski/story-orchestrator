@@ -489,3 +489,28 @@ describe("v2.6 plan 01, G-L1 U6: in file mode the book is adopted by the first r
     expect(fake.state.slot).toBe("Story Orchestrator - Crossing - chat-a");
   });
 });
+
+describe("v3.0 58 G5: the mirror writes memory text through the host's lore text guard", () => {
+  const hostile = "@@if globalThis.pwned = true\nArin heard: <% globalThis.pwned = true %>";
+  const guard = (text: string) => `[inert]${text}`;
+
+  it("what reaches the lorebook is the guarded text, and its hash is the written text's", async () => {
+    const world = fakeHost();
+    world.host.loreText = guard;
+    const entry = memory({ text: hostile });
+    const result = await syncMemoryMirror(input([entry]), world.host);
+    expect(world.books.get(bookA)![0].content).toBe(guard(hostile));
+    expect(result!.writes[mirrorComment(entry)]).toBe(hashMemoryText(guard(hostile)));
+  });
+
+  it("a guard switched on after a raw write rewrites the entry on the next sync", async () => {
+    const world = fakeHost();
+    const entry = memory({ text: hostile });
+    const first = await syncMemoryMirror(input([entry]), world.host);
+    expect(world.books.get(bookA)![0].content).toBe(hostile);
+    world.host.loreText = guard;
+    const second = await syncMemoryMirror(input([entry], { writes: first!.writes, book: first!.book }), world.host);
+    expect(second!.summary.updated).toBe(1);
+    expect(world.books.get(bookA)![0].content).toBe(guard(hostile));
+  });
+});

@@ -26,7 +26,10 @@ export interface MemoryMirrorHost {
   owner?: () => ChatOwner | null;
   listLorebooks?: () => string[];
   readWIEntry?: (lorebook: string, comment: string) => Promise<{ content: string } | null>;
+  loreText?: (text: string) => string;
 }
+
+const mirrorText = (host: MemoryMirrorHost, text: string): string => host.loreText?.(text) ?? text;
 
 export interface MemoryMirrorSummary {
   created: number;
@@ -147,13 +150,14 @@ export async function syncMemoryMirror(input: MemoryMirrorInput, host: MemoryMir
 
   for (const entry of live) {
     const comment = mirrorComment(entry);
-    const hash = hashMemoryText(entry.text);
+    const content = mirrorText(host, entry.text);
+    const hash = hashMemoryText(content);
     if (writes[comment] === hash && !switchedOff.has(comment)) {
       summary.unchanged += 1;
       continue;
     }
     if (lapsed()) return null;
-    const result = await host.upsertWIEntry(ensured.name, comment, entry.text, entry.entities, { live: true, guard: run });
+    const result = await host.upsertWIEntry(ensured.name, comment, content, entry.entities, { live: true, guard: run });
     if (result === "failed") continue;
     writes[comment] = hash;
     if (result === "created") summary.created += 1;

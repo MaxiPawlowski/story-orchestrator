@@ -34,6 +34,7 @@ const READS: Record<string, string> = {
   findTextGenPreset: "a lookup, not a write",
   vectorsWorldInfoOn: "a question about Vector Storage's own World Info setting",
   tavernOsOnWith: "a question about the install: is TavernOS HUD loaded, so its fetch wrapper rewrites generation requests",
+  templateEngineLoadedWith: "a question about the install: is ST-Prompt-Template loaded, so story text must be made inert",
   personaCrudAvailable: "a question about the install's slash commands (is /persona-create registered)",
   personaDescriptionSent: "a question about a persona placement value: does ST put the description in the prompt",
   getContext: "the host context accessor itself, not a write",
