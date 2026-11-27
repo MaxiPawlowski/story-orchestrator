@@ -6,9 +6,9 @@ export const LOOP_MODEL = Object.freeze({
 });
 
 export const LOOP_PROMPT_VERSION = 2;
-export const LOOP_RECIPE_VERSION = 3;
+export const LOOP_RECIPE_VERSION = 4;
 
-export interface LoopShape { width: number; height: number; frames: number; fps: number; steps: number; cfg: number; shift: number; crf: number; settle: number; webp?: number }
+export interface LoopShape { width: number; height: number; frames: number; fps: number; steps: number; cfg: number; shift: number; crf: number; settle: number; denoise: number; webp?: number }
 
 export const LOOP_TIERS = ["off", "cinemagraph", "lite", "full"] as const;
 export type LoopTier = (typeof LOOP_TIERS)[number];
@@ -17,8 +17,8 @@ export type VideoTier = Extract<LoopTier, "lite" | "full">;
 export const LOOP_ANCHOR_FRAMES = 4;
 
 export const LOOP_SHAPES: Readonly<Record<VideoTier, Readonly<LoopShape>>> = Object.freeze({
-  full: Object.freeze({ width: 896, height: 512, frames: 113, fps: 24, steps: 20, cfg: 5, shift: 8, crf: 23, settle: 8 }),
-  lite: Object.freeze({ width: 672, height: 384, frames: 29, fps: 12, steps: 16, cfg: 5, shift: 8, crf: 24, settle: 4, webp: 90 }),
+  full: Object.freeze({ width: 896, height: 512, frames: 113, fps: 24, steps: 20, cfg: 5, shift: 8, crf: 23, settle: 16, denoise: 0.8 }),
+  lite: Object.freeze({ width: 672, height: 384, frames: 29, fps: 12, steps: 16, cfg: 5, shift: 8, crf: 24, settle: 8, denoise: 0.8, webp: 90 }),
 });
 
 export const LOOP_SHAPE: Readonly<LoopShape> = LOOP_SHAPES.full;
@@ -67,11 +67,14 @@ export const loopModelFiles = (): Array<{ kind: string; name: string }> => [
 
 type Node = { class_type: string; inputs: Record<string, unknown> };
 
+export const settleWeight = (index: number, settle: number): number => Math.round((0.5 - 0.5 * Math.cos((Math.PI * (index + 1)) / (settle + 1))) * 1000) / 1000;
+
 export interface LoopGraphInput { image: string; prompt: string; key: string; seed: number; shape?: LoopShape; negative?: string }
 
 export function buildLoopGraph({ image, prompt, key, seed, shape = LOOP_SHAPE, negative = LOOP_NEGATIVE }: LoopGraphInput): Record<string, Node> {
   if (shape.frames % 4 !== 1 || shape.frames < 4 * LOOP_ANCHOR_FRAMES + 1) throw new Error("Wan wants 4n+1 frames, at least 17.");
   if (shape.settle < 1 || shape.settle * 2 > loopFrames(shape)) throw new Error("The settle must be at least one frame and at most half the loop.");
+  if (!(shape.denoise > 0 && shape.denoise <= 1)) throw new Error("The denoise must be above 0 and at most 1.");
   const latentFrames = (shape.frames - 1) / 4 + 1;
   const solid = (batch: number, color: number): Node => ({ class_type: "EmptyImage", inputs: { width: 8, height: 8, batch_size: batch, color } });
   const graph: Record<string, Node> = {
@@ -82,20 +85,17 @@ export function buildLoopGraph({ image, prompt, key, seed, shape = LOOP_SHAPE, n
     positive: { class_type: "CLIPTextEncode", inputs: { clip: ["clip", 0], text: prompt } },
     negative: { class_type: "CLIPTextEncode", inputs: { clip: ["clip", 0], text: negative } },
     still: { class_type: "LoadImage", inputs: { image } },
-    latent: { class_type: "Wan22ImageToVideoLatent", inputs: { vae: ["vae", 0], width: shape.width, height: shape.height, length: shape.frames, batch_size: 1, start_image: ["still", 0] } },
-    held: { class_type: "RepeatImageBatch", inputs: { image: ["still", 0], amount: LOOP_ANCHOR_FRAMES + 1 } },
+    held: { class_type: "RepeatImageBatch", inputs: { image: ["still", 0], amount: shape.frames } },
     held_latent: { class_type: "VAEEncode", inputs: { pixels: ["held", 0], vae: ["vae", 0] } },
-    end_latent: { class_type: "LatentCut", inputs: { samples: ["held_latent", 0], dim: "t", index: 1, amount: 1 } },
-    anchored: { class_type: "ReplaceVideoLatentFrames", inputs: { destination: ["latent", 0], source: ["end_latent", 0], index: latentFrames - 1 } },
     keep_first: solid(1, 0),
     free: solid(latentFrames - 2, 0xffffff),
     keep_last: solid(1, 0),
     mask_head: { class_type: "ImageBatch", inputs: { image1: ["keep_first", 0], image2: ["free", 0] } },
     mask_all: { class_type: "ImageBatch", inputs: { image1: ["mask_head", 0], image2: ["keep_last", 0] } },
     mask: { class_type: "ImageToMask", inputs: { image: ["mask_all", 0], channel: "red" } },
-    masked: { class_type: "SetLatentNoiseMask", inputs: { samples: ["anchored", 0], mask: ["mask", 0] } },
+    masked: { class_type: "SetLatentNoiseMask", inputs: { samples: ["held_latent", 0], mask: ["mask", 0] } },
     sample: { class_type: "KSampler", inputs: { model: ["sampling", 0], seed, steps: shape.steps, cfg: shape.cfg, sampler_name: "uni_pc", scheduler: "simple",
-      positive: ["positive", 0], negative: ["negative", 0], latent_image: ["masked", 0], denoise: 1 } },
+      positive: ["positive", 0], negative: ["negative", 0], latent_image: ["masked", 0], denoise: shape.denoise } },
     frames: { class_type: "VAEDecode", inputs: { samples: ["sample", 0], vae: ["vae", 0] } },
     first: { class_type: "ImageFromBatch", inputs: { image: ["frames", 0], batch_index: 0, length: 1 } },
     loop: { class_type: "ImageFromBatch", inputs: { image: ["frames", 0], batch_index: 0, length: loopFrames(shape) - shape.settle } },
@@ -108,7 +108,7 @@ export function buildLoopGraph({ image, prompt, key, seed, shape = LOOP_SHAPE, n
   for (let index = 0; index < shape.settle; index += 1) {
     graph[`tail${index}`] = { class_type: "ImageFromBatch", inputs: { image: ["frames", 0], batch_index: loopFrames(shape) - shape.settle + index, length: 1 } };
     graph[`toward${index}`] = { class_type: "ImageBlend", inputs: { image1: [`tail${index}`, 0], image2: ["first", 0],
-      blend_factor: Math.round(((index + 1) / (shape.settle + 1)) * 1000) / 1000, blend_mode: "normal" } };
+      blend_factor: settleWeight(index, shape.settle), blend_mode: "normal" } };
     graph[`settled${index}`] = { class_type: "ImageBatch", inputs: { image1: joined, image2: [`toward${index}`, 0] } };
     joined = [`settled${index}`, 0];
   }

@@ -340,9 +340,56 @@ text lanes; evidence `C:\dev\so-lanes\0\debug\loop-review\v3\`, `render-v3.log`,
   `modelFiles`, so in managed mode loops are never admitted until `D:/models/story-orchestrator-video/*` is added to the controller
   config (`C:\dev\tools\story-orchestrator-local\config.json`). The bench leases without model files. The lease RAM need was 18 GB; the
   admitted renders fit 12 GB, now the host's value.
-- Still open: harbor full mid-loop drift (max 14.8) and its seam equal to the largest interior step; the depth fog and chat dim darken the
+- Still open (worked on 2026-11-27, see the Vast section below): harbor full mid-loop drift (max 14.8) and its seam equal to the largest interior step; the depth fog and chat dim darken the
   cinemagraph capture (A/B tuning); softness at full screen (a 1280x704 full tier would cost about twice the time).
 - Gate record 2026-11-09: `gates:quick` green 201.9s; full `npm run gates -- --serial` all green 1474.0s on 6c4ffe0b2 (master b637015e6 merged). Three earlier full runs on that tree were red only on Storybook 15 s timeouts under two model lanes (HelpPanel, the known flake; once VnStage motion), a different set each run. Merged to master e73c3f2ff.
+
+### Loops: open items on the Vast box (2026-11-27)
+
+Rendered on the rented box's GPU 1 (RTX 3090, ComfyUI 0.37.4, no broker), branch `v3.0-45-vast` (`C:\dev\so-45-vast`), not merged.
+Evidence `C:\dev\backups\story-orchestrator\vast-62882574\45\` (`exp/exp-runs.jsonl`, `tools/loopstats.py`, `harness/`).
+Metric (`tools/loopstats.py`): colour MAE 0-255 per frame vs the still cover-cropped to the clip; steps = frame-to-frame colour MAE;
+wrap = last -> first frame; rank 1 = the wrap is the largest step. Same seed 42 throughout. The box reproduced the 2026-11-09 harbor
+full render (max 14.95 at frame 57 vs 14.84 recorded, wrap 4.50).
+
+- Harbor full mid-loop drift. Cause: the model redraws the water and moves the moored boats (diff map: lower bands 15-26, sky 5).
+  Tried, all seed 42:
+  - mid-loop anchor (still pinned at the middle latent frame too): max 14.56, and a pop at the anchor (step 5.81). Rejected: Wan's
+    causal VAE does not decode a still latent placed after moving latents back to the still.
+  - eased settle (cosine weights) over 16 frames: wrap 3.71, no longer the largest step (rank 9); drift unchanged (14.95).
+  - start from the still held for every frame, re-noised to denoise 0.8 (first and last latent frame still kept): max 14.95 -> 8.81,
+    mean 9.72 -> 6.85, largest step 4.49 -> 2.37, boats stay put. 0.65: max 7.74 but motion down to a mean step 0.61 (too still);
+    0.9: max 9.62, mean step 1.01.
+  - Adopted (recipe version 4): denoise 0.8, settle eased, full 16 frames, lite 8 frames.
+- Seam = largest step. A lossless copy of the denoise-0.8 frames has wrap 0.09 (the smallest step); the H.264 file has 3.71. The whole
+  seam is the encoder (I-frame vs the last P-frame), not the clip. CRF sweep on the same frames (x264 locally reproduces ComfyUI's
+  3.71 at CRF 23): 23 3.71 (522 KB), 20 3.14 (856 KB), 18 2.81 (1.17 MB), 16 2.50 (1.58 MB) against a largest step ~2.35;
+  `tune stillimage` 3.95. Miss recorded: no CRF down to 16 puts the full-tier MP4 seam under the largest interior step; CRF left
+  at 23. Lite WebP seams are below their largest step (below).
+- Results, old (2026-11-09 files) -> new (recipe 4):
+  - harbor full: mean 9.72 -> 6.85, max 14.95 -> 8.81, largest step 4.49 -> 2.37, wrap 4.50 -> 3.71 (still rank 1, codec), mean step 1.89 -> 0.86.
+  - mountain full: mean 5.52 -> 4.28, max 6.99 -> 5.28, wrap 2.65 -> 2.39 (rank 1, codec; lossless 0.07), mean step 0.73 -> 0.38.
+  - harbor lite WebP: mean 6.47 -> 6.25, max 10.09 -> 7.96, largest step 6.44 -> 4.95, wrap 3.26 -> 1.63 (rank 22 of 25).
+  - mountain lite WebP: mean 3.75 -> 3.78, max 5.82 -> 4.41, wrap 2.16 -> 1.36 (rank 9).
+  - Cost: motion is roughly halved (mean step), which the earlier Sol pass already found close to static for mountain. Owed: Sol
+    blind seam/motion pass on the new clips (BLOCKED, OpenAI quota).
+  - Box time, ComfyUI execution: full 151-163 s, lite 42-45 s (C floor <= 5 min met).
+- Softness at full screen, 1280x704 tier: `fitShape` turns a 1280x704 budget into 1344x768 for these 7:4 stills. Harbor, recipe 4:
+  427.7 s (2.6x the 896x512 render; misses the C floor of 5 min), detail at 1080p 0.854 vs 0.796 (gradient energy relative to the
+  still = 1; crops `exp/crops_1080.png` visibly sharper), max drift 6.02. Not adopted as the default (floor miss); an opt-in tier is
+  the owner's call.
+- Depth fog and chat dim on the cinemagraph (A/B in the real stage bundled from this branch, SwiftShader WebGL at 1920x1080, chat
+  column 550-1370 px, frame at 4 s; relative luminance vs the raw still):
+  - cinemagraph itself: within 0.5 % of the stage without it.
+  - base grade + vignette (no dim, no fog): harbor afternoon -11 % at the edges, ~0 centre; mountain dawn -18 % edges, -7 % centre.
+  - depth fog: clear -0.3 to -0.5 pp; rain -1.6 to -2.2 pp; fog weather -4.1 to -5.5 pp (the fog colour times the tint is darker
+    than these sunny stills). Not what darkens the capture on a clear day.
+  - chat dim: against the same stage without dim, the column loses 35 % (harbor, dim 0.18 = DIM_MIN, contrast already met) and 43 %
+    (mountain, dim 0.23); 2-3 pp bleed at the far edges. DIM_MIN cuts a third of the light even when the text contrast passes without any dim, because the amount is applied in
+    sRGB ((1 - 0.18)^2.2 = 0.65).
+  - No constant changed (no predeclared floor for this; owner decision). Options: DIM_MIN as a linear-light amount, or 0 when the
+    contrast already passes; fog colour from the still's sky instead of a fixed grey.
+- Gate record 2026-11-27: `node C:/dev/backups/story-orchestrator/heavy.mjs p45v -- npm run gates -- --jobs=1` on b859a2b07, no `--resume`, Storybook included: all green in 1662.4 s (test:replay, test-storybook:ci, test, build, test:debug, typecheck, typecheck:test, lint, debug:typecheck, test:plugin, test:release all exit 0). Not merged. Owed: Sol blind seam/motion pass on the recipe-4 clips (OpenAI quota), live ST check of the new MP4 base swap.
 
 ### Loops review: Resume (paused 2026-11-08 by the owner)
 
