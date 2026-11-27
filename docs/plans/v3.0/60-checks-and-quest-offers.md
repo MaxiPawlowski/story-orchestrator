@@ -122,3 +122,21 @@ Each row is small and deterministic, with no model call.
 
 - C8 is not built: no third lore mechanism. 64 F1 (eligibility) and F3 (pins) cover it.
 - C2: the default push cost is one authored consequence. A push never costs a stat by default.
+
+## Gate record
+
+### C6, 2026-11-27 (branch `v3.0-60c6-64f`, code commit 15ba69422, gates on 0bd7f4745)
+
+- `PublicLabel.hold` is `n | {up?, down?}`: `up` counts when the shown row moves to a later row, `down` back to an earlier one; the entered
+  row decides, then the left row, default 1; a number means both. Delays the shown label only, the feeling moves at once (65 O4).
+  `validate/labelHold.ts` (out of `validate/life.ts`, file budget): 1-5 per direction, unknown key refused, empty object refused.
+  Author rows render it as text (`holdText`). Agent tool schema, compact guide and story guide updated.
+- Jest `labels.test.ts`: two new rows (reach fast / lose slow and the reverse; `{down}` only; number equals `{up,down}`; malformed holds), red
+  before the change. The `relationship-labels` detector is unchanged.
+- No live gate: pure engine row.
+- `node C:/dev/backups/story-orchestrator/heavy.mjs p60c6 -- npm run gates -- --jobs=1` on `0bd7f4745` (no `--resume`, Storybook included): all green in 757.4 s.
+  test 11887 passed (3 skipped); test-storybook:ci 1194 passed; test:debug, test:replay, build, typecheck, typecheck:test, lint, debug:typecheck,
+  test:plugin, test:release ok.
+- Earlier full runs on this branch were red and fixed, not resumed: storybook timeouts under machine load (different stories each run), the
+  TryLinePanel story line (fixed in e3b22ca80), `errorCopy.guard` on the hold copy (eb49de4d8), a 208-char story line (0bd7f4745).
+- `npm run gates:quick`: green in 380.1 s on the first commit's tree (an earlier run caught the session baseline, show-me and code-health rows).
