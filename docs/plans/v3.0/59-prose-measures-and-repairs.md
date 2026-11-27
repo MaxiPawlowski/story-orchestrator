@@ -104,3 +104,48 @@ Repairs come after the counts, and each repair is blind-rated before it is switc
 - D2, D3, D4 ship on by default once built, each behind its own switch, below its floor too (the owner's standing rule;
   no off-until-rated exception). This replaces "built OFF" in the rows above. Each blind rating is recorded as owed.
 - D2 builds first the repairs for the two construction families with the highest counts in D1's offline run.
+
+## Gate record
+
+### D1 + 64 E1 offline scorer, 2026-11-27 (branch `v3.0-59-d1`)
+
+- Built: `src/polish/measures.ts` (pure, no model): 12 families, counted outside quoted dialogue (quotes masked per
+  paragraph; an open quote closes at the paragraph end). 59: `contrast` (shares `not-but` with
+  `stagecraft/repetition.ts` `STOCK_CONSTRUCTIONS`, plus "not X - but Y" and "It wasn't X. It was Y."), `instead-of`,
+  `dash` (em/en, `--`), `staged-question` (listed endings, or a closing narration question to "you"), `player-echo`
+  (shared word 4-grams with the player's last line; context only, left out of the ranking), `gaze`. 64 E1: `tricolon`
+  (exactly three items, Oxford or a short plain form), `heartbeat-breath` (shares `held-breath`), `apophasis`,
+  `litotes`, `anaphora` (runs of 3+ sentences opening on the same word, articles excluded), `melodrama` (shares
+  `mix-of`). Window measure `openerVariety`. `PROSE_MEASURES_VERSION` 1. Shared patterns are imported, not copied; the
+  runtime detector still scans dialogue (65 O2: two changes).
+- Vacuous-needle guard: `vacuousNeedles()` refuses a family with no needles or a needle matching "", " ", "\n" or "-";
+  the test asserts none and catches planted ones.
+- CLI `scripts/debug/so-prose-measures.mts corpus | score <chat files> | diff <a> <b>` (counts only, never text);
+  corpus = lane group chats + archived session chats in `C:/dev/so-sessions.git` (ST chat jsonl and `chat-full-*.json`,
+  through `voiceCorpus.mts`, 65 O7), and SO's own summaries from each chat's story metadata: scene (`scene_history`
+  entries), arc summaries, chapter `summary`/`short`, canon text, chronicle eras. Deduplicated by text.
+- Not built here: the `blindRater.mts` hook that writes measures beside every rating verdict (59 D1 bullet 3). Open.
+
+#### Offline counts (`corpus --root C:/dev/so-lanes --root C:/dev/so-lanes-43e`, scorer v1)
+
+- Corpus: 4248 chats, 2404 distinct replies, 202,091 narration words; 214 summaries (120 scene, 54 arc, 10 chapter,
+  30 canon, 0 era), 15,403 narration words.
+- Replies, total (per 1,000 narration words, replies with a hit): gaze 1073 (5.309, 893); dash 911 (4.508, 637);
+  anaphora 404 (1.999, 383); melodrama 248 (1.227, 226); contrast 156 (0.772, 145); tricolon 123 (0.609, 120);
+  heartbeat-breath 71 (0.351, 61); staged-question 36 (0.178, 36); player-echo 33 (0.163, 26); litotes 10 (0.049, 10);
+  instead-of 5 (0.025, 5); apophasis 5 (0.025, 5).
+- Opener variety: mean distinct-opener ratio 0.943 over 151 chats with 2+ replies.
+- Summaries: tricolon 21 (1.363; scene 5, arc 7, chapter 3, canon 6); dash 6 (0.390; scene 1, canon 5); melodrama 6
+  (0.390; scene 5, arc 1); every other family 0.
+- D2 pick (65 §3: the two highest-count families): **gaze** and **dash**. Anaphora is third. Summaries: tricolon, dash.
+- Precision spot check (by Claude, private): gaze hits were all gaze gestures; the first tricolon rule over-counted
+  appositive doublets ("X, soft and hollow"), tightened before these counts (plain form needs a short first item and
+  1-2 word items; items never open on a clause word).
+
+#### Gates
+
+- `npm run gates:quick`: green 65.9s (typecheck, typecheck:test, lint, jest related, replay --cached).
+- `node C:/dev/backups/story-orchestrator/heavy.mjs p59d1 -- npm run gates -- --jobs=1` on `4725a0029` (no `--resume`,
+  Storybook included): all green in 880.3s (test:replay, test-storybook:ci, test, build, test:debug, typecheck,
+  typecheck:test, lint, debug:typecheck, test:plugin, test:release).
+- No live gate: pure offline module, not wired into the runtime. Not merged.
