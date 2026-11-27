@@ -20,17 +20,19 @@ describe("loop workflow", () => {
     expect(saves).toHaveLength(1);
     expect(saves[0].inputs).toMatchObject({ filename_prefix: loopPrefix("abc123"), format: "mp4", "format.codec": "h264", "format.codec.encoding": "re-encode" });
     expect(graph.video.inputs).toMatchObject({ color_space: "sRGB", bit_depth: 8, fps: LOOP_SHAPE.fps });
-    expect(graph.latent.inputs).toMatchObject({ width: LOOP_SHAPE.width, height: LOOP_SHAPE.height, length: LOOP_SHAPE.frames, start_image: ["still", 0] });
+    expect(graph.latent).toBeUndefined();
   });
 
-  it("pins the still as both the first and the last latent frame, so the clip starts and ends on the still", () => {
-    expect(graph.held.inputs).toMatchObject({ image: ["still", 0], amount: LOOP_ANCHOR_FRAMES + 1 });
-    expect(graph.end_latent.inputs).toMatchObject({ samples: ["held_latent", 0], dim: "t", index: 1, amount: 1 });
-    expect(graph.anchored.inputs).toMatchObject({ destination: ["latent", 0], source: ["end_latent", 0], index: latentFrames - 1 });
+  it("starts from the still held for every frame, pins its first and last latent frame and only partly re-noises the rest", () => {
+    expect(graph.held.inputs).toMatchObject({ image: ["still", 0], amount: LOOP_SHAPE.frames });
+    expect(graph.held_latent.inputs).toEqual({ pixels: ["held", 0], vae: ["vae", 0] });
+    expect(graph.sample.inputs.denoise).toBe(LOOP_SHAPE.denoise);
+    expect(LOOP_SHAPE.denoise).toBeGreaterThan(0);
+    expect(LOOP_SHAPE.denoise).toBeLessThan(1);
     expect([graph.keep_first.inputs.batch_size, graph.free.inputs.batch_size, graph.keep_last.inputs.batch_size]).toEqual([1, latentFrames - 2, 1]);
     expect([graph.keep_first.inputs.color, graph.free.inputs.color, graph.keep_last.inputs.color]).toEqual([0, 0xffffff, 0]);
     expect(graph.sample.inputs.latent_image).toEqual(["masked", 0]);
-    expect(graph.masked.inputs).toEqual({ samples: ["anchored", 0], mask: ["mask", 0] });
+    expect(graph.masked.inputs).toEqual({ samples: ["held_latent", 0], mask: ["mask", 0] });
   });
 
   it("drops the held tail chunk and settles the last frames onto the still, so the loop wraps back onto frame 0", () => {
@@ -40,6 +42,7 @@ describe("loop workflow", () => {
     expect(graph.first.inputs).toEqual({ image: ["frames", 0], batch_index: 0, length: 1 });
     const factors = Array.from({ length: settle }, (_, index) => graph[`toward${index}`].inputs.blend_factor as number);
     expect([...factors].sort((a, b) => a - b)).toEqual(factors);
+    expect(factors[0]).toBeLessThan(1 / (settle + 1));
     expect(factors[settle - 1]).toBeLessThan(1);
     expect(graph[`tail${settle - 1}`].inputs.batch_index).toBe(kept - 1);
     expect(graph[`toward${settle - 1}`].inputs.image2).toEqual(["first", 0]);
@@ -89,6 +92,7 @@ describe("loop workflow", () => {
     expect(() => buildLoopGraph({ image: "x", prompt: "p", key: "k", seed: 1, shape: { ...LOOP_SHAPE, frames: 100 } })).toThrow(/4n\+1/);
     expect(() => buildLoopGraph({ image: "x", prompt: "p", key: "k", seed: 1, shape: { ...LOOP_SHAPE, frames: 13 } })).toThrow(/17/);
     expect(() => buildLoopGraph({ image: "x", prompt: "p", key: "k", seed: 1, shape: { ...LOOP_SHAPE, settle: 0 } })).toThrow(/settle/);
+    expect(() => buildLoopGraph({ image: "x", prompt: "p", key: "k", seed: 1, shape: { ...LOOP_SHAPE, denoise: 0 } })).toThrow(/denoise/);
   });
 });
 
