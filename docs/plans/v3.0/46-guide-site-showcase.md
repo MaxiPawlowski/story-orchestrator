@@ -453,3 +453,4 @@ S2 fix 2026-11-27 (shader + CPU twin, `src/sprites/liveHead/shaders.ts`, `gaze.t
   lid. By design, not changed.
 - Visual check: June gaze captures before/after (`.build/review-s2/s2base`, `s2e`), page speaking sheet for all looks
   (`.build/review-s2/page-sheet.png`). Golden `gaze-iris.json` updated (CPU twin moved).
+- Gates: `npm run gates -- --jobs=1` (heavy lock, no resume) all green in 909.3s on 3953e57a9.
