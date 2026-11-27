@@ -127,3 +127,29 @@ export const ClosesWithoutTabs: Story = {
     await waitFor(() => expect(args.onClose).toHaveBeenCalled());
   },
 };
+
+const fakeChatColumn = () => {
+  const sheld = document.createElement("div");
+  sheld.id = "sheld";
+  Object.assign(sheld.style, { position: "fixed", left: "0px", top: "0px", width: `${Math.round(window.innerWidth / 4)}px`, height: "200px" });
+  document.body.appendChild(sheld);
+  return () => sheld.remove();
+};
+
+export const FollowsTheChatColumnWhenItMoves: Story = {
+  args: { room: undefined },
+  parameters: { testViewport: { width: 1280, height: 720 } },
+  beforeEach: fakeChatColumn,
+  play: async ({ canvasElement }) => {
+    const sheet = canvasElement.querySelector("#so-sheet") as HTMLElement;
+    const sheld = document.getElementById("sheld") as HTMLElement;
+    await expect(sheet).toHaveAttribute("data-mode", "dock");
+    await expect(sheet).toHaveAttribute("data-overlay", "false");
+    sheld.style.left = `${window.innerWidth - sheld.offsetWidth - 40}px`;
+    await waitFor(() => expect(sheet).toHaveAttribute("data-overlay", "true"));
+    sheld.style.left = "0px";
+    await waitFor(() => expect(sheet).toHaveAttribute("data-overlay", "false"));
+    sheld.style.width = `${window.innerWidth - 40}px`;
+    await waitFor(() => expect(sheet).toHaveAttribute("data-overlay", "true"));
+  },
+};
