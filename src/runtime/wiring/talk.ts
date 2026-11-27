@@ -84,6 +84,9 @@ export const startKeepLastQuestion = (disposers: Disposers) => {
   const voice = { stop: null as (() => void) | null, disposed: false };
   disposers.push(() => { voice.disposed = true; voice.stop?.(); });
   void import("../crossVoiceLive").then(({ startLiveCrossVoice }) => { if (!voice.disposed) voice.stop = startLiveCrossVoice(); });
+  const prose = { stop: null as (() => void) | null, disposed: false };
+  disposers.push(() => { prose.disposed = true; prose.stop?.(); });
+  void import("../proseRepairLive").then(({ startLiveProseRepairs }) => { if (!prose.disposed) prose.stop = startLiveProseRepairs(); });
 };
 
 const trials = {

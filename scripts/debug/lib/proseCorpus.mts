@@ -21,6 +21,9 @@ export interface ProseModule {
   topFamilies(tally: Tally, count?: number): string[];
   openerVariety(texts: readonly string[]): { texts: number; distinct: number; ratio: number | null };
   diffTallies(a: Tally, b: Tally): Record<string, number | null>;
+  PROSE_REPAIR_VERSION: number;
+  repairGaze(text: string): { text: string; found: number; repaired: number };
+  repairDashes(text: string): { text: string; found: number; repaired: number };
 }
 
 export const loadProse = () => loadEntry<ProseModule>('scripts/debug/lib/proseEntry.ts');
@@ -108,6 +111,19 @@ export function loadSessionCorpus(gitDir: string, into: ProseCorpus): void {
 }
 
 export const emptyCorpus = (): ProseCorpus => ({ chats: 0, replies: [], summaries: [] });
+
+export function repairCorpus(prose: ProseModule, corpus: ProseCorpus) {
+  let changed = 0;
+  const after = corpus.replies.map((reply) => {
+    const repaired = prose.repairDashes(prose.repairGaze(reply.text).text).text;
+    if (repaired !== reply.text) changed += 1;
+    return prose.measureProse(repaired, reply.player ? { player: reply.player } : {});
+  });
+  const before = prose.tallyProse(corpus.replies.map((reply) => prose.measureProse(reply.text, reply.player ? { player: reply.player } : {})));
+  const repaired = prose.tallyProse(after);
+  const pick = (tally: Tally) => Object.fromEntries(['gaze', 'dash'].map((family) => [family, { total: tally.totals[family], per1000: tally.per1000[family], textsWithHit: tally.textsWithHit[family] }]));
+  return { version: prose.PROSE_MEASURES_VERSION, repairVersion: prose.PROSE_REPAIR_VERSION, replies: corpus.replies.length, changed, before: pick(before), after: pick(repaired), change: prose.diffTallies(before, repaired) };
+}
 
 export function scoreCorpus(prose: ProseModule, corpus: ProseCorpus) {
   const replyCounts = corpus.replies.map((reply) => prose.measureProse(reply.text, reply.player ? { player: reply.player } : {}));

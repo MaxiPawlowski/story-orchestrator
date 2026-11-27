@@ -152,6 +152,8 @@
       "keepLastQuestion": true,
       "crossVoiceTrim": true,
       "dryNames": true,
+      "gazeRepair": true,
+      "dashRepair": true,
       "swipeContrast": false,
       "skipAhead": false
     },
