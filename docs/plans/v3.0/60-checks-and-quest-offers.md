@@ -117,3 +117,8 @@ Each row is small and deterministic, with no model call.
   position IN_CHAT only (`stHost/extensionPrompts.ts:26,51`), so it needs a position NONE path (S12), and a
   prefix-stability row (G6).
 - C6 delays the shown label only (`engine/life/labels.ts:77-90`); it does not gate the relationship value (O4).
+
+## Decisions 2026-11-27 (decided by Claude for the owner; 65 §3)
+
+- C8 is not built: no third lore mechanism. 64 F1 (eligibility) and F3 (pins) cover it.
+- C2: the default push cost is one authored consequence. A push never costs a stat by default.

@@ -96,3 +96,12 @@ Status 2026-11-15: PLANNED, docs only, not scheduled. Source: `56-harvest-2026-1
   complete: model citations never replace dependency tracking (I2).
 - E4's post-summary check must test the summary's output (or the kept source rows), not its input (A2).
 - E1, E2: declare the floors as numbers before the run (G7). E2 extends the built conflict rule (`memory/conflicts.ts`) (O5).
+
+## Decisions 2026-11-27 (decided by Claude for the owner; 65 §3)
+
+- E1: the statement count scales with chapters under a fixed cap: 8 (the plan's default) plus 2 per sealed chapter, at
+  most 16. At the 450-word canon limit (`CANON_WORD_LIMIT`) that is about 28 words a statement at the cap.
+
+- E1 (65 B1, Astra 6.2): canon today has three labelled parts, and the player's Memory tab shows only WHAT HAS HAPPENED
+  (`memory/canon.ts:17-20`; unlabelled text is shown whole). N flat statements would put current state and facts in front
+  of the player. Each statement carries its part (happened, state, fact) and `getCanonProse()` renders the first only.

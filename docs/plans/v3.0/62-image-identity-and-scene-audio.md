@@ -72,3 +72,7 @@ Source: `56-harvest-2026-11-15.md` §F1-F3, §H1. Reports: `ult-generation.md` P
 - Parked by the owner 2026-11-27: the player's persona on the sprite stage (64 G5).
 - H1: stop a stale play on a track change, "tap to play" when autoplay is blocked, stop on `pagehide` (echocore P2). It is a
   host effect: through `EffectsApplier.withLedger` (65 I12).
+
+## Decisions 2026-11-27 (decided by Claude for the owner; 65 §3)
+
+- H1 scene audio: the owner said no for now. Parked.

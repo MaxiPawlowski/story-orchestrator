@@ -139,3 +139,8 @@ but both touch `validate/gameLayer.ts`, so merge one after the other.
 - 56 C7 (time moves on player turns): its counter is a compiled code key and needs a rollback detector; with it on, the
   idle-turn fixture must freeze time, and a second fixture covers C7 on (65 I5, G11, Q1). The `turn-counters` exemption
   (`rollbackDetectors.ts:85`, recounted from the chat) does not cover a new stored counter.
+
+## Decisions 2026-11-27 (decided by Claude for the owner; 65 §3)
+
+- 56 C7 is not built: story time does not move from talk alone. An offered quest and a time pressure never lapse or
+  advance because the player kept chatting. The "50 idle turns: 0 moves" floor stands as written; no C7 fixture.

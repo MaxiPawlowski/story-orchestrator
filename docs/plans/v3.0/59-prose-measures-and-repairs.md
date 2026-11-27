@@ -98,3 +98,9 @@ Repairs come after the counts, and each repair is blind-rated before it is switc
 - D2-D4 name no floor. Bind each to 00-overview §Owner decisions 4 (≥ 25 real prompts, no category below -0.2, flags ≤
   control + 2) before its rating (G3). D3 states its order with plan 40 compaction and the
   copier filter at the interceptor (O6).
+
+## Decisions 2026-11-27 (decided by Claude for the owner; 65 §3)
+
+- D2, D3, D4 ship on by default once built, each behind its own switch, below its floor too (the owner's standing rule;
+  no off-until-rated exception). This replaces "built OFF" in the rows above. Each blind rating is recorded as owed.
+- D2 builds first the repairs for the two construction families with the highest counts in D1's offline run.

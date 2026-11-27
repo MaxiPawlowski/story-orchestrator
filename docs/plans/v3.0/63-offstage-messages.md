@@ -36,3 +36,7 @@ L: tab, chip, filtering, Storybook, a no-model scenario, a real-LLM rating of wh
 - Accepted Meanwhile proposals are private action lines (`runtime/agendaProposals.ts:23` `public: false`, shown as "off
   stage, you: …" at `engine/life/lines.ts:53`). Showing them as texts would invent a message the character never sent. The
   tab needs its own typed outward-message proposal with an audience rule.
+
+## Decisions 2026-11-27 (decided by Claude for the owner; 65 §3)
+
+- Parked. As designed it would show private off-stage action lines as messages the character never sent (65 A12).

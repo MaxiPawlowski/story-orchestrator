@@ -116,3 +116,8 @@ Size M. CPU build; GPU rating about 1 h. After 48; parallel with 49 except `vali
   (`runtime/meanwhilePrompt.ts:20-24`) and the public lines (`engine/life/lines.ts:54`) read `agenda.steps` directly
   (65 A10).
 - 64's "50 G05 quiet drift" note is the parked v2.9 row G05 (`05-deferred-items.md:145`), not a row of this plan.
+
+## Decisions 2026-11-27 (decided by Claude for the owner; 65 §3)
+
+- At most 3 methods per agenda (validator error above that).
+- An agenda end never moves faction membership.
