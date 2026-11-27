@@ -1,6 +1,6 @@
 import type { EngineState, NormalizedStory, NormalizedTransition } from "@engine/index";
-import { maxTokensFor, maxTokensForInput } from "@extraction/callBudget";
-import { CompactionAttempts, compactionKey, shortTermVerdict } from "../shortTermVerdict";
+import { maxTokensForInput } from "@extraction/callBudget";
+import { askShortTerm, CompactionAttempts, compactionKey } from "../shortTermVerdict";
 import { defaultContextLimit } from "@extraction/inputBudget";
 import { isLapse } from "@extraction/modelError";
 import { askText } from "@extraction/modelRoute";
@@ -444,14 +444,13 @@ export class ExtractionCoordinator {
     const fit = await fitShortTerm(window.messages, previous?.text ?? null, this.budget("synthesis"));
     const key = compactionKey(window, previous?.id ?? null, fit.text);
     if (!run.stillOwns() || !this.compactions.admits(key)) return;
-    const prompt = buildShortTermSummaryPrompt(previous?.text ?? null, fit.text);
-    const maxTokens = maxTokensFor("shortTerm", fit.tokens);
-    const summary = stripChannelNoise(await askText(this.deps.model, prompt, { role: "synthesis", pass: "shortTerm", maxTokens, signal: run.signal, refuseIncomplete: true }));
-    if (!run.stillOwns()) return;
+    const asked = await askShortTerm({ model: this.deps.model, memory, previous: previous?.text ?? null, fit, run, build: buildShortTermSummaryPrompt,
+      count: (text) => this.budget("synthesis").meter.count(text) });
+    if (!asked) return;
+    const { summary, verdict } = asked;
     const span = { from: fit.from, to: window.to };
-    const verdict = shortTermVerdict(memory, { summary, previous: previous?.text ?? null, window: fit.text, budgetTokens: maxTokens, count: (text) => this.budget("synthesis").meter.count(text) });
     if (!verdict.ok) {
-      this.compactions.refused(key);
+      this.compactions.refused(key, asked.retried);
       return this.deps.journal?.("compaction-refused", `messages ${span.from}-${span.to}: the summary was ${verdict.reason}; the previous short-term entry is kept`);
     }
     this.compactions.accepted(key);

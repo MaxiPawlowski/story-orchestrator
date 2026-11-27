@@ -284,7 +284,7 @@ export function buildSceneReducePrompt(partsText: string): string {
   ].join("\n");
 }
 
-export function buildShortTermSummaryPrompt(previousSummary: string | null, recentText: string): string {
+export function buildShortTermSummaryPrompt(previousSummary: string | null, recentText: string, keep: readonly string[] = []): string {
   return [
     SUMMARY_TASK,
     "Maintain a rolling 3-5 sentence summary of recent play; it complements scene history during long scenes.",
@@ -293,6 +293,7 @@ export function buildShortTermSummaryPrompt(previousSummary: string | null, rece
       : "Write the summary from the messages below.",
     `Write in past tense, narrative style. ${NAMES_RULE} Output only the updated summary text. No notes, no commentary.`,
     SHARED_SUMMARY_PRIVACY_RULE,
+    ...(previousSummary && keep.length ? [`The last draft dropped names only the existing summary holds. Keep each of them: ${keep.join(", ")}.`] : []),
     ...(previousSummary ? ["", "EXISTING SUMMARY:", previousSummary] : []),
     "",
     "NEW MESSAGES:",

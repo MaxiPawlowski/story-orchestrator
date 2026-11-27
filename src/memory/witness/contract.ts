@@ -1,4 +1,5 @@
 import { fnv1a } from "@runtime/hash";
+import { foldedSpans } from "@utils/foldedFind";
 import type { SourceRevision } from "../audience";
 import type { HeardList, WitnessAudit, WitnessClaim, WitnessInputRange, WitnessReadStatus, WitnessSpanClaim } from "./types";
 
@@ -66,7 +67,7 @@ const sameHeard = (left: HeardList, right: HeardList): boolean =>
 const occurrences = (text: string, needle: string): number[] => {
   const found: number[] = [];
   for (let at = text.indexOf(needle); at >= 0; at = text.indexOf(needle, at + 1)) found.push(at);
-  return found;
+  return found.length ? found : foldedSpans(text, needle).map(([from]) => from);
 };
 
 const resolveSpans = (text: string, spans: Pending["spans"], rejected: WitnessRejection[]): WitnessSpanClaim[] | null => {
