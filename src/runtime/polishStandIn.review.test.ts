@@ -215,6 +215,27 @@ describe("v2.9 plan 03 S0: continue, carry and revision census", () => {
     expect(manager.getEngineState()?.lastMessageId).toBe(3);
   });
 
+  it("57 B1: a continue after a lower swipe was deleted still polishes only the continued suffix", async () => {
+    await setup();
+    globalThis.storyOrchestratorDebugPolishStandIn = { delayMs: 5, find: "zzz", replace: "grins" };
+    const first = "*The clerk smirks.*";
+    mockContext.chat.push(line(2), { ...reply(first), swipe_id: 2, swipes: [ALT, "*The clerk waits.*", first] });
+    emit("MESSAGE_RECEIVED", 3, "normal");
+    await untilPolished(1);
+    await settleTurns(20);
+    globalThis.storyOrchestratorDebugPolishStandIn = { delayMs: 5, find: "smirks", replace: "grins" };
+    const row = mockContext.chat[3];
+    row.swipes!.splice(1, 1);
+    row.swipe_id = 1;
+    row.mes = `${row.mes} *She smirks again.*`;
+    row.swipes![1] = row.mes;
+    emit("MESSAGE_RECEIVED", 3, "continue");
+    await untilPolished(2);
+    await settleTurns(20);
+    expect(mockContext.chat[3].mes).toBe("*The clerk smirks.* *She grins again.*");
+    expect(stats()?.skipped).toBe(0);
+  });
+
   it("P0 baseline: every stand-in write hides that reply's reasoning from carry and harvest (K6b)", async () => {
     await receive(ORDERS[0]);
     const filtered = withoutStaleReasoning([mockContext.chat[3]]) as Row[];

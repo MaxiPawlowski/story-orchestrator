@@ -20,6 +20,8 @@ Source: `56-harvest-2026-11-15.md` §F1-F3, §H1. Reports: `ult-generation.md` P
 ### F2 Per-chat art direction in prose (2/S)
 
 - A per-chat text field (Images & stage, `#so-image-chat`) the image director reads as direction ("muted watercolour, overcast").
+  The field exists: `#so-image-chat-direction` (`image/ImageChatPrefs.tsx:56-58`, split into tags at `image/routing.ts:64`).
+  The row is the director reading it as prose (65 S8).
 - Today `extraPositive` only appends tags, and the Qwen route ignores it.
 - The director prompt gets one line. Rate on the image pilot before switching on.
 
@@ -56,3 +58,21 @@ Source: `56-harvest-2026-11-15.md` §F1-F3, §H1. Reports: `ult-generation.md` P
 
 - Reopen the image track for F1-F3, or keep them parked with the other held image work?
 - H1: wanted, given the "less chrome" lens?
+
+## Harvest 2026-11-27 input (64 §G, §F; held with F1-F3)
+
+- F4 (64 G1) count-noun names in text-encoded image prompts ("girl1 … [/name]") instead of names or one flat tag list (3/S).
+  Ours: `image/visualPlan.ts:28-33`, `image/prompt.ts:77-78`.
+- F1 refinements (64 G2): prefer `wd-eva02-large-tagger-v3` and keep only tags both taggers agree on; the model may answer
+  `[EMPTY]`; a text-only variant from the card plus a `Public appearance:` lore line.
+- F5 (64 G3) the image director sees the chat's last 2-3 pictures (caption, shot, aspect) (2/S). Rate with F2.
+- F6 (64 G4) the ledger's `outfit_disguise` (resting filter) overrides card clothing in SDXL tags (`image/prompt.ts:71,73`) (2/S).
+- F7 (64 F7) relative stature per cast member on the stage, `roster[].stage.stature` (2/S). Re-read `sprites/direction.ts`
+  before building: the cited lines are `frameSlice`.
+- Parked by the owner 2026-11-27: the player's persona on the sprite stage (64 G5).
+- H1: stop a stale play on a track change, "tap to play" when autoplay is blocked, stop on `pagehide` (echocore P2). It is a
+  host effect: through `EffectsApplier.withLedger` (65 I12).
+
+## Decisions 2026-11-27 (decided by Claude for the owner; 65 §3)
+
+- H1 scene audio: the owner said no for now. Parked.

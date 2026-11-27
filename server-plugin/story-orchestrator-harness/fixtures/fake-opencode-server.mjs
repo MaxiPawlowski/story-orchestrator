@@ -17,7 +17,7 @@ const BASE_RULES = [
 ];
 
 export const FAKE_MODELS = Object.freeze([
-    { id: 'gpt-6.1-sol', modelID: 'gpt-6.1-sol', providerID: 'openai', capabilities: { tools: true, input: ['text', 'image'], output: ['text'] }, variants: [{ id: 'low' }, { id: 'medium' }, { id: 'high' }], limit: { context: 400_000, input: 272_000, output: 128_000 }, enabled: true },
+    { id: 'gpt-6.2-sol', modelID: 'gpt-6.2-sol', providerID: 'openai', capabilities: { tools: true, input: ['text', 'image'], output: ['text'] }, variants: [{ id: 'low' }, { id: 'medium' }, { id: 'high' }], limit: { context: 400_000, input: 272_000, output: 128_000 }, enabled: true },
     { id: 'gpt-6-luna', modelID: 'gpt-6-luna', providerID: 'openai', capabilities: { tools: true, input: ['text'], output: ['text'] }, variants: [], limit: { context: 128_000 }, enabled: true },
 ]);
 

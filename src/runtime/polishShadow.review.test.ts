@@ -91,7 +91,7 @@ const line = (index: number): Row => ({ name: index % 2 ? "Clerk" : "Player", is
 const ring = (manager: RuntimeManager): PolishRecord[] => (manager as unknown as { extras: { polish?: PolishRecord[] } }).extras.polish ?? [];
 const emit = (name: string, ...args: unknown[]) => { for (const handler of mockHandlers.get(name) ?? []) void handler(...args); };
 
-async function receive(options: { polish?: Record<string, unknown>; enabled?: boolean; answer?: string | null } = {}) {
+async function receive(options: { polish?: Record<string, unknown>; enabled?: boolean; answer?: string | null; row?: Partial<Row> } = {}) {
   await loadGameLayer();
   const manager = new RuntimeManager();
   await manager.importStory(JSON.stringify(story(options.polish, options.enabled ?? true)));
@@ -102,7 +102,7 @@ async function receive(options: { polish?: Record<string, unknown>; enabled?: bo
   const model = jest.spyOn(manager.polishHost.port.lifecycle, "model");
   releases.push(installPolish(bridge, manager), () => bridge.stop());
   globalThis.storyOrchestratorDebugPolishResponse = options.answer === undefined ? GOOD : options.answer;
-  mockContext.chat.push(line(2), { name: "Clerk", is_user: false, mes: REPLY, send_date: "t3", swipe_id: 0, swipes: [REPLY], extra: { reasoning: "Keep it short." } });
+  mockContext.chat.push(line(2), { name: "Clerk", is_user: false, mes: REPLY, send_date: "t3", swipe_id: 0, swipes: [REPLY], extra: { reasoning: "Keep it short." }, ...options.row });
   emit("MESSAGE_RECEIVED", 3, "normal");
   await settleTurns(30);
   return { manager, model };
@@ -151,6 +151,22 @@ describe("v2.9 plan 03 S2: shadow polish records, never writes", () => {
     const { manager, model } = await receive();
     expect(model).not.toHaveBeenCalled();
     expect(ring(manager)).toEqual([]);
+  });
+});
+
+describe("57 B1: shadow polish on a continue after a lower swipe was deleted", () => {
+  it("reads only the continued suffix, keyed without the swipe number", async () => {
+    const { manager } = await receive({ row: { swipe_id: 2, swipes: ["*The clerk shrugs.*", "*The clerk waits.*", REPLY] } });
+    expect(ring(manager)).toHaveLength(1);
+    const row = mockContext.chat[3];
+    row.swipes!.splice(1, 1);
+    row.swipe_id = 1;
+    row.mes = `${REPLY} She leans in, indeed, and waits for the answer.`;
+    row.swipes![1] = row.mes;
+    emit("MESSAGE_RECEIVED", 3, "continue");
+    await settleTurns(30);
+    expect(ring(manager)).toHaveLength(2);
+    expect(ring(manager)[1].windows?.map((window) => window.before)).toEqual(["She leans in, indeed, and waits for the answer."]);
   });
 });
 

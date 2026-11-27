@@ -23,6 +23,8 @@ export interface SaveObservation {
   /** The tag of the save of ours that asked for that request (null: an untagged one). */
   askedBy?: string | null;
   busy?: boolean;
+  /** The request's body could not be read, so whether it wrote this chat is known only from the read-back. */
+  unreadable?: string;
 }
 
 export interface SaveEvidenceDeps {
@@ -91,11 +93,15 @@ export async function recordSaveEvidence(deps: SaveEvidenceDeps, boundary: numbe
     // by an author as evidence, so it may only state what was observed: "could not be read" is not
     // "the server holds an older state". Nor is it evidence of a lost write, which is
     // what the outcome carries: `unconfirmed` keeps the player line, `unsaved` says a write is gone.
-    const stored = health.lastOutcome === "applied" ? boundary : await deps.readBack();
+    const stored = health.lastOutcome === "applied" && !observation.unreadable ? boundary : await deps.readBack();
     if (verifySaved(stored, settled) === "unconfirmed") {
       const unreadable = stored === null;
       settled = markSettled(settled, boundary, unreadable ? "unconfirmed" : "unsaved", unreadable ? "the server's copy of this chat could not be read" : "the server holds an older state", deps.now());
       summary = unreadable ? "save could not be verified by reading the server's copy" : "save reported success but the server holds an older state";
+    }
+    if (observation.unreadable) {
+      settled = { ...settled, lastReason: settled.lastReason ? `${settled.lastReason}; ${observation.unreadable}` : observation.unreadable };
+      summary ??= "save body could not be read";
     }
   } else if (reason) {
     summary = deferred ? "save waited behind another save" : "save not confirmed";

@@ -397,3 +397,22 @@ Fixes 2026-11-09 (branch `v3.0-46-render`; GPU resumed, renders blocked by the s
   synthetic fixture on the same build: environmental on that lane under load, not these changes.
 - Evidence (local): `.build/review-2026-11-09/` (`gzL-base|r1f`, `gzR-base|r1f`, `gzT-ba`, `gzW-ba`, `lid-ba`,
   `r4-video-strip`, `lane30-idle`, `exprmasks`), `so-lanes/30/debug/runs/live-head-june-r1/`.
+
+Renders 2026-11-27 (rented 2x3090 box, ComfyUI on its GPU 1 through a tunnel; same ComfyUI commit and models as local):
+- `demo-art.py`: `SO_COMFY_URL` picks the ComfyUI; the broker lease applies to the local one only (or when
+  `SO_GPU_BROKER` names one). Each job takes the lease first, then uploads, renders and asks ComfyUI to free its models
+  (keeping the text encoder and UNet staged together stalled model init for 12-25 min on the local 3090);
+  `SO_DEMO_JOB_TIMEOUT_S` (default 900) and a timeout interrupts only its own prompt. Frames publish as lossless WebP.
+- R2 expressions: 9 of 9 re-rendered with masks over the rig's brows, eyes and mouth (local 3090, 2026-11-10). Face shape,
+  nose, jaw and hair now stay the base's; the freckles right under the eyes are still repainted (the eye band reaches the
+  cheekbones). Sheet `.build/review-2026-11-09/expr-ba.png`.
+- R5 speech: 16 of 16 mouth frames (talk, talk2, mouth_o, mouth_wide for 4 looks) rendered and published; the page
+  accepts all of them (`data-live-head-frames`), the mouth runs on drawn frames (`full`). Sheets `frames-sheet.png`,
+  `speak-frames.png`.
+- Blink: rendered for 4 looks at denoise 0.55, 0.85 and 1.0. At 1.0 two characters close their eyes and those 2 blink
+  frames are published (the page uses them, `eyes_closed_0/1`); both looks of the third keep the iris visible at every
+  denoise, so their blinks are not published and those looks blink with the warp. Known gap; a closed-eye frame for that
+  art needs a different method (an edit model or a hand-drawn lid line), not a higher denoise.
+- Tobin known, partial (unchanged): narrow-eye gaze wedge and the pasted-looking warp lid; his drawn blink now replaces
+  the warp lid on a blink.
+- Sol re-review owed: the OpenAI subscription hit its usage limit on 2026-11-27; no other model was substituted.

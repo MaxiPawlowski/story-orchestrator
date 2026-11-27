@@ -205,7 +205,7 @@ test('isolation: an owned project directory, the denied-by-default agent, no log
     assert.deepEqual(listed.servers, [{ name: bridge.BRIDGE_SERVER, codemode: false }], 'the wizard\'s tools stay native, not behind Code Mode');
     const [created] = fake.state.created;
     assert.equal(created.agent, bridge.BRIDGE_AGENT);
-    assert.deepEqual(created.model, { providerID: 'openai', id: 'gpt-6.1-sol' });
+    assert.deepEqual(created.model, { providerID: 'openai', id: 'gpt-6.2-sol' });
     assert.ok(created.location.directory.startsWith(root), 'the session lives in an owned directory');
     assert.deepEqual(created.permissions, [{ action: '*', resource: '*', effect: 'deny' }, { action: 'so_*', resource: '*', effect: 'allow' }]);
     assert.deepEqual(Object.keys(created.configAtCreate.mcp.servers), [bridge.BRIDGE_SERVER]);

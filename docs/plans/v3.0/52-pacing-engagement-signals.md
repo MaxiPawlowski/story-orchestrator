@@ -1,7 +1,7 @@
 # v3.0 52 — Pacing: engagement vs stall
 
 Status 2026-11-09: MERGED; GPU rows run 2026-11-09 (window agreement and blind rating below their floors, turns-to-exit not measurable). 48 resolutions and 49 pressures are read
-through `EngagementSignals.resolutions` / `pressures`, empty until those plans feed them.
+through `EngagementSignals.resolutions` / `pressures`. Resolutions fed since 2026-11-27 (65 N1, record below); pressures stay empty until 49.
 
 ## Why
 
@@ -147,3 +147,32 @@ Evidence in so-sessions `rating-pack/p52-engagement/` (`0216058b7`, `eea946f48`,
   - **green 530.0s on `5d91d2373`** (master `0d3431aa9` merged in).
 - Merged `--no-ff` into master `b8354f614` (tree identical to `5d91d2373`). `npm run build && npm run stage &&
   npm run plugins:install`: compiled, 285 files staged, plugins unchanged, `restartNeeded: false`.
+
+## Gate record 65 N1 (2026-11-27): 48 resolutions feed `EngagementSignals.resolutions`
+
+Branch `v3.0-57-n1` (worktree `C:/dev/so-57-n1`, from master `4474e70b9`), built with 57 B1 (record in 57). Not merged.
+
+- Built: `runtime/engagementSignals.ts` `questResolutionMessages(story, log)`: the `context.lastMessageId` of every boundary log
+  entry where a quest's `quest_<id>_closed` moved to a resolution id. `lapsed` is not counted (48 owner decision 1: a neutral
+  offer end, never worded as an event). `engagementSignalsFrom` sets `resolutions` from it; `managerWiring.ts` passes the
+  playing story and `engine.stateLog`. `LAPSED_RESOLUTION` moved to `engine/gameSchema.ts` (importing `validate/quests.ts` into
+  the main bundle broke the 1,300,000 B budget).
+- Invariants: derived from the boundary log alone, so rollback equals replay (test rolls back the close and compares with a
+  replayed log); boundary order untouched (reads `after` of the finished entry, where 48's quest close step wrote); the
+  classifier still writes nothing; the only player-facing effect is the existing generic `AFTERMATH_LINE` (no quest name, label
+  or id) and the stuck rung held for two boundaries. Author view unchanged (the snapshot's `tension.engagement`).
+- Tests first: `runtime/engagementResolutions.test.ts` (6: close at its message once, `lapsed` excluded, no story = none,
+  rollback = replay, classifier reads aftermath without a tension drop, wiring through `pacingTrials`). It fails on master
+  (no `questResolutionMessages`, `resolutions` undefined).
+- Prompt change: yes, in stories whose quests close (the aftermath line on an open stretch's pull, the stuck rung held). No
+  payload-golden fixture has quests (`test/scenarios/payload/*`: none declares `quests`; the two sun-ruins cases import an
+  example without quests), so the payload goldens do not move and need no declaration. **Blind rating owed**: N1 rides 52's
+  on/off rating, which is below its floor (14 vs 12 over 18 pairs, 2026-11-09). On by default (owner rule).
+- Live, no-model lane 44, frozen bundle `45c6ea15` (this branch), `test/scenarios/v30-65-n1-resolution-aftermath.json`
+  (48's fixture story; control reading before the close, aftermath after it, lapsed three boundaries later):
+  - run 1 PASS, run 2 PASS (`control: null`, `afterClose: aftermath at 3`, `later: null`).
+  - Control on the staged pre-fix bundle `60660cf4`: FAIL at the after-close step (`kind: null`), as expected.
+  - Lane prep: `st-lanes.mts no-model 44` (the lane's remote-authoring switches were on, so the scenario was not-runnable);
+    lane `settings.json` copied before and restored byte-identical after, lane stopped as found, bundle route off.
+    Run-header diff: no inventory residue (blocking only the bundle swap for the control and the open group).
+- Gates: `npm run gates:quick` green 288.9s. Full: `node C:/dev/backups/story-orchestrator/heavy.mjs p57n1 -- npm run gates -- --jobs=2` (no `--resume`, Storybook included) on `4dfeb1ad1`: **all green in 744.5s**, 11 steps (test:replay 148.2s, test 425.0s, test-storybook:ci 586.2s, typecheck, build, test:debug, typecheck:test, debug:typecheck, test:plugin, test:release, lint). The records were added after that run (docs only).

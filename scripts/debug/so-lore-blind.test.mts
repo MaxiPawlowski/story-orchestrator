@@ -57,7 +57,7 @@ test('withTransportRetry retries a model-listing or quota failure, never another
   const waits: number[] = [];
   const wait = async (ms: number) => { waits.push(ms); };
   let calls = 0;
-  const flaky = await withTransportRetry(async () => { calls += 1; if (calls < 3) throw new Error('config: OpenCode does not list the model openai/gpt-6.1-sol as available'); return { bridgeProblems: [] as string[], value: calls }; }, 't', 3, wait, 5);
+  const flaky = await withTransportRetry(async () => { calls += 1; if (calls < 3) throw new Error('config: OpenCode does not list the model openai/gpt-6.2-sol as available'); return { bridgeProblems: [] as string[], value: calls }; }, 't', 3, wait, 5);
   assert.deepEqual([flaky.attempts, flaky.result.value, flaky.retried.length, waits], [3, 3, 2, [5, 5]]);
   await assert.rejects(withTransportRetry(async () => { throw new Error('the draft did not validate'); }, 't', 3, wait, 5), /did not validate/);
   const refused = await withTransportRetry(async () => ({ bridgeProblems: ['the Studio resolver refused the harness route: usage limit reached'] }), 't', 2, wait, 5);

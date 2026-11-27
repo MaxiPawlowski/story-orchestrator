@@ -20,6 +20,21 @@ export interface PolishRow {
   swipe_id?: unknown;
 }
 
+const CONTINUED_TEXTS_PER_DATE = 8;
+
+export class ContinuedPrefixes {
+  private readonly texts = new Map<string, string[]>();
+
+  remember(row: PolishRow, text: string): void {
+    const date = String(row.send_date ?? "");
+    this.texts.set(date, [...(this.texts.get(date) ?? []).filter((known) => known !== text), text].slice(-CONTINUED_TEXTS_PER_DATE));
+  }
+
+  prefixOf(row: PolishRow, text: string): string | undefined {
+    return (this.texts.get(String(row.send_date ?? "")) ?? []).filter((known) => text.startsWith(known)).sort((left, right) => right.length - left.length)[0];
+  }
+}
+
 export const rowIneligible = (row: PolishRow | null | undefined, type: unknown, stopped: boolean): Ineligible | null => {
   if (!row || typeof row !== "object" || typeof row.mes !== "string") return "no-row";
   if (row.is_user === true) return "player-row";
@@ -35,7 +50,6 @@ export interface CandidateKey {
   chatId: string;
   id: number;
   sendDate: string;
-  swipeId: number;
   startHash: string;
 }
 
@@ -56,7 +70,7 @@ export type LedgerEvent =
   | { kind: "tick"; now: number };
 
 export const candidateKey = (row: PolishRow, chatId: string, id: number, hash: (row: PolishRow) => string): CandidateKey => ({
-  chatId, id, sendDate: String(row.send_date ?? ""), swipeId: typeof row.swipe_id === "number" ? row.swipe_id : 0, startHash: hash(row),
+  chatId, id, sendDate: String(row.send_date ?? ""), startHash: hash(row),
 });
 
 const slot = (chatId: string, id: number) => `${chatId}:${id}`;
@@ -78,7 +92,7 @@ export class ConsumptionLedger {
 
   start(key: CandidateKey, findings: number, now: number, holdMs: number): PolishCandidate {
     const existing = this.open.get(slot(key.chatId, key.id));
-    if (existing && existing.sendDate === key.sendDate && existing.swipeId === key.swipeId && existing.startHash === key.startHash) return existing;
+    if (existing && existing.sendDate === key.sendDate && existing.startHash === key.startHash) return existing;
     const candidate: PolishCandidate = { ...key, findings, startedAt: now, deadlineAt: now + holdMs, abandoned: null };
     this.open.set(slot(key.chatId, key.id), candidate);
     return candidate;
@@ -120,7 +134,6 @@ export const writeMismatch = (candidate: PolishCandidate, target: WriteTarget, h
   if (now >= candidate.deadlineAt) return "deadline";
   const row = target.row;
   if (!row || !target.sameObject || target.chatId !== candidate.chatId) return "write-mismatch";
-  const swipe = typeof row.swipe_id === "number" ? row.swipe_id : 0;
-  if (swipe !== candidate.swipeId || String(row.send_date ?? "") !== candidate.sendDate || hash(row) !== candidate.startHash) return "write-mismatch";
+  if (String(row.send_date ?? "") !== candidate.sendDate || hash(row) !== candidate.startHash) return "write-mismatch";
   return null;
 };

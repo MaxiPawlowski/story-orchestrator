@@ -12,8 +12,10 @@ Usage: python -I scripts/docs/demo-art.py <step> [--force]
   all          every step in order
 Scene backgrounds come from the shared plan 45 set (docs/guide/assets/showcase/backdrops/), not from here.
 Raw renders land in .build/demo-art/raw (gitignored); published files in docs/guide/assets/showcase/.
-Every job waits for an empty ComfyUI queue, then holds a GPU broker lease (SO_GPU_BROKER, default the local
-controller on :18888; SO_GPU_BROKER=off skips it) while it renders. One job at a time. Nothing is downloaded.
+SO_COMFY_URL picks the ComfyUI (default the local one on :8188). On the local one every job holds a GPU broker lease from
+the controller on :18888 (which starts ComfyUI) while it renders; with another SO_COMFY_URL there is no lease unless
+SO_GPU_BROKER names a broker (SO_GPU_BROKER=off always skips it). Each job then waits for an empty queue, uploads its
+inputs, renders, and asks ComfyUI to free its models. One job at a time. Nothing is downloaded.
 """
 
 import base64
@@ -35,11 +37,13 @@ from PIL import Image, ImageDraw, ImageFilter
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 RAW = os.path.join(ROOT, ".build", "demo-art", "raw")
 OUT = os.path.join(ROOT, "docs", "guide", "assets", "showcase")
-COMFY = os.environ.get("SO_COMFY_URL", "http://127.0.0.1:8188")
+LOCAL_COMFY = "http://127.0.0.1:8188"
+COMFY = os.environ.get("SO_COMFY_URL", LOCAL_COMFY)
 LANDMARKS = os.environ.get("SO_LANDMARKS_URL", "http://127.0.0.1:8096")
-BROKER = os.environ.get("SO_GPU_BROKER", "http://127.0.0.1:18888")
+BROKER = os.environ.get("SO_GPU_BROKER") or ("http://127.0.0.1:18888" if COMFY == LOCAL_COMFY else "off")
 LEASE_PATIENCE_S = int(os.environ.get("SO_LEASE_PATIENCE_S", "3600"))
 NEED_GPU_MIB = int(os.environ.get("SO_DEMO_NEED_GPU_MIB", "21000"))
+JOB_TIMEOUT_S = int(os.environ.get("SO_DEMO_JOB_TIMEOUT_S", "900"))
 
 MODEL = {"unet": "qwen_image_2512_fp8_e4m3fn.safetensors", "clip": "qwen_2.5_vl_7b_fp8_scaled.safetensors", "vae": "qwen_image_vae.safetensors"}
 CUTOUT = "BiRefNet_toonout"
@@ -119,7 +123,23 @@ def wait_turn():
         waited += 5
 
 
+PENDING_UPLOADS = []
+
+
 def upload(path_or_image, name):
+    PENDING_UPLOADS.append((path_or_image, name))
+    return name
+
+
+def send_uploads():
+    while PENDING_UPLOADS:
+        path_or_image, name = PENDING_UPLOADS.pop(0)
+        sent = send_upload(path_or_image, name)
+        if sent != name:
+            raise RuntimeError(f"ComfyUI stored {name} as {sent}")
+
+
+def send_upload(path_or_image, name):
     buffer = io.BytesIO()
     image = path_or_image if isinstance(path_or_image, Image.Image) else Image.open(path_or_image)
     image.save(buffer, "PNG")
@@ -157,12 +177,21 @@ def broker_call(route, lease):
 
 
 def run(graph, save_node):
-    wait_turn()
     lease = broker_lease(graph)
     try:
+        wait_turn()
+        send_uploads()
         return render(graph, save_node, lease)
     finally:
+        comfy_post("free", {"unload_models": True, "free_memory": True})
         broker_call("release", lease)
+
+
+def comfy_post(route, body):
+    try:
+        http("POST", f"{COMFY}/{route}", body, timeout=60)
+    except (urllib.error.URLError, OSError) as error:
+        log(f"  comfy {route} failed: {error}")
 
 
 def render(graph, save_node, lease):
@@ -187,7 +216,8 @@ def render(graph, save_node, lease):
             raw = http("GET", f"{COMFY}/view?filename={urllib.parse.quote(image['filename'])}&subfolder={urllib.parse.quote(image['subfolder'])}&type={image['type']}")
             log(f"  done in {time.time() - started:.0f}s")
             return Image.open(io.BytesIO(raw)).copy(), prompt_id
-        if time.time() - started > 900:
+        if time.time() - started > JOB_TIMEOUT_S:
+            comfy_post("interrupt", {"prompt_id": prompt_id})
             raise RuntimeError("ComfyUI job timed out")
 
 
@@ -479,13 +509,14 @@ def step_expressions(force):
 
 
 FRAME_EDITS = {
-    "blink": "eyes fully closed, gentle closed eyelids with lashes, mouth unchanged",
+    "blink": "both eyes fully closed shut, eyelids down, each eye drawn as a single curved closed-eye line with lashes, no iris or eye white visible, mouth unchanged",
     "talk": "mouth visibly open as if speaking, gently parted lips with natural mouth shading, no second mouth",
     "talk2": "mouth slightly open as if speaking, lips barely parted, no second mouth",
     "mouth_o": "mouth in a small rounded open shape as if saying oh, lips in a soft circle, no second mouth",
     "mouth_wide": "mouth slightly open and stretched wide as if saying ee, teeth just visible, no second mouth",
 }
-FRAME_DENOISE = 0.55
+FRAME_DENOISE = {"blink": 1.0}
+FRAME_DENOISE_DEFAULT = 0.55
 
 
 def rig_of(name):
@@ -530,13 +561,13 @@ def step_frames(force):
                 image_name = upload(flatten(work), f"so-demo-{name}-frame-base.png")
                 mask_name = upload(Image.merge("RGB", (big, big, big)), f"so-demo-{name}-{frame}-mask.png")
                 positive = f"close-up face of {member['face']}, {text}. Same character, same art style and colours. clean anime visual novel character art, soft cel shading, crisp line art"
-                rendered, prompt_id = run(inpaint_graph(positive, member["seed"] + 23, image_name, mask_name, FRAME_DENOISE), "10")
+                rendered, prompt_id = run(inpaint_graph(positive, member["seed"] + 23, image_name, mask_name, FRAME_DENOISE.get(frame, FRAME_DENOISE_DEFAULT)), "10")
                 rendered = rendered.convert("RGBA").resize(bust.size, Image.LANCZOS)
                 merged = Image.composite(rendered, bust, mask)
                 merged.putalpha(bust.split()[3])
                 merged.save(target)
                 sidecar(target, {"kind": "frame", "member": member["name"], "look": look, "frame": frame, "from": f"characters/{name}.png", "prompt": positive,
-                                 "seed": member["seed"] + 23, "denoise": FRAME_DENOISE, "mask": "rig eyes (blink) or rig mouth area", "prompt_id": prompt_id})
+                                 "seed": member["seed"] + 23, "denoise": FRAME_DENOISE.get(frame, FRAME_DENOISE_DEFAULT), "mask": "rig eyes (blink) or rig mouth area", "prompt_id": prompt_id})
 
 
 def git_head():
@@ -548,7 +579,7 @@ def publish_sidecar(path, raw_file, extra):
     raw_info = {}
     if raw_file and os.path.exists(raw_file + ".json"):
         raw_info = json.load(open(raw_file + ".json", encoding="utf-8"))
-    info = {"build": git_head(), "licence": LICENCE, "source": "scripts/docs/demo-art.py on the owner's local ComfyUI (plan 46 W4)", **extra}
+    info = {"build": git_head(), "licence": LICENCE, "source": "scripts/docs/demo-art.py on ComfyUI with the listed models (plan 46 W4)", **extra}
     for key in ("kind", "member", "look", "pose", "expression", "frame", "prompt", "seed", "denoise", "model", "steps", "cfg", "sampler", "cutout", "built"):
         if key in raw_info and key not in info:
             info[key] = raw_info[key]
@@ -584,10 +615,10 @@ def step_publish(force):
                 raw = raw_path("frames", f"{name}-{frame}.png")
                 if not os.path.exists(raw):
                     continue
-                target = out_path("frames", f"{name}-{frame}.png")
-                Image.open(raw).save(target, optimize=True)
+                target = out_path("frames", f"{name}-{frame}.webp")
+                Image.open(raw).save(target, "WEBP", lossless=True, method=6)
                 publish_sidecar(target, raw, {"use": f"drawn {frame} frame for the live head (aligned to the bust)"})
-                frames[frame] = f"../../assets/showcase/frames/{name}-{frame}.png"
+                frames[frame] = f"../../assets/showcase/frames/{name}-{frame}.webp"
             if frames:
                 looks[look]["frames"] = frames
         detect_info = json.load(open(raw_path("busts", f"{key}.detect.json"), encoding="utf-8"))

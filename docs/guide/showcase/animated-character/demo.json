@@ -10,13 +10,25 @@
           "label": "Everyday",
           "bust": "../../assets/showcase/characters/june.png",
           "rig": "rigs/june.rig.json",
-          "full": "../../assets/showcase/characters/june-full.webp"
+          "full": "../../assets/showcase/characters/june-full.webp",
+          "frames": {
+            "talk": "../../assets/showcase/frames/june-talk.webp",
+            "talk2": "../../assets/showcase/frames/june-talk2.webp",
+            "mouth_o": "../../assets/showcase/frames/june-mouth_o.webp",
+            "mouth_wide": "../../assets/showcase/frames/june-mouth_wide.webp"
+          }
         },
         "oilskin": {
           "label": "Oilskin coat",
           "bust": "../../assets/showcase/characters/june-oilskin.png",
           "rig": "rigs/june-oilskin.rig.json",
-          "full": "../../assets/showcase/characters/june-oilskin-full.webp"
+          "full": "../../assets/showcase/characters/june-oilskin-full.webp",
+          "frames": {
+            "talk": "../../assets/showcase/frames/june-oilskin-talk.webp",
+            "talk2": "../../assets/showcase/frames/june-oilskin-talk2.webp",
+            "mouth_o": "../../assets/showcase/frames/june-oilskin-mouth_o.webp",
+            "mouth_wide": "../../assets/showcase/frames/june-oilskin-mouth_wide.webp"
+          }
         }
       },
       "expressions": {
@@ -60,7 +72,14 @@
           "label": "Everyday",
           "bust": "../../assets/showcase/characters/tobin.png",
           "rig": "rigs/tobin.rig.json",
-          "full": "../../assets/showcase/characters/tobin-full.webp"
+          "full": "../../assets/showcase/characters/tobin-full.webp",
+          "frames": {
+            "blink": "../../assets/showcase/frames/tobin-blink.webp",
+            "talk": "../../assets/showcase/frames/tobin-talk.webp",
+            "talk2": "../../assets/showcase/frames/tobin-talk2.webp",
+            "mouth_o": "../../assets/showcase/frames/tobin-mouth_o.webp",
+            "mouth_wide": "../../assets/showcase/frames/tobin-mouth_wide.webp"
+          }
         }
       },
       "expressions": {
@@ -104,7 +123,14 @@
           "label": "Everyday",
           "bust": "../../assets/showcase/characters/wren.png",
           "rig": "rigs/wren.rig.json",
-          "full": "../../assets/showcase/characters/wren-full.webp"
+          "full": "../../assets/showcase/characters/wren-full.webp",
+          "frames": {
+            "blink": "../../assets/showcase/frames/wren-blink.webp",
+            "talk": "../../assets/showcase/frames/wren-talk.webp",
+            "talk2": "../../assets/showcase/frames/wren-talk2.webp",
+            "mouth_o": "../../assets/showcase/frames/wren-mouth_o.webp",
+            "mouth_wide": "../../assets/showcase/frames/wren-mouth_wide.webp"
+          }
         }
       },
       "expressions": {

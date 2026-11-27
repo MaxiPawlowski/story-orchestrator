@@ -10,7 +10,7 @@ import { lanesRootFor } from '../lib/stRoot.mjs';
 import { judgeBudget, lanePrepare, lanePrepareProblems, readFixture, runRecordName, scoreRun, tallyJudge, type JudgeResultRow, type PickRow } from './lib/posePickCl.mts';
 
 const HARNESS = 'opencode';
-const AUTHORING_MODEL = 'openai/gpt-6.1-sol';
+const AUTHORING_MODEL = 'openai/gpt-6.2-sol';
 const SENTINEL = 'so-pose-pick-cl-authoring-route';
 const USAGE = `Usage:
   node scripts/debug/so-pose-pick-cl.mts prepare <lane>

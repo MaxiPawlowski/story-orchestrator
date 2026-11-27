@@ -97,8 +97,8 @@ test('pin verdict: a clean routing passes; each wrong part is named', () => {
 });
 
 test('pin verdict: an authoring role on the opencode harness passes for a non-wizard card, and is recorded; a wizard card or another role still refuses it', () => {
-  const harnessed = routing({ roles: routing().roles.map((role) => (role.role === 'authoring' ? { ...role, profileId: 'harness:opencode:openai/gpt-6.1-sol', profileName: null } : role)) });
-  assert.deepEqual(pinVerdict(harnessed, probe, { ...expect, harnessRoles: sessionHarnessRoles('authored') }), { ok: true, problems: [], harnessRoutes: [{ role: 'authoring', route: 'harness:opencode:openai/gpt-6.1-sol' }] });
+  const harnessed = routing({ roles: routing().roles.map((role) => (role.role === 'authoring' ? { ...role, profileId: 'harness:opencode:openai/gpt-6.2-sol', profileName: null } : role)) });
+  assert.deepEqual(pinVerdict(harnessed, probe, { ...expect, harnessRoles: sessionHarnessRoles('authored') }), { ok: true, problems: [], harnessRoutes: [{ role: 'authoring', route: 'harness:opencode:openai/gpt-6.2-sol' }] });
   const wizard = pinVerdict(harnessed, probe, { ...expect, harnessRoles: sessionHarnessRoles('wizard') });
   assert.equal(wizard.ok, false);
   assert.match(wizard.problems.join(), /role "authoring" routes to the harness harness:opencode/);

@@ -12,14 +12,14 @@ checklist does not.
 
 ## What exists
 
-- Quests have one `giver` (`engine/gameSchema.ts:77`), steps with `visible_when` (`gameSchema.ts:37-43`) and an
-  `author_note` (`gameSchema.ts:78`).
+- Quests have one `giver` (`engine/gameSchema.ts:102`), steps with `visible_when` (`gameSchema.ts:37-45`) and an
+  `author_note` (`gameSchema.ts:103`).
 - Factions: standing plus authored moves on gates (`engine/factionSchema.ts:14-30`); `heard_by: present|faction`.
 - Agendas advance on a pace timer (`engine/life/derive.ts:27-35`). Meanwhile proposals are text only
   (`runtime/agendaProposals.ts`).
 - Echoes: delayed, cancellable cues after an event (`engine/echoSchema.ts`).
 - Story time is one code int (`story_time`) with derived day and part (architecture §Memory, v2.8 50).
-- Widgets already draw `clock` and `track` kinds (`gameSchema.ts:143`).
+- Widgets already draw `clock` and `track` kinds (`gameSchema.ts:171`).
 - Owner decision 2026-10-31 (42 §Owner decisions 2): "Clocks on check misses: not built (overlaps agendas)". A pressure
   below is a clock on events and story time, not on check misses. Confirm with the owner (§Unresolved questions).
 
@@ -39,7 +39,7 @@ checklist does not.
       true counts once and a gate that drops and rises again counts again.
     - Unlike faction moves, which apply once ever (`engine/factions/standing.ts:45`), a pressure rule can fire again.
     - A time rule reads story time only and keeps the last `story_time` it counted.
-    - Pressures run in the first latch pass only. The post-entry latch pass (`engine/engine.ts:271,290`) skips them,
+    - Pressures run in the first latch pass only. The post-entry latch pass (`engine/engine.ts:273,292`) skips them,
       so a transition boundary never advances a pressure twice.
   - There is no turn-count rule; the validator refuses `message_count`-style keys (`TIME_KEYS`) in `advance`.
   - `recede[]` has the same shape.
@@ -121,3 +121,26 @@ but both touch `validate/gameLayer.ts`, so merge one after the other.
 - Story time moves after n player turns in one day part (mvu-helper). This gives the clock a floor when reads never name a time.
   It is a derive step, one part at most, counted on committed player turns, and reset by any read or authored move. Fold in
   here with pressures on story time (3/S).
+
+## Review 2026-11-27 (65)
+
+- Owner decisions already given (48 §Owner decisions 2026-11-08) answer all three questions above:
+  - 2: pressures on events and story time are fine;
+  - 7: situations are fields on a quest first, so the top-level `situations[]` in §Design is not the first build;
+  - 7: optional and alternative steps were built in 48 (`gameSchema.ts:43-44`, `validate/quests.ts:427-432`). Drop them here.
+- Before building: restate §Design and §Schema keys as fields on a quest (65 S1).
+- Threshold `set` writes code qualities only and is checked against consequence writes (65 I6).
+- Pressure state feeds two projections: crossings for `EngagementSignals.pressures` (52), nearness for 51's source 3
+  (65 N2, O10).
+- "First latch pass only" has no seam today: both calls run one registry with no phase (`engine/engine.ts:273,292,511`).
+  Add a phase argument or a once-per-boundary mark, with a forced-transition test (65 A6).
+- The live floor says 4/5 runs and the journey runs twice: declare five trials for the floor, apart from the ×2
+  regression run (65 A15).
+- 56 C7 (time moves on player turns): its counter is a compiled code key and needs a rollback detector; with it on, the
+  idle-turn fixture must freeze time, and a second fixture covers C7 on (65 I5, G11, Q1). The `turn-counters` exemption
+  (`rollbackDetectors.ts:85`, recounted from the chat) does not cover a new stored counter.
+
+## Decisions 2026-11-27 (decided by Claude for the owner; 65 §3)
+
+- 56 C7 is not built: story time does not move from talk alone. An offered quest and a time pressure never lapse or
+  advance because the player kept chatting. The "50 idle turns: 0 moves" floor stands as written; no C7 fixture.

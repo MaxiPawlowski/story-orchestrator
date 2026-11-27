@@ -1,7 +1,7 @@
 import type { HarnessRequest, HarnessModel } from "@services/stHost/harness";
 import type { VisualAsset } from "../visualManifest";
 
-export const VISION_RIG_MODEL = "openai/gpt-6.1-sol";
+export const VISION_RIG_MODEL = "openai/gpt-6.2-sol";
 export const LANDMARK_SCHEMA = "{\"refused\":false,\"reason\":\"\",\"occlusions\":[],\"landmarks\":{\"version\":1,\"image\":{\"width\":W,\"height\":H},"
   + "\"face\":{\"cx\":0,\"cy\":0,\"rx\":0,\"ry\":0},\"eyes\":[[[x,y],...],[[x,y],...]],\"brows\":[[x,y],[x,y]],\"nose\":[x,y],"
   + "\"mouth\":{\"left\":[x,y],\"right\":[x,y],\"top\":[x,y],\"bottom\":[x,y]},\"chin\":[x,y],\"neck\":[x,y],\"shoulders\":[[x,y],[x,y]],\"ears\":[[x,y],[x,y]],"

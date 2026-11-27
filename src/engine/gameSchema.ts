@@ -258,6 +258,8 @@ export interface WidgetIntent {
 
 export const questClosedKey = (questId: string): string => `quest_${questId}_closed`;
 
+export const LAPSED_RESOLUTION = "lapsed";
+
 export const questConsequenceKey = (questId: string, resolutionId: string, consequenceId: string): string => `quest_${questId}_${resolutionId}_c_${consequenceId}`;
 
 export const QUEST_LIFECYCLE = ["hidden", "offered", "active"] as const;

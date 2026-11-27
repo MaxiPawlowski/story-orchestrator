@@ -67,13 +67,18 @@ const useRoom = (fixed?: SheetRoom): SheetRoom => {
     if (fixed) { setRoom(fixed); return undefined; }
     const measure = () => setRoom(measureRoom());
     const form = document.getElementById("form_sheld");
+    const column = document.getElementById("sheld");
     const log = document.getElementById("chat");
     const resize = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
     if (form) resize?.observe(form);
-    const replies = typeof MutationObserver === "function" && log ? new MutationObserver(measure) : null;
+    if (column) resize?.observe(column);
+    const watching = typeof MutationObserver === "function";
+    const replies = watching && log ? new MutationObserver(measure) : null;
     if (log) replies?.observe(log, { childList: true });
+    const moved = watching && column ? new MutationObserver(measure) : null;
+    if (column) moved?.observe(column, { attributes: true, attributeFilter: ["style"] });
     window.addEventListener("resize", measure);
-    return () => { resize?.disconnect(); replies?.disconnect(); window.removeEventListener("resize", measure); };
+    return () => { resize?.disconnect(); replies?.disconnect(); moved?.disconnect(); window.removeEventListener("resize", measure); };
   }, [fixed]);
   return room;
 };

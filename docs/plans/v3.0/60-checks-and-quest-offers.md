@@ -21,6 +21,9 @@ Each row is small and deterministic, with no model call.
 ### C1 Authored weak-success cost and twist effect (4/S)
 
 - Schema: `check.outcome.costs?: string[]` (one picked by the seeded draw) and `check.outcome.twist?: string` (narration cue).
+  - 65 I10: `check.twist` already exists as `{quality}` (`engine/gameSchema.ts:157`); name the cue `twist_cue`.
+  - 65 I9: the pick must be replay-stable: draw it from the occurrence's seed like `checkUnits`
+    (`runtime/storyCheckDraws.ts:34-35`) or record it on the ring row, with a replay test.
 - `runtime/storyCheckDraws.ts` names the cost in the weak line: "only just succeeds; cost: <cost>". With no authored cost, the
   56 A1 line stays.
 - Validate:
@@ -45,7 +48,11 @@ Each row is small and deterministic, with no model call.
 ### C3 Advantage: keep the highest die (2/S)
 
 - `check.advantage?: number` extra dice, keep highest; disadvantage is a negative value.
-- Pure `resolveRoll` change.
+- Pure `resolveRoll` change. Passive observation rolls call it too (`engine/observations.ts:29`): keep them as they are
+  unless their schema is extended (65 W3).
+- Define before building (65 A8): dice are summed today (`engine/storyChecks.ts:43-44`), so say whether advantage keeps one
+  die or the original count, what a negative value does, the bound with `CHECK_DICE_MAX`, and the seeded keys of the extra
+  dice (`checkUnits` draws only `checkDice(check)`).
 - Twist rule stays "all dice equal" over the kept dice only.
 - Tests in `storyChecks.test.ts`.
 
@@ -96,3 +103,22 @@ Each row is small and deterministic, with no model call.
 ## Unresolved questions
 
 - C2: should a push miss cost more than the weak cost by default, or only what the author writes?
+
+## Review 2026-11-27 (65)
+
+- C4 rides the built offer chips (`runtime/inChat.ts:126`) as one more source (O9).
+- C2 must say how a push is recognised without a model read: which occurrence, edits, expiry, a second send (G5); and
+  whether its outcome line is rated (G4).
+- C2: the first result's writes land before quest closes and transition selection (`engine/engine.ts:272-277`,
+  `engine/storyChecks.ts:54-57`). Say when a push is still allowed, and whether it is a new attempt or undoes what the
+  miss already caused (A7).
+- C8, 64 F1 and 64 F3 are three contracts: keyword activation (C8), eligibility (`runtime/scanGatePlan.ts`), forced
+  inclusion (`runtime/lorePins.ts:70`). They share gate evaluation, not code (O1). For C8: `setStoryExtensionPrompt` writes
+  position IN_CHAT only (`stHost/extensionPrompts.ts:26,51`), so it needs a position NONE path (S12), and a
+  prefix-stability row (G6).
+- C6 delays the shown label only (`engine/life/labels.ts:77-90`); it does not gate the relationship value (O4).
+
+## Decisions 2026-11-27 (decided by Claude for the owner; 65 §3)
+
+- C8 is not built: no third lore mechanism. 64 F1 (eligibility) and F3 (pins) cover it.
+- C2: the default push cost is one authored consequence. A push never costs a stat by default.

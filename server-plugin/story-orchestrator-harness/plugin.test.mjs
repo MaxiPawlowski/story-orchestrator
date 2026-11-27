@@ -137,7 +137,7 @@ test('rule 1-2: fixed argv per harness; the prompt and the system text never rea
     for (const flag of ['--ignore-user-config', '--ephemeral', '--ignore-rules']) assert.ok(codex.includes(flag));
     for (const feature of plugin.CODEX_TOOL_FEATURES) assert.ok(codex.join(' ').includes(`--disable ${feature}`));
     assert.ok(!codex.includes('-m'));
-    assert.throws(() => plugin.buildArgv('opencode', { model: 'openai/gpt-6.1-sol', systemFile: 'S', cwd: 'C' }), /client library/, 'opencode has no command line');
+    assert.throws(() => plugin.buildArgv('opencode', { model: 'openai/gpt-6.2-sol', systemFile: 'S', cwd: 'C' }), /client library/, 'opencode has no command line');
 });
 
 test('effort maps per harness, and anything off the list sends nothing', () => {
