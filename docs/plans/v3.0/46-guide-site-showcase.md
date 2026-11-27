@@ -416,3 +416,25 @@ Renders 2026-11-27 (rented 2x3090 box, ComfyUI on its GPU 1 through a tunnel; sa
 - Tobin known, partial (unchanged): narrow-eye gaze wedge and the pasted-looking warp lid; his drawn blink now replaces
   the warp lid on a blink.
 - Sol re-review owed: the OpenAI subscription hit its usage limit on 2026-11-27; no other model was substituted.
+
+Sol re-review 2026-11-27 (opencode `openai/gpt-6.2-sol`, 7 sheets: expressions before/after, raw frames, live speaking
+captures, the dropped blink, gaze before/after, warp lids before/after; S = Sol, C = Claude check):
+- Improved (S): R2 expressions keep cheeks, hair, nose and beard; R5 speech reads on June (both looks) and Wren; the two
+  published drawn blinks close fully and look better than the warp; R1 catchlight single and cleaner; R3 lid edges softer.
+  R4 confirmed a capture artifact.
+- Still wrong, ranked:
+  - S1 June's blink: the warp lid still looks stamped on (thick lash arcs, visible lid-patch edge); the dropped drawn
+    blinks are squints at 0.85 and 1.0. Needs renders by another method (edit model or a drawn lid line), or a
+    shader/rig change on the warp path. Open.
+  - S2 Gaze edges: a notch and pale sliver at the upper iris rim at gaze (1, up), a flattened lower iris edge at gaze
+    (-1, down) and (0, down). Shader (iris occlusion at the lid boundary). Open, CPU.
+  - S3 Tobin's speech reads weakly: his raw talk, talk2 and mouth_o are near the same slit under the moustache, and Wren's
+    talk and talk2 are near twins. Needs renders for more distinct shapes. Tobin's speaking sheet cut his mouth off at the
+    bottom: that is the review crop, not the page (C).
+- Worse, ranked:
+  - W1 Wren's angry and worried expressions share nearly the same small teeth slit; the old worried had a clearer
+    downturned mouth. Needs mouth-only renders.
+  - W2 June's mouth_wide (both looks) adds fang-like tooth points absent from her base and talk frames (raw assets; not
+    established in the live captures). Needs renders of the two wide frames.
+- Owed renders (waiting for a free GPU): S1 (2 blinks, new method), S3 (Tobin's mouth frames, Wren's talk2), W1 (Wren's
+  angry/worried mouths), W2 (June's 2 mouth_wide). Code: S2. Reply kept in `.build/review-2026-11-09/sol-rereview-2026-11-27.md`.
