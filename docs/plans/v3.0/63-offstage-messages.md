@@ -24,3 +24,15 @@ L: tab, chip, filtering, Storybook, a no-model scenario, a real-LLM rating of wh
 ## Unresolved questions
 
 - Wanted at all, given the "less chrome" lens?
+
+## Harvest 2026-11-27 input (64)
+
+- A player text reaches the next reply as a one-shot note (tavernos-hud P4).
+- Contact only from away, known members (echocore P3).
+- An interview with an off-scene character stays an open question (direct-ask P2).
+
+## Review 2026-11-27 (65 A12)
+
+- Accepted Meanwhile proposals are private action lines (`runtime/agendaProposals.ts:23` `public: false`, shown as "off
+  stage, you: …" at `engine/life/lines.ts:53`). Showing them as texts would invent a message the character never sent. The
+  tab needs its own typed outward-message proposal with an audience rule.
