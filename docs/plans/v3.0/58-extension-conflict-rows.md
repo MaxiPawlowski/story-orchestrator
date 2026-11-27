@@ -57,6 +57,7 @@ boundary. A player who installs one sees SO misbehave with no reason given. The 
   4. With auto-advance on, it sets the old message's `swipe_id`/`mes` with no event.
 - `on`: `extension_settings["deep-swipe"].enabled` (default true).
 - Copy: "Swiping an older message rewinds the story to it."
+- Fixture base: `test/scenarios/v30-64-a2-older-render.json` (64 A2); append the deep-swipe steps after its control.
 - No-model scenario reproducing the shape in page JS, expecting:
   - no boundary committed from the temp reply;
   - no persisted state read from the truncated chat;
