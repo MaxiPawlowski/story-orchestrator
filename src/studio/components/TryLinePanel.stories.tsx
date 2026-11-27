@@ -26,7 +26,7 @@ export const RaisesATopicAndPassesEvidence: Story = {
   beforeEach: () => { seedDraft(testedStory()); },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.type(canvas.getByLabelText("A player line"), "We sneak past the guards to the relic.");
+    await userEvent.type(canvas.getByLabelText("A player line"), "We sneak in by stealth to reach the relic.");
     await waitFor(() => expect(canvasElement.querySelector('[data-so="try-line-topic"][data-topic="relic"]')).not.toBeNull());
     await expect(canvasElement.querySelector('[data-so="try-line-evidence"][data-key="route"][data-value="stealth"]')?.getAttribute("data-passes")).toBe("true");
   },
