@@ -12,4 +12,5 @@ export const ASK_TEXT = {
   readMore: "Read more",
   answer: "Answer",
   failed: "The question could not be asked. Try again in a moment.",
+  starters: "Starter questions",
 } as const;

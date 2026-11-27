@@ -193,7 +193,7 @@ setPoseCard: { backedBy: "setPoseCard", doc: "Set living card fields and charact
       + "Private to that member. Read the character-life guide first.",
     args: {
       id: req("string", "member id"),
-      life: req("object", "{relationships?: [{toward: id|player, axes, range?, step?, start?, public?: [{label, when?, follows_feeling?, hold?}], "
+      life: req("object", "{relationships?: [{toward: id|player, axes, range?, step?, start?, public?: [{label, when?, follows_feeling?, hold?: n|{up?, down?}}], "
         + "secret?: [{id, label, revealed_when}]}], mood?: {baseline, values?, lasts?}, "
         + "agenda?: [{id, goal, steps: [{text, when?, effect?, public?, repeat?}], pace: per_n_boundaries|per_chapter, every?}], schedule?: [{when, at}], factions?: [faction id] (at most 3), "
         + "commitments?: [{id, what (a verb phrase without you/I), made_when: gate | \"start\", kept_when, broken_when? (an event), due?: {boundaries}|{story_day}, heard?, effect?}] (at most 6)}"),

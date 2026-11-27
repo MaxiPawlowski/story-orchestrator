@@ -264,6 +264,9 @@ const AuthoringPage = ({ snapshot, manager, navigate }: PageProps) => (
     <PageHead title="Authoring" description="The wizard, questions and the author's tools. Affects every chat unless a row says otherwise." />
     <CheckRow id="so-copilot-enabled" setting="copilot.enabled" checked={snapshot.copilot.enabled} onChange={(on) => manager.setCopilotSettings({ enabled: on })} />
     <CheckRow id="so-copilot-ask" setting="copilot.ask" checked={snapshot.copilot.ask} onChange={(on) => manager.setCopilotSettings({ ask: on })} />
+    <CheckRow id="so-copilot-ask-starters" setting="copilot.askStarters" checked={snapshot.copilot.askStarters} onChange={(on) => manager.setCopilotSettings({ askStarters: on })} />
+    <CheckRow id="so-copilot-try-line" setting="copilot.tryLine" checked={snapshot.copilot.tryLine} onChange={(on) => manager.setCopilotSettings({ tryLine: on })} />
+    <CheckRow id="so-copilot-regex-lint" setting="copilot.regexLint" checked={snapshot.copilot.regexLint} onChange={(on) => manager.setCopilotSettings({ regexLint: on })} />
     <div id="so-chapter-budget-group">
       <Lazy fallback={null}><ChapterBudgetField stored={snapshot.memory.settings.chapters}
         onWrite={(next) => manager.setMemorySettings({ chapters: { ...chapterSettings(snapshot.memory.settings.chapters), ...next } })} /></Lazy>

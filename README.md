@@ -266,13 +266,16 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Authoring | Help a stuck player with leads | A gated scene that has stopped moving gets its authored leads one at a time, as world pressure. |  |
 | Authoring | Tell a stalled scene from an engaged one | Before pacing pushes a quiet scene on, it reads why the scene is quiet and answers that instead. |  |
 | Authoring | Several ways into a written turning point | Each turning point the living director writes can be reached two or three different ways. | Experimental |
+| Authoring | Try a line | Type one player line in the Studio and see which character topics it raises and which commitment evidence it passes. |  |
+| Authoring | Risky pattern keys | Warns about a lorebook pattern key that can match an empty message or that nests repeats. |  |
 | Setup | Carried thought | When no private intent is ready, a character keeps the aim from its own last thought. | Experimental |
 | Setup | Repair | Names the one thing missing and takes you to the setting that fixes it. |  |
 | Setup | Getting started | A short checklist: memory model first, then the optional judge and images. |  |
 | Setup | Help | This list: every feature, whether it is on in this chat and who chose that, and where to find it. |  |
-| Setup | Ask | Ask about Story Orchestrator, SillyTavern or your story. It only reads. |  |
 | Setup | Host capabilities | Checks that SillyTavern has everything the extension needs, and copies a bug report. |  |
 | Setup | Experiments | Unmeasured trials. | Experimental |
 | Setup | Guide | The whole guide inside SillyTavern: playing, setup and writing stories. |  |
 | Setup | Tour | Short tours that point at the real controls: playing, writing stories, and setting up. |  |
+| Setup | Ask | Ask about Story Orchestrator, SillyTavern or your story. It only reads. |  |
+| Setup | Ask starter questions | Ask offers "Where am I?", "What happened?" and "What is still open?" while you play. |  |
 <!-- features:end -->

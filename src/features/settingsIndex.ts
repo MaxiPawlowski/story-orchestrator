@@ -20,6 +20,9 @@ export interface SettingsSearchEntry {
 
 export const SETTING_CONTROLS: Record<string, string> = {
   "copilot.ask": "so-copilot-ask",
+  "copilot.askStarters": "so-copilot-ask-starters",
+  "copilot.tryLine": "so-copilot-try-line",
+  "copilot.regexLint": "so-copilot-regex-lint",
   "copilot.enabled": "so-copilot-enabled",
   "display.announceTransitions": "so-announce-transitions",
   "display.briefing": "so-briefing-enabled",

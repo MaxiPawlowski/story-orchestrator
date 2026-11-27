@@ -2,7 +2,7 @@ import { checkpointWorldInfo, type Story } from "@engine/index";
 import type { HostScannableEntry } from "@services/STAPI";
 import type { ProvisioningOp } from "@wizard/index";
 import { activationUncertainty, matchKey } from "@runtime/loreKeyMatch";
-import { LORE_KEY_LOGIC_CODE, parseKeyRegex } from "@utils/wiKeys";
+import { LORE_KEY_LOGIC_CODE, parseKeyRegex, regexKeyWarning } from "@utils/wiKeys";
 
 type LoreEntryOp = Extract<ProvisioningOp, { kind: "upsertLorebookEntry" }>;
 
@@ -23,7 +23,7 @@ export interface KeyMatchPreview {
 }
 
 export interface LoreLint {
-  id: "short-key" | "shared-key" | "secondary-repeats-primary" | "sticky-on-constant";
+  id: "short-key" | "shared-key" | "secondary-repeats-primary" | "regex-key-risk" | "sticky-on-constant";
   text: string;
 }
 
@@ -107,7 +107,7 @@ const repeats = (secondary: string, primary: string) => {
   return a.length >= REPEAT_PREFIX && b.length >= REPEAT_PREFIX && prefix(a) === prefix(b);
 };
 
-export const loreKeyLint = (entry: LintEntry, siblings: readonly LintEntry[] = []): LoreLint[] => {
+export const loreKeyLint = (entry: LintEntry, siblings: readonly LintEntry[] = [], options: { regexLint?: boolean } = {}): LoreLint[] => {
   const lint: LoreLint[] = [];
   const primary = clean(entry.key);
   const secondary = clean(entry.keysecondary);
@@ -125,6 +125,8 @@ export const loreKeyLint = (entry: LintEntry, siblings: readonly LintEntry[] = [
   const andAny = entry.selective === true && (entry.selectiveLogic ?? 0) === LORE_KEY_LOGIC_CODE["and-any"];
   const echo = andAny ? secondary.filter((key) => plain(key) && primary.some((main) => plain(main) && repeats(key, main))) : [];
   if (echo.length) lint.push({ id: "secondary-repeats-primary", text: `Secondary ${echo.map((key) => `"${key}"`).join(", ")} repeats a primary key; it narrows nothing.` });
+  const risky = options.regexLint === false ? [] : [...primary, ...secondary].flatMap((key) => regexKeyWarning(key) ?? []);
+  if (risky.length) lint.push({ id: "regex-key-risk", text: risky.join(" ") });
   if (entry.constant === true && typeof entry.sticky === "number" && entry.sticky > 0) {
     lint.push({ id: "sticky-on-constant", text: "Sticky does nothing on an entry that is always in context." });
   }

@@ -6,6 +6,7 @@ import type { CardReadBackRecord } from "@utils/cardReadBack";
 import {
   bookSiblings, draftLoreTexts, gatedAt, loreKeyLint, loreOpEntry, loreOpLintEntry, opCards, previewKeyMatches, renderKeyMatchLine,
 } from "@copilot/lorePreview";
+import { getGlobalSettings } from "@runtime/settingsStore";
 import { Button } from "@components/ui/Button";
 import { Callout } from "@components/ui/Callout";
 
@@ -114,7 +115,7 @@ const CardNotes = ({ op, context, environment }: { op: Extract<ProvisioningOp, {
 
 const LorePreview = ({ op, context }: { op: Extract<ProvisioningOp, { kind: "upsertLorebookEntry" }>; context: ProvisioningContext }) => {
   const preview = previewKeyMatches(loreOpEntry(op), draftLoreTexts(context.draft, opCards(context.ops)), gatedAt(context.draft, op.lorebook, op.comment));
-  const lint = loreKeyLint(loreOpLintEntry(op), bookSiblings(context.ops, op.lorebook));
+  const lint = loreKeyLint(loreOpLintEntry(op), bookSiblings(context.ops, op.lorebook), { regexLint: getGlobalSettings().copilot.regexLint });
   return (
     <div data-so="lore-preview" className="flex flex-col gap-1 text-[11px]" aria-label="Key preview">
       <span data-so="key-matches" className="st-muted">{renderKeyMatchLine(preview)}</span>

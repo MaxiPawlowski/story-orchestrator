@@ -162,6 +162,12 @@ you have played. When the answer names a setting, **Show me** takes you there. I
 anything. It uses the authoring model, one or a few calls per question, and can be switched off in **Settings →
 Authoring → Ask questions**.
 
+In **Help and Ask**, while you play, starter questions sit above the box: **Where am I?**, **What happened?** and
+**What is still open?**. Each shows only when the story has something you have seen to say about it (a scene you
+reached, recent messages or remembered events, open threads or quests). A click fills the question box and sends
+nothing; press **Ask** yourself. The questions themselves name nothing from the story. Switch them off in **Settings →
+Authoring → Starter questions in Ask**.
+
 ## People, promises and standing
 
 Stories that keep them add pages that fill in as you play. They only ever show what you have learned, and a swipe or an

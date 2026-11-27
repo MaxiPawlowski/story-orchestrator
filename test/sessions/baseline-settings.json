@@ -77,7 +77,10 @@
     },
     "copilot": {
       "enabled": true,
-      "ask": true
+      "ask": true,
+      "askStarters": true,
+      "tryLine": true,
+      "regexLint": true
     },
     "memory": {
       "enabled": true,

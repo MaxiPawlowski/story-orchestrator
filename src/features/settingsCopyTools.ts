@@ -14,6 +14,20 @@ export const SETTING_COPY_TOOLS = {
     "Ask questions",
     "Ask in Help, the wizard or /story ask. It only reads; while you play it knows only what you have seen. A few model calls per question.",
   ),
+  "copilot.askStarters": copy(
+    "Starter questions in Ask",
+    "While you play, Ask offers \"Where am I?\", \"What happened?\" and \"What is still open?\" when the story has something to say about each. "
+      + "A click fills the question box and sends nothing. Built only from what you have seen.",
+  ),
+  "copilot.tryLine": copy(
+    "Try a line in the Studio",
+    "Diagnostics in the Studio gets a box where you type one player line and see which character topics it raises and which commitment evidence it passes. "
+      + "Runs in code, no model call.",
+  ),
+  "copilot.regexLint": copy(
+    "Warn about risky pattern keys",
+    "A lorebook key written as a pattern that can match an empty message, or that nests repeats such as (a+)+, gets a warning on the wizard's lorebook cards.",
+  ),
   "worldInfo.gatingMode": copy(
     "How story lorebook entries switch on",
     "Per chat (the default): entries rest off in their lorebook files and each chat sees its own story's entries switched on. "
