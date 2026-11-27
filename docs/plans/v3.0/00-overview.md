@@ -786,3 +786,4 @@ Recommended order: 57 ∥ 58 → 59 D1 → 60 → 61; 62 H1 any time; 62 F rows 
 - Defects A1-A3 (code path confirmed, fixture first) and B1 (fixture needed).
 - Conflict rows G4-G8 go to 58.
 - Candidates D-G. PLANNED, docs only.
+- Review of 49-64 and one build order: `65-review-2026-11-27.md`.

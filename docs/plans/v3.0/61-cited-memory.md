@@ -50,8 +50,10 @@ Status 2026-11-15: PLANNED, docs only, not scheduled. Source: `56-harvest-2026-1
 
 ### E4 Quote folding and post-summary checks (2/S)
 
-- Fold curly and straight quotes and apostrophes in our own matchers (`utils/termPresent.ts`, promise quote resolution, needle
-  matching).
+- Fold curly and straight quotes and apostrophes in our own matchers. `utils/termPresent.ts:6-11` `foldTerm` already does
+  (65 S7); left: promise quote resolution (`memory/promises/impl.ts:120-126`) and the witness anchor
+  (`memory/witness/contract.ts:68`). `foldTerm` uses NFKC, which can change length, and spans are offsets into the
+  original text (`impl.ts:115-118`): match on a folded copy with an offset map (65 A2).
 - After compaction or chapter summaries, check that every open promise quote and deadline still appears in the summary input.
   If one does not, re-attach the row.
 - Pure; tests with curly/straight pairs.
@@ -76,3 +78,21 @@ Status 2026-11-15: PLANNED, docs only, not scheduled. Source: `56-harvest-2026-1
 ## Unresolved questions
 
 - E1: N fixed per story, or scaled with chapter count?
+
+## Harvest 2026-11-27 input (64)
+
+- D2 into E1: the previous pick is the start, so a corrected fact stays corrected; one thing gets one fact, ending on how it
+  stands now; a lasting condition is stated as of the newest row; a lasting relationship change counts, a scene mood does not.
+- D3 after E4: a refused summary retries once naming what was dropped (`memory/summaryGuard.ts:68,76` returns the names). The name report is
+  deterministic; the retry is a model call with its own floor (65 A3).
+
+## Review 2026-11-27 (65)
+
+- E1: keep text-level `withoutSecretLines` as the backstop; the citation check is an addition (I1).
+- E1 + D2: the derived record keeps the previous pick, or rollback ≢ replay (I3).
+- E3 describes model-written merged rows. Consolidation today dedups, supersedes and judges pairs, with no merged text
+  (`runtime/coordinators/memoryCoordinator.ts:430-449`; `inputs` = confirmed and winning ids). Name the summarizer E3
+  means, or drop the row; it is not a step before E1 (A1). If a synthesized merge is ever added, its `inputs` stay
+  complete: model citations never replace dependency tracking (I2).
+- E4's post-summary check must test the summary's output (or the kept source rows), not its input (A2).
+- E1, E2: declare the floors as numbers before the run (G7). E2 extends the built conflict rule (`memory/conflicts.ts`) (O5).

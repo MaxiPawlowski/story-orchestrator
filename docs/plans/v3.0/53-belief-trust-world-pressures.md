@@ -48,3 +48,12 @@ dislike the player.
   confided).
 - It clamps the step only and writes no new key, so it needs no rollback detector.
 - Candidate direction B here (3/M).
+
+## Harvest 2026-11-27 input (64)
+
+- F2 "did anyone notice" roll (owner 2026-11-27: here): a seeded draw per present member at an authored moment; a member
+  who notices gets an authored disclosure through the rumor `leaks_to` path. Never `Math.random`, never a player button.
+- C5 addition: record a feeling step held at a band, for Author view (tavernos-hud P3).
+- C5 is one of three gates on a relationship step (fresh-beat guard, 61 E2); state their order before the second is built.
+  60 C6 only delays the shown label (65 O4).
+- Still parked with the rest of this plan (48 §Owner decisions 8).

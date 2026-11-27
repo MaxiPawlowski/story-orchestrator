@@ -91,3 +91,15 @@ candidate sources), but it works with sources 1, 4 and 5 alone.
 
 - Should the player-facing Ask ever see "why this happened" (a cause line), or stay author-only?
 - Score weights are code constants; make them a story option, or keep them fixed?
+
+## Review 2026-11-27 (65)
+
+- `buildStoryRecord` is called only from the Author console (`runtime/authorConsole.ts:73-74`). This plan calls it and
+  `restingRecord` (`runtime/storyRecord.ts:120,144`) outside Author view; it does not build a second record. Switch off:
+  sources 4 and 5 only (54 §Switch and floors) (65 I8).
+- Source 3 reads nearness to a threshold; 52 reads a crossing. One pressure state, two projections (65 O10).
+- Rating: blind Sol pairs by hash (00-overview §Owner decisions 4); the director also runs on Sol, so the record says so
+  (65 G10).
+- No candidate (an opening, a quiet scene, all filtered): define the neutral fallback, and how the chosen candidate sits
+  with the frozen scene-test line (`generation/living/sceneTest.ts`) (65 A11).
+- 49 and 50 are optional sources; this plan can start with sources 1, 4 and 5.

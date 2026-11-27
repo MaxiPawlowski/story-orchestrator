@@ -15,13 +15,17 @@ starts with a failing fixture. A row whose fixture passes on master is closed as
   - `runtime/reasoningRevision.ts:11`
   - `runtime/polish/shadow.ts:47`
   - `runtime/polish/standIn.ts:38`
+  - `polish/ledger.ts:59,81,123-124` (a decremented `swipe_id` reads as `write-mismatch`; found in 65 W1)
+  - the audience contract's `SourceRevision.swipeId` (`memory/audience.ts:2,46`), minted at `memory/promises/impl.ts:113`,
+    `memory/arcThreads.ts:44`, `memory/witness/contract.ts:41`, read by `memory/recall/cacheKey.ts:17` and
+    `runtime/talkControl.ts:23` (65 W1). `mayAdd` then reads an open promise's source as changed: fails closed.
 - ST decrements `swipe_id` when a lower swipe is deleted (`MESSAGE_SWIPE_DELETED`, ST `script.js:9386-9388`).
 - `runtime/fingerprints.ts:6` already avoids `swipe_id` for this reason.
 - Effects:
   - The surviving swipe loses its stamp (benign).
   - When two swipes share a `send_date` (a `swipe_info` entry with none), the survivor inherits the deleted swipe's key, and
     `reasoningStale` drops its reasoning.
-- Fixture: a message with three swipes; read the reasoning and polish state; delete the middle swipe; read again.
+- Fixture: a message with three swipes; read the reasoning, polish, promise and arc state; delete the middle swipe; read again.
 - Fix shape: one shared `revisionOf` = `send_date` + text hash (the `fingerprintOf` reasoning), used by all three call sites.
 - The polish ledger keys, and anything persisted under the old key, are recomputed on read (no migration; owner rule).
 
@@ -61,7 +65,9 @@ starts with a failing fixture. A row whose fixture passes on master is closed as
 - Fix options (decide after the fixture):
   - (a) the read contract gets a `flashback` / "not now" marker that suppresses `life_time_read` for that window. This changes
     the read prompt: measure with the live suite before and after.
-  - (b) code-only: ignore a read whose part is behind the current part by more than half the day cycle within one boundary.
+  - (b) code-only: treat a read whose forward distance is over half the day cycle as a look back and ignore it. `readStep`
+    works on the forward distance (`clock.ts:96`), so the rule also swallows a real jump (morning to night with four
+    parts). The fixture needs both rows: flashback ignored, real skip kept (65 G2).
 - Default (b): it changes no prompt. (a) stays a candidate (scene-archivist 11-15 P5, explicit flashback anchor).
 - Rollback: unchanged; detector `story-time` covers the key.
 
@@ -72,6 +78,8 @@ starts with a failing fixture. A row whose fixture passes on master is closed as
 - Source: bb-visual-novel-engine P1.
 - Fix: replace them with an ASCII space outside string literals only.
 - Test: `jsonRepair.test.ts` rows (outside a string: repaired; inside a string: kept byte-exact).
+- Scope (65 W2): only the living director calls `repairJsonObject` (`generation/living/parse.ts`). The other JSON replies use
+  `normalizeJsonText` (`utils/json.ts`) with no repair. Put the fold in a step both share, or say the row is director-only.
 
 ## Gates
 
@@ -92,3 +100,8 @@ starts with a failing fixture. A row whose fixture passes on master is closed as
 
 - B2: (a) polish targets or (b) "shown only"?
 - B4: code-only window (b), or a read-contract flashback marker (a)?
+
+## Harvest 2026-11-27 input (64)
+
+- B4: anchored but absolute time reads, plus the v2.8 50 B2 skip read, as one time line (story-tracker P2).
+- B2 shares the construction table with 59 D1 and 64 E1 (65 O2). (a) needs its floor declared before the rating (65 G1).

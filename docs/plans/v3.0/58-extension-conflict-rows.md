@@ -64,6 +64,23 @@ boundary. A player who installs one sees SO misbehave with no reason given. The 
 - If the fixture shows a commit from the temp reply, add the one-line TurnBridge guard (ignore a render whose message carries
   `extra.isDeepSwipeTemp`).
 
+### G4-G8 from the 2026-11-27 harvest (64 §C)
+
+- G4 `echocore` (degrades): appends call/eavesdrop transcripts to the last reply in place and re-renders it. SO rolls back and
+  re-reads that turn, taking the transcript as scene text; a swipe carries the old transcript into the new reply. Its
+  `[Name, emotion]` tag injector is on by default.
+- G5 `ejs-template` (degrades): ST-Prompt-Template runs our injected memory text (built from model and player lines) as EJS at
+  generate time; its default `raw_message_evaluation_enabled` rewrites saved replies with no edit event.
+  - While the row is on, emit `<%` as `<%%` in our injected blocks. 65 I4: make this always on while the extension is loaded,
+    because model and player text would otherwise run as a template.
+- G6 `story-tracker` (info): injects its own time and place at depth 1, which can contradict SO's story clock.
+- G7 `ptmt-layout` (info): floating windows (z 10020) cover the story sheet (z 3500); it moves `#bg1` into `#sheld`, so backdrop
+  placement depends on load order (64 A1).
+- G8 `seeker-persona-stage` (info): Seeker UI draws a persona sprite in a body-level holder over our stage, because SO hides ST's
+  holders (`stHost/sprites.ts:196-207`).
+- Each row cites the clone file:line of the setting it reads (65 G13). Sources: `extension-research-2026-11-27/`.
+- G3's scenario is 64 A2's scenario plus an "inject event" row (a chat row added with no turn event) (direct-ask P3, 65 O8).
+
 ### H3 Open a lorebook entry in ST's editor from Author view (1/S)
 
 - Source: zTracker (MIT; pattern only).
@@ -86,7 +103,7 @@ boundary. A player who installs one sees SO misbehave with no reason given. The 
 
 ## Order, size
 
-- G2, G1 → G3 (fixture first) → H3.
+- G2, G1, G4-G8 → G3 (fixture first, on 64 A2's scenario) → H3.
 - All S; G3 is S-M with the scenario.
 
 ## Unresolved questions

@@ -17,7 +17,7 @@ today executes the author's plan one step at a time, whatever the player did.
 - The meanwhile proposer is given the goal and "the author's next step" (`runtime/meanwhilePrompt.ts:23-34`). It
   proposes one text line per member, accepted `auto|review|off` (`runtime/agendaProposals.ts`). Text only, never
   blackboard.
-- `Commitment` is member → player only (`lifeSchema.ts:128-140`), validated in `validate/commitments.ts`, latched in
+- `Commitment` is member → player only (`lifeSchema.ts:128-140`), validated in `engine/validate/commitments.ts`, latched in
   `engine/life/commitments.ts:67-75`.
 - Rollback detectors `life-steps`, `life-pacing` (`engine/rollbackDetectors.ts:51-56`).
 
@@ -45,7 +45,7 @@ code; no model call decides state.
 ## Schema keys
 
 - Authored:
-  - `life.members[].agenda[].priority`, `methods[]` (`id`, `steps`, `when`, `abandon_when`, `limit`), `ends[]`;
+  - `roster[].agenda[].priority` (normalized to `life.members[].agenda[]`), `methods[]` (`id`, `steps`, `when`, `abandon_when`, `limit`), `ends[]`;
   - `steps[].asks`;
   - `commitments[].to: <roster id>`.
 - Compiled code keys:
@@ -104,3 +104,15 @@ Size M. CPU build; GPU rating about 1 h. After 48; parallel with 49 except `vali
 
 - Should a member be able to change sides (an agenda end that moves a faction membership), or is that 53?
 - Cap on methods per agenda (proposal: 3)?
+
+## Review 2026-11-27 (65)
+
+- The meanwhile proposer's prompt changes, and accepted lines reach private blocks. Add a real-model row with a floor
+  (65 G9); a prompt golden alone does not sign it off.
+- The promisee's line of an NPC-to-NPC commitment passes that member's resting filter (65 I13).
+- A meanwhile proposal names only member and agenda (`runtime/agendaProposals.ts:18-24`) and every accepted one lands
+  (`:96-98`). Add method and step identity, re-checked at landing, or a proposal for an abandoned method lands (65 A9).
+- Off behaviour and method switching need one projection of active and completed steps: the proposer
+  (`runtime/meanwhilePrompt.ts:20-24`) and the public lines (`engine/life/lines.ts:54`) read `agenda.steps` directly
+  (65 A10).
+- 64's "50 G05 quiet drift" note is the parked v2.9 row G05 (`05-deferred-items.md:145`), not a row of this plan.
