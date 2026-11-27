@@ -31,7 +31,7 @@ wrong promisee 0; P1s byte-exact 100 %, paraphrased quotes refused 100 %; P2 agr
 cost (P8, joins 42 RB, no model call): the read prompt for every window with and without the promise contract section
 (debugResponse NO_DELTA), each counted by storyOrchestratorLiveSuite.measureBudget on the read role; floor +<= 5 %.
 director (P6): prompts renders 20 director prompts with the shipped renderDirectorPrompt and promiseHooks (one open public
-promise each); run asks Sol (opencode openai/gpt-6.1-sol, never -fast, never DeepSeek) for each proposal and runs the shipped
+promise each); run asks Sol (opencode openai/gpt-6.2-sol, never -fast, never DeepSeek) for each proposal and runs the shipped
 narratesPlayer guard; rate asks claude -p whether each proposal narrates the player keeping, breaking or answering the promise;
 score counts guard + rater hits (floor 0 of 20). All resume.`;
 

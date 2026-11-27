@@ -65,13 +65,13 @@ describe("v2.8 09 owner 2026-10-10: the wizard's default model is the install's 
   });
 });
 
-describe("v2.8 09 owner 2026-10-10 (second decision): opencode gpt-6.1-sol is the wizard's default when the harness offers it", () => {
-  const sol = { kind: "harness", harness: "opencode", model: "openai/gpt-6.1-sol", options: {} };
+describe("v2.8 09 owner 2026-10-10 (second decision): opencode gpt-6.2-sol (owner 2026-11-27) is the wizard's default when the harness offers it", () => {
+  const sol = { kind: "harness", harness: "opencode", model: "openai/gpt-6.2-sol", options: {} };
   const offered = (harness: string, model: string) => harness === AUTHORING_DEFAULT_HARNESS.harness && model === AUTHORING_DEFAULT_HARNESS.model;
   const ids = exists(["memory", "ds"]);
 
   it("offered: an unset authoring role takes sol, ahead of the DeepSeek profile", () => {
-    expect(AUTHORING_DEFAULT_HARNESS).toEqual({ harness: "opencode", model: "openai/gpt-6.1-sol" });
+    expect(AUTHORING_DEFAULT_HARNESS).toEqual({ harness: "opencode", model: "openai/gpt-6.2-sol" });
     expect(resolveRoute({ profileId: "memory" }, "authoring", ids, undefined, roleDefaultFrom(profiles, offered))).toEqual({ ok: true, route: sol, source: "default" });
   });
 
@@ -111,7 +111,7 @@ describe("v2.8 09 owner 2026-10-10 (second decision): opencode gpt-6.1-sol is th
       expect(fallbackRoute({ profileId: "memory" }, "authoring", ids)).toEqual({ kind: "profile", profileId: "ds" });
       expect(fallbackRoute({ profileId: "memory" }, "authoring", exists(["memory"]))).toEqual({ kind: "profile", profileId: "memory" });
       expect(fallbackRoute({ profileId: "memory", profiles: { authoring: "ds" } }, "authoring", ids)).toBeNull();
-      const chosen = { profileId: "memory", routes: { authoring: { route: { kind: "harness" as const, harness: "opencode" as const, model: "openai/gpt-6.1-sol", options: {} } } } };
+      const chosen = { profileId: "memory", routes: { authoring: { route: { kind: "harness" as const, harness: "opencode" as const, model: "openai/gpt-6.2-sol", options: {} } } } };
       expect(fallbackRoute(chosen, "authoring", ids)).toBeNull();
       expect(fallbackRoute({ profileId: "memory" }, "read", ids)).toBeNull();
     } finally {
@@ -129,7 +129,7 @@ describe("v2.8 09 owner 2026-10-10 (second decision): opencode gpt-6.1-sol is th
     setRoleDefault(roleDefaultFrom(profiles, offered));
     try {
       const [authoring] = buildRoleRoutes({ settings: { profileId: "memory" }, exists: ids, health: () => null, selfTests: {} }).filter((route) => route.role === "authoring");
-      expect(authoring).toMatchObject({ profileId: "harness:opencode:openai/gpt-6.1-sol", defaulted: true });
+      expect(authoring).toMatchObject({ profileId: "harness:opencode:openai/gpt-6.2-sol", defaulted: true });
     } finally {
       setRoleDefault(null);
     }

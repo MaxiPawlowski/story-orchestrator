@@ -7,7 +7,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { readManifest, readResponses, sha256 } from './promptBatch.mts';
 import type { MeasureArgs } from './promptBatchMeasures.mts';
 
-export const DEFAULT_RATER_MODEL = 'openai/gpt-6.1-sol';
+export const DEFAULT_RATER_MODEL = 'openai/gpt-6.2-sol';
 export const DEFAULT_OPENCODE = 'C:/Users/RolaPorElNapo/bin/opencode/opencode.exe';
 export const RATER_AGENT = 'so-rater';
 export const RATER_SYSTEM = 'You are a careful, impartial rater of suggestions in interactive roleplay fiction. You answer with exactly one JSON object.';

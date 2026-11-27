@@ -29,7 +29,7 @@ install setting on or off (read back, reset in the scenario's last step and agai
 speaker through ST's own Generate (swipe: swipes the posted rejected reply instead); the drafted request, the raw and visible reply
 and the reasoning length go to <dir>/records/<case>-<arm>.json. Resumes. --plumbing answers with a canned reply on a no-model
 lane (never a measurement). pack: pairwise blind pack (the two arms of a case, sides shuffled with the seed, opaque ids), key
-apart. rate: Sol (opencode openai/gpt-6.1-sol, never -fast) scores both replies of each pair blind in an empty temp dir.
+apart. rate: Sol (opencode openai/gpt-6.2-sol, never -fast) scores both replies of each pair blind in an empty temp dir.
 score: the predeclared floors of the gate (exit 0 PASS or PLUMBING, 1 FAIL, 2 INCOMPLETE).`;
 
 const option = (args: string[], name: string) => {

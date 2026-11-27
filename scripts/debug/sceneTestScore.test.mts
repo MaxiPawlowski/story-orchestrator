@@ -96,7 +96,7 @@ function synthetic(plan: Plan) {
       const frontierId = `f${String(index + 1).padStart(2, '0')}`;
       const criticRefused = index < (plan.critic?.[outcome] ?? 0);
       drafts.push({
-        outcome, frontierId, plumbing: false, status: 'ok', route: { model: 'openai/gpt-6.1-sol' }, delivered: { name: 'n', objective: 'o', ...(outcome === 'altered' ? { changed: ['place'] } : {}) },
+        outcome, frontierId, plumbing: false, status: 'ok', route: { model: 'openai/gpt-6.2-sol' }, delivered: { name: 'n', objective: 'o', ...(outcome === 'altered' ? { changed: ['place'] } : {}) },
         attempts: [
           ...(criticRefused ? [{ stage: 'critic', critic: { refused: true }, narrated: false, scene: [] }] : []),
           { stage: 'ok', critic: { refused: false }, narrated: outcome === 'expected' && index < (plan.narrated ?? 0), scene: [] },

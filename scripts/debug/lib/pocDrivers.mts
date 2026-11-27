@@ -77,7 +77,7 @@ export interface AuthoringRoute { harness: 'claude' | 'opencode'; model: string 
 export const AUTHORING_ROUTES: Record<string, AuthoringRoute> = {
   claude: { harness: 'claude', model: 'claude-sonnet-5-5' },
   'claude-opus': { harness: 'claude', model: 'claude-opus-5-5' },
-  opencode: { harness: 'opencode', model: 'openai/gpt-6.1-sol' },
+  opencode: { harness: 'opencode', model: 'openai/gpt-6.2-sol' },
 };
 
 export function parseAuthoringRoute(spec: string | null | undefined): AuthoringRoute | null {

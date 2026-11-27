@@ -74,8 +74,8 @@ describe("the Studio's agent host (v2.6 plan 04 agent bridge)", () => {
   });
 });
 
-describe("v2.8 09 owner 2026-10-10: the wizard's default is opencode gpt-6.1-sol on the tool bridge", () => {
-  const solRow = (over: Record<string, unknown> = {}) => ({ ...row(true), models: [{ id: "openai/gpt-6.1-sol", context: 1 }], ...over });
+describe("v2.8 09 owner 2026-10-10: the wizard's default is opencode gpt-6.2-sol on the tool bridge", () => {
+  const solRow = (over: Record<string, unknown> = {}) => ({ ...row(true), models: [{ id: "openai/gpt-6.2-sol", context: 1 }], ...over });
   const profiles = [{ id: "ds", kind: "chat", source: "deepseek" }];
   const profileBridge = jest.fn(async () => ({ open: jest.fn(), nextCall: jest.fn(), answer: jest.fn(), close: jest.fn() }));
   const host = (settings: Record<string, unknown>, opencode: Record<string, unknown> | null, planted = false): AgentHarnessDeps => ({
@@ -84,7 +84,7 @@ describe("v2.8 09 owner 2026-10-10: the wizard's default is opencode gpt-6.1-sol
   });
 
   it("offered with its bridge: sol, with the profile route as the fallback", async () => {
-    await expect(resolveAgentHarness(host({ profileId: "m" }, solRow()))).resolves.toMatchObject({ target: { harness: "opencode", model: "openai/gpt-6.1-sol" }, fallback: true });
+    await expect(resolveAgentHarness(host({ profileId: "m" }, solRow()))).resolves.toMatchObject({ target: { harness: "opencode", model: "openai/gpt-6.2-sol" }, fallback: true });
   });
 
   it("not offered, blocked, logged out or bridgeless: the DeepSeek profile bridge as before", async () => {
