@@ -103,3 +103,8 @@ candidate sources), but it works with sources 1, 4 and 5 alone.
 - No candidate (an opening, a quiet scene, all filtered): define the neutral fallback, and how the chosen candidate sits
   with the frozen scene-test line (`generation/living/sceneTest.ts`) (65 A11).
 - 49 and 50 are optional sources; this plan can start with sources 1, 4 and 5.
+
+## Decisions 2026-11-27 (decided by Claude for the owner; 65 §3)
+
+- Score weights are fixed code constants, not a story option.
+- No cause line in player Ask. Choices and causes stay in Author view only.

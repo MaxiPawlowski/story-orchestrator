@@ -105,3 +105,10 @@ starts with a failing fixture. A row whose fixture passes on master is closed as
 
 - B4: anchored but absolute time reads, plus the v2.8 50 B2 skip read, as one time line (story-tracker P2).
 - B2 shares the construction table with 59 D1 and 64 E1 (65 O2). (a) needs its floor declared before the rating (65 G1).
+
+## Decisions 2026-11-27 (decided by Claude for the owner; 65 §3)
+
+- B2: (a) polish targets only. No "shown only" label.
+- B2 (a) ships on by default once built, below its floor too (the owner's standing rule; no off-until-rated exception).
+  The blind rating is recorded as owed.
+- B4: the fix is chosen after the live read (unchanged).

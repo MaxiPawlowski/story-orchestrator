@@ -85,3 +85,8 @@ Size S-M. CPU and authoring model only. After 48's schema is fixed; updated afte
 
 - Bundle any third-party table at all, or keep links only (recommended)?
 - Should recipes also be insertable from the Studio (a "start from recipe" button), or only through the wizard?
+
+## Decisions 2026-11-27 (decided by Claude for the owner; 65 §3)
+
+- Recipes reach the author through the wizard only at first. A Studio "start from recipe" button is a later, separate
+  small row.
