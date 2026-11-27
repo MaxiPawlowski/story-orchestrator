@@ -1,7 +1,7 @@
 {
-  "build": "3da6a4689c6f98cc41bc2b4810a3905f3e1da6ea",
+  "build": "a9b12bd36cdb0ed61271a91f343c5acbb902229e",
   "licence": "Qwen-Image-2512: Apache-2.0 (https://huggingface.co/Qwen/Qwen-Image-2512). Cut-out: BiRefNet toonout via ComfyUI-RMBG. Output: synthetic, SFW, made for this guide.",
-  "source": "scripts/docs/demo-art.py on the owner's local ComfyUI (plan 46 W4)",
+  "source": "scripts/docs/demo-art.py on ComfyUI with the listed models (plan 46 W4)",
   "use": "face patch drawn over the bust at rect",
   "rect": [
     191,
@@ -12,7 +12,7 @@
   "kind": "expression",
   "member": "SO-Demo June",
   "expression": "happy",
-  "prompt": "close-up of a young woman lighthouse apprentice, short copper bob haircut, freckles, bright green eyes, cheerful open smile with closed mouth, cream cable-knit sweater, long red wool scarf, brown work trousers, brown leather boots, with a big bright happy smile, eyes slightly narrowed with joy. clean anime visual novel character art, soft cel shading, crisp line art",
+  "prompt": "close-up face of a young woman with a short copper bob haircut, freckles and bright green eyes, with a warm happy smile with closed lips, eyes slightly narrowed with joy. clean anime visual novel character art, soft cel shading, crisp line art",
   "seed": 4112,
   "denoise": 0.6,
   "model": {
@@ -23,5 +23,5 @@
   "steps": 30,
   "cfg": 4.0,
   "sampler": "euler/simple",
-  "built": "2026-11-08T10:15:24Z"
+  "built": "2026-11-10T13:24:12Z"
 }
