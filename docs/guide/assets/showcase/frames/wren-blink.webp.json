@@ -1,0 +1,22 @@
+{
+  "build": "a9b12bd36cdb0ed61271a91f343c5acbb902229e",
+  "licence": "Qwen-Image-2512: Apache-2.0 (https://huggingface.co/Qwen/Qwen-Image-2512). Cut-out: BiRefNet toonout via ComfyUI-RMBG. Output: synthetic, SFW, made for this guide.",
+  "source": "scripts/docs/demo-art.py on ComfyUI with the listed models (plan 46 W4)",
+  "use": "drawn blink frame for the live head (aligned to the bust)",
+  "kind": "frame",
+  "member": "SO-Demo Wren",
+  "look": "base",
+  "frame": "blink",
+  "prompt": "close-up face of a young woman with long black hair and warm brown eyes, both eyes fully closed shut, eyelids down, each eye drawn as a single curved closed-eye line with lashes, no iris or eye white visible, mouth unchanged. Same character, same art style and colours. clean anime visual novel character art, soft cel shading, crisp line art",
+  "seed": 4326,
+  "denoise": 1.0,
+  "model": {
+    "unet": "qwen_image_2512_fp8_e4m3fn.safetensors",
+    "clip": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+    "vae": "qwen_image_vae.safetensors"
+  },
+  "steps": 30,
+  "cfg": 4.0,
+  "sampler": "euler/simple",
+  "built": "2026-11-27T17:25:41Z"
+}
