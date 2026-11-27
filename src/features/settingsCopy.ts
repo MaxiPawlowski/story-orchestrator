@@ -349,6 +349,16 @@ export const SETTING_COPY = {
     "When a character's reply goes on to a line headed with another character's name or yours, the reply is cut where that line begins. "
       + "A reply the cut would leave nearly empty is kept as written, and thinking is never changed.",
   ),
+  "talk.gazeRepair": copy(
+    "Fewer looks and stares",
+    "Right after a reply arrives, a look tacked onto the end of a sentence (\"…, her gaze fixed on the door\") is cut, so the sentence ends at its action. "
+      + "Looks that are the sentence itself stay, and spoken lines and thinking are never changed.",
+  ),
+  "talk.dashRepair": copy(
+    "Fewer dashes",
+    "Right after a reply arrives, its narration keeps one dash (or one pair); the others become commas, or a full stop where a new sentence starts. "
+      + "Spoken lines, a dash that cuts a line short and thinking are never changed.",
+  ),
   "talk.dryNames": copy(
     "Protect names from the repetition penalty",
     "Adds the cast's names and yours to the DRY repetition penalty's sequence breakers for each reply, so names are not bent into misspellings. "

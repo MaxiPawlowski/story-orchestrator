@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dedupe, loadProse, repliesOfChat, scoreCorpus, summariesOfMetadata } from './proseCorpus.mts';
+import { dedupe, loadProse, repairCorpus, repliesOfChat, scoreCorpus, summariesOfMetadata } from './proseCorpus.mts';
 
 const HEAD = JSON.stringify({
   chat_metadata: {
@@ -55,4 +55,17 @@ test('the corpus score dedupes and counts families in replies and summaries thro
   assert.equal(score.summaries.canon.totals.contrast, 1);
   assert.equal(score.allSummaries.texts, 6);
   assert.deepEqual(score.top.replies, ['gaze']);
+});
+
+test('the repair score counts gaze and dash before and after the 59 D2 repairs, never text', async () => {
+  const corpus = { chats: 1, summaries: [], replies: [
+    { chat: 'c', player: null, text: '*She sets the cup down by the window, her gaze fixed on the door. The hall is cold—colder than the yard. A bell rings—once.*' },
+    { chat: 'c', player: null, text: '*He nods.*' },
+  ] };
+  const score = repairCorpus(await loadProse(), corpus);
+  assert.equal(score.replies, 2);
+  assert.equal(score.changed, 1);
+  assert.deepEqual([score.before.gaze.total, score.after.gaze.total], [1, 0]);
+  assert.deepEqual([score.before.dash.total, score.after.dash.total], [2, 1]);
+  assert.ok(!JSON.stringify(score).includes('cup'));
 });

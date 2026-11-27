@@ -22,6 +22,16 @@ export const MECHANICS_FEATURES: readonly Feature[] = [
     settings: ["talk.crossVoiceTrim"], doc: "setup/settings-reference.md", status: "shipped", needs: ["group-chat", "story"],
   },
   {
+    id: "prose-repairs", name: "Fewer looks, stares and dashes", area: "characters", audience: "player",
+    oneLine: "Trims the two prose habits measured most often in replies: looks tacked onto sentences, and dashes.",
+    what: "Right after a reply arrives, before the story reads it, two repairs run, each with its own switch. A look added after a comma "
+      + "(\"…, her gaze fixed on the door\") is cut, so the sentence ends at its action; a look that is the sentence itself stays. The narration keeps "
+      + "one dash or dash pair, and the others become commas, or a full stop where a new sentence starts. Spoken lines, a line of yours and thinking "
+      + "are never changed; a swipe gets the repairs again. No model call. On by default; its blind rating is still owed.",
+    where: settingsAt("#so-gaze-repair", "Speaker direction › Fewer looks and stares"),
+    settings: ["talk.gazeRepair", "talk.dashRepair"], doc: "setup/settings-reference.md", status: "shipped", needs: ["group-chat", "story"],
+  },
+  {
     id: "dry-names", name: "Protect names from the repetition penalty", area: "characters", audience: "player",
     oneLine: "The DRY repetition penalty no longer bends the cast's names into misspellings.",
     what: "DRY penalises repeating a stretch of text it has seen before, and a name the story uses often can come out misspelled. For each reply in "

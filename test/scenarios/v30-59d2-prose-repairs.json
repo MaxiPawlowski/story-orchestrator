@@ -1,0 +1,47 @@
+{
+  "model": "none",
+  "_note": "v3.0 59 D2 prose repairs, no model (plumbing only). A reply posted through /sendas (MESSAGE_RECEIVED, type command) must come out with its tagged look cut and its dashes down to the budget, the spoken line untouched, once; a swipe's new text gets the repairs again; a second event on a repaired reply writes nothing; each switch off leaves its family alone. Prose quality is not measured here (blind rating owed).",
+  "requires": {
+    "lane": "no-model",
+    "group": "Group: Arin, DM Narrator",
+    "members": [
+      "Arin",
+      "DM Narrator"
+    ],
+    "judge": "off",
+    "briefingDraft": "off",
+    "innerBeat": "off",
+    "why": "no generation; replies are posted with /sendas and swipes are planted"
+  },
+  "steps": [
+    {
+      "eval": "for (const name of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[name]; globalThis.storyOrchestratorDebugExtractionResponse = 'SCENE_NONE'; return { cleared: true };"
+    },
+    {
+      "import_story": {
+        "file": "v27-34-player-setup.story.json"
+      },
+      "log": true
+    },
+    {
+      "eval": "const talk = globalThis.storyOrchestratorRuntime.getGlobalSettings().talk; if (talk.gazeRepair !== true || talk.dashRepair !== true) throw new Error(`defaults off: ${JSON.stringify({ gaze: talk.gazeRepair, dash: talk.dashRepair })}`); return { gaze: true, dash: true };",
+      "log": true
+    },
+    {
+      "eval": "const ctx = SillyTavern.getContext(); const before = ctx.chat.length; const text = 'SO-D2 *Arin ties the rope off at the post, his gaze fixed on the water. The dock is quiet—too quiet. A gull cries—once—and the rope creaks.* “We leave at dawn—if the tide holds.”'; const result = await ctx.executeSlashCommandsWithOptions(`/sendas name=Arin ${text}`, { handleParserErrors: false }); if (result?.isError) throw new Error(`sendas failed: ${result.errorMessage}`); const row = ctx.chat[ctx.chat.length - 1]; if (ctx.chat.length !== before + 1 || !String(row.mes).startsWith('SO-D2')) throw new Error('the reply was not posted'); const want = 'SO-D2 *Arin ties the rope off at the post. The dock is quiet—too quiet. A gull cries, once, and the rope creaks.* “We leave at dawn—if the tide holds.”'; if (row.mes !== want) throw new Error(`not repaired as expected: ${row.mes}`); globalThis.__soD2Row = ctx.chat.length - 1; return { repaired: true };",
+      "log": true
+    },
+    {
+      "eval": "const ctx = SillyTavern.getContext(); const id = globalThis.__soD2Row; const row = ctx.chat[id]; const once = row.mes; await ctx.eventSource.emit(ctx.eventTypes.MESSAGE_RECEIVED, id, 'command'); if (row.mes !== once) throw new Error('a second event changed a repaired reply'); return { unchanged: true };",
+      "log": true
+    },
+    {
+      "eval": "const ctx = SillyTavern.getContext(); const id = globalThis.__soD2Row; const row = ctx.chat[id]; const swiped = 'SO-D2 *Arin steps back from the edge, his eyes locked on the boat. Rain comes—slowly—then hard. The planks shine—slick and dark.*'; row.swipes = [...(row.swipes ?? [row.mes]), swiped]; row.swipe_id = row.swipes.length - 1; row.mes = swiped; await ctx.eventSource.emit(ctx.eventTypes.MESSAGE_RECEIVED, id, 'swipe'); const want = 'SO-D2 *Arin steps back from the edge. Rain comes—slowly—then hard. The planks shine, slick and dark.*'; if (row.mes !== want) throw new Error(`the swipe was not repaired: ${row.mes}`); if (row.swipes[row.swipe_id] !== want) throw new Error('the swipe slot keeps the raw text'); return { swipe: true };",
+      "log": true
+    },
+    {
+      "eval": "const ctx = SillyTavern.getContext(); const rt = globalThis.storyOrchestratorRuntime; const root = ctx.extensionSettings['story-orchestrator']; const setTalk = (patch) => { root.settings ??= {}; const talk = { ...(root.settings.talk ?? {}), ...patch }; for (const key of ['gazeRepair', 'dashRepair']) if (talk[key] === true) delete talk[key]; root.settings.talk = talk; }; const id = globalThis.__soD2Row; const row = ctx.chat[id]; const raw = 'SO-D2 *Arin waits by the fire, his gaze lingering on the coals. Smoke rises—thin. Ash falls—soft.*'; const cases = []; try { setTalk({ gazeRepair: false }); row.mes = raw; await ctx.eventSource.emit(ctx.eventTypes.MESSAGE_RECEIVED, id, 'swipe'); if (!row.mes.includes('his gaze lingering') || row.mes.includes('Ash falls—')) throw new Error(`gaze off: ${row.mes}`); cases.push('gaze-off'); setTalk({ gazeRepair: true, dashRepair: false }); row.mes = raw; await ctx.eventSource.emit(ctx.eventTypes.MESSAGE_RECEIVED, id, 'swipe'); if (row.mes.includes('his gaze lingering') || !row.mes.includes('Ash falls—')) throw new Error(`dash off: ${row.mes}`); cases.push('dash-off'); } finally { setTalk({ gazeRepair: true, dashRepair: true }); } const talk = rt.getGlobalSettings().talk; if (!talk.gazeRepair || !talk.dashRepair) throw new Error('switches not restored'); delete globalThis.__soD2Row; return { cases };",
+      "log": true
+    }
+  ]
+}

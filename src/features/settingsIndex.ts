@@ -73,6 +73,8 @@ export const SETTING_CONTROLS: Record<string, string> = {
   "sprites.profileId": "so-sprite-profile",
   "sprites.stage": "so-sprite-stage",
   "talk.keepLastQuestion": "so-keep-last-question",
+  "talk.gazeRepair": "so-gaze-repair",
+  "talk.dashRepair": "so-dash-repair",
   "talk.crossVoiceTrim": "so-cross-voice-trim",
   "talk.dryNames": "so-dry-names",
   "worldInfo.gatingMode": "so-wi-gating-mode",

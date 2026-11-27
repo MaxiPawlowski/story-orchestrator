@@ -149,3 +149,44 @@ Repairs come after the counts, and each repair is blind-rated before it is switc
   Storybook included): all green in 880.3s (test:replay, test-storybook:ci, test, build, test:debug, typecheck,
   typecheck:test, lint, debug:typecheck, test:plugin, test:release).
 - No live gate: pure offline module, not wired into the runtime. Not merged.
+
+### D2 gaze + dash repairs, 2026-11-27 (branch `v3.0-59-d2`)
+
+- Built: pure `src/polish/proseRepair.ts` (`PROSE_REPAIR_VERSION` 1, no model), two `replyRepairs` passes after `keep-last`:
+  order `thought-leak, cross-voice, history-note, keep-last, gaze, dash` (`runtime/proseRepairPass.ts`, live wiring
+  `runtime/proseRepairLive.ts`, lazy from `wiring/talk.ts` beside cross-voice). Story chat only, character replies only,
+  thinking kept, quoted speech never touched (D1's `narrationOf` mask), synchronous edit of the saved reply, no regenerate
+  (so 64 E3 is not needed here, 65 A5).
+  - `gaze` (`talk.gazeRepair`, on): cuts a look tacked onto a sentence after a comma, up to the next comma or the sentence
+    end: an absolute phrase (`, [his|her|…] [≤2 words] gaze|eyes|stare + -ing / fixed / locked / on / …`), `, staring at …`,
+    `, meeting her gaze`. Only when the cut span holds a D1 gaze needle (shared, not copied), the clause before it has 3+
+    words, the sentence is not a question and the phrase does not end on a dash; a following `, then …` / `, to …` piece
+    goes with it. A look that is the sentence itself stays. `GAZE_BUDGET` 0: such looks spend the budget first, so every
+    cuttable tag goes.
+  - `dash` (`talk.dashRepair`, on): `DASH_BUDGET` 1 use per reply (a pair is one use). Edge dashes (line cut short, next to
+    a quote, asterisk or line end) and number ranges are never repaired and spend the budget first. Past the budget a pair
+    becomes two commas; a single dash becomes `. ` + capital when what follows opens a clause (subject pronoun, a question
+    opener, or an auxiliary within five words before any relative word), else `, `; after a comma it is dropped.
+  - Neither pass removes a `?` (65 O3: the question keep-last kept stays). Both are idempotent, so a repeat event writes
+    nothing; a swipe's new text gets the passes again.
+- Switches: `talk.gazeRepair`, `talk.dashRepair` (default on, owner's standing rule, 65 §3), rows `#so-gaze-repair`,
+  `#so-dash-repair` under Features › Speaker direction, feature `prose-repairs` in `mechanicsFeatures.ts`, copy, settings
+  reference + README table regenerated (`npm run docs:settings`), session baseline updated.
+- CLI: `so-prose-measures.mts repair [--root …] [chat files]` = gaze/dash counts before and after the repairs on the same
+  replies (counts only).
+- **Blind rating: OWED.** Bound to 00-overview §Owner decisions 4 (≥ 25 real prompts, no category below -0.2, flags ≤
+  control + 2), declared here before any run (65 G3). Sol is at its usage limit; no other rater substitutes.
+
+#### Offline before/after (`repair --root C:/dev/so-lanes --root C:/dev/so-lanes-43e`, scorer v1, repair v1)
+
+- 2404 distinct replies, 431 changed.
+- gaze 1074 → 744 (5.310 → 3.737 per 1,000 narration words; replies with a hit 894 → 654).
+- dash 911 → 744 (4.504 → 3.737; replies with a hit 637 → 637, by design: one use is kept).
+- Other families move ≤ 0.04 per 1,000 (narration gets shorter). Budget 0 for dashes was measured too (dash 914 → 0):
+  rejected as more than "a budget per reply".
+- Precision spot check (by Claude, private, ~80 rewrites read): cuts were all tags on a complete clause; dash rewrites read
+  as commas or new sentences; residual comma splices where a noun-subject clause follows without an auxiliary (e.g.
+  "…, their eyes scan …"). Counted, not fixed.
+
+#### Gates
+
