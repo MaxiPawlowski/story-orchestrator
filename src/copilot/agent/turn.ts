@@ -21,8 +21,9 @@ export interface AgentTurnInput {
 
 export const agentToolSchemas = (): Array<Record<string, unknown>> => Object.values(AGENT_TOOLS).map(toolJsonSchema);
 
-const contextFor = (draft: Story, environment: ProvisioningEnvironment, backgrounds?: () => string[], cards: Record<string, AgentCardText> = {}): AgentContext => ({
+const contextFor = (draft: Story, environment: ProvisioningEnvironment, backgrounds?: () => string[], cards: Record<string, AgentCardText> = {}, situationRecipes = true): AgentContext => ({
   draft,
+  situationRecipes,
   environment,
   lookup: {
     characters: () => environment.characterNames,
@@ -55,6 +56,7 @@ export interface AgentRunnerInput {
   backgrounds?: () => string[];
   cards?: (names: string[]) => Promise<Record<string, AgentCardText>>;
   harness?: () => Promise<HarnessTransport | null>;
+  situationRecipes?: () => boolean;
   debugResponse?: string;
 }
 
@@ -93,7 +95,7 @@ export const createAgentRunner = (input: AgentRunnerInput): AgentRunner => {
     return next;
   };
   const runner: AgentRunner = async (session, draft) => {
-    const context = contextFor(draft, input.environment(draft), input.backgrounds, await castCards(input, draft));
+    const context = contextFor(draft, input.environment(draft), input.backgrounds, await castCards(input, draft), input.situationRecipes?.() ?? true);
     const current = await route();
     try {
       const turn = await advanceAgent(session, context, current);

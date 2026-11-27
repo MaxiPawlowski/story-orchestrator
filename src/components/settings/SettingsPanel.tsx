@@ -267,6 +267,8 @@ const AuthoringPage = ({ snapshot, manager, navigate }: PageProps) => (
     <CheckRow id="so-copilot-ask-starters" setting="copilot.askStarters" checked={snapshot.copilot.askStarters} onChange={(on) => manager.setCopilotSettings({ askStarters: on })} />
     <CheckRow id="so-copilot-try-line" setting="copilot.tryLine" checked={snapshot.copilot.tryLine} onChange={(on) => manager.setCopilotSettings({ tryLine: on })} />
     <CheckRow id="so-copilot-regex-lint" setting="copilot.regexLint" checked={snapshot.copilot.regexLint} onChange={(on) => manager.setCopilotSettings({ regexLint: on })} />
+    <CheckRow id="so-copilot-situation-recipes" setting="copilot.situationRecipes" checked={snapshot.copilot.situationRecipes}
+      onChange={(on) => manager.setCopilotSettings({ situationRecipes: on })} />
     <div id="so-chapter-budget-group">
       <Lazy fallback={null}><ChapterBudgetField stored={snapshot.memory.settings.chapters}
         onWrite={(next) => manager.setMemorySettings({ chapters: { ...chapterSettings(snapshot.memory.settings.chapters), ...next } })} /></Lazy>

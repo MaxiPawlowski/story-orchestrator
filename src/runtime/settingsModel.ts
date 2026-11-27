@@ -293,7 +293,7 @@ export const defaultGlobalSettings = (): GlobalSettings => ({
     announceTransitions: false, hudEnabled: true, yourMove: true, compactThoughts: true, regenerateOwnRows: true, inChat: defaultChatElements(),
     briefing: true, briefingDraft: true, playerSetup: true, inline: defaultInlineSettings(), presence: defaultPresenceSettings(), backdrop: defaultBackdropSettings(),
   },
-  copilot: { enabled: true, ask: true, askStarters: true, tryLine: true, regexLint: true },
+  copilot: { enabled: true, ask: true, askStarters: true, tryLine: true, regexLint: true, situationRecipes: true },
   memory: defaultMemorySettings(),
   talk: { enabled: true, chain: { enabled: true, max: TALK_CHAIN_MAX_DEFAULT }, keepLastQuestion: true, swipeContrast: false, skipAhead: false, crossVoiceTrim: true, dryNames: true },
   stagecraft: defaultStagecraftSettings(),
@@ -355,7 +355,7 @@ const switchOn = (value: unknown, key: string): boolean => (isRecord(value) ? va
 
 const sanitizeCopilot = (value: unknown): CopilotRuntimeSettings => ({
   enabled: switchOn(value, "enabled"), ask: switchOn(value, "ask"), askStarters: switchOn(value, "askStarters"), tryLine: switchOn(value, "tryLine"),
-  regexLint: switchOn(value, "regexLint"),
+  regexLint: switchOn(value, "regexLint"), situationRecipes: switchOn(value, "situationRecipes"),
 });
 
 export const sanitizeGlobalSettings = (value: unknown): GlobalSettings => {

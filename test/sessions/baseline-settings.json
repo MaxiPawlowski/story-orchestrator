@@ -80,7 +80,8 @@
       "ask": true,
       "askStarters": true,
       "tryLine": true,
-      "regexLint": true
+      "regexLint": true,
+      "situationRecipes": true
     },
     "memory": {
       "enabled": true,

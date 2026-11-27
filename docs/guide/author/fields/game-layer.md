@@ -9,6 +9,7 @@ Each section is one guide topic. The Studio's "How to write this" and the wizard
 - [Quests and milestones](#quests)
 - [Quest resolutions](#quest-resolutions)
 - [Quest consequences](#quest-consequences)
+- [Situation recipes](#situation-recipes)
 - [Checks](#checks)
 - [Offers](#offers)
 - [Stats and story panels](#widgets)
@@ -92,6 +93,25 @@ Fields: `quests[].resolutions[].consequences[]` (`id`, `when`, `set`, `effects`,
 - **Good.** `"consequences": [{ "id": "thanks", "set": { "coins": { "add": 5 } }, "label": "The miller paid" }, { "id": "blood", "when": { "q": "used_violence", "op": "==", "v": true }, "set": { "town_mood": "uneasy" }, "label": "The town heard about the blood", "visible_when": { "q": "back_in_town", "op": "==", "v": true } }]`. The aftermath that comes later belongs to features that already wait: an echo `after: {quest, to: "freed"}`, a faction move gated on `quest_rescue_closed`, a rumor, a codex fact.
 - **Bad.** A consequence writing an extracted quality, the story clock, a quest latch or faction standing (refused: gate a faction move on the resolution, which keeps who heard it and applies once ever; the sugar `reward` keeps its `rep_<id>` add); a consequence with nothing to change (refused).
 - **Story updates.** Adding a consequence is compatible and never reaches a quest this chat already closed. Editing one this chat already received keeps what it gave; if its `effects` changed, the update asks whether to keep the chat or restart.
+
+<a id="situation-recipes"></a>
+
+## Situation recipes
+
+Topic `situation-recipes`.
+
+Fields: none of its own. A recipe fills ordinary `quests[]` (with `resolutions[]`, `consequences[]` and `author_note`) and the qualities they read (`copilot/situationRecipes.ts`, `copilot/situations.ts`, the wizard tools `readSituation` and `applySituation`, `studio/mutations.ts` `applySituation`). Switch: Situation recipes in the wizard (`copilot.situationRecipes`, on by default).
+
+- **What it does.** Six starting points for a side quest, written as situations rather than plots: who wants what, what gets worse if the player ignores it, and two to four ways it can end, each with what it costs and which feature carries the aftermath. When you ask the wizard for a quest it names them and asks which fits, if any; it never has to use one. The one you pick arrives as a quest with its endings and the qualities the reader scores, all with invented example content (an orchard, a sluice gate, a quarry), which you then rename to the story's own. Its keys take the quest id as prefix, so one recipe can be used twice. Stakeholder slots are role words you cast to roster ids: `giver` becomes the quest's giver (a promise quest also gets `promise: true`), the rest are written into `author_note` with the pressure. Pressure lives in `author_note` until quests get their own pressure field.
+  - **Competing claimants**: two parties want one thing; the player gives it to one, splits it, or stays out (from offered). Aftermath: a faction move, an echo.
+  - **Investigation with a contested truth**: the player proves what happened, names the convenient suspect, or keeps it quiet. Aftermath: a codex disclosure, an echo, a rumor.
+  - **Rescue with a cost**: the player gets the captive out themselves, pays for them, or comes too late. Aftermath: an echo, a promise, a rumor.
+  - **Negotiation**: both sides agree, one side gives way, or the talks break down. Aftermath: a promise, a faction move, an agenda end.
+  - **A promise under pressure**: the player keeps their word (`done`), breaks it (`failed`), or agrees new terms. Aftermath: an echo, a rumor, a promise.
+  - **An expiring opportunity**: the player takes the chance and it goes well or badly, turns it down, or lets it pass; letting it pass is the neutral `lapsed` (a time-only end from offered).
+- **Good.** Pick the recipe whose endings the story can really tell apart, cast its stakeholders, then rewrite the title, steps, labels and rubrics in the story's words and gate the aftermath on `quest_<id>_closed` (an echo, a faction move, a rumor). Each recipe validates on a fresh draft and every ending closes in the quest simulator.
+- **Bad.** Keeping the invented orchard or quarry in a story about something else; treating the endings as a quota (drop one the story cannot tell apart); adding a recipe whose giver is not in the cast (refused).
+- **Further reading** (ideas only, nothing copied): Ironsworn and Starforged by Shawn Tomkin (tomkinpress.com), oracles and progress tracks; Blades in the Dark (bladesinthedark.com), progress clocks; Dungeon World by Sage LaTorra and Adam Koebel, fronts and grim portents; The Alexandrian's "Don't Prep Plots" (thealexandrian.net), prepare situations, not plots; Matt Finch's Tome of Adventure Design, situation tables.
 
 <a id="checks"></a>
 

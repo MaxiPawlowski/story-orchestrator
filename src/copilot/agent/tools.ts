@@ -13,6 +13,7 @@ import type * as GameMutations from "../../studio/gameMutations";
 import { GAME_AGENT_KINDS, readGameCall } from "./gameOps";
 import { CUE_EDIT_TOOLS, ECHO_EDIT_TOOLS, QUEST_SIMULATE_TOOLS } from "./cueTools";
 import { POLISH_EDIT_TOOLS, readPolishCall } from "./polishTools";
+import { SITUATION_EDIT_TOOLS, SITUATION_READ_TOOLS } from "./situationOps";
 import { parseProposal } from "../index";
 import type { ProposalOpKind } from "../types";
 import type { AgentOnlyOp, AgentOp, AgentToolCall, AgentToolFamily } from "./types";
@@ -260,7 +261,7 @@ setPoseCard: { backedBy: "setPoseCard", doc: "Set living card fields and charact
     doc: "Remove one line the player can notice.",
     args: { id: req("string", "observation id") },
   },
-  ...CUE_EDIT_TOOLS, ...ECHO_EDIT_TOOLS, ...POLISH_EDIT_TOOLS,
+  ...CUE_EDIT_TOOLS, ...ECHO_EDIT_TOOLS, ...POLISH_EDIT_TOOLS, ...SITUATION_EDIT_TOOLS,
   setClock: {
     backedBy: "setClock",
     doc: "Give the story a time of day and a day count, or null to remove it (and its calendar).",
@@ -314,6 +315,7 @@ export const READ_TOOLS = {
   readCoverage: { family: "read", doc: "Fields this story does not use yet, and what each would add.", args: {} },
   readGuide: { family: "read", doc: "The author's guide on one topic: what the fields do, a good example, the trap.", args: { topic: req("string", "a guide topic") } },
   readRecipe: { family: "read", doc: "A step-by-step playbook for one authoring task: the tools in order, what to check after, the traps.", args: { recipe: req("string", "a recipe id") } },
+  ...SITUATION_READ_TOOLS,
   simulateReachability: { family: "simulate", doc: "Which beats the start can reach, and which lead nowhere.", args: {} },
   simulateWalk: {
     family: "simulate",

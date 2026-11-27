@@ -26,6 +26,7 @@ import { GateReplayContext } from "./replayContext";
 import { PreparePresentationContext } from "./presentationNavigation";
 import type { GateReplaySource } from "./gateReplay";
 import { resolveAgentHarness } from "./agentHost";
+import { getGlobalSettings } from "@runtime/settingsStore";
 import { studioAssist, studioTopicTarget } from "./studioAssist";
 import type { KnowledgeShowMe } from "@copilot/knowledge/types";
 import type { StudioAskRunner } from "./components/StudioAsk";
@@ -70,7 +71,7 @@ const agentTurnRunner = (model: ModelCall | undefined, host: WizardHost | undefi
   (model && host
     ? wizardAgent.createAgentRunner({
       model, environment: (draft) => host.environment(draft), backgrounds: () => readHostOptions().backgroundNames, cards: readCharacterCardTexts,
-      harness: () => resolveAgentHarness(),
+      harness: () => resolveAgentHarness(), situationRecipes: () => getGlobalSettings().copilot.situationRecipes,
     })
     : undefined);
 

@@ -16,7 +16,7 @@ const snapshot = (authorView: boolean): RuntimeSnapshot =>
     validationErrors: [],
     requirements: { ready: true, missingPersonas: [], missingMembers: [], missingLorebooks: [] },
     saveHealth: createSaveHealth(),
-    copilot: { enabled: true, ask: true, askStarters: true, tryLine: true, regexLint: true },
+    copilot: { enabled: true, ask: true, askStarters: true, tryLine: true, regexLint: true, situationRecipes: true },
     extraction: { settings: { enabled: true, profileId: "artemis", cadence: 3, stabilityLag: 0, replyEffort: "medium" } },
     memory: { settings: { epistemicLedgerCapable: true, chapters: {} } },
     features: { memoryLore: { enabled: true }, lateLore: { enabled: true }, curator: { enabled: false } },

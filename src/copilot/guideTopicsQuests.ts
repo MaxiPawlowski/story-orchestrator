@@ -20,4 +20,11 @@ export const QUEST_GUIDE_TOPICS = {
       + "false then, never later. set writes declared code qualities (adds summed once, never faction standing: gate a faction move on the resolution); effects switch world_info, "
       + "cast_changes, npc_replies (onEnter). The player sees label once applied and visible_when holds. Other quests see them next boundary.",
   },
+  "situation-recipes": {
+    title: "Situation recipes",
+    fields: "quests[], resolutions[], consequences[], author_note",
+    text: "Six starting points for a side quest: competing claimants, a contested truth, a costly rescue, a negotiation, a promise under pressure, an expiring opportunity. "
+      + "Each has stakeholder slots, the pressure if ignored, and 2-4 endings with a cost and an aftermath feature. readSituation shows one; applySituation adds its quest and keys "
+      + "(prefixed by the quest id) with invented content to rename. giver becomes the quest giver, other slots and the pressure go to author_note. A starting point, never a quota.",
+  },
 } as const;

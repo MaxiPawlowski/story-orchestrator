@@ -212,7 +212,7 @@ export const sanitizeMemory = (value: RuntimeExtras | undefined): MemoryRuntimeS
   return createMemory();
 };
 
-export const createCopilot = (): CopilotRuntimeSettings => ({ enabled: true, ask: true, askStarters: true, tryLine: true, regexLint: true });
+export const createCopilot = (): CopilotRuntimeSettings => ({ enabled: true, ask: true, askStarters: true, tryLine: true, regexLint: true, situationRecipes: true });
 export const createUi = (): UiRuntimeSettings => ({
   authorView: false, announceTransitions: false, hudEnabled: true, yourMove: true, compactThoughts: true, briefing: true, playerSetup: true, inline: defaultInlineSettings(),
 });

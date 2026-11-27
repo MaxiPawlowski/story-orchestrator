@@ -268,6 +268,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Authoring | Several ways into a written turning point | Each turning point the living director writes can be reached two or three different ways. | Experimental |
 | Authoring | Try a line | Type one player line in the Studio and see which character topics it raises and which commitment evidence it passes. |  |
 | Authoring | Risky pattern keys | Warns about a lorebook pattern key that can match an empty message or that nests repeats. |  |
+| Authoring | Situation recipes | The wizard can start a quest from one of six situation recipes, each with 2-4 endings and what each costs. |  |
 | Setup | Carried thought | When no private intent is ready, a character keeps the aim from its own last thought. | Experimental |
 | Setup | Repair | Names the one thing missing and takes you to the setting that fixes it. |  |
 | Setup | Getting started | A short checklist: memory model first, then the optional judge and images. |  |
