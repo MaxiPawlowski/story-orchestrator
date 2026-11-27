@@ -293,7 +293,7 @@ export const defaultGlobalSettings = (): GlobalSettings => ({
     announceTransitions: false, hudEnabled: true, yourMove: true, compactThoughts: true, regenerateOwnRows: true, inChat: defaultChatElements(),
     briefing: true, briefingDraft: true, playerSetup: true, inline: defaultInlineSettings(), presence: defaultPresenceSettings(), backdrop: defaultBackdropSettings(),
   },
-  copilot: { enabled: true, ask: true },
+  copilot: { enabled: true, ask: true, askStarters: true, tryLine: true, regexLint: true },
   memory: defaultMemorySettings(),
   talk: { enabled: true, chain: { enabled: true, max: TALK_CHAIN_MAX_DEFAULT }, keepLastQuestion: true, swipeContrast: false, skipAhead: false, crossVoiceTrim: true, dryNames: true },
   stagecraft: defaultStagecraftSettings(),
@@ -351,6 +351,13 @@ const livingFlags = (value: unknown): Record<(typeof LIVING_FLAGS)[number], bool
   return Object.fromEntries(LIVING_FLAGS.map((key) => [key, typeof stored[key] === "boolean" ? stored[key] : true])) as Record<(typeof LIVING_FLAGS)[number], boolean>;
 };
 
+const switchOn = (value: unknown, key: string): boolean => (isRecord(value) ? value[key] !== false : true);
+
+const sanitizeCopilot = (value: unknown): CopilotRuntimeSettings => ({
+  enabled: switchOn(value, "enabled"), ask: switchOn(value, "ask"), askStarters: switchOn(value, "askStarters"), tryLine: switchOn(value, "tryLine"),
+  regexLint: switchOn(value, "regexLint"),
+});
+
 export const sanitizeGlobalSettings = (value: unknown): GlobalSettings => {
   const defaults = defaultGlobalSettings();
   if (!isRecord(value)) return defaults;
@@ -395,7 +402,7 @@ export const sanitizeGlobalSettings = (value: unknown): GlobalSettings => {
       presence: sanitizePresenceSettings(display.presence),
       backdrop: sanitizeBackdropSettings(display.backdrop),
     },
-    copilot: { enabled: isRecord(value.copilot) ? value.copilot.enabled !== false : true, ask: isRecord(value.copilot) ? value.copilot.ask !== false : true },
+    copilot: sanitizeCopilot(value.copilot),
     memory: sanitizeInnerVoice({
       ...defaults.memory, ...memory, injectionDepths: { ...defaults.memory.injectionDepths, ...(isRecord(memory.injectionDepths) ? memory.injectionDepths : {}) },
     } as MemoryRuntimeSettings, defaults.memory),

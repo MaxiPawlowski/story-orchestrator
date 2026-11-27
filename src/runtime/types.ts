@@ -155,10 +155,7 @@ export interface BranchOrigin {
   at: string;
 }
 
-export interface CopilotRuntimeSettings {
-  enabled: boolean;
-  ask: boolean;
-}
+export interface CopilotRuntimeSettings { enabled: boolean; ask: boolean; askStarters: boolean; tryLine: boolean; regexLint: boolean }
 
 export interface UiRuntimeSettings {
   authorView: boolean;

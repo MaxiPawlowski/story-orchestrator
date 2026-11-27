@@ -21,11 +21,16 @@ export const STORY_TIME_KEYS: readonly string[] = [CLOCK_STORY_TIME_KEY, CLOCK_D
 export const TURN_OOC_KEY = "life_turn_ooc";
 export const LIFE_KEY_PREFIXES = ["rel_", "mood_", "agenda_", "life_"] as const;
 
+export interface LabelHold {
+  up?: number;
+  down?: number;
+}
+
 export interface PublicLabel {
   label: string;
   when?: GateNode;
   follows_feeling?: boolean;
-  hold?: number;
+  hold?: number | LabelHold;
 }
 
 export interface SecretLabel {

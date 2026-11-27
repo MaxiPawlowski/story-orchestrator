@@ -1,9 +1,11 @@
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
+import type { AskStarter } from "@runtime/askStarters";
 import type { KnowledgeShowMe } from "@copilot/knowledge/types";
 import { ASK_TEXT } from "@features/askCopy";
 import { log } from "@utils/log";
 import { Button } from "@components/ui/Button";
 import { StatusText } from "@components/ui/StatusText";
+import { Chip } from "@components/ui/Badge";
 
 export type AskBoxPersona = "player" | "author";
 
@@ -22,12 +24,18 @@ export interface AskBoxProps {
   onAsk: (question: string) => Promise<AskBoxReply>;
   onShowMe?: (target: KnowledgeShowMe) => void;
   canShow?: (target: KnowledgeShowMe) => boolean;
+  starters?: readonly AskStarter[];
 }
 
 const isError = (reply: AskBoxReply): reply is { error: string } => "error" in reply;
 
-export function AskBox({ persona, id = "so-help-ask", onAsk, onShowMe, canShow = () => true }: AskBoxProps) {
+export function AskBox({ persona, id = "so-help-ask", onAsk, onShowMe, canShow = () => true, starters = [] }: AskBoxProps) {
   const [question, setQuestion] = useState("");
+  const field = useRef<HTMLTextAreaElement>(null);
+  const start = (starter: AskStarter) => {
+    setQuestion(starter.question);
+    field.current?.focus();
+  };
   const [busy, setBusy] = useState(false);
   const [reply, setReply] = useState<AskBoxReply | null>(null);
   const fieldId = useId();
@@ -50,7 +58,17 @@ export function AskBox({ persona, id = "so-help-ask", onAsk, onShowMe, canShow =
     <section id={id} data-so="ask" data-persona={persona} aria-label={ASK_TEXT.heading} className="so-ask flex flex-col gap-2 text-sm">
       <form className="flex flex-col gap-2" onSubmit={(event) => void submit(event)}>
         <label htmlFor={fieldId} className="font-medium text-xs">{ASK_TEXT.question}</label>
+        {persona === "player" && starters.length > 0 && (
+          <ul data-so="ask-starters" aria-label={ASK_TEXT.starters} className="flex flex-wrap gap-1">
+            {starters.map((starter) => (
+              <li key={starter.id} data-starter={starter.id}>
+                <Chip data-so="ask-starter" icon={null} onClick={() => start(starter)}>{starter.label}</Chip>
+              </li>
+            ))}
+          </ul>
+        )}
         <textarea
+          ref={field}
           id={fieldId}
           data-so="ask-question"
           className="text_pole"

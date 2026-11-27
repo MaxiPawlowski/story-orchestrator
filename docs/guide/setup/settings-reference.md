@@ -230,6 +230,8 @@ Tools for writing stories. [More, for authors](../author/README.md) (in the in-a
 | Setting | Where | Scope | What it does | Default | Key |
 |---|---|---|---|---|---|
 | **Enable the wizard** | Settings → Library → Start → New story | Install | Turns on the story wizard in the Studio and the author's suggestion tools. It uses your authoring model and costs calls only while you use it. | On | `copilot.enabled` |
+| **Try a line in the Studio** | Settings → Authoring → Try a line in the Studio | Install | Diagnostics in the Studio gets a box where you type one player line and see which character topics it raises and which commitment evidence it passes. Runs in code, no model call. | On | `copilot.tryLine` |
+| **Warn about risky pattern keys** | Settings → Authoring → Warn about risky pattern keys | Install | A lorebook key written as a pattern that can match an empty message, or that nests repeats such as (a+)+, gets a warning on the wizard's lorebook cards. | On | `copilot.regexLint` |
 | **Outlines per gap** | Settings → Judge → Outlines for the road ahead | Install | Write this many outlines for each gap in the story and keep the best one. Each extra outline is another run of the story model. | 1 | `judge.expansion.variants` |
 | **Best outline picked by** | Settings → Judge → Outlines for the road ahead | Install | Who picks the best outline: the judge's score, or the story model. | `code` | `judge.expansion.pick` |
 | **Pace by the road ahead (trial)** | Settings → Authoring → Prompt trials | Install | The story's dramatic shape counts the turning points left on the shortest way to an ending and how long the current scene has run, and after a climax eases off for three replies. No model call. Not rated yet. | On | `pacing.pathArc` |
@@ -244,6 +246,7 @@ What SillyTavern features were found, and a copy for a bug report. [More](../set
 | Setting | Where | Scope | What it does | Default | Key |
 |---|---|---|---|---|---|
 | **Ask questions** | Settings → Authoring → Ask questions | Install | Ask in Help, the wizard or /story ask. It only reads; while you play it knows only what you have seen. A few model calls per question. | On | `copilot.ask` |
+| **Starter questions in Ask** | Settings → Authoring → Starter questions in Ask | Install | While you play, Ask offers "Where am I?", "What happened?" and "What is still open?" when the story has something to say about each. A click fills the question box and sends nothing. Built only from what you have seen. | On | `copilot.askStarters` |
 
 ## Experiments
 

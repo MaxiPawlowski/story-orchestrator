@@ -1,4 +1,4 @@
-const host = { chat: [{ name: "Guard", mes: "Halt." }] as unknown[], chatId: "chat-a", ask: true };
+const host = { chat: [{ name: "Guard", mes: "Halt." }] as unknown[], chatId: "chat-a", ask: true, askStarters: true };
 
 jest.mock("@services/STAPI", () => ({
   getContext: () => ({ chat: host.chat, chatId: host.chatId }),
@@ -7,7 +7,7 @@ jest.mock("@services/STAPI", () => ({
   fillChatInput: () => ({ ok: true }),
 }));
 
-jest.mock("./settingsStore", () => ({ getGlobalSettings: () => ({ copilot: { enabled: true, ask: host.ask } }) }));
+jest.mock("./settingsStore", () => ({ getGlobalSettings: () => ({ copilot: { enabled: true, ask: host.ask, askStarters: host.askStarters } }) }));
 
 import { parseStoryOrThrow, type EngineState } from "@engine/index";
 import type { ExtractionReply, ModelAsk } from "@extraction/index";
@@ -16,7 +16,7 @@ import { PLAYER_REFUSAL } from "@copilot/agent/ask";
 import { buildNarrativeStatus } from "./narrative";
 import type { PipelineStatus } from "./pipeline";
 import { mintToken, tokenMatches, type RunContext, type RunOwnership } from "./runToken";
-import { answerText, ASK_HOST_COPY, askInChat, chatAskContext, type AskManager } from "./askHost";
+import { answerText, ASK_HOST_COPY, askInChat, askStartersFor, chatAskContext, type AskManager } from "./askHost";
 import { liveStateText } from "./askLiveState";
 import type { RuntimeSnapshot } from "./types";
 
@@ -122,5 +122,21 @@ describe("Astra P1: an Ask answer is bound to the transcript it read", () => {
     const edit = () => { context.windowRevision += 1; context.lowestMutatedMessageId = 0; };
     const { value } = manager(false, ['{"answer":"the vault","topics":[]}'], { state: { ok: true }, ownership }, edit);
     expect(await askInChat(value, "where next?")).toEqual({ ok: false, reason: ASK_HOST_COPY.stale });
+  });
+});
+
+describe("64 F6: Ask starter chips in a chat", () => {
+  it("offers chips to the player only, from the played projection, and none when switched off", () => {
+    const { value } = manager(false, []);
+    expect(askStartersFor(value, "player").map((chip) => chip.id)).toEqual(["where", "happened"]);
+    expect(JSON.stringify(askStartersFor(value, "player"))).not.toMatch(/Vault|Corvin|Hall|Guard/);
+    expect(askStartersFor(value, "author")).toEqual([]);
+    host.askStarters = false;
+    expect(askStartersFor(value, "player")).toEqual([]);
+    host.askStarters = true;
+    host.ask = false;
+    expect(askStartersFor(value, "player")).toEqual([]);
+    host.ask = true;
+    expect(askStartersFor({ ...value, getStory: () => null } as unknown as AskManager, "player")).toEqual([]);
   });
 });

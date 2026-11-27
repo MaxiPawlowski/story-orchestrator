@@ -1,7 +1,7 @@
 import { evaluateGate, gateKeys, renderGateText } from "../gates";
 import {
   RELATIONSHIP_TOWARD_PLAYER, hasLabels, labelNextKey, labelShownKey, labelSinceKey, revealKey,
-  type NormalizedStory, type PrimitiveValue, type RelationshipDecl, type SecretLabel,
+  type NormalizedStory, type PrimitiveValue, type PublicLabel, type RelationshipDecl, type SecretLabel,
 } from "../schema";
 import type { BoundaryLogEntry } from "../engine";
 import { knownEntities } from "../codex";
@@ -39,7 +39,7 @@ export interface LabelAuthorRow {
   member: string;
   toward: string;
   shown: string | null;
-  public: Array<{ label: string; gate: string | null; holds: boolean; follows: boolean; hold: number | null }>;
+  public: Array<{ label: string; gate: string | null; holds: boolean; follows: boolean; hold: string | null }>;
   secrets: Array<{ id: string; label: string; gate: string; boundary: number | null; messageId: number | null }>;
 }
 
@@ -59,6 +59,17 @@ const holdingRow = (relationship: RelationshipDecl, values: Read, eventsOnly = f
 };
 
 const usesHold = (relationship: RelationshipDecl): boolean => Boolean(relationship.public?.some((row) => row.hold));
+
+const holdFor = (row: PublicLabel | undefined, up: boolean): number | undefined => {
+  const hold = row?.hold;
+  return typeof hold === "number" ? hold : up ? hold?.up : hold?.down;
+};
+
+export const holdText = (hold: PublicLabel["hold"]): string | null => {
+  if (hold === undefined) return null;
+  if (typeof hold === "number") return String(hold);
+  return [hold.up !== undefined ? `up ${hold.up}` : null, hold.down !== undefined ? `down ${hold.down}` : null].filter(Boolean).join(" · ");
+};
 
 export const shownLabelRow = (member: string, relationship: RelationshipDecl, values: Read): number => {
   if (!usesHold(relationship)) return holdingRow(relationship, values);
@@ -85,7 +96,8 @@ const holdWrites = (member: string, relationship: RelationshipDecl, view: { boun
   if (target === shown) return [...settle, ...(next === undefined || next === shown ? [] : [{ q: nextKey, v: shown }])];
   const since = view.values[labelSinceKey(member, relationship.toward)];
   const started = next === target && typeof since === "number" ? since : view.boundary;
-  const need = relationship.public?.[target]?.hold ?? relationship.public?.[shown]?.hold ?? 1;
+  const up = target > shown;
+  const need = holdFor(relationship.public?.[target], up) ?? holdFor(relationship.public?.[shown], up) ?? 1;
   const waiting = next === target ? [] : [{ q: nextKey, v: target }, { q: labelSinceKey(member, relationship.toward), v: view.boundary }];
   return view.boundary - started + 1 >= need ? [...waiting, { q: shownKey, v: target }] : [...settle, ...waiting];
 };
@@ -164,7 +176,7 @@ export const labelAuthorRows = (story: Pick<NormalizedStory, "life">, values: Re
     return {
       member, toward: relationship.toward, shown: shownLabel(member, relationship, values),
       public: (relationship.public ?? []).map((row, at) => ({
-        label: row.label, gate: row.when ? renderGateText(row.when) : null, holds: at === shownAt, follows: row.follows_feeling === true, hold: row.hold ?? null,
+        label: row.label, gate: row.when ? renderGateText(row.when) : null, holds: at === shownAt, follows: row.follows_feeling === true, hold: holdText(row.hold),
       })),
       secrets: (relationship.secret ?? []).map((secret) => {
         const boundary = revealedAt(member, relationship, secret, values);

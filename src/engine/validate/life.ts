@@ -13,6 +13,7 @@ import { Blackboard } from "../blackboard";
 import { evaluateGate, gateKeys } from "../gates";
 import { addError, asString, isOneOf, refuse, rejectUnknownKeys } from "./common";
 import { readGate, validateGate } from "./gates";
+import { readLabelHold } from "./labelHold";
 import { readCheckpointEffects } from "./checkpoints";
 import { GAME_ID_PATTERN } from "./checks";
 import { checkCommitments, commitmentQualities, readCommitments } from "./commitments";
@@ -25,7 +26,6 @@ const SECRET_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,23}$/;
 export const LABEL_TEXT_MAX = 40;
 export const PUBLIC_LABELS_MAX = 6;
 export const SECRET_LABELS_MAX = 4;
-export const LABEL_HOLD_MAX = 5;
 export const LABEL_READS_AXIS = "this label follows the hidden feeling, so the player could read the number's movement from it: "
   + "set follows_feeling: true to make that a stated choice, or gate it on an event";
 const MOOD_KEYS = ["values", "baseline", "lasts"] as const;
@@ -71,8 +71,7 @@ const readPublicLabel = (value: unknown, path: string, errors: ValidationError[]
   const when = value.when === undefined ? null : readGate(value.when, `${path}.when`, errors);
   if (value.follows_feeling !== undefined && typeof value.follows_feeling !== "boolean") addError(errors, `${path}.follows_feeling`, "follows_feeling is true or false");
   const follows = value.follows_feeling === true;
-  const hold = value.hold === undefined ? undefined : isInt(value.hold) && value.hold >= 1 && value.hold <= LABEL_HOLD_MAX
-    ? value.hold : refuse(errors, `${path}.hold`, `hold is a whole number from 1 to ${LABEL_HOLD_MAX}`, undefined);
+  const hold = value.hold === undefined ? undefined : readLabelHold(value.hold, `${path}.hold`, errors);
   if (hold !== undefined && !follows) addError(errors, `${path}.hold`, "hold is for a label that follows the feeling (follows_feeling: true)");
   if (!label) return null;
   return { label, ...(when ? { when } : {}), ...(follows ? { follows_feeling: true } : {}), ...(hold !== undefined && follows ? { hold } : {}) };

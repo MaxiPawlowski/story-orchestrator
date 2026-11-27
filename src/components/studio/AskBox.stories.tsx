@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "@storybook/test";
 import { VIEWPORTS, expectFits } from "../../../.storybook/fit";
 import { AskBox, type AskBoxReply } from "./AskBox";
+import { ASK_STARTER_COPY, askStarters } from "@runtime/askStarters";
 
 const PLAYER_ANSWER: AskBoxReply = {
   status: "answered",
@@ -72,6 +73,33 @@ export const ARefusalOrFailureReadsPlainly: Story = {
     await userEvent.type(canvas.getByLabelText("Your question"), "What happens later?");
     await userEvent.keyboard("{Control>}{Enter}{/Control}");
     await expect(await canvas.findByText(/The chat changed/)).toBeInTheDocument();
+  },
+};
+
+const STARTERS = askStarters({
+  title: "Harbour", intro: null, player: "Ash", visited: ["The Quay"], current: { name: "The Quay", text: null }, cast: [],
+  sections: [{ id: "threads", label: "Open threads", lines: ["the missing boat"] }], transcript: [{ speaker: "Ash", text: "Hello." }],
+});
+
+export const StarterChipsFillTheQuestion: Story = {
+  args: { starters: STARTERS },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(canvasElement.querySelectorAll('[data-so="ask-starter"]')).toHaveLength(3);
+    await userEvent.click(canvas.getByRole("button", { name: "What is still open?" }));
+    await expect(canvas.getByLabelText("Your question")).toHaveValue(ASK_STARTER_COPY.open.question);
+    await expect(canvas.getByLabelText("Your question")).toHaveFocus();
+    await expect(args.onAsk).not.toHaveBeenCalled();
+    await userEvent.click(canvas.getByRole("button", { name: "Where am I?" }));
+    await expect(canvas.getByLabelText("Your question")).toHaveValue(ASK_STARTER_COPY.where.question);
+    await expect(args.onAsk).not.toHaveBeenCalled();
+  },
+};
+
+export const NoStarterChipsForTheAuthor: Story = {
+  args: { persona: "author", onAsk: fn(async () => AUTHOR_ANSWER), starters: STARTERS },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('[data-so="ask-starters"]')).toBeNull();
   },
 };
 

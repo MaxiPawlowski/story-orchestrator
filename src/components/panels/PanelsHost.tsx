@@ -87,7 +87,8 @@ const PanelsHost = ({
   const { view, inset } = usePanelViewport();
   const bodies = new Map<PanelId, { title: string; body: ReactNode }>();
   if (panels.includes("help")) bodies.set("help", { title: HELP_COPY.heading, body: <Lazy fallback={null}><HelpHost authorView={snapshot.ui.authorView} snapshot={snapshot} onShowMe={showFeature}
-    onOpenDoc={requestGuide} onClose={() => setPanel("help", false)} hosted ask={async (question) => (await askHost()).askInChat(manager, question)} /></Lazy> });
+    onOpenDoc={requestGuide} onClose={() => setPanel("help", false)} hosted ask={async (question) => (await askHost()).askInChat(manager, question)}
+    starters={async () => (await askHost()).askStartersFor(manager)} /></Lazy> });
   if (panels.includes("guide")) bodies.set("guide", { title: GUIDE_COPY.title, body: <Lazy fallback={null}><GuideHost authorView={snapshot.ui.authorView} target={guideTarget()}
     onTargetSeen={clearGuideTarget} snapshot={snapshot} groupOpen={hasOpenGroup()} onShowMe={() => setPanel("guide", false)} /></Lazy> });
   if (panels.includes("inspector") && snapshot.ui.authorView && inspecting !== null) bodies.set("inspector", { title: "Inspector", body: <Lazy fallback={null}><MessageInspector
