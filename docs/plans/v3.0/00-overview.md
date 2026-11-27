@@ -778,3 +778,11 @@ Plans:
 - 63 `63-offstage-messages.md`: phone tab stub; owner question.
 
 Recommended order: 57 ∥ 58 → 59 D1 → 60 → 61; 62 H1 any time; 62 F rows and 63 wait for the owner.
+
+## Harvest 2026-11-27 (plan 64)
+
+- Source: `64-harvest-2026-11-27.md`, `extension-research-2026-11-27/SUMMARY.md`.
+- Scope: 9 new and 23 updated repos; chami-scene-plugin excluded (SUSPICIOUS).
+- Defects A1-A3 (code path confirmed, fixture first) and B1 (fixture needed).
+- Conflict rows G4-G8 go to 58.
+- Candidates D-G. PLANNED, docs only.
