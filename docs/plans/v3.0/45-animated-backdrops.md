@@ -389,7 +389,7 @@ full render (max 14.95 at frame 57 vs 14.84 recorded, wrap 4.50).
     sRGB ((1 - 0.18)^2.2 = 0.65).
   - No constant changed (no predeclared floor for this; owner decision). Options: DIM_MIN as a linear-light amount, or 0 when the
     contrast already passes; fog colour from the still's sky instead of a fixed grey.
-- Gate record: see below.
+- Gate record 2026-11-27: `node C:/dev/backups/story-orchestrator/heavy.mjs p45v -- npm run gates -- --jobs=1` on b859a2b07, no `--resume`, Storybook included: all green in 1662.4 s (test:replay, test-storybook:ci, test, build, test:debug, typecheck, typecheck:test, lint, debug:typecheck, test:plugin, test:release all exit 0). Not merged. Owed: Sol blind seam/motion pass on the recipe-4 clips (OpenAI quota), live ST check of the new MP4 base swap.
 
 ### Loops review: Resume (paused 2026-11-08 by the owner)
 
