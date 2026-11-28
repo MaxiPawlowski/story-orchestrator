@@ -117,6 +117,7 @@
       "durableField": false,
       "focusedPasses": false,
       "permanentFacts": false,
+      "cleanContract": false,
       "constraintRecall": false,
       "injectionDepths": {
         "facts": 4,

@@ -1,7 +1,8 @@
-# v3.0 69 — Shared read contract cleanup (plan, NOT BUILT)
+# v3.0 69 — Shared read contract cleanup (CPU side BUILT, off; GPU rows wait for the instrument fix)
 
-Status 2026-11-28: plan only (Astra 6.2 review folded, [A]), written for owner review before any build (68 §Later additions, memory order item 2). No code, no
-GPU, no model call in this doc's making except where marked. Branch `v3.0-69-read-contract`. Counts only; no campaign text.
+Status 2026-11-28: approved by the owner (§Owner decisions); CPU side built on branch `v3.0-69-build` (worktree `C:/dev/so-69-build`), switch
+`memory.cleanContract` off, unmerged; no GPU row run (owner decision 6). See §Build record 2026-11-28. Plan text below is the approved plan, unchanged.
+Counts only; no campaign text.
 
 Order (owner, 68): (1) fix the memory instrument (66 §Instrument audit "Fix before the next GPU stage"), (2) this plan, reviewed,
 (3) re-measure control and K4a on Vast, then decide. This plan's GPU rows ride in step (3)'s batch and share its control runs.

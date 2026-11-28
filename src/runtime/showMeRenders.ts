@@ -79,6 +79,7 @@ export const SHOW_ME_CONDITIONAL: Readonly<Record<string, Renders>> = {
   "#so-durable-field": ({ authorView }) => authorView,
   "#so-focused-passes": ({ authorView }) => authorView,
   "#so-permanent-facts": ({ authorView }) => authorView,
+  "#so-clean-contract": ({ authorView }) => authorView,
   "#so-constraint-recall": ({ authorView }) => authorView,
   "#so-authoring-path-arc": ({ authorView }) => authorView,
   "#so-authoring-stuck-ladder": ({ authorView }) => authorView,

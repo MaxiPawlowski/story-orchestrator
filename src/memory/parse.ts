@@ -4,9 +4,11 @@ import {
   type ParsedMemoryLine, type SceneBreakSignal,
 } from "./types";
 import { readTagsOf, rowTags } from "./readTags";
+import { CLAIM_TYPE, claimText, EXPIRATION_FOR_ENTRY_TYPE } from "./cleanContract";
 import { RELATION_ENDED_VALUE } from "./relations";
 
-const isMemoryEntryType = (value: string): value is MemoryEntryType => (MEMORY_ENTRY_TYPES as readonly string[]).includes(value);
+const isMemoryEntryType = (value: string, clean = false): value is MemoryEntryType =>
+  (MEMORY_ENTRY_TYPES as readonly string[]).includes(value) && (clean || value !== CLAIM_TYPE);
 
 const tokenPattern = /(\w+)=("(?:[^"\\]|\\.)*"|\S+)/g;
 
@@ -58,9 +60,17 @@ export interface MemoryLineParseResult {
 export interface MemoryLineOptions {
   durableField?: boolean;
   permanentFacts?: boolean;
+  clean?: boolean;
 }
 
+const cleanTier = (type: MemoryEntryType, expiration: string, options: MemoryLineOptions): ParsedMemoryLine["tier"] => {
+  if (type === CLAIM_TYPE) return "session_details";
+  if (options.permanentFacts) return expiration === "permanent" ? "facts" : "session_details";
+  return TIER_FOR_ENTRY_TYPE[type];
+};
+
 const tierOf = (type: MemoryEntryType, durable: string | undefined, expiration: string, options: MemoryLineOptions): ParsedMemoryLine["tier"] => {
+  if (options.clean) return cleanTier(type, expiration, options);
   if (options.durableField && /^(yes|true)$/i.test(durable ?? "")) return "facts";
   if (options.durableField && /^(no|false)$/i.test(durable ?? "")) return "session_details";
   if (options.permanentFacts && expiration === "permanent") return "facts";
@@ -72,17 +82,21 @@ export function parseMemoryLine(line: string, options: MemoryLineOptions = {}): 
   const tokens = parseFields(line.slice(line.indexOf(" ") + 1));
 
   const type = tokens.get("type");
-  if (!type || !isMemoryEntryType(type)) return { reason: "unknown memory type" };
+  if (!type || !isMemoryEntryType(type, options.clean)) return { reason: "unknown memory type" };
 
   const importanceRaw = tokens.get("importance");
   if (!importanceRaw || !/^[123]$/.test(importanceRaw)) return { reason: "invalid importance" };
   const importance = Number(importanceRaw) as 1 | 2 | 3;
 
-  const expiration = tokens.get("expiration");
+  const derived = options.clean && !options.permanentFacts;
+  const expiration = derived ? EXPIRATION_FOR_ENTRY_TYPE[type] : tokens.get("expiration");
   if (!expiration || !(MEMORY_EXPIRATIONS as readonly string[]).includes(expiration)) return { reason: "invalid expiration" };
 
-  const text = tokens.get("text")?.trim();
-  if (!text) return { reason: "missing text" };
+  const written = tokens.get("text")?.trim();
+  if (!written) return { reason: "missing text" };
+  const speaker = type === CLAIM_TYPE ? tokens.get("speaker")?.trim() : undefined;
+  if (type === CLAIM_TYPE && !speaker) return { reason: "claim without speaker" };
+  const text = speaker ? claimText(speaker, written) : written;
 
   const evidence = tokens.get("evidence")?.trim();
   if (!evidence) return { reason: "missing evidence" };
@@ -104,6 +118,7 @@ export function parseMemoryLine(line: string, options: MemoryLineOptions = {}): 
       characterId,
       text,
       evidence,
+      ...(speaker ? { speaker } : {}),
       ...rowTags(readTagsOf(tokens, entities)),
     },
   };

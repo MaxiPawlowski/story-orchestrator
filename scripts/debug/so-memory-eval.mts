@@ -5,7 +5,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { askSol, SOL_MODEL } from './lib/e0LabelRun.mts';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { adjudicationPack, adjudicationVerdicts, armOf, ARMS, citedSummary, transcriptMessages, transcriptOf, complete, heldCovers, k2CitedPrompt, noteLines, withoutLines, K2C_WINDOW, k2PrivacyPrompt, privacyItems, experimentBanner, experimentKind, gateSummary, negativeHitsInSummaries, paritySample, paritySummary, payloadFor, promptParity, recordedSession, REPLAY_SCHEMA, summaryWrites, wirePrompt, wireTemplate, type AdjudicationItem, type FetchLike, type ParityRecord, type ParseOptions, type RecordedSession, type WireTemplate } from './lib/memoryReplay.mts';
+import { adjudicationPack, adjudicationVerdicts, citedSummary, transcriptMessages, transcriptOf, complete, heldCovers, k2CitedPrompt, noteLines, withoutLines, K2C_WINDOW, k2PrivacyPrompt, privacyItems, experimentBanner, experimentKind, gateSummary, negativeHitsInSummaries, paritySample, paritySummary, payloadFor, promptParity, recordedSession, REPLAY_SCHEMA, summaryWrites, wirePrompt, wireTemplate, type AdjudicationItem, type FetchLike, type ParityRecord, type ParseOptions, type RecordedSession, type WireTemplate } from './lib/memoryReplay.mts';
+import { ALL_ARMS, armOf, filingCounts } from './lib/memoryReplayClean.mts';
 import { chooseWindows, secretWindows, SECRET_FOCUS, EVAL_SCHEMA, ingestLabels, jsonObjectOf, labelPack, negativeViolations, packsOf, violationClass, placeLabel, rowStates, scoreAnswers, type CoveringRead, type EvalMessage, type EvalSet, type EvalWindow, type MemoryRow } from './lib/memoryEval.mts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -31,7 +32,7 @@ const USAGE = `Usage: node --experimental-transform-types scripts/debug/so-memor
   replay --arm <id> --endpoint <url> [--run name] [--items a,b] [--limit n] [--template-session s]
                                                     one product read per eval window, posted to <endpoint>/completion; runs/<name>/
                                                     (wire wrapper + samplers from a recorded read payload, same-renderer sessions first)
-                                                    arms: ${Object.values(ARMS).map((arm) => arm.id).join(' ')} (K2, K2c run through k2-replay)
+                                                    arms: ${Object.values(ALL_ARMS).map((arm) => arm.id).join(' ')} (K2, K2c run through k2-replay)
   k2-replay [--arm K2|K2c] [--endpoint url] [--adjudicate n] [--out f]
                                                     every stored summary write gated with the held list as it stood at that write:
                                                     re-ask once (needs --endpoint), then drop; --adjudicate = one Sol call over n hits;
@@ -51,6 +52,7 @@ const USAGE = `Usage: node --experimental-transform-types scripts/debug/so-memor
   semantic-score <run-dir> [--perm] [--dry]         semantic p per label (facts tier, any tier) -> instr-fix/semantic/<run>.json
   semantic-compare <A runs> <B runs> [--scorer matcher|cross|semantic] [--threshold t] [--perm|--permA] [--exclude f]
                                                     per-label majority, paired diff: headline, any tier, sessionPromoted
+  filing-counts <run-dir>                           v3.0 69: MEMORY lines a type rule and an expiration rule file differently (C+P, R-perm)
   selftest                                          product wiring check on a public fixture (no session data, no model)
   Offline except label (Sol) and replay (the endpoint you pass). No ST.`;
 
@@ -466,7 +468,8 @@ async function replayCmd() {
         call: (_pass, prompt) => complete(endpoint, template, prompt, fetch as unknown as FetchLike),
         clean: product.clean,
         sources: product.sources,
-      });
+        ...(arm.id === 'C+K4a' ? { focus: await (await import('./lib/memoryReplayCleanSelfTest.mts')).loadCleanFocus() } : {}),
+      } as Parameters<typeof arm.run>[0]);
       for (const pass of result.passes) {
         writeFileSync(join(runDir, `${window.item}.${pass.pass}.prompt.txt`), pass.prompt);
         writeFileSync(join(runDir, `${window.item}.${pass.pass}.response.txt`), pass.response);
@@ -486,6 +489,16 @@ async function replayCmd() {
   console.log(JSON.stringify({ run, arm: arm.id, done: meta.done, skipped: meta.skipped, lengthCut: meta.lengthCut, errors: meta.errors.length }, null, 2));
   console.log(experimentBanner(experiment));
   if (meta.errors.length) process.exitCode = 1;
+}
+
+async function filingCountsCmd(runDir: string) {
+  register(pathToFileURL(join(ROOT, 'scripts/spike/typesafe/lib/loader.mts')).href);
+  const [types, clean] = await Promise.all([import(pathToFileURL(join(ROOT, 'src/memory/types.ts')).href), import(pathToFileURL(join(ROOT, 'src/memory/cleanContract.ts')).href)]);
+  const files = readdirSync(runDir).filter((name) => /^[^.]+\.response\.txt$/.test(name));
+  const per = files.map((name) => filingCounts(readFileSync(join(runDir, name), 'utf-8'), types.FACT_ENTRY_TYPES, clean.EXPIRATION_FOR_ENTRY_TYPE));
+  const total = per.reduce((sum, row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, (sum[key as keyof typeof sum] ?? 0) + value])) as typeof row,
+    { rows: 0, promoted: 0, demoted: 0, expirationDiffers: 0, factLines: 0, offContractTypes: 0, claims: 0 });
+  console.log(JSON.stringify({ run: runDir, answers: files.length, ...total }, null, 2));
 }
 
 async function k2ReplayCmd() {
@@ -598,9 +611,11 @@ async function modesCmd(name: string) {
 const command = process.argv[2];
 if (command === 'selftest') {
   const { selfTest } = await import('./lib/memoryReplaySelfTest.mts');
+  const { cleanSelfTest } = await import('./lib/memoryReplayCleanSelfTest.mts');
   const result = await selfTest();
-  console.log(JSON.stringify(result, null, 2));
-  process.exit(result.ok ? 0 : 1);
+  const clean = await cleanSelfTest();
+  console.log(JSON.stringify({ ...result, clean }, null, 2));
+  process.exit(result.ok && clean.ok ? 0 : 1);
 }
 assertPrivate(DIR);
 const instrument = await import('./lib/memoryEvalSemanticCli.mts');
@@ -618,6 +633,7 @@ else if (command === 'k2-replay') await k2ReplayCmd();
 else if (command === 'score-recorded-reads') await scoreRecordedReadsCmd();
 else if (command === 'verify-answers' && process.argv[3]) await verifyAnswersCmd(resolve(process.argv[3]));
 else if (['replay-recorded', 'score-recorded-windows', 'replay-scene-end', 'score-scene-end', 'store-replay'].includes(command)) await modesCmd(command);
+else if (command === 'filing-counts' && process.argv[3]) await filingCountsCmd(resolve(process.argv[3]));
 else {
   console.log(USAGE);
   process.exit(command ? 2 : 0);

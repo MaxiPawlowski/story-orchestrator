@@ -1,5 +1,6 @@
 import { readsByStep, readsWorldEvidence, type NormalizedStory } from "@engine/index";
 import { HEARSAY_RULE, renderMemoryContractAddendum, renderMemoryContractParts } from "@memory/contract";
+import { CLEAN_HEARSAY_RULE, CLEAN_RECALL_LINE, memoryRecap } from "@memory/cleanContract";
 import { fnv1a, stableStringify } from "@runtime/hash";
 import { STEP_READ_REMINDER } from "./stepRead";
 import { PLAYER_MARK, renderQuestion, STEP_READ_HEADER } from "./question";
@@ -67,7 +68,7 @@ const READ_RULES = (deltasOnly: boolean, tags: ReadTagOptions = {}) => [
   "Output zero or more lines in exactly these formats:",
   "DELTA q=<quality_key> value=<json_literal> evidence=\"exact quote from transcript\"",
   ...(tags.acts ? [ACT_RULE] : []),
-  ...(deltasOnly ? [] : [`FACT importance=<1|2|3>${tags.keys ? ' [keys="k1,k2,k3"]' : ""} text="fact text" evidence="exact quote from transcript"`]),
+  ...(deltasOnly || tags.clean ? [] : [`FACT importance=<1|2|3>${tags.keys ? ' [keys="k1,k2,k3"]' : ""} text="fact text" evidence="exact quote from transcript"`]),
   "If nothing changed, output NO_DELTA.",
   "value is a JSON literal: true, 3 or \"a listed value\". evidence is copied word for word from one transcript line, without its [index] Speaker: prefix.",
   READ_OUTPUT_RULE,
@@ -75,14 +76,18 @@ const READ_RULES = (deltasOnly: boolean, tags: ReadTagOptions = {}) => [
 
 const promiseParts = (contract: SharedReadContract) => (contract.openPromises ? { rules: contract.promiseSection ?? "", open: contract.promiseOpen ?? "" } : null);
 
-export const recallLines = (deltasOnly: boolean): string[] => [
+export const recallLines = (deltasOnly: boolean, clean = false): string[] => [
   "RECALL (the rules above, once more after the transcript):",
   "1. Write only lines in the formats above, one per item: no prose, no headings, no numbering, no code fences.",
   "2. Use only listed quality keys and allowed values.",
   "3. Copy every evidence quote word for word from one transcript line.",
-  deltasOnly ? "4. If nothing changed, output NO_DELTA." : "4. Write a FACT or memory line only for what the transcript shows; if nothing changed, output NO_DELTA.",
+  deltasOnly ? "4. If nothing changed, output NO_DELTA." : clean ? CLEAN_RECALL_LINE
+    : "4. Write a FACT or memory line only for what the transcript shows; if nothing changed, output NO_DELTA.",
   "",
 ];
+
+const cleanFull = (contract: SharedReadContract) => contract.readTags?.clean === true && contract.deltasOnly !== true;
+const hearsayRule = (contract: SharedReadContract) => (contract.readTags?.clean ? CLEAN_HEARSAY_RULE : HEARSAY_RULE);
 
 const readTail = (contract: SharedReadContract) => [
   ...(contract.neighbours?.length ? [...contract.neighbours, ""] : []),
@@ -92,7 +97,8 @@ const readTail = (contract: SharedReadContract) => [
   "Transcript:",
   renderTranscript(contract) || "(empty)",
   "",
-  ...(contract.readTags?.recall ? recallLines(contract.deltasOnly === true) : []),
+  ...(contract.readTags?.recall ? recallLines(contract.deltasOnly === true, contract.readTags.clean === true) : []),
+  ...(cleanFull(contract) ? memoryRecap(contract.readTags?.permanent === true) : []),
   ...(readsAnyStep(contract) ? [STEP_READ_REMINDER] : []),
   "Output:",
 ];
@@ -109,7 +115,7 @@ function renderStableFirstPrompt(contract: SharedReadContract): string {
     ...READ_RULES(deltasOnly, contract.readTags),
     "",
     ...(memory ? [memory.rules, ""] : []),
-    ...(!deltasOnly && contract.hearsay ? [HEARSAY_RULE, ""] : []),
+    ...(!deltasOnly && contract.hearsay ? [hearsayRule(contract), ""] : []),
     ...(!deltasOnly && contract.witnessSection ? [contract.witnessSection, ""] : []),
     renderCheckpoint(contract),
     ...renderPlayer(contract),
@@ -137,7 +143,7 @@ export function renderSharedReadPrompt(contract: SharedReadContract): string {
     "",
     ...(deltasOnly ? [] : [renderMemoryContractAddendum(contract.openArcs ?? [], contract.epistemicLedgerCapable ?? false, contract.entities ?? [], promiseSection(contract),
       contract.readTags), ""]),
-    ...(!deltasOnly && contract.hearsay ? [HEARSAY_RULE, ""] : []),
+    ...(!deltasOnly && contract.hearsay ? [hearsayRule(contract), ""] : []),
     ...(!deltasOnly && contract.witnessSection ? [contract.witnessSection, ""] : []),
     ...readTail(contract),
   ].join("\n");
