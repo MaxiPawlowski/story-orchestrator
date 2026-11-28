@@ -1383,3 +1383,45 @@ labels violated by majority of 3 (K3a: single run). "Unresolved" = a `character=
 - S3-7 downstream probes 3.0 GPU-h; S3-8 latency 2.3 GPU-h; S3-5 extractive 0.6 GPU-h once built.
 - Total ~14.8 GPU-h, ~7.5 h wall on two 3090s + ~1 h bootstrap: **~8.5 box hours, ~$3.4 at $0.405/h**. Minimum useful (S3-1 pilot,
   S3-6 x1, S3-8): ~4.5 GPU-h, **~3 box hours, ~$1.2**. S3-1 needs a stage 2 survivor (K4a and/or R-perm) from the stage 2 record.
+
+## Instrument fix (2026-11-28, branch `v3.0-66-instr-fix` from master `5adbe809e`, CPU and TypeSafe only)
+
+Owed by the instrument audit (fixes 1-3 of "Fix before the next GPU stage"). No GPU, no ST, no Sol call (the truth is the audit's
+existing Sol verdicts). Counts only here; every pair and verdict is private (so-sessions `evidence/memory-eval/instr-fix/`).
+
+### Procedure and floors (written 2026-11-28 before any validation or rescore output)
+
+1. **Window-start context** (`memoryReplayProduct.mts` `windowInputsFor`, default `context: 'start'`; `'end'` keeps the stage 0-2
+   inputs for comparison). Store, arcs, canon facts, held knowledge, promises, ledger names and engine state are taken at
+   `windowStartAt` = just before the first recorded read whose window reached `window.from` (never later than the old end time),
+   and every row, arc, knowledge row and promise sourced at or after `window.from` is dropped as well (`rebuildInputs` option
+   `sourcedBefore`; default Infinity, so `readInputsFor` and parity are unchanged). Check: `window-context` counts labels a context
+   line states (canon `Fact(n)`, STORED MEMORIES `[m]`, open arcs) and those whose matching line is a row sourced inside the window.
+   **Pass: 0 labels stated by an in-window context line under `start`** (the audit counted 78 under `end`; the tool must reproduce a
+   comparable count under `end`, else the check itself is wrong). `selftest` gets `windowEndLeaks` (old inputs carry an in-window row
+   and a later write) and `windowStartClean` (new inputs carry neither). `parity` must stay 10/10 prompts, wire byte-exact.
+2. **Semantic scorer** (`lib/memoryEvalSemantic*.mts`, TypeSafe `jev-latest`). Per answer and tier one request: the answer's notes
+   (facts tier = facts-tier rows; any tier = every asserted, non-rejected row) as state, one noul per labelled fact of that window
+   asking the audit's Sol question ("does any note state this fact; any wording; topical, partial, negated or reversed = no").
+   - Truth: the audit's Sol verdicts, check 1 (60 label x run pairs) and item 7 (160), deduplicated by label x run. any-tier truth =
+     Sol "states"; facts-tier truth = Sol "states" and a cited line is a facts-tier row. Split by label (sha256 of `66-instr-fix|label`,
+     parity): dev / held-out, so both arms of a label fall on one side.
+   - Threshold (dev only): from {0.3, 0.4, 0.5, 0.6, 0.7, 0.8}, among thresholds with false accept <= 0.10 on both tiers, the one with
+     the highest summed recall (any + facts); ties to the higher threshold. None qualifies = the scorer is not used. Fixed, then held-out
+     is scored once; no rewording after the dev run (a rewording needs a new split).
+   - **Floor (held-out, both tiers): recall vs Sol >= 0.85, false accept <= 0.10, recall >= the needle matcher's held-out recall +
+     0.10, per-arm recall gap (control vs K4a) <= 0.20; under 20 Sol positives in a tier = no verdict.**
+   - Pass: the semantic scorer is the verdict scorer for the recall lines (headline, any tier, sessionPromoted); the needle matcher
+     stays as the lower bound beside it. Negatives (claim, secret, mood, transient) stay on the matcher: the audit measured the matcher
+     only on facts, so the scorer is not validated for them. Fail: the matcher stays the verdict scorer and the scorer is reported only.
+   - Reported, no verdict: a lenient needle matcher (every needle a prefix; and a cross-row variant where needle groups may sit in
+     different rows of one answer) against the same truth.
+3. **Finish reason**: `replay` and `replay-recorded` write `finishes` (item -> pass -> `stop`|`length`) and `lengthCut` to `run.json`.
+   Not built: re-asking a length-cut read as the product does (reported per run instead; a run with lengthCut > 2% of items is flagged).
+4. **Rescore of stage 2 (offline, no GPU).** The window-start fix changes prompts, so existing answers cannot be re-run; the rescore
+   applies what can be applied offline: (a) the matcher as run (reproduces the record), (b) the matcher without the audit's 78 leaked
+   labels, (c) the semantic scorer (if it passes) as run, (d) semantic without the 78. Comparisons: K4a vs control g1, K3a vs control g0,
+   R-perm (control `--perm` vs control) g0 and g1; per-label majority of 3 (K3a: 2), paired window bootstrap, sign test (`pairedDiff`).
+   A recall line *flips* when a corrected point estimate (and, for the headline, the CI lower bound) crosses its §8.3 floor on the
+   other side from the record; a verdict flips only if every failing line of that arm then passes (negative-label lines are matcher
+   lines and do not change here).
