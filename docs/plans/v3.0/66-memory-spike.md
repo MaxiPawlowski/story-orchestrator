@@ -354,4 +354,15 @@ fixes are in; the stage-1 gates are rewritten above.
 
 ## Gate record
 
-TBD.
+2026-11-28, tree `dfce2134d` (scripts + doc).
+- `npm run gates:quick` (first commit): green 340.0 s (typecheck, defect replay --cached 32/32).
+- `node C:/dev/backups/story-orchestrator/heavy.mjs p66 -- npm run gates -- --jobs=1` (no `--resume`, Storybook included):
+  **all green in 921.8 s**, 11 steps (test:replay, test-storybook:ci, test, build, test:debug, typecheck, typecheck:test, lint,
+  debug:typecheck, test:plugin, test:release). This gate record was written after the run (docs only).
+- New tests: `scripts/debug/memoryMisses.test.mts` (6), `scripts/debug/memoryEval.test.mts` (7), both in `test:debug`.
+- Live: none. No GPU, no model lane, no browser, owner ST untouched. Model calls: Sol 10 (labels), Astra 1 (review); no quota refusal.
+- Private evidence (uncommitted in so-sessions; the owner archives with `npm run sessions:archive`): `evidence/memory-eval/`
+  (README, windows, labels, set, sample, scores, raw-runs/2026-10-28, taxonomy-2026-10-28.json).
+- Deviation: today's 2026-11-27 live-suite misses could not be traced from raw answers (none were kept, and lane 41's ST log level
+  dropped the response dump); they are classed as hypotheses and the suite now keeps `raw`.
+
