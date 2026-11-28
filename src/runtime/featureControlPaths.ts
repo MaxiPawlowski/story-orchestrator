@@ -17,6 +17,7 @@ export const FEATURE_CONTROL_PATHS: Record<StoryFeatureId, readonly FeatureContr
     control("summaryGuard", "memory.summaryGuard"),
     control("citedCanon", "memory.citedCanon"),
     control("removalEvidence", "memory.removalEvidence"),
+    control("shorterRetry", "memory.shorterRetry"),
     control("supersedeVerdicts", "memory.supersedeVerdicts"),
     control("placeFold", "memory.placeFold"),
   ],

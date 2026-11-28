@@ -102,6 +102,7 @@
       "summaryGuard": true,
       "citedCanon": true,
       "removalEvidence": true,
+      "shorterRetry": true,
       "supersedeVerdicts": true,
       "placeFold": true,
       "recapOutsideWindow": true,
@@ -115,6 +116,7 @@
       "durableField": false,
       "focusedPasses": false,
       "permanentFacts": false,
+      "constraintRecall": false,
       "injectionDepths": {
         "facts": 4,
         "session_details": 3,

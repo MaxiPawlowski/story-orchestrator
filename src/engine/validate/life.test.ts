@@ -35,7 +35,7 @@ describe("v2.7 plan 37: character life compiles to ordinary qualities", () => {
     expect(story.qualityByKey[moodKey("arin")]).toMatchObject({ type: "enum", source: "extractor", values: ["calm", "tense", "angry", "afraid", "elated"] });
     expect(story.qualityByKey[agendaStepKey("arin", "debt")]).toMatchObject({ source: "code", type: "int", monotonic: true });
     expect(story.qualityByKey[CLOCK_TIME_KEY]).toMatchObject({ source: "code", values: ["morning", "afternoon", "evening", "night"] });
-    expect(story.qualityByKey[CLOCK_READ_KEY]).toMatchObject({ source: "extractor", read_as: "choice", values: ["morning", "afternoon", "evening", "night"] });
+    expect(story.qualityByKey[CLOCK_READ_KEY]).toMatchObject({ source: "extractor", read_as: "choice", values: ["morning", "afternoon", "evening", "night", "flashback"] });
     expect(story.qualityByKey[CLOCK_READ_KEY].step_rule).toBeUndefined();
     expect(story.qualityByKey[CLOCK_DAY_KEY]).toMatchObject({ source: "code" });
     expect(story.qualityByKey[TURN_OOC_KEY]).toMatchObject({ source: "code", type: "bool" });

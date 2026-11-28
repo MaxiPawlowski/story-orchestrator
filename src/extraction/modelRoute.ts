@@ -60,6 +60,7 @@ export interface ExtractionReply {
   model?: string | null;
   spawnMs?: number | null;
   fellBack?: FellBack;
+  cut?: string;
 }
 
 export interface ModelAsk {
@@ -93,7 +94,8 @@ export const isIncomplete = (reply: ExtractionReply): boolean => reply.finish ==
 
 export async function askReply(call: ModelCall, prompt: string, ask: ModelAsk): Promise<ExtractionReply> {
   const reply = await call(prompt, ask);
-  return ask.refuseIncomplete && isIncomplete(reply) ? { ...reply, text: "" } : reply;
+  if (!ask.refuseIncomplete || !isIncomplete(reply)) return reply;
+  return { ...reply, text: "", ...(reply.finish === "length" && reply.text && !detectDegenerate(reply.text).degenerate ? { cut: reply.text } : {}) };
 }
 
 export async function askText(call: ModelCall, prompt: string, ask: ModelAsk): Promise<string> {

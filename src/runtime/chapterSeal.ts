@@ -1,7 +1,7 @@
 import type { EngineState, NormalizedStory } from "@engine/index";
 import { maxTokensCap, maxTokensForInput } from "@extraction/callBudget";
 import { lapseAsEmpty } from "@extraction/modelError";
-import { askReply, type ModelCall } from "@extraction/modelRoute";
+import { askReply, type ExtractionReply, type ModelCall } from "@extraction/modelRoute";
 import { stripChannelNoise } from "@extraction/parse";
 import { buildVerifyRequest, readVerify, verifyVerdict } from "@judge/memory";
 import { VERIFY_TIMEOUT_MS } from "@judge/policy";
@@ -9,8 +9,10 @@ import { estimateTokens } from "@memory/budget";
 import { assembleChapterInput, restingChapterInput, restingRecords, type ChapterInput, type Resting } from "@memory/chapterInput";
 import { foldChapter, foldEpistemic, leavingCast } from "@memory/chapterFold";
 import {
-  buildChapterRecordPrompt, buildSagaPrompt, degradedChapterRecord, parseChapterRecord, verifyChapterRecord, verifySaga, type ParsedChapterRecord,
+  buildChapterRecordPrompt, buildSagaPrompt, cutChapterTail, degradedChapterRecord, keptRequired, parseChapterRecord, verifyChapterRecord, verifySaga,
+  type ParsedChapterRecord,
 } from "@memory/chapterRecord";
+import { shorterRetry, withRetryLine } from "@memory/summaryRetry";
 import {
   buildChapterMapPrompt, chunkChapterItems, clipChapterInput, expandChapterSources, parseChapterDigest, reduceChapterInput, type ChapterDigest, type ReducedChapterInput,
 } from "@memory/chapterReduce";
@@ -173,12 +175,14 @@ export class ChapterSeal {
     return record;
   }
 
-  private async ask(prompt: string, run: SealRun, maxTokens = maxTokensForInput("chapterSeal", prompt), retryTokens = maxTokensCap("chapterSeal")): Promise<string> {
-    const call = async (tokens: number) => {
+  private async ask(prompt: string, run: SealRun, maxTokens = maxTokensForInput("chapterSeal", prompt), retryTokens = maxTokensCap("chapterSeal"),
+    salvage?: (cut: string) => string | null): Promise<string> {
+    const call = async (tokens: number, text = prompt): Promise<ExtractionReply> => {
       run.calls += 1;
-      return askReply(this.deps.model(), prompt, { role: "synthesis", pass: "chapterSeal", maxTokens: tokens, signal: run.guard.signal, refuseIncomplete: true })
+      return askReply(this.deps.model(), text, { role: "synthesis", pass: "chapterSeal", maxTokens: tokens, signal: run.guard.signal, refuseIncomplete: true })
         .catch((error: unknown) => ({ text: lapseAsEmpty(error), finish: "stop" as const }));
     };
+    const kept = (reply: ExtractionReply | null) => (reply?.cut && salvage ? salvage(reply.cut) : null);
     if (run.calls >= SEAL_CALL_BUDGET) {
       const spent = `call budget of ${SEAL_CALL_BUDGET} spent, nothing more asked`;
       if (!run.cuts.includes(spent)) run.cuts.push(spent);
@@ -186,10 +190,15 @@ export class ChapterSeal {
     }
     const first = await call(maxTokens);
     if (first.text || first.finish !== "length" || !run.guard.stillOwns()) return first.text;
+    const firstKept = kept(first);
+    if (firstKept) return firstKept;
     const larger = Math.max(maxTokens, retryTokens);
-    const retry = larger > maxTokens && run.calls < SEAL_CALL_BUDGET ? await call(larger) : null;
+    const target = this.deps.memory().settings?.shorterRetry !== false ? shorterRetry({ budgetTokens: maxTokens, draft: first.cut }) : null;
+    const retry = (larger > maxTokens || target) && run.calls < SEAL_CALL_BUDGET ? await call(larger, withRetryLine(prompt, target)) : null;
     if (retry && (retry.text || retry.finish !== "length")) return retry.text;
-    run.cuts.push(`reply cut at ${maxTokens} tokens${retry ? `, asked again: cut at ${larger}` : ""}`);
+    const retryKept = kept(retry);
+    if (retryKept) return retryKept;
+    run.cuts.push(`reply cut at ${maxTokens} tokens${retry ? `, asked again${target ? ` for at most ${target.words} words` : ""}: cut at ${larger}` : ""}`);
     return "";
   }
 
@@ -214,15 +223,20 @@ export class ChapterSeal {
     let failures: string[] = [];
     for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt += 1) {
       const prompt = buildChapterRecordPrompt(story.title, playerTitleOf(target.chapter), input, style, failures);
-      const text = await this.ask(prompt, run);
+      const salvage = (cut: string) => {
+        const tail = cutChapterTail(stripChannelNoise(cut));
+        return tail && parseChapterRecord(tail, input).ok ? tail : null;
+      };
+      const text = await this.ask(prompt, run, undefined, undefined, salvage);
       if (!run.guard.stillOwns()) return null;
       const parsed = parseChapterRecord(stripChannelNoise(text), input);
+      const record = parsed.ok ? keptRequired(parsed.record, input, known) : null;
       failures = parsed.ok ? verifyChapterRecord(parsed.record, input, known) : [parsed.reason];
-      if (!parsed.ok || failures.length) continue;
-      const judged = await this.judgeConsequences(story, parsed.record, input, run);
+      if (!record) continue;
+      const judged = await this.judgeConsequences(story, record, input, run);
       if (judged === null) return null;
       failures = judged;
-      if (!failures.length) return { record: expandChapterSources(parsed.record, prepared.sources), status: "sealed" as const, failures };
+      if (!failures.length) return { record: expandChapterSources(record, prepared.sources), status: "sealed" as const, failures };
     }
     return { record: degradedChapterRecord(raw), status: "degraded" as const, failures };
   }

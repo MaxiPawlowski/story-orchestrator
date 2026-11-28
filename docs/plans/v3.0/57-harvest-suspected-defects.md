@@ -142,6 +142,22 @@ starts with a failing fixture. A row whose fixture passes on master is closed as
 - Audience `SourceRevision.swipeId` (open item from the B1 build): keep it as is. It fails closed (an open promise loses
   its reminder after a lower swipe is deleted), which is the privacy-safe side; no change.
 
+## Decision 2026-11-28 (delegated by the owner to the coordinator)
+
+- B4: option (a), a `flashback` marker in the read contract, before the live read. A flashback leaves story time unchanged; a real skip
+  still steps. Option (b) is dropped (65 G2: an absolute part cannot separate the two).
+
+## B4 (a) declared floors (2026-11-28, before any measurement; G8)
+
+- Deterministic (jest): the `57 B4` rows (flashback marker leaves time; real skip steps and arrives; the marker cannot be authored or
+  named as a time); the marker survives the K4a deltas pass and the parse; a story without a clock renders the read prompt unchanged
+  (the change is inside the compiled clock quality only).
+- RM, live suite `--set time` x2 (same lane, read profile and frozen bundle): `--expect-count 5`, all five fixtures pass in both runs.
+  `timewindow05` (pure flashback, no present cue) passes only on `life_time_read = "flashback"`; any clock time there is the B4 defect.
+  `timewindow04` (flashback with a present cue) stays `morning`. timewindow01-03 unchanged. Below floor: recorded, never retuned; the
+  marker stays (owner rule) and the row reopens with the failing reads.
+- The extractor and memwave sets are not rerun for B4: their stories have no clock, so their prompts are byte-identical.
+
 ## Gate record (2026-11-27): B1 built, B3 measured
 
 Branch `v3.0-57-n1` (worktree `C:/dev/so-57-n1`, from master `4474e70b9`), with 65 N1 (record in 52). Not merged.

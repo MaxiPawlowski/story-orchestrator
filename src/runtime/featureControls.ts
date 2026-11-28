@@ -34,6 +34,7 @@ const FEATURE_COPY: Record<StoryFeatureId, FeatureCopy> = {
       summaryGuard: "Keep the recent summary from losing names",
       citedCanon: "Build the story so far from cited memories",
       removalEvidence: "Retire what a character knows only on words from the scene",
+      shorterRetry: "Ask a cut or overlong summary again, shorter",
       supersedeVerdicts: "Settle unclear old-versus-new memories while idle",
       placeFold: "Match places and things to the story's names",
     } },

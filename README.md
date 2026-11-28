@@ -183,6 +183,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Memory | Recent summary keeps its names | A rolling summary that loses a name or collapses is refused and the previous one kept. |  |
 | Memory | Story so far from cited memories | The story so far is a short list of statements, each naming the memories it rests on. |  |
 | Memory | Knowledge retired only on the scene's words | A read may end what a character knows or hides only by quoting the scene that shows the change. |  |
+| Memory | A cut summary is asked again, shorter | A summary cut off at its length limit or longer than allowed is asked for once more with a smaller word target. |  |
 | Memory | Settle old and new versions while idle | Unclear pairs of an older and a newer memory are settled by one short question while nothing is generating. |  |
 | Memory | Places and things under the story's names | A place, group or thing the story names is recorded under the story's spelling. |  |
 | Memory | Hold back what a character just said | A memory a character just brought up is left out of that character's next few replies, unless you raise it. |  |
@@ -192,6 +193,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Memory | Read sees nearby memories | The story read sees the stored memories about who and what it is reading, and can mark a line as a repeat or a change of one. |  |
 | Memory | Lookup words on memories | The story read can give a memory up to three short lookup words, so it is found when the chat later uses one of them. |  |
 | Memory | Permanent memories with the lasting facts | A memory the story read marks expiration=permanent is kept with the lasting facts, whatever its type. |  |
+| Memory | Rules recalled after the transcript | The story read repeats its output rules in four short numbered lines after the transcript, before the answer. |  |
 | Memory | Three focused story reads | The story read asks three times over the same prompt, each time for one kind of line, and names who said every claim. |  |
 | Memory | Durable or session on every memory | The story read marks every memory durable=yes or durable=no, and that mark decides whether it is kept with the lasting facts. |  |
 | Memory | Relations with several partners | The story read can record standing relations between two named people or things, several at once. |  |

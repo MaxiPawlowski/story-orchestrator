@@ -211,6 +211,7 @@ export interface MemoryRuntimeSettings {
   socialActs?: boolean;
   copierFilter?: boolean;
   durableField?: boolean; focusedPasses?: boolean; permanentFacts?: boolean; citedCanon?: boolean; removalEvidence?: boolean;
+  shorterRetry?: boolean; constraintRecall?: boolean;
   chapters?: Partial<ChapterSettings>;
 }
 

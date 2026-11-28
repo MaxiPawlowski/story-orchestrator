@@ -31,6 +31,15 @@ export const READ_CONTRACT_FEATURES: readonly Feature[] = [
     settings: ["memory.permanentFacts"], doc: "player/memory.md", status: "shipped", needs: ["story"],
   },
   {
+    id: "constraint-recall", name: "Rules recalled after the transcript", area: "memory", audience: "author",
+    oneLine: "The story read repeats its output rules in four short numbered lines after the transcript, before the answer.",
+    what: "The read's rules come before the transcript; on a long window they sit far from where the answer starts. With this on, four numbered lines after the "
+      + "transcript restate the line formats, the closed vocabulary, word-for-word evidence and NO_DELTA. A few more prompt tokens, no extra model call; the "
+      + "per-turn play prompt is not touched. A live-suite arm: off until its declared floors pass (64 D4). Not rated yet.",
+    where: settingsAt("#so-constraint-recall", "Authoring › Prompt trials"),
+    settings: ["memory.constraintRecall"], doc: "player/memory.md", status: "shipped", needs: ["story"],
+  },
+  {
     id: "focused-passes", name: "Three focused story reads", area: "memory", audience: "author",
     oneLine: "The story read asks three times over the same prompt, each time for one kind of line, and names who said every claim.",
     what: "One pass writes changes and facts, one who knows what and what people want, one memories, scene breaks and arcs. Each pass keeps only its own lines; "

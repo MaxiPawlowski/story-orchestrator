@@ -1,0 +1,137 @@
+{
+  "model": "none",
+  "_note": "v3.0 57 B4 (a) + 64 D4 (no-model lane, planted reads: plumbing only, the live read is owed). A clock story with a gate on time_of_day, so the story read asks for the time and lists the flashback marker. A present read anchors the clock at morning; a flashback read (the marker) leaves story time where it was; a real skip read of night steps one part. Then the 64 D4 switch memory.constraintRecall, switched on through the settings writer for one read and put back in the same step (checked in the next), adds the recall block after the transcript of the next scheduled read; off it is absent (a manual runExtractionNow read takes no read-memory flags, a pre-existing gap noted in 64's record, so the check reads the scheduled read). Run: node scripts/debug/so-scenario.mts run test/scenarios/v30-57-b4-flashback.json --sandbox --group 'Group: Arin, DM Narrator', twice.",
+  "requires": {
+    "lane": "no-model",
+    "group": "Group: Arin, DM Narrator",
+    "members": [
+      "Arin",
+      "DM Narrator"
+    ],
+    "judge": "off",
+    "briefingDraft": "off",
+    "innerBeat": "off",
+    "authorView": true
+  },
+  "steps": [
+    {
+      "eval": "for (const key of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[key]; globalThis.storyOrchestratorDebugExtractionResponse = 'SCENE_NONE'; return true;"
+    },
+    {
+      "import_story": {
+        "id": "so-v30-57-b4-flashback",
+        "title": "SO-V30-57 Flashback",
+        "description": "v3.0 57 B4 no-model fixture: a clock with a gate on time_of_day, so the read asks for the time.",
+        "roster": [
+          {
+            "id": "arin",
+            "name": "Arin",
+            "role": "a boat keeper at the harbor"
+          },
+          {
+            "id": "narrator",
+            "name": "DM Narrator",
+            "role": "narrator",
+            "view": "omniscient"
+          }
+        ],
+        "clock": {
+          "times": [
+            "morning",
+            "afternoon",
+            "evening",
+            "night"
+          ],
+          "night": [
+            "night"
+          ]
+        },
+        "qualities": [
+          {
+            "key": "left",
+            "type": "bool",
+            "source": "extractor",
+            "rubric": "Did the party leave the harbor?"
+          }
+        ],
+        "checkpoints": [
+          {
+            "id": "start",
+            "name": "The harbor",
+            "type": "anchor",
+            "start": true,
+            "objective": "Wait for night."
+          },
+          {
+            "id": "night",
+            "name": "Night",
+            "type": "anchor",
+            "objective": "Sail."
+          }
+        ],
+        "transitions": [
+          {
+            "from": "start",
+            "to": "night",
+            "priority": 1,
+            "gate": {
+              "q": "time_of_day",
+              "op": "==",
+              "v": "night"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" In the bright morning sun Arin opens the boathouse doors."
+    },
+    {
+      "log": true,
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; await rt.runExtractionNow('DELTA q=life_time_read value=\"morning\" evidence=\"In the bright morning sun\"', 'planted-b4'); const audit = rt.getExtractionAudits().filter((entry) => entry.reason === 'planted-b4').at(-1); if (!audit) throw new Error('no read audit'); if (!audit.prompt.includes('Allowed values: morning, afternoon, evening, night, flashback.')) throw new Error('the read did not list the marker: ' + audit.prompt.slice(0, 200)); return { accepted: audit.acceptedDeltas.map((entry) => entry.delta) };"
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" Arin coils a rope on the pier."
+    },
+    {
+      "log": true,
+      "eval": "const values = globalThis.storyOrchestratorRuntime.getEngineState().blackboard.values; if (values.story_time !== 0 || values.time_of_day !== 'morning') throw new Error('time: ' + JSON.stringify({ t: values.story_time, part: values.time_of_day, read: values.life_time_read })); return { t: values.story_time, part: values.time_of_day, read: values.life_time_read };"
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" Years before any of this, on the night the harbor burned, a young Arin watched the flames climb the masts."
+    },
+    {
+      "log": true,
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; await rt.runExtractionNow('DELTA q=life_time_read value=\"flashback\" evidence=\"Years before any of this, on the night the harbor burned\"', 'planted-b4'); const audit = rt.getExtractionAudits().filter((entry) => entry.reason === 'planted-b4').at(-1); if (!audit) throw new Error('no read audit'); if (!audit.prompt.includes('Allowed values: morning, afternoon, evening, night, flashback.')) throw new Error('the read did not list the marker: ' + audit.prompt.slice(0, 200)); return { accepted: audit.acceptedDeltas.map((entry) => entry.delta) };"
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" Arin shakes off the memory and mends a net."
+    },
+    {
+      "log": true,
+      "eval": "const values = globalThis.storyOrchestratorRuntime.getEngineState().blackboard.values; if (values.story_time !== 0 || values.time_of_day !== 'morning' || values.life_time_read !== 'flashback') throw new Error('time: ' + JSON.stringify({ t: values.story_time, part: values.time_of_day, read: values.life_time_read })); return { t: values.story_time, part: values.time_of_day, read: values.life_time_read };"
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" They sleep through the day in the loft, and when Arin wakes night has fallen over the harbor."
+    },
+    {
+      "log": true,
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; await rt.runExtractionNow('DELTA q=life_time_read value=\"night\" evidence=\"night has fallen over the harbor\"', 'planted-b4'); const audit = rt.getExtractionAudits().filter((entry) => entry.reason === 'planted-b4').at(-1); if (!audit) throw new Error('no read audit'); if (!audit.prompt.includes('Allowed values: morning, afternoon, evening, night, flashback.')) throw new Error('the read did not list the marker: ' + audit.prompt.slice(0, 200)); return { accepted: audit.acceptedDeltas.map((entry) => entry.delta) };"
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" Arin lights a lamp."
+    },
+    {
+      "log": true,
+      "eval": "const values = globalThis.storyOrchestratorRuntime.getEngineState().blackboard.values; if (values.story_time !== 1 || values.time_of_day !== 'afternoon') throw new Error('time: ' + JSON.stringify({ t: values.story_time, part: values.time_of_day, read: values.life_time_read })); return { t: values.story_time, part: values.time_of_day, read: values.life_time_read };"
+    },
+    {
+      "log": true,
+      "eval": "const ctx = SillyTavern.getContext(); const rt = globalThis.storyOrchestratorRuntime; const before = rt.getGlobalSettings().memory.constraintRecall; const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); const read = async (line) => { const seen = new Set(rt.getExtractionAudits().map((entry) => entry.id)); await ctx.executeSlashCommandsWithOptions('/sendas name=\"DM Narrator\" ' + line); const end = Date.now() + 20000; while (Date.now() < end) { const fresh = rt.getExtractionAudits().find((entry) => !seen.has(entry.id) && entry.reason !== 'manual' && entry.prompt.includes(line)); if (fresh) return fresh; await pause(250); } throw new Error('no scheduled read covered: ' + line); }; const block = 'RECALL (the rules above, once more after the transcript):'; try { const off = await read('Arin trims the lamp wick.'); rt.setMemorySettings({ constraintRecall: true }); if (rt.getGlobalSettings().memory.constraintRecall !== true) throw new Error('switch did not read back on'); const on = await read('Arin checks the mooring lines.'); if (off.prompt.includes(block)) throw new Error('recall present with the switch off'); const at = on.prompt.indexOf(block); if (at < 0 || at < on.prompt.lastIndexOf('Transcript:') || !on.prompt.endsWith('Output:')) throw new Error('recall missing or misplaced: ' + JSON.stringify({ reason: on.reason, tail: on.prompt.slice(-300) })); return { offReason: off.reason, onReason: on.reason, recallAfterTranscript: true, tail: on.prompt.slice(at - 40, at + 60) }; } finally { rt.setMemorySettings({ constraintRecall: before }); }"
+    },
+    {
+      "log": true,
+      "eval": "const value = globalThis.storyOrchestratorRuntime.getGlobalSettings().memory.constraintRecall; if (value !== false) throw new Error('memory.constraintRecall not restored: ' + value); return { constraintRecall: value };"
+    }
+  ]
+}

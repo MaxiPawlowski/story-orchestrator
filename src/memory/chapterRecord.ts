@@ -48,13 +48,15 @@ export function buildChapterRecordPrompt(storyTitle: string, chapterTitle: strin
   ].join("\n");
 }
 
+const headerOf = (raw: string) => raw.trim().replace(/^[#*\s]+|[*\s]+$/g, "").match(/^(SUMMARY|SHORT|CONSEQUENCES|PEOPLE|OPEN)\s*:\s*(.*)$/i);
+
 const sectionsOf = (text: string): Partial<Record<Section, string>> => {
   const found: Partial<Record<Section, string>> = {};
   let current: Section | null = null;
   const buffer: string[] = [];
   const flush = () => { if (current) found[current] = buffer.join("\n").trim(); buffer.length = 0; };
   for (const raw of text.replace(/\r/g, "").split("\n")) {
-    const header = raw.trim().replace(/^[#*\s]+|[*\s]+$/g, "").match(/^(SUMMARY|SHORT|CONSEQUENCES|PEOPLE|OPEN)\s*:\s*(.*)$/i);
+    const header = headerOf(raw);
     if (header) {
       flush();
       current = header[1].toUpperCase() as Section;
@@ -92,6 +94,26 @@ export function parseChapterRecord(text: string, input: ChapterInput): ChapterPa
     return arc && (CHAPTER_DISPOSITIONS as readonly string[]).includes(disposition) ? [{ arcId: arc.id, text: arc.text, disposition: disposition as ChapterDisposition }] : [];
   });
   return { ok: true, record: { summary, short, consequences, people, open } };
+}
+
+const REQUIRED_SECTIONS: readonly Section[] = ["SUMMARY", "SHORT"];
+
+export function cutChapterTail(text: string): string | null {
+  const lines = text.replace(/\r/g, "").split("\n");
+  const headers = lines.flatMap((raw, index) => {
+    const header = headerOf(raw);
+    return header ? [{ index, name: header[1].toUpperCase() as Section }] : [];
+  });
+  const finished = headers.slice(0, -1).map((header) => header.name);
+  if (!REQUIRED_SECTIONS.every((name) => finished.includes(name))) return null;
+  return lines.slice(0, headers[headers.length - 1].index).join("\n").trimEnd();
+}
+
+export function keptRequired(record: ParsedChapterRecord, input: ChapterInput, extraKnown: string[] = []): ParsedChapterRecord | null {
+  if (!verifyChapterRecord(record, input, extraKnown).length) return record;
+  const consequences = record.consequences.filter((item) => !verifyChapterRecord({ ...record, summary: "", consequences: [item] }, input, extraKnown).length);
+  const trimmed = { ...record, consequences };
+  return verifyChapterRecord(trimmed, input, extraKnown).length ? null : trimmed;
 }
 
 const STOP = new Set(("I The A An And But Or In On At To Of It He She They We You His Her Their When Then After Before As With By From For").split(" "));

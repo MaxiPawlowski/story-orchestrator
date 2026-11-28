@@ -13,6 +13,7 @@ export interface ReadMemory {
   durable?: boolean;
   focused?: boolean;
   permanent?: boolean;
+  recall?: boolean;
 }
 
 export interface ReadMemoryParts {
@@ -35,6 +36,7 @@ export function readMemoryParts(memory: ReadMemory | null | undefined, window: S
     ...(full && memory.durable ? { durable: true } : {}),
     ...(full && memory.focused ? { focused: true } : {}),
     ...(full && memory.permanent ? { permanent: true } : {}),
+    ...(memory.recall ? { recall: true } : {}),
     ...(memory.acts && scope.some((entry) => entry.key.startsWith("rel_")) ? { acts: true } : {}),
   };
   return { contract: { ...(set ? { neighbours: [set.section] } : {}), ...(Object.keys(tags).length ? { readTags: tags } : {}) }, rows: set?.rows ?? null };

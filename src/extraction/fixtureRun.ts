@@ -65,7 +65,7 @@ export const fixtureMemoryEntry = (row: FixtureMemoryRow): MemoryEntry => ({
 
 export const readMemoryFlags = (memory: ReadMemory | null): ReadMemoryFlags | null =>
   (memory ? { neighbours: memory.neighbours, keys: memory.keys, relations: memory.relations, acts: memory.acts, ...(memory.durable ? { durable: true } : {}),
-    ...(memory.focused ? { focused: true } : {}), ...(memory.permanent ? { permanent: true } : {}) } : null);
+    ...(memory.focused ? { focused: true } : {}), ...(memory.permanent ? { permanent: true } : {}), ...(memory.recall ? { recall: true } : {}) } : null);
 
 export const fixtureReadMemory = (flags: ReadMemoryFlags | null | undefined, rows: readonly FixtureMemoryRow[] = []): ReadMemory | null =>
   (flags ? { ...flags, entries: flags.neighbours ? rows.map(fixtureMemoryEntry) : [] } : null);

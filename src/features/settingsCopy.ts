@@ -319,6 +319,12 @@ export const SETTING_COPY = {
       + "retire without such words, or with words the scene does not contain, is ignored and the row kept, so one weak read cannot end a kept secret. "
       + "Adding knowledge is unchanged. No extra model call.",
   ),
+  "memory.shorterRetry": copy(
+    "Ask a cut or overlong summary again, shorter",
+    "When the recent summary, the story so far or a chapter record comes back cut off at its length limit or longer than allowed, it is asked for once more "
+      + "with a smaller word target (about two thirds of the cut draft, or of the room it had). One more model call, only after such a refusal; a summary refused "
+      + "for another reason is not asked again by this. Not measured yet.",
+  ),
   "memory.supersedeVerdicts": copy(
     "Settle unclear old-versus-new memories while idle",
     "When two memories might be an old and a new version of the same thing, asks the memory model one short batched question while nothing is being written, "

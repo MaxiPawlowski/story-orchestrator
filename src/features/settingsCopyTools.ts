@@ -248,6 +248,9 @@ export const SETTING_COPY_TOOLS = {
   "memory.permanentFacts": copy("Permanent memories with the lasting facts (trial, off)",
     "A memory the story read marks expiration=permanent is kept with the lasting facts whatever its type (a revelation, a detail). Same prompt, no extra "
       + "model call; only where the memory is kept changes. Off until the memory spike measures it. Not rated yet."),
+  "memory.constraintRecall": copy("Rules recalled after the transcript (trial, off)",
+    "The story read repeats its output rules in four short numbered lines after the transcript, so a long window does not push them out of the model's "
+      + "attention. A few more prompt tokens, no extra model call. Off until the live suite measures it. Not rated yet."),
   "memory.focusedPasses": copy("Three focused story reads (trial, off)",
     "The story read asks three times over the same prompt, each time for one kind of line: changes and facts, who knows what, then memories and arcs; "
       + "fact and memory lines must name who said a claim, and a private telling stays with the one who heard it. Three model calls a read (about 1.65x the read "

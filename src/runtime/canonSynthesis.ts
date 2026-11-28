@@ -2,9 +2,10 @@ import { maxTokensCap, maxTokensForInput } from "@extraction/callBudget";
 import { lapseAsEmpty } from "@extraction/modelError";
 import { askReply, type ExtractionReply } from "@extraction/modelRoute";
 import { stripChannelNoise } from "@extraction/parse";
-import { buildCanonSummaryPrompt, canonInputHash, canonPickHash, canonRowHash, canonStatementCount, renderCanon, resolvedArcs, rowCheck, visibleStatements } from "@memory/index";
+import { buildCanonSummaryPrompt, CANON_WORD_LIMIT, canonInputHash, canonPickHash, canonRowHash, canonStatementCount, renderCanon, resolvedArcs, rowCheck, visibleStatements } from "@memory/index";
 import type { CanonCheckpoint, CanonRow, CanonStatement, StoredCanon } from "@memory/index";
 import { buildCitedCanonPrompt, parseCitedCanon } from "@memory/citedCanonPrompt";
+import { shorterRetry, withRetryLine } from "@memory/summaryRetry";
 import { beginRun } from "./runToken";
 import type { CanonSource, CanonState, MemoryRuntimeState } from "./types";
 import { CanonView } from "./canonView";
@@ -36,17 +37,18 @@ const recordInputs = (canon: CanonState): string[] => canon.cited ? Object.keys(
 export class CanonSynthesis extends CanonView {
   private inFlight = false;
 
-  private async ask(prompt: string, signal: AbortSignal): Promise<CanonReply> {
-    const call = (maxTokens: number): Promise<ExtractionReply> =>
-      askReply(this.deps.model(), prompt, { role: "synthesis", pass: "canon", maxTokens, signal, refuseIncomplete: true }).catch((error: unknown) => ({ text: lapseAsEmpty(error), finish: "stop" }));
+  private async ask(prompt: string, signal: AbortSignal, shorter: boolean): Promise<CanonReply> {
+    const call = (maxTokens: number, text = prompt): Promise<ExtractionReply> =>
+      askReply(this.deps.model(), text, { role: "synthesis", pass: "canon", maxTokens, signal, refuseIncomplete: true }).catch((error: unknown) => ({ text: lapseAsEmpty(error), finish: "stop" }));
     const cut = (reply: ExtractionReply) => !reply.text && reply.finish === "length";
     const first = maxTokensForInput("canon", prompt);
     const reply = await call(first);
     if (!cut(reply) || signal.aborted) return { text: reply.text, cut: null };
     const larger = Math.max(first, maxTokensCap("canon"));
-    const retry = await call(larger);
+    const target = shorter ? shorterRetry({ budgetTokens: first, draft: reply.cut, limitWords: CANON_WORD_LIMIT }) : null;
+    const retry = await call(larger, withRetryLine(prompt, target));
     if (!cut(retry)) return { text: retry.text, cut: null };
-    return { text: "", cut: `canon reply cut at ${first} tokens, asked again: cut at ${larger} tokens` };
+    return { text: "", cut: `canon reply cut at ${first} tokens, asked again${target ? ` for at most ${target.words} words` : ""}: cut at ${larger} tokens` };
   }
 
   private inputs(memory: MemoryRuntimeState, cited: boolean): CanonInputs | null {
@@ -92,7 +94,7 @@ export class CanonSynthesis extends CanonView {
       const prompt = cited
         ? buildCitedCanonPrompt({ storyTitle: story.title, checkpoint: input.checkpoint, rows, previous: this.previousPick(memory, rows), count })
         : buildCanonSummaryPrompt(story.title, input.arcRows.map((row) => row.text), input.factRows.map((row) => row.text), input.checkpoint);
-      const reply = await this.ask(prompt, run.signal);
+      const reply = await this.ask(prompt, run.signal, memory.settings?.shorterRetry !== false);
       if (!run.stillOwns()) return false;
       if (reply.cut) this.deps.journal?.("canon not refreshed", `${reply.cut}; the story so far keeps the text from ${memory.canon?.updatedAt ?? "no earlier pass"} until the next pass`);
       const raw = stripChannelNoise(reply.text);

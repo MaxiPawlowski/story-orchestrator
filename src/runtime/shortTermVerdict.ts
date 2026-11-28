@@ -3,8 +3,9 @@ export { CompactionAttempts, compactionKey } from "@memory/compactionGate";
 import { judgeSummary, retryNames, type SummaryGuardVerdict } from "@memory/summaryGuard";
 import type { MemoryCoordinator } from "./coordinators/memoryCoordinator";
 import { maxTokensFor } from "@extraction/callBudget";
-import { askText, type ModelCall } from "@extraction/modelRoute";
+import { askReply, type ModelCall } from "@extraction/modelRoute";
 import { stripChannelNoise } from "@extraction/parse";
+import { shorterRetry, type SummaryRetry } from "@memory/summaryRetry";
 import type { RunGuard } from "./runToken";
 
 export type ShortTermVerdict = SummaryGuardVerdict | { ok: false; reason: CompactionRefusal };
@@ -22,23 +23,47 @@ export interface ShortTermAsk {
   previous: string | null;
   fit: { text: string; tokens: number };
   run: Pick<RunGuard, "signal" | "stillOwns">;
-  build: (previous: string | null, recent: string, keep: readonly string[]) => string;
+  build: (previous: string | null, recent: string, retry: SummaryRetry | null) => string;
   count: (text: string) => number;
 }
 
-export async function askShortTerm({ model, memory, previous, fit, run, build, count }: ShortTermAsk): Promise<{ summary: string; verdict: ShortTermVerdict; retried: boolean } | null> {
+export interface ShortTermDraft {
+  text: string;
+  cut: string | null;
+  finish: string;
+}
+
+export interface RetryPolicy {
+  budgetTokens: number;
+  resting: (text: string) => string;
+  shorter: boolean;
+}
+
+export function shortTermRetry(verdict: ShortTermVerdict, draft: ShortTermDraft, { budgetTokens, resting, shorter }: RetryPolicy): SummaryRetry | null {
+  if (verdict.ok) return null;
+  if ("names" in verdict) {
+    const names = retryNames(verdict.names, resting);
+    return names.length ? { kind: "keep", names } : null;
+  }
+  if (!shorter) return null;
+  if (verdict.reason === "longer-than-inputs" || verdict.reason === "over-budget") return shorterRetry({ budgetTokens, draft: draft.text });
+  return verdict.reason === "empty" && draft.finish === "length" ? shorterRetry({ budgetTokens, draft: draft.cut }) : null;
+}
+
+export async function askShortTerm({ model, memory, previous, fit, run, build, count }: ShortTermAsk):
+  Promise<{ summary: string; verdict: ShortTermVerdict; retried: boolean; retry?: SummaryRetry["kind"] } | null> {
   const maxTokens = maxTokensFor("shortTerm", fit.tokens);
-  const ask = async (keep: readonly string[]) => {
-    const text = stripChannelNoise(await askText(model, build(previous, fit.text, keep), { role: "synthesis", pass: "shortTerm", maxTokens, signal: run.signal, refuseIncomplete: true }));
-    return run.stillOwns() ? text : null;
+  const ask = async (retry: SummaryRetry | null): Promise<ShortTermDraft | null> => {
+    const reply = await askReply(model, build(previous, fit.text, retry), { role: "synthesis", pass: "shortTerm", maxTokens, signal: run.signal, refuseIncomplete: true });
+    return run.stillOwns() ? { text: stripChannelNoise(reply.text), cut: reply.cut ?? null, finish: reply.finish } : null;
   };
   const judge = (summary: string) => shortTermVerdict(memory, { summary, previous, window: fit.text, budgetTokens: maxTokens, count });
-  const resting = (text: string) => memory.injector.restingLines(text);
-  const first = await ask([]);
+  const first = await ask(null);
   if (first === null) return null;
-  const verdict = judge(first);
-  const keep = !verdict.ok && "names" in verdict ? retryNames(verdict.names, resting) : [];
-  if (!keep.length) return { summary: first, verdict, retried: false };
-  const second = await ask(keep);
-  return second === null ? null : { summary: second, verdict: judge(second), retried: true };
+  const verdict = judge(first.text);
+  const shorter = memory.chapters.host.memory().settings?.shorterRetry !== false;
+  const retry = shortTermRetry(verdict, first, { budgetTokens: maxTokens, resting: (text) => memory.injector.restingLines(text), shorter });
+  if (!retry) return { summary: first.text, verdict, retried: false };
+  const second = await ask(retry);
+  return second === null ? null : { summary: second.text, verdict: judge(second.text), retried: true, retry: retry.kind };
 }

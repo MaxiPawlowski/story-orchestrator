@@ -1,5 +1,5 @@
 import {
-  CALENDAR_KEY_PREFIX, CLOCK_DAY_KEY, CLOCK_MOVED_KEY, CLOCK_NIGHT_KEY, CLOCK_PART_KEY, CLOCK_READ_KEY, CLOCK_SKIP_DAYS_DEFAULT,
+  CALENDAR_KEY_PREFIX, CLOCK_DAY_KEY, CLOCK_FLASHBACK, CLOCK_MOVED_KEY, CLOCK_NIGHT_KEY, CLOCK_PART_KEY, CLOCK_READ_KEY, CLOCK_READ_RUBRIC, CLOCK_SKIP_DAYS_DEFAULT,
   CLOCK_STORY_TIME_KEY, CLOCK_TIME_KEY, MOOD_DEFAULT_VALUES, RELATIONSHIP_RANGE_DEFAULT,
   RELATIONSHIP_TOWARD_PLAYER, TURN_OOC_KEY, isStoryTimeKey, moodAgeKey, moodKey,
   moodSceneKey, moodWasKey, relationshipKey, timeReachedKey,
@@ -183,8 +183,10 @@ const readClock = (value: unknown, errors: ValidationError[]): StoryClock | unde
   if (value === undefined) return undefined;
   if (!isRecord(value)) return refuse(errors, "clock", "clock is {times, start_day?, start_part?, night?, max_skip_days?}", undefined);
   rejectUnknownKeys(value, CLOCK_KEYS, "clock", errors);
-  const times = Array.isArray(value.times) && value.times.length >= 2 && value.times.every((entry) => typeof entry === "string" && entry.trim())
+  const listed = Array.isArray(value.times) && value.times.length >= 2 && value.times.every((entry) => typeof entry === "string" && entry.trim())
     ? [...new Set((value.times as string[]).map((entry) => entry.trim()))] : refuse(errors, "clock.times", "times are at least two names in order, such as [\"morning\", \"evening\", \"night\"]", []);
+  const times = listed.some((entry) => entry.toLowerCase() === CLOCK_FLASHBACK)
+    ? refuse(errors, "clock.times", `"${CLOCK_FLASHBACK}" is reserved: the reader answers it for a window told wholly in the past`, []) : listed;
   const start = value.start_day === undefined ? undefined : isInt(value.start_day) && value.start_day >= 1
     ? value.start_day : refuse(errors, "clock.start_day", "start_day is a whole number of at least 1", undefined);
   const part = value.start_part === undefined ? undefined : typeof value.start_part === "string" && times.includes(value.start_part.trim())
@@ -318,7 +320,7 @@ const calendarQualities = (calendar: StoryCalendar): Quality[] => [
 ];
 
 const clockQualities = (life: StoryLife & { clock: StoryClock }): Quality[] => [
-  { key: CLOCK_READ_KEY, type: "enum", values: life.clock.times, source: "extractor", read_as: "choice", rubric: "The time of day in the story, as the window shows it" },
+  { key: CLOCK_READ_KEY, type: "enum", values: [...life.clock.times, CLOCK_FLASHBACK], source: "extractor", read_as: "choice", rubric: CLOCK_READ_RUBRIC },
   code(CLOCK_STORY_TIME_KEY, "int", "Times of day passed since the story began", { monotonic: true }),
   code(CLOCK_DAY_KEY, "int", "The story's day count", { monotonic: true }),
   code(CLOCK_TIME_KEY, "enum", "The time of day in the story", { values: life.clock.times }),

@@ -88,6 +88,7 @@ const ARMS: Record<string, { renders: ShowMeContext; hidden: ShowMeContext }> = 
   "#so-durable-field": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-focused-passes": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-permanent-facts": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-constraint-recall": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-authoring-path-arc": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-authoring-stuck-ladder": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-authoring-living-leads": { renders: context(null, { authorView: true }), hidden: context(null) },

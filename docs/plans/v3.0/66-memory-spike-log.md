@@ -322,6 +322,12 @@ Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline r
   reports copied to `evidence/memory-eval/s2-live-suite/`. `npm run sessions:archive` not run (coordinator's call).
 - Sol calls this stage: 4 (K4a format, K3a precision, K3a format, K2c+K2s adjudication), the planned count. TypeSafe: 21 verify-answers
   runs (stage 1 x12, stage 2 x9 + verified copies).
+- 2026-11-28, read contract changed (CPU, branch `v3.0-57b4-64d`, not merged): 57 B4 (a) adds the clock read's `flashback` value and a new
+  rubric to the compiled `life_time_read` quality (prompt changes only for stories with a clock: one question line), and 64 D4 adds
+  `memory.constraintRecall` (off; four recall lines after the transcript when on). Both are K4a-compatible (the marker rides a DELTA line,
+  which the deltas pass keeps; `withFocus` puts the focus lines after the recall). The `so-memory-eval.mts parity` proof was made on the
+  previous renderer: re-prove it on the merge HEAD before any stage 2 box row (the eval set's story has no clock, so the default render
+  should be byte-identical; the parity run is what shows it).
 
 ## Open
 
