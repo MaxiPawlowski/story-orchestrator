@@ -206,6 +206,13 @@ Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline r
   per window: headline 0.282, any tier 0.415, violated 42. Replay control: 0.13-0.16 / 0.31-0.35. Most of the gap is repetition (each
   message read ~10 times in play).
 
+- 2026-11-28, read contract changed (CPU, branch `v3.0-57b4-64d`, not merged): 57 B4 (a) adds the clock read's `flashback` value and a new
+  rubric to the compiled `life_time_read` quality (prompt changes only for stories with a clock: one question line), and 64 D4 adds
+  `memory.constraintRecall` (off; four recall lines after the transcript when on). Both are K4a-compatible (the marker rides a DELTA line,
+  which the deltas pass keeps; `withFocus` puts the focus lines after the recall). The `so-memory-eval.mts parity` proof was made on the
+  previous renderer: re-prove it on the merge HEAD before any stage 2 box row (the eval set's story has no clock, so the default render
+  should be byte-identical; the parity run is what shows it).
+
 ## Open
 
 - Stage 2 box rows (66 §8.4, ~7 box hours; Sol steps wait for the opencode quota; C4 store replay and the S2-7 replay mode not built): waiting for a GPU slot. Stage 2 decision: no arm passed every floor. Candidate: K4 as a product option behind a switch, then the live suite x3 for
