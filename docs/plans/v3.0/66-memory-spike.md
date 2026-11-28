@@ -781,7 +781,7 @@ same way; pings at 12:31 and 12:33 UTC still refused). Raw output is one plannin
 Not re-run on a fallback model (never `-fast`; DeepSeek is a pay-per-token fallback and was not asked for). Everything below is `[C]`:
 the brief's ten families checked against the code, three of them measured offline on the stage 1 answers already on disk (no model
 call, no GPU). Re-run when the quota resets, with the same brief: `opencode run -m "openai/gpt-6.2-astra#high" --agent plan
-"$(cat prompt.txt)" </dev/null` from the repo root; fold its rows in as `[A]` with the same verify-then-mark rule as §7.
+"$(cat prompt.txt)" </dev/null` from the repo root; fold its rows in as `[A]` with the same verify-then-mark rule as §7. **Rerun done the same day: §9.5** (all `[A]` rows, verified, with offline measurements and stage 3 candidates).
 
 ### 9.1 Offline measurements on stage 1 answers (CPU, 2026-11-28)
 
@@ -922,3 +922,200 @@ Owner notes:
   is the better form; stage 1's K3 verdict stands as recorded (floors are not retuned after a run).
 - R-perm is a parse rule over what the model already says; it would ship behind a `memory.*` switch like K1 once its stage 2 floor
   passes, and needs no blind format rating (the prompt does not change).
+
+### 9.5 Astra round (2026-11-28, opencode gpt-6.2-astra#high)
+
+Rerun of the §9 brief once the quota came back: `opencode run -m "openai/gpt-6.2-astra#high" --agent plan` (read-only; its trace
+shows file reads only, no sub-agents). Brief, raw output, stderr: `C:\dev\so-lanes\reviews\2026-11-28-memory-brainstorm\`
+(`prompt.txt`, `astra-raw-2.txt`, `astra-stderr-2.txt`). Astra saw §8/§9 and the C3 numbers, not stage 2 output. Each item was
+checked against the code (the file:line cited below were read) and, where no model call is needed, measured on the stage 1 answers
+on disk (CPU, no model call, no GPU; the stage 2 run, its worktree and its evidence untouched). Private: so-sessions
+`evidence/memory-eval/astra-tools/` (scripts), `astra-compare/` (outputs), `runs/_a-*` (derived answer copies). Markers `[A]` Astra,
+`[C]` Claude. No extra Astra call was needed.
+
+In one line: Astra agrees with §9 on R-perm first, scene-end promotion fifth and on every rejection (voting, GBNF, Sol on every
+read, GPU 2); it disagrees on the reader order (a KEEP-only re-tier and K3a above K4a); its strongest points are measurement and
+privacy defects, and those hold in the code.
+
+#### 9.5.1 Offline measurements for this round (stage 1 answers, scored as stage 1: majority of 3, paired, window bootstrap, sign test)
+
+1. **K3 four-way ablation on the same first pass** (Astra §1): `applyVerify` with the verify answer's FACT lines or KEEP lines
+   removed; "both" reproduces the stored K3 answers 174/174. Against the first pass alone (GPU 0, x3):
+   - KEEP only (re-tier, no new rows): headline **+0.097 [+0.047, +0.151]**, 29/5; any tier 0; claim labels 3 -> 6;
+     sessionPromoted 1 -> 1. Against the R-perm-parsed first pass: **+0.044 [+0.008, +0.080]**, claims 5 -> 6.
+   - adds only: **+0.129 [+0.088, +0.174]**, 32/0; any tier +0.099; claims 3 -> 11, secrets 26 -> 30; sessionPromoted 1 -> 5.
+   - both (= K3): +0.234 [+0.158, +0.312]; adds on top of KEEP +0.137 [+0.093, +0.184], claims 6 -> 14.
+   - first pass alone vs control GPU 0: -0.016 [-0.044, +0.004] (the first pass is a control read).
+   K3's claim failure is the adds (+8 claims). The re-tier half costs +3 claims, as R-perm does, and beyond R-perm buys +0.044.
+2. **Re-tier oracle ceiling** (Astra §6.2): durable labels written in some tier but not the facts tier, majority of 3: control GPU 0
+   53 (41 carried by a session-tier MEMORY row, 30 of those not `expiration=permanent`), GPU 1 62 (49 / 37). The rest sit in
+   rejected DELTA lines (15-16), `[knows]` rows (12-13), arcs (8-9) and ledger rows (3), which no row classifier reaches. A perfect
+   re-tier of session rows would add about +0.17 over the shipped parse and +0.12-0.15 over R-perm (30-37 of 248).
+3. **Admissible-row rescore** (Astra §2.1): the scorer parses with `qualityByKey: {}` (`scripts/debug/so-memory-eval.mts:167`),
+   so every DELTA line is rejected as `unknown quality`, and `scoreAnswers` (`scripts/debug/lib/memoryEval.mts`) counts rejected
+   rows toward any tier (it excludes only the four non-asserting epistemic tags) and as negatives. Rejected rows carry 8-13 of 313
+   any-tier hits per control run (K3 6-11, K4 4-5) and 0-1 violations. Without them K3 any tier is +0.102 [+0.058, +0.146] (stage 1
+   +0.096) and K4 +0.134 [+0.076, +0.191] (+0.121); the headline is unaffected (a rejected row is never facts tier). No stage 1
+   ranking changes. Stage 2 keeps the legacy score (declared); stage 3 reports the admissible any tier beside it.
+4. **The gap, per label** (Astra §1): `score-recorded-reads` pools every read overlapping the WINDOW for every label
+   (`so-memory-eval.mts:264-286`). Pooling only the reads covering the label's own message: headline 134/248 (window pooling 138);
+   exposures per durable label mean 6.43, median 5 (not 10.66); 24 labels have no covering read. **New:** the first recorded read
+   covering each label alone reaches headline **85/248 = 0.343** (99 = 0.40 with R-perm) and any tier 133 of the 248 durable,
+   against 0.13-0.16 headline and 90-95 durable any-tier for the replay's single read of the same window. That first read ends at the
+   label's message (median 0 messages after it; recorded read windows median 8 message ids, mean 12.4). So §8.2a's "most of the gap
+   is repetition" is half of it: repetition takes one product read 0.34 -> 0.56; one product read vs one replay read is 0.15 -> 0.34
+   (historical builds' prompts, and the label being the newest message). The replay shows the same recency: control any tier
+   0.47-0.55 for labels in a window's last two messages vs 0.23-0.27 for those 5-8 from the end (facts tier 0.08-0.22, no clear
+   slope). Consequence: gains measured on 8-message windows (K4a, K3) may shrink on product windows where each label is read as the
+   newest message; product-length windows move from optional (S2-7) to required before adoption (S3-1).
+5. **Audience as scored vs as injected** (Astra §2.2): the scorer clears a secret when a row is tagged to its holder, in any tier;
+   the product hides a tagged row from other speakers only in the facts tier (`src/memory/inject.ts:75`), turns an unresolved tag
+   into an untagged row (`src/extraction/sharedRead.ts:176` `castMemory`), and `sharedTierView` returns rows unchanged when nothing is
+   held (`src/memory/heldSecrets.ts:105-107`). Rescoring tagged non-facts rows as shared moves stage 1 secret majorities by 0-1
+   (control 7-11 tagged session rows a run, K4 11-14): a real hole, little used on stage 1. But K4a's `ATTRIBUTION_RULE`
+   (`src/extraction/focusedRead.ts:8`) tells the model to write a private telling as a `character=` MEMORY line, usually a session
+   type: the K4a secret score reads those as private while the product shows them to every member. Rescore stage 2 K4a this way
+   once its runs are final (S3-0).
+6. **Scene expiry on promoted rows** (Astra §3 1b): expiry goes by `expiration`, not tier (`src/memory/stores.ts:158-160`, run at
+   scene end `memoryCoordinator.ts:200`), so a row promoted with `expiration=scene` is wiped at the next scene end although the
+   answer-only score credits it. Measured: 1 of 57 (KEEP only) and 1 of 91 (K3) durable facts-tier hits ride only on scene-expiring
+   rows; 0 for control, R-perm and K4. Real, negligible today; a re-tier implementation sets expiry with the tier.
+7. `[C]` **R-perm behind K3a's evidence gate** (from Astra's point that span resolution is not attribution): promote a permanent
+   session row only when `addedFactVerdict` keeps its evidence. Verdicts on 274 lines (control x6): kept 94, speech-unattributed 81,
+   unresolved 99. Headline vs control +0.016 / +0.020 (R-perm alone +0.048 / +0.056), claims 4 -> 5 / 3 -> 5. **Rejected**: the gate
+   removes two thirds of the gain and one claim. A third of the model's evidence strings do not resolve to a message, which also
+   predicts that K3a's gate drops many correct adds.
+
+#### 9.5.2 Astra's items, verified
+
+Critiques of stage 1:
+1. `[A]` K3 is three decisions (classify, add, admit): separate them on the same first pass. **Accepted, measured** (9.5.1 #1).
+2. `[A]` The gap is a difference of estimands; window pooling over-credits; `--one` is maximum overlap, not a typical read.
+   **Accepted**: pooling is small (-4 labels), the single-read difference is large (9.5.1 #4).
+3. `[A]` Any tier counts parser-rejected rows; negatives turn rejected text into flags. **Accepted, measured**: real, small, no
+   ranking change (9.5.1 #3).
+4. `[A]` Audience tags are not enforcement; K3's FACT demotion keeps only importance, text and evidence, dropping holder, entity
+   and key (`scripts/debug/lib/memoryReplay.mts:447-455`, read). **Accepted**: the product hole is verified, the K4a exposure is
+   owed (9.5.1 #5).
+5. `[A]` memoryVerify judges faithfulness, not durability, audience or attribution; it drops below 0.2, downweights below 0.5 and
+   keeps a missing score (`src/judge/policy.ts:45-46`, `src/judge/memory.ts:44-49`; the "0.97" in §9.2 #11 is its calibration
+   accuracy, not a cutoff). **Accepted**; stage 2 C2 confirmed it (drops 0 of 8 wrong K3 facts).
+6. `[A]` Claims are a sentence regex (incl. `if`) counted only in the facts tier, so a promotion makes a claim flag without changing
+   a word. **Accepted** as the reading of every re-tier result (R-perm and KEEP +3 each): the claims were already written,
+   unattributed, in the session tier; tiering exposes them. Floors stand.
+7. `[A]` Unmeasured: time to a usable row, survival through store guards, injected tokens, later use, privacy at the sinks, reply p95
+   on the one-slot controller; a truncated focused pass retries the whole read (`focusedRead.ts:50` `joinedFinish`). **Accepted**
+   into stage 3 (9.5.4).
+8. `[A]` Keep claims as a veto (`control + 2`), report harmed and repaired labels separately, add a session-cluster bootstrap.
+   **Accepted in part**: stage 3 reports harmed/repaired and a session-cluster line; stage 2's declared floors are not touched.
+9. `[A]` K2 adjudication samples hits on CONTROL text, so an arm-only leak is never adjudicated (`so-memory-eval.mts:523`, read).
+   **Accepted**: stage 3 adds arm-only hits and a blinded 40-write non-hit sample (S3-5).
+10. `[A]` K2s is not E1: a sentence passes when ANY cited id is valid and citations are stripped (`memoryReplay.mts:725-737`), and
+    scene summaries record `inputs: []` (`memoryCoordinator.ts:204`). **Accepted**: an extractive variant (model selects row ids,
+    code renders the approved row text) goes to stage 3; product cited summaries need real `inputs`.
+
+Designs:
+11. 1a R-perm first. **Agreed.** Stage 2 so far (GPU 1): +0.065, claims +3 against a +2 floor (fails on that GPU; GPU 0 pending).
+12. 1b KEEP-only re-tier or a durability judge, second. **Accepted in part**: the ablation answers the Artemis KEEP-only arm
+    (+0.044 over R-perm, claims +1), so no GPU arm; a typed classifier (TypeSafe use) stays, ceiling about +0.12 over R-perm
+    (9.5.1 #2). decider-4b has no route: agreed.
+13. 2 Scene-end promotion from private candidates. **Agreed** with §9.2 #2; Astra's additions accepted: snapshot before
+    `expireScoped`, id selection first (no merged prose), candidates never injectable or mirrored.
+14. 3 Self-consistency rejected (the existing check kept 8/8 wrong). **Agreed.**
+15. 4 Mem0 operations at WRITE time: entity/key retrieval per verified proposition, forced pair choice, DELETE only with removal
+    evidence (61 E2). **Accepted in part** (§9.2 #4 moves from rejected to deferred): the read-side miss shows the operation was
+    never elicited, not that retrieval failed; pair relation and supersede exist (`src/judge/memory.ts:53-80`). It targets duplicates
+    (c), not b-tier; after K5.
+16. 5 Sol: never every read by default; verify-only by ids, scene-end, or an offline comparator; Sol is also the labeller, so a Sol
+    reader's lexical score can be inflated by style match. **Agreed**; the labeller point is new and accepted.
+17. 6 Entity profiles as a read-only index grouped by holder first. **Agreed** with §9.2 #6 (deferred; measured by §4 probes).
+18. 7 K5 store replay mandatory, a cap change not. **Agreed** (C4, still owed).
+19. 8 GBNF last; no product `grammar_lazy`/`grammar_triggers` hookup (0 matches in `src/`). **Agreed.**
+20. 9 K7 cairn at canon boundaries with versioned, audience-safe ids, never a per-read fact list. **Accepted in part** (§9.2 #8 K7
+    moves from rejected to deferred): this is not M43-M1's shape; it belongs to plan 61 E1, not to extraction.
+21. 10 K8 GPU 2 has no intrinsic gain. **Agreed.**
+22. 11 Retrieval-time durability as a shadow selector. **Agreed** with §9.2 #9 (framing; measured by §4).
+
+Privacy:
+23. Audience is a row property, enforced before ranking in every tier; an unknown holder quarantines, never shares. **Accepted, top
+    of the privacy track**; 0 calls, no prompt change, a prerequisite for K4a adoption (9.5.1 #5).
+24. Cited summaries as selection first. **Accepted** (item 10).
+25. Source-audience propagation: the strongest end state, blocked by W4. **Agreed** with §9.2 #10c.
+26. A sentence privacy judge as a veto only, never a grant; floor on a 100-sentence golden with >= 30 leaks. **Agreed** with §9.2
+    #10b; Astra's floor adopted.
+
+Stage 2 arm set:
+27. Astra's set (control, KEEP-only, K3a, K4a, cited selection) vs the running one (control, K4a, K3a, K2c, K2s; R-perm and verify as
+    rescores). **Accepted in part**: KEEP-only is answered by the ablation; Astra's "defer K2c" is not taken (K2c is running and tests
+    the held-list side, K2s the source side). No change to the running stage 2.
+
+Count: 27 items; 22 accepted or agreed, 5 accepted in part, 0 rejected. Rejected from this round: `[C]` R-perm-e (9.5.1 #7).
+
+#### 9.5.3 Merged ranking (`[A]` + `[C]`, with stage 1, the ablation and stage 2 so far)
+
+Extraction, by headline gain per cost and risk on one local 3090:
+1. **R-perm** — +0.048 to +0.065, 0 calls, no prompt change. Held only by the claims floor (+3 on stage 2 GPU 1): needs item 3.
+2. **K4a** — stage 2 r1 +0.185 headline, +0.169 any tier, 1.71x read time, format rating met; claims +4, secrets +4 on r1. Adoption
+   needs its §8.3 floors x3, audience enforcement (privacy 1) and the product-window check (S3-1), since part of its gain may be what
+   a newest-message read already gets.
+3. **Claim guard before facts-tier admission** (new, `[A]` + `[C]`): every b-tier lever pays in unattributed claims (R-perm +3,
+   KEEP +3, K3 adds +8, K4 +5 to +9); memoryVerify does not catch them (C2) and an evidence gate costs the gain (9.5.1 #7). One typed
+   question per facts-tier candidate ("a character's claim or a private telling stated as plain fact?"), its own calibrated use; a
+   flagged row stays in the session tier, never dropped. ~250 ms per chunk, remote.
+4. **Typed durability classifier** — ceiling about +0.12 over R-perm; the Artemis KEEP pass got +0.044 over R-perm. Worth a
+   calibration set only once item 3 exists.
+5. **Scene-end promotion from private candidates** — one call a scene, off the turn, with hindsight; untested, needs
+   `replay --scene-end`.
+6. **K3a** — waits for stage 2; the adds carry +0.137 and +8 claims, and its evidence gate is weak (9.5.1 #7).
+Later: K5 retention changes (after C4), Mem0 write-time pairs, entity index, retrieval-time selection, cumulative canon. Rejected:
+voting, GBNF, Sol on every read, GPU 2, R-perm-e, unconstrained K3 adds, memoryVerify as claim guard (C2).
+
+Privacy track (gates adoption; not ranked by headline): 1. audience as a row property in every tier (0 calls); 2. cited summaries,
+extractive selection first (stage 2 K2s measures the prose form); 3. sentence privacy judge as a veto; 4. source-audience
+propagation after W4.
+
+Where `[A]` and `[C]` differ: `[A]` ranks KEEP-only and K3a above K4a, `[C]` had K4a + R-perm third and memoryVerify second. The
+ablation sides with `[C]` on KEEP-only (small beyond R-perm) and with `[A]` on K3 (the adds, not the re-tier, carry both the gain
+and the harm); stage 2's K4a r1 keeps K4a above both. memoryVerify as claim guard is out (C2 failed, as Astra predicted).
+
+#### 9.5.4 Stage 3 candidates (after stage 2; floors declared here, before any of these runs)
+
+Scoring as stage 2 unless stated. Added from stage 3: admissible any tier beside the legacy number, per-label harmed/repaired
+counts, a session-cluster bootstrap line (sensitivity only, never the verdict).
+
+CPU / remote, before any box time:
+- **S3-0 rescores of stage 2 answers** (minutes): product-audience secret score for K4a and control (9.5.1 #5); floor: K4a secret
+  labels violated under product audience <= its scorer count + 1. Admissible any tier for every arm (reported).
+- **S3-2 audience enforcement** (product code, 0 calls): a `characterId` row is hidden from other members in every tier; an
+  unresolvable tag quarantines the row instead of sharing it. Floor: 100 generated cases (tier x correct/wrong/unknown holder x
+  empty held list x edit x draft switch): 0 unauthorized appearances in the member prompt, resting view, mirror, canon and player
+  Memory tab, with a positive control showing the row to its holder; K4a stage 2 answers through it lose <= 0.01 headline.
+- **S3-3 claim guard calibration** (TypeSafe + Sol): 120 facts-tier candidate rows from stage 1/2 answers (60 matching claim labels,
+  60 durable hits), Sol-labelled blind, split by session. Floor before routing: claim recall >= 0.80 and false demotion of durable
+  hits <= 0.05 on the held-out half. Then R-perm + guard on stage 2 control x3: headline >= control + 0.03 (CI lower > 0), claim
+  labels <= control + 2. ~120 TypeSafe calls, 1-2 Sol calls.
+- **S3-4 durability classifier** (only if S3-3 passes; Astra's floor): 100 held-out-by-session session-type rows, promotion
+  precision >= 0.90, recall >= 0.60; then headline >= R-perm + 0.05 with claims <= control + 2.
+- **S3-5 K2 adjudication widened** (Sol, 1 call): for K2s and K2c, arm-only lexical hits plus a blinded 40-write non-hit sample:
+  0 confirmed leaks. Plus an extractive cited-selection variant (ids only, code renders) on the same 382 writes: 0 confirmed leaks,
+  >= 0.85 of labelled safe content kept (box ~372 calls x ~6 s = ~0.6 GPU-h).
+- Builds: `replay --recorded-windows` (S2-7's mode), `replay --scene-end`, and the C4 K5 store replay. K5 floor (Astra's): across 40
+  sessions every confirmed retention eviction traces to an archive event; entity-query recall@4 >= 0.80 for eligible evictions; no
+  verdict on an empty denominator.
+
+GPU:
+- **S3-1 product-length windows**: control and the stage 2 survivor (K4a and/or R-perm parse) x1 over the recorded read windows that
+  cover the eval windows (~620 reads; fixed recorded store unless C4 exists). Floor: survivor headline (per label, union over the
+  reads covering its message) >= control + 0.05, CI lower > 0, and at least half of its eval-window gain (else the 8-message windows
+  overstated it). ~620 x 18 s + 620 x 31 s = ~8.4 GPU-h, ~4.5 h wall on two GPUs; a 10-window pilot first (~1.5 GPU-h), same floor
+  reported as a pilot.
+- **S3-6 scene-end promotion** x3: end-store headline >= R-perm control + 0.08; promotion precision >= 0.9 on a 30-row Sol check;
+  claim labels <= control + 2. ~40 sessions x ~8 scene ends x ~15 s = ~1.3 GPU-h a run, ~4 GPU-h.
+- **S3-7 downstream probes** (§4) for whatever is adopted, §4's floors (lift >= +0.25, used(on) >= 0.6, contradiction <= 0.05,
+  secret leak 0). ~3 GPU-h.
+- **S3-8 reply latency on the one-slot controller**: control vs survivor, 3 matched 30-turn sessions: p95 reply wait <= 1.25x
+  control, no dropped or queued-out reads. ~2.3 GPU-h.
+
+Estimate: 8.4 (S3-1) + 0.6 (S3-5) + 4.0 (S3-6) + 3.0 (S3-7) + 2.3 (S3-8) = ~18 GPU-h, ~9.5 h wall on two 3090s plus ~1 h bootstrap:
+**~10.5 box hours, about $4.3 at $0.405/h.** Minimum useful set (S3-1 pilot, S3-6 x1, S3-8): ~5 GPU-h, ~3.5 box hours, ~$1.4. S3-0,
+S3-2 and S3-3 come first and decide whether R-perm and K4a are adoptable at all.
