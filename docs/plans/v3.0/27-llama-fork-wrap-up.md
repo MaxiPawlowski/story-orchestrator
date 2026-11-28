@@ -228,3 +228,14 @@ Evidence: so-sessions `evidence/phase-c/vast-gpu-queue-2026-11-28/`.
   - retries max 1: PASS; preempts 4 / 5 per C4L run (the marker reaches the gateway and preemption fires), wasted 8.4 / 8.9 s.
 - **27-R** (regression on the C4L config): `so-turn-types-check --skip-image` 8/8 on lane 89, bundle `5e25110c`, evidence complete. The
   real page image row needs the media/gpu plugins: local.
+- **W4 Part A: PASS.** GPU 0 bench, arms P1 C4L C4L P1, `26/replay-c4a.mjs` (first 80 requests of the lane 42 capture, reads
+  marked): chat TTFT p50 2,947 vs 4,314 ms (0.683 ≤ 0.75), p95 3,835 vs 10,972 ms (0.350 ≤ 0.90), decode 1.005 (≥ 0.97), every read
+  200 exactly once, retries max 1, 0 inner beats aborted. Reported: 9 preempts per C4L run, wasted 17.9 / 18.7 s, read total p50
+  7,966 → 14,541 ms. W4 adoption needs A and B: B failed, so W4 stays off.
+- **W3 generation: done** (`run-r2.sh gen`, so5 for both arms instead of so3: the box has no so3 build; A2 = `+ckat`), seeds 7 / 42 /
+  2026 × A / A2, 25 prompts, 1,024 tokens, 14:55-15:53Z; manifest (local, `C:\dev\so-lanes\bench-controller\27\r2-manifest.json`)
+  pairs those with the plan 26 seed-1234 runs (local machine): 4 seeds, 0 incomplete. Each pair is within one machine; seeds mix
+  machines. **Rating owed**: the OpenAI subscription was at its usage limit at 15:57Z. Command (approved 2026-10-30; `rate-seeds`
+  calls codex, which serves 6.1-sol, the rater of the plan 26 seed-1234 ratings, not the 6.2-sol default):
+  `node scripts/local/rate-seeds.mjs rate C:/dev/so-lanes/bench-controller/27/r2-manifest.json --out
+  C:/dev/so-lanes/bench-controller/27/rate-R2 --jobs 2 --owner-approved`, then `aggregate` with the same manifest and `--out`.
