@@ -389,7 +389,16 @@ full render (max 14.95 at frame 57 vs 14.84 recorded, wrap 4.50).
     sRGB ((1 - 0.18)^2.2 = 0.65).
   - No constant changed (no predeclared floor for this; owner decision). Options: DIM_MIN as a linear-light amount, or 0 when the
     contrast already passes; fog colour from the still's sky instead of a fixed grey.
-- Gate record 2026-11-27: `node C:/dev/backups/story-orchestrator/heavy.mjs p45v -- npm run gates -- --jobs=1` on b859a2b07, no `--resume`, Storybook included: all green in 1662.4 s (test:replay, test-storybook:ci, test, build, test:debug, typecheck, typecheck:test, lint, debug:typecheck, test:plugin, test:release all exit 0). Not merged. Owed: Sol blind seam/motion pass on the recipe-4 clips (OpenAI quota), live ST check of the new MP4 base swap.
+- Sol blind pass on the recipe-4 clips (2026-11-27, `opencode run -m openai/gpt-6.2-sol`, one call; evidence `45/sol/`: strips,
+  `blind-key.json`, `answer.txt`). 8 shuffled 6-frame strips (one seam strip and one random interior strip per clip: harbor and
+  mountain, full MP4 and lite WebP) and 4 motion sheets. Sol measured frame differences with a script in its sandbox as well as
+  looking, so this is a blind numeric-plus-visual read, not eyes only.
+  - Seam: both full-tier MP4 seams flagged at the exact wrap (frames 3-4, confidence 0.87 and 0.77): C floor (seam invisible) MISSED
+    for the full tier, matching the encoder seam measured above. Lite WebP seams flagged, but at frames 2-3, not the wrap; interior
+    strips flagged 2 of 4 (0.67, 0.69). Lite: seam not located, no worse than interior steps.
+  - Motion: all 4 clips "looks good", motion "subtle"; harbor reflections ripple, boats shift slightly, buildings hold; no morphing;
+    slight softness in water and fine roof edges. Owner decision the same day: less motion is fine; recipe 4 kept.
+- Gate record 2026-11-27: `node C:/dev/backups/story-orchestrator/heavy.mjs p45v -- npm run gates -- --jobs=1` on b859a2b07, no `--resume`, Storybook included: all green in 1662.4 s (test:replay, test-storybook:ci, test, build, test:debug, typecheck, typecheck:test, lint, debug:typecheck, test:plugin, test:release all exit 0). Not merged. Owed: live ST check of the new MP4 base swap.
 
 ### Loops review: Resume (paused 2026-11-08 by the owner)
 
