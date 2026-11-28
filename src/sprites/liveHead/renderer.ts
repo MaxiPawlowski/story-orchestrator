@@ -24,7 +24,7 @@ SOFTWARE.
 import type { HeadManifest, HeadLayer } from "./manifest";
 import type { HeadParameters } from "./drivers";
 import type { Eye } from "./types";
-import { deformInto, deformWeighted, eyeVertexY, headGrid, vertexWeights, type HairInput, type HeadMesh } from "./geometry";
+import { deformInto, deformWeighted, eyeVertexY, headGrid, lidLineShown, vertexWeights, type HairInput, type HeadMesh } from "./geometry";
 import { HairPhysics, strandField } from "./hair";
 import { HandBones, handWeights } from "./hand";
 import { VS, FS } from "./shaders";
@@ -299,7 +299,7 @@ export class HeadRenderer {
       gl.uniform1f(this.uniform("uMix"), before === texture ? 0 : mix); gl.uniform4fv(this.uniform("uRect"), layer.rect);
       gl.uniform1i(this.uniform("uFace"), part === "ball" ? 2 + resource.eye : layer.name === "base" ? 1 : 0);
       const blink = Math.min(1, Math.max(0, 1 - p.eyeOpen));
-      gl.uniform1f(this.uniform("uAlpha"), part === "low" ? 1 - Math.min(1, blink * p.eyeSmile * 1.2) : part === "crease" ? 1 - 0.45 * blink : 1);
+      gl.uniform1f(this.uniform("uAlpha"), part === "low" ? 1 - Math.min(1, blink * p.eyeSmile * 1.2) : part === "crease" ? 1 - 0.45 * blink : part === "lash" ? 1 - lidLineShown(blink) ** 2 : 1);
       if (!drawn || resource.eye < 0 || !drawn.covered[resource.eye]) gl.drawElements(gl.TRIANGLES, mesh.triangles.length, gl.UNSIGNED_INT, 0);
     }
     gl.uniform1f(this.uniform("uMix"), 0);

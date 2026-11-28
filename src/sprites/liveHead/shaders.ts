@@ -21,6 +21,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
+import { LID_LINE } from "./geometry";
 export const VS = `#version 300 es
 in vec2 aPos; in vec2 aUv;
 uniform vec2 uScale; uniform vec2 uOffset;
@@ -53,6 +54,8 @@ const int IRIS_CLOSE_STEPS = 4;
 const float IRIS_CLOSE_STEP = 2.0;
 const float IRIS_RING = 0.85;
 const float LID_FILL = 0.35;
+const vec2 LID_LINE = vec2(${LID_LINE[0]}, ${LID_LINE[1]});
+const float LID_LINE_WIDTH = 0.06;
 float crv(int e, bool top, float u) {
   float f = clamp(u, 0.0, 1.0) * float(EYE_N - 1);
   int i = min(int(floor(f)), EYE_N - 2);
@@ -156,6 +159,20 @@ vec4 slideBall(vec4 here, vec4 moved, float away, float toward, vec3 fill) {
   return vec4(clamp(rgb, 0.0, 1.0) * here.a, here.a);
 }
 
+vec4 lidLine(int e, vec2 p, float u, float top, float bot, float edge, vec4 c) {
+  float shown = smoothstep(LID_LINE.x, LID_LINE.y, 1.0 - uEyeState[e].x);
+  if (shown <= 0.0) return c;
+  float H = max(crv(e, false, 0.5) - crv(e, true, 0.5), 1.0);
+  float taper = pow(clamp(4.0 * u * (1.0 - u), 0.0, 1.0), 0.7);
+  float half_ = max(0.3, LID_LINE_WIDTH * H * (0.25 + 0.75 * taper));
+  float d = abs(p.y - edge + half_);
+  float a = (1.0 - smoothstep(half_ - 0.4, half_ + 0.5, d)) * smoothstep(0.0, 0.1, u) * smoothstep(1.0, 0.9, u) * shown;
+  if (a <= 0.0) return c;
+  vec4 hi = texAt(vec2(p.x, top - 1.0));
+  vec3 ink = min(hi.a > 0.5 ? hi.rgb / hi.a : vec3(1.0), vec3(0.24, 0.15, 0.13));
+  return vec4(ink, 1.0) * a + c * (1.0 - a);
+}
+
 vec4 eyeBall(int e, vec2 p) {
   vec4 box = uEyeBox[e]; vec4 st = uEyeState[e];
   float u = clamp((p.x - box.x) / (box.y - box.x), 0.0, 1.0);
@@ -184,7 +201,9 @@ vec4 eyeBall(int e, vec2 p) {
     c = mix(here, c, smoothstep(top + LID_SHADE.x * lidShade, top + LID_SHADE.y * lidShade, p.y));
   }
 
-  return c * smoothstep(lids.x - 2.0, lids.x - 0.5, p.y) * (1.0 - smoothstep(lids.y - 0.9, lids.y + 0.6, p.y));
+  float shut = 2.0 * smoothstep(LID_LINE.x, LID_LINE.y, 1.0 - st.x);
+  c *= smoothstep(lids.x - 2.0 + shut, lids.x - 0.5 + shut, p.y) * (1.0 - smoothstep(lids.y - 0.9, lids.y + 0.6, p.y));
+  return lidLine(e, p, u, top, bot, lids.x, c);
 }
 
 vec4 mouth(vec2 p, vec4 base) {
