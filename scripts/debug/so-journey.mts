@@ -548,8 +548,9 @@ function renderChecklist(results) {
   ].join('\n');
 }
 
-export const keptOf = (outcome: { steps?: Array<{ index: number; key: string; ok: boolean; output?: unknown }> }) => {
-  const kept = (outcome.steps ?? []).filter((step) => step.ok && 'output' in step).map(({ index, key, output }) => ({ index, key, output }));
+export const keptOf = (outcome: { steps?: unknown[] }) => {
+  const steps = (outcome.steps ?? []) as Array<{ index: number; key: string; ok: boolean; output?: unknown }>;
+  const kept = steps.filter((step) => step.ok && 'output' in step).map(({ index, key, output }) => ({ index, key, output }));
   return kept.length ? { kept } : {};
 };
 

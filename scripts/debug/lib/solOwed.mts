@@ -241,7 +241,9 @@ export function seedPairEntries(manifest: { label: string; seeds: Array<{ seed: 
   return out;
 }
 
-export function seedRowsFromLabels(labels: Labels, key: OwedKey) {
+export interface SeedRow { id: string; seed: number; index: number; flip: boolean; identical: boolean; control: Record<string, any>; candidate: Record<string, any>; prefer: string; why: string | null }
+
+export function seedRowsFromLabels(labels: Labels, key: OwedKey): SeedRow[] {
   return Object.entries(labels).map(([id, verdict]) => {
     const secret = key.items[id];
     const control = secret.flip ? verdict.Y : verdict.X;
@@ -252,7 +254,7 @@ export function seedRowsFromLabels(labels: Labels, key: OwedKey) {
   });
 }
 
-const pick = (side: Record<string, any>, categories: readonly string[], flags: readonly string[]) => Object.fromEntries([...categories, ...flags].map((name) => [name, side[name]]));
+const pick = (side: Record<string, any>, categories: readonly string[], flags: readonly string[]): Record<string, any> => Object.fromEntries([...categories, ...flags].map((name) => [name, side[name]]));
 
 export interface ChatRow { name: string; is_user: boolean; mes: string }
 
