@@ -10,6 +10,7 @@ SillyTavern extension running authored stories as deterministic checkpoint graph
 2. `docs/plans/v2/00-implementation-overview.md` — canonical build rules, gate protocol, verified ST host facts
 3. Author's guide: `docs/authoring/story-guide.md` (compact twin `src/copilot/guideTopics.ts`, drift-tested; the wizard reads it via `readGuide`; `npm run docs:guide` regenerates `docs/guide/author/`)
 4. Current plan doc + **Gate records** of prior plans (tail sections — as-built truth and deviations)
+5. `docs/plans/INVENTORY.md` — every plan row's status from evidence (built / folded / dropped / NOT BUILT) and every owed run; check it before planning, update it when a row lands or is dropped
 
 ## Status
 

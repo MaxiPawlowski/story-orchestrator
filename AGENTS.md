@@ -78,6 +78,9 @@ Current work: **v3.0**. GPU and CPU queue: `docs/plans/v3.0/gpu-queue-2026-10-30
 
 - **Parallel work** happens in a worktree per task: `git worktree add -b <branch> ../so-<name> master`, then `npm run worktree:setup`
   (junctions `node_modules`, copies `.st-root` and the gitignored campaign story index the harness tests read).
+- **Everything goes into a plan doc**: every decision (with date and who decided: owner, Claude, Sol), plan and result is written
+  to a plan `.md` under `docs/plans/`, never left only in chat or memory. A plan row stays in `docs/plans/INVENTORY.md` until it
+  is built, superseded or dropped with a cited decision; update the inventory in the commit that changes the row's status.
 - **Merge to master** only with the full `npm run gates` green, Storybook included (`-- --no-storybook` only when the
   record says so). Then push, stage and install. Never force-push.
 - **Commits:**

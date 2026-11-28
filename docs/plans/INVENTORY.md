@@ -1,0 +1,1499 @@
+# Plan inventory
+
+Every plan and plan row under `docs/plans/` (v2 to v3.0, incl. harvest/index/review/queue docs), with a status decided from evidence,
+not from the doc's own claim: merge or feature commits (`git log --all --grep`), the code that implements the row (grep of `src/`,
+`server-plugin/`, `scripts/`), the default in `src/runtime/settingsModel.ts`, or a later doc that absorbed or dropped it.
+Built 2026-11-28 on master `642edaebb` by seven parallel readers, one per version slice, merged and spot-checked; the size/value
+ranking at the end is judgment (theirs, reviewed), not measured. Statuses may be wrong where a doc named nothing greppable: correct
+the line, cite the evidence.
+
+Rule (AGENTS.md): a row stays here until it is built, superseded or dropped with a cited decision (date and who). Update this file
+in the same commit that builds, folds or drops a row.
+
+Statuses: BUILT (commit/file), BUILT-OFF (built, switch off or not adopted), PARTIAL (what is missing), FOLDED (-> the doc that took
+it), DROPPED (owner/review decision cited; "parked" rows wait on a named trigger), NOT BUILT (no code, no decision), RESEARCH
+(report/review/index, no build rows of its own), WRAPPED (v2.7 symbolic wrap).
+
+Counts (plan and row lines, 1030): BUILT 422, BUILT-OFF 25, PARTIAL 98, FOLDED 104, DROPPED 120, NOT BUILT 174, RESEARCH 85, WRAPPED 2.
+Owed runs: 226 (CPU 37, GPU 91, SOL 44, OWNER 54).
+Stale status tables found: v2.5 00-overview (all DRAFT; most built), v3.0 00-overview plan table (31-38 PLANNED; 31-34, 37 built),
+`.claude/CLAUDE.md` v2.8/v2.9 "CLOSING" (v2.9 13 C11 freeze never ran).
+
+## v2
+- story-orchestrator-spec-v2: RESEARCH — spec, source of truth; no build rows of its own
+- 00-implementation-overview: RESEARCH — build rules + verified ST host facts ledger (kept current by later plans)
+- retro-live-validation: RESEARCH — real-LLM re-validation of plans 02-09; closed the 07/08/09 deferred live items
+- 01-engine-core: BUILT — all rows built; f853fcb71 "v2 plan"; src/engine/{blackboard,gates,transitions,validate,engine}.ts — schema, blackboard, apply queue
+- 02-st-runtime: BUILT — all rows built; runtimeManager.ts, turnBridge.ts, requirements read — ST integration
+- 03-extractor: BUILT — all rows built; src/extraction/{contract,parse,sharedRead}.ts — shared read
+- 03a-hardening: BUILT — all rows built (rollback fast-path, live burn-down scenarios) — review defect fixes
+- 03b-devtools: BUILT — all rows built; scripts/debug/* (so-scenario, st-actions, st-eval) — debug harness
+- 04-pacing: BUILT — all rows built; src/pacing/ — tension EMA + steering hints
+- 05-background-generation: BUILT — all rows built; src/generation/ — expansion planner/critic/merge
+- 06-convergence: BUILT — all rows built; engine/convergence.ts — stall detect + reconcile reads
+- 07-memory-foundation: BUILT — all rows built; src/memory/, extras.memory; Memorize backlog — tiers vendored pattern
+- 08-memory-hygiene: BUILT — all rows built; P4 chain proven in retro (plan08-hygiene.json 10/10) — dedup/supersession/scheduler lanes
+- 09-arcs-canon: BUILT — rows built; memory/arcs.ts, arc_bridges — arcs + canon
+  - 09/semantic (embedding) arc dedup: NOT BUILT — memory/arcs.ts still jaccard only; left "for later" in 09 record, no later plan — arc dedup quality
+- 10-epistemic-ledger: BUILT — all rows built; memory/epistemic.ts, ledger; F1 latched-contradiction closed in critic.ts (v2.1 00 traceability) — knowledge tiers
+- 11-studio: BUILT — all rows built; src/studio/ (draft.ts, mutations.ts) — Checkpoint Studio
+  - 11/debounce validate-on-change: DROPPED — "deferred (not observed as a problem)" 11 post-review — perf nicety
+- 12-story-copilot: BUILT — rows built; src/copilot/authoring.ts, proposal.ts — authoring stages + driver
+  - 12/dev#2 id-addressed transition refs: NOT BUILT — proposal.ts resolveTransitionRef still {from,to}; carried as open deviation — brittle under duplicate from/to
+  - 12/dev#4 runDriverReport channel strip: BUILT — 13 final review "driver report already had it"; stripChannelNoise in authoring.ts
+  - 12/dev#5 quality-scoped Probe: NOT BUILT — Probe still full-scope; "deferred (stretch)" — narrower probe read
+- 13-surfacing-polish: BUILT — ea0126e2a "plan 13"; macros seam, /so-mem, short_term compaction, hostTypes.ts, stabilityLag 0 — polish + acceptance
+- 14-speaker-direction: BUILT — all rows built; talk/, globalThis.talkControlInterceptor, talk-silence-without-director diagnostic — talk control
+
+## v2.1
+- spec-addendum-v2.1: RESEARCH — spec deltas for v2.1
+- stagecraft-design: RESEARCH — curator fleet design (WI curator, scene-setter, cast tuning, recap narrator, warden); rows tracked below via 07/08
+- test-plan: RESEARCH — journey catalog J0-J11 + human-eval protocol (living doc)
+- 00-overview: RESEARCH — findings register U1-U8/I1-I6, all closed with evidence (08 run 2026-08-13)
+- 01-journeys-and-instrumentation: BUILT — eaa2c2e7b; scripts/debug/so-journey.mts, so-journal.mts, FlagControl.tsx — journeys + session journal
+  - 01/baseline human rubric vs pre-v2.1 build: DROPPED — never scored (08 record: "no before-number"); moot now, build long changed
+- 02-story-identity-and-settings-home: BUILT — c3e58167a "2.1/2"; storyLibrary/settingsStore, #so-self-test — id identity, install-wide settings, self-test
+  - 02/story `version` field: DROPPED — removed later (no-legacy decision 2026-10-07; stories carry no version)
+- 03-runtime-decomposition: BUILT — 6076a7ba6 "2.1/3"; coordinators/, snapshotBuilder.ts, boundaryWork.ts, architecture.test.ts — manager split
+- 04-player-surface: BUILT — narrative.ts, pipeline.ts, assert-player-clean — player/author split
+  - 04/tension display toggle ("display-toggleable"): NOT BUILT — deferred to "part 2"; no tension setting in settingsModel.ts — hide mood line
+- 05-author-loop: BUILT — e60fe1011 "2.1/5"; storyUpdate.ts, Studio roster/requirements/bridges, Update to latest — author save loop
+- 06-story-wizard: BUILT — 0a094e587 "2.1/6"; wizard/provisioning.ts, questions protocol — wizard + provisioning
+- 07-stagecraft-agents: BUILT — 1bb0e71b5 "2.1/7-8"; src/stagecraft/, stHost/backgrounds.ts, effects.background — WI curator slice + background effect
+  - 07/curator `auto` default verdict: BUILT — owner decision 2026-11-01, acceptMode "auto" default (settingsModel.ts); human rubric bypassed
+  - 07/scene-setter curator: DROPPED — v2.2/05 below floor, user decision 2026-09-19 (2995500d2)
+  - 07/cast-manager curator: FOLDED -> v2.2 seeds -> v2.3/10 D (spike, NOT BUILT there)
+- 08-acceptance: PARTIAL — automated matrix J1-J9 green 2026-08-13; human-eval sessions never run (gate NOT green)
+  - 08/seed remaining curators: warden BUILT (v2.2/05, wardenEnabled); scene-setter DROPPED; cast tuning + recap narrator FOLDED -> v2.3/10 D
+  - 08/seed WI curator auto decision: BUILT — owner 2026-11-01, default auto
+  - 08/seed per-tier token/trim bar: BUILT — NextTurnPanel.tsx per-block tokens (snapshot.nextTurnCost)
+  - 08/seed character/world profile snapshots: NOT BUILT — no profiles module (grep profileSnapshot/characterProfile: none)
+  - 08/seed entity/memory graph view: NOT BUILT — none; nearest is v3.0 29 who-knows grid (whoKnows.ts), not a graph
+  - 08/seed copilot context tools: PARTIAL — lookupLorebooks + readCharacterCard tools exist; no chat search tool
+  - 08/seed driver adopts questions protocol: NOT BUILT — DriverPanel/driver have no questions path
+  - 08/seed /story where, who, what-changed: BUILT — slashHelp.ts /story recap, who, threads
+  - 08/seed journey rerun mode --repeat: BUILT — st-lanes.mts batch --repeat
+  - 08/seed so-library prune --gate-checks: NOT BUILT — so-library.mts has only list/remove/wipe-chat-meta
+
+## v2.2
+- recommended-config: RESEARCH — judge use recommendations (superseded: every use on by default since 2026-09-30)
+- acceptance-report: RESEARCH — calibration 11/11, matrix, cost; findings F1-F6 tracked under 08
+- 00-overview: RESEARCH — use-case review + order; verdicts tracked per plan below
+  - 00/epistemic map via judge, canon/summary verify: FOLDED -> v2.3/10 D (canonVerify/canonDraft later built, judge/settings.ts)
+  - 00/recap narrator: DROPPED — use-case review "no" (generative; only if human eval asks); also v2.3/10 D
+  - 00/cast tuning curator: FOLDED -> v2.3/10 D — spike, NOT BUILT there
+- 01-judgment-backend: BUILT — server-plugin/story-orchestrator-judge, src/judge/, roster[].role, director use — judge proxy + director hybrid
+- 02-memory-hygiene: BUILT — 3fbafa96e; memoryVerify, memoryPairs uses, Not stored panel — verify rung + judged pairs
+- 03-scene-read: BUILT — 78f9d31d6, c3c77e20b; sceneCoordinator, sceneTrigger/sceneTracker/lookahead — scene read + tracker block
+  - 03/OOC consumer (judge.uses.sceneOoc): NOT BUILT — below 0.9 floor; v2.3 V19 removed the dead toggle; no consumer since
+  - 03/direct scene-break confirmation: FOLDED -> v2.3/10 D (NOT BUILT there)
+- 04-lore-relevance: BUILT — 28f6611b9, 966bb957f; loreSelect, curatorFilter uses — lore-select + curator pre-filter
+  - 04/memory re-rank (memoryRerank): NOT BUILT — 9 pts < 10 floor; v2.3 V19 dead toggle removed; "v2.3 seed with larger set" never run
+  - 04/boundary-precompute fallback: DROPPED — user decision 2026-09-19 (~1 s on reply path accepted)
+  - 04/F4 rank with a Score not a Noul: FOLDED -> v2.3/10 A (measured, NOT BUILT)
+- 05-judge-curators: BUILT — 7ea1e3ae5; stagecraft/warden.ts, wardenEnabled default true — continuity warden
+  - 05/scene-setter background (J8.7/J8.8): DROPPED — 15/18 < floor; user decision 2026-09-19 (2995500d2)
+- 06-typed-extraction: BUILT — 7bcaaf35b, 9220e74ab, bc9c2ee13; read_as/criteria, typedExtraction, stallCheck — typed judged read
+  - 06/sun-ruins read_as hints: NOT BUILT — examples/sun-ruins has 0 read_as; waited on --judge miss triage that never ran
+- 07-expansion-judge: BUILT — bebfeb6cc, 227023ee3; expansionCritic, expansionLookahead uses — judge critic + prepare-ahead
+  - 07/N variants + pick: BUILT-OFF — judge/settings.ts expansion {variants: 1, pick: "code"} default
+  - 07/canon regeneration drafts seed: FOLDED -> v2.3/10 D; later built as canonDraft use
+  - 07/two-hop look-ahead: FOLDED -> v2.3/10 D (NOT BUILT)
+- 08-acceptance: PARTIAL — automated side green 2026-09-20 (b16038caf); human eval never run (gate NOT green)
+  - 08/F1 wizard rating rubric repair: BUILT — validate/qualities.ts message carries example "from 1 (barely) to 5 (completely)"
+  - 08/F2 in-memory settings view vs stored: FOLDED — never reproduced; settings store rewritten as delta over defaults (settingsDelta.ts)
+  - 08/F3 J11 checks don't import own story: DROPPED — by-design (acceptance-report F3)
+  - 08/F5 WI curator create op: BUILT — stagecraft/create*.ts, createEnabled true (v2.3/10 C -> later)
+  - 08/F6 J5.6: BUILT — check defect fixed (enabled roster member)
+  - 08/seed latching-enum placeholder diagnostic: BUILT — engine/schema.ts placeholderEnumValues, topic latching-enum-placeholder
+  - 08/seed away recap fires in new chat: BUILT — awayRecap.ts detect(..., chatId)
+  - 08/seed example story stale samplers: BUILT — 8432512e9 preset overlay (adolion-fresh.presets.json)
+  - 08/seed per-chat cast effect writes install-wide group state: BUILT — castEffect.ts + effect ledger restore on leave
+  - 08/seed harness-alone-on-install (config restore, extraction settings, asset baseline, integrity popup, story records): BUILT — configRestore emptySnapshotRefusal, lib/extractionSettings.mts, baselineUntrusted, a656a991c, 31e6f089c
+  - 08/seed on-path 1500 ms + cost/GPU-saved measurement: FOLDED -> v2.3/03+11 (latency answered in v2.3/11)
+
+Note: v2.5 00-overview §Status says "DRAFT" for every plan; that table is stale. Gate records and v2.6/01, v2.6/04 show plans 01-08, 11-19 were built.
+v2.5 was closed unreleased 2026-09-30 and folded into v2.6 (v2.6/00 §Why v2.6 absorbs v2.5; open rows -> v2.6/01, spikes -> v2.6/03, judge -> v2.6/12).
+
+## v2.3
+- 00-overview: BUILT — replan queue V1-V26 all done/live (records/v2.3-replan/*); freeze `931add3` (candidate 569b053) — plan set + audit queue
+  - 00/V0 commit+push: BUILT — v2.3 committed at freeze; pushes allowed later — repo was uncommitted at audit
+  - 00/V24b, V25, V26: BUILT — 00 work queue rows "live 2026-09-23" (V26 part 1; budgets later ratcheted) — corpus/window/manager split fixes
+- 01-evidence-hardening: BUILT — A0-H + V20a-e live (records/v2.3-replan/V20*); so-run-header, so-journal follow, J12 exist — harness that cannot pass vacuously
+- 02-input-authority: BUILT — R5-R8, F1, S1 + V1/V14/V18 live (records/v2.3-replan/V1,V18) — parser authority, popup DOM, evidence spans
+- 03-async-ownership: BUILT — runToken.ts, runOwner.ts, ownership census 0 todo (V2-V6 live) — RunToken, turn identity, chat-stamped blob
+- 04-rollback-invariant: BUILT — engineHistory, stagecraft revert by uid (V9-V11 live) — persisted history + horizon, memory reversal
+- 05-provenance-and-pins: BUILT — envelope, pin=retention, conflict queue (V7/V8 live, L3 done 2026-09-24) — provenance + pins
+- 06-host-integration: BUILT — effectLedger/withLedger, typed results, save evidence (V15a-c, V16, V17, L5 live) — owned host effects
+  - 06/CC preset adapter (seed A): FOLDED -> v2.4/06 (overlay on Chat Completion green ×2) — preset effect on CC
+- 07-generated-branching-and-agency: BUILT — R9 routes, agency.ts (V12/V13/L4 live) — every outcome a route, honest refusal
+- 08-release-reproducibility: BUILT — clean-host, manifest, attestation (V21, L8 green ×2) — release tooling
+- 09-player-author-flows: BUILT — entry points, next-turn preview, a11y, V19 live — player/author UX
+  - 09/zoom-200 button-label residue (seed D): FOLDED — superseded by v3.0/29 kit (no new raw menu_button) — labels overflow at 137px drawer
+  - 09/player_summary decision: NOT BUILT — never decided after v2.5 "rule 7" hold; no per-checkpoint field in schema.ts — optional player-facing checkpoint summary
+- 10-judge-seeds: PARTIAL — A measured+refuted (pickLore unchanged); B `--model` built — judge seed spikes
+  - 10/A Score lore ranking: DROPPED — spike refuted (nDCG 0.886 vs 0.927), seed retired v2.4 D11 — judge lore ranking
+  - 10/B so-lore-probe diff: FOLDED -> v2.4/07 judge-off control column — forced set vs judge-off control
+  - 10/C narrow WI create op (F5): FOLDED -> v2.4/06 (below floor) -> v2.8/11 curator create (built, architecture "Curator create") — curator create op
+  - 10/D spikes (scene-break confirm, canon verify, epistemic via judge, cast-tuning, two-hop, per-quality floors, canon drafts): FOLDED -> v2.5/06 J7 -> v2.6/12 Phase C C5-C11 — judge spikes
+  - 10/sceneOoc+memoryRerank toggles: DROPPED — measured below floor, keys removed in v2.4/07 — dead judge toggles
+- 11-acceptance: PARTIAL — frozen candidate 569b053, NOT accepted (11 §Freeze 2026-09-24) — acceptance matrix
+  - 11/L2 matrix: PARTIAL — 12/13 journeys green ×2; J11 red on judge floors (J11 green ×2 post-freeze v2.4 pf) — J0-J12 ×2
+  - 11/L1, L7: see Owed — carried to v2.4/09 R1 + human rows
+- live-gate-playbook: RESEARCH — P0/live-gate recipes (reference)
+- privacy-report: RESEARCH — per-path egress inventory; its "no request-size bound" finding -> v2.4/03 T9 (built)
+- recommended-config: RESEARCH — config page (later rewritten by v2.5/06 J1 "Models per task")
+- review-astra-2026-09-20: RESEARCH — peer review of the plan set (13 edits applied, 00 §Peer review)
+- spec-addendum-v2.3: RESEARCH — addendum rows; ratified/narrowed by V18 (5 ratified / 7 narrowed / 1 not)
+- status-history: RESEARCH — moved CLAUDE.md status history
+- v2.4-seeds: RESEARCH — seeds list; every row placed in v2.4/00 §Seeds from v2.3 (traced below)
+  - seed A player_summary: NOT BUILT — waits on player sessions (v2.4/00, v2.5/00 out of scope); never decided
+  - seed A CC preset adapter: BUILT — v2.4/06 overlay live on TC+CC — CC preset contract
+  - seed B lore-ranking rebuild / six-level Score: DROPPED — retired v2.4 D11 + plan 01 correction
+  - seed B WI create op: BUILT later — v2.8/11 (create + so:created stamp in src/stagecraft/createdStamp.ts)
+  - seed B other plan-10 spikes: FOLDED -> v2.5/06 J7 -> v2.6/12 C5-C11
+  - seed B judge drift: FOLDED -> v2.4/07 T24/T25 (model-id map)
+  - seed C live-suite floors: BUILT — v2.4/04 floors set from measurement (facts 0.68, rejected 0.9)
+  - seed C backgrounds below floor: FOLDED -> v2.4/07 (left out of recommended set)
+  - seed D expansion generating wedge: BUILT — v2.4/03 T4
+  - seed D so-assets stale cache + regex/QR: BUILT — v2.4/05 cache fix; scripts/debug/so-assets.mts reads regex + QuickReplySet
+  - seed D out-of-horizon history: BUILT — v2.4/02 X25 "Branch from the oldest restorable point" (HealthSection.tsx); player-side policy undecided
+  - seed D request-size bound: BUILT — v2.4/03 T9
+  - seed D commitDecision id-keyed restore: BUILT — v2.4/02 seed D, census row memoryDecisions.ts#commitDecision `checked`
+  - seed E save-evidence asymmetry: DROPPED — deliberately kept as is (v2.4/00)
+
+## v2.4
+- 00-overview: BUILT — plans 01-08 built + integrated 2026-09-24/25 (00 §Status) — plan set
+- 01-carry-in: BUILT — T20/T1/T10/T6/guidance injection, live ×2 on 14402df10a0e (`eb50a00` first step) — interop corpus + v2.3 claim corrections
+  - 01/phantom outermost mitigation: NOT BUILT — 01:637-643; v2.5/02 C11 "not taken" (no deferral signed); no src match — command-interrupted STARTED left open
+  - 01/T1 hashing cost: NOT BUILT — unmeasured; v2.5/02 C11 not taken — measurement only
+  - 01/intermittents J6.4/J6.7/J5.8/J8.5: DROPPED — not recurred in v2.4/09 (all J5/J6/J8 records pass); v2.5/02 C5 not taken
+- 02-chat-identity-silent-mutation: BUILT — `34227e5`, 13 fixtures red->green ×2 — T11/T3 blob bump, reload, T14 reap, T8 save evidence
+  - 02/downgrade leg: DROPPED — user decision E9 2026-09-25 (never released)
+  - 02/hidden re-read report (D5): NOT BUILT — 02:910 "no such report exists"; v2.5/02 C12 not taken — journal a re-read over hidden source
+  - 02/requirements-refresh group/lorebook halves: PARTIAL — v2.5/02 C12 not taken; v2.5/08 L2 requirementsRead covers lorebook scan side — re-evaluate on group/book change
+  - 02/solo CHAT_DELETED fixture: DROPPED — solo removed entirely (soloRemoval.guard.test.ts) — fixture moot
+- 03-off-path-call-hygiene: BUILT — final bundle 100696d1d4a0, live ×2 — T4 abort/timeout, T5, T9 size bound, finish_reason, loop detector
+  - 03/storyStart live check: PARTIAL — jest storyStart.review.test.ts kept; live ×2 never run (v2.5/02 C13 not taken)
+- 04-extraction-input-quality: BUILT — `e4d69db`, live ×2 on 9b2f890a5987 — T7 window hygiene, T15 speaker evidence, floors
+  - 04/regex parity: FOLDED -> v2.8/61 V1 -> 35 G9 (build only if reads degrade); CLEANED_FORM.promptRegex false — prompt-only regex parity
+- 05-world-info: BUILT — T12 evidence, T13 spike PASS (05-t13-spike-report) -> v2.5/01 — WI evidence then gating
+  - 05/mirror key strip: FOLDED -> v2.5/08 L6 (measurable, rule unchanged; "nothing to measure") — strip mirror keys
+- 05-t13-spike-report: RESEARCH — T13 scan-time gating PASS S1-S9 -> built as v2.5/01
+- 06-steering-stagecraft: BUILT — live ×2 on 56f299a98ea5 — T16 objective line, T17 curator hardening, CC preset overlay
+  - 06/F5 curator create: FOLDED -> v2.8/11 (built later); not built here (must-not-propose 0.879 < 1.00)
+- 07-judge: BUILT — part 1 + part 2 integrated 2026-09-25 — T24 usage/cost, T25 model map + token guard, T22 agencyCheck, T23 houseRules
+  - 07/sceneOoc, memoryRerank: DROPPED — keys removed (failed floors) — dead toggles
+  - 07/T22, T23 default off: BUILT — later all judge uses default on (v2.6 rule 5; owner) — agency check, house rules
+  - 07/agency + house-rule effect on replies: FOLDED -> v2.5/06 J3 -> v2.6/04 J3 (on arm failed 4/4 timeouts) — reply-effect control arm
+- 08-author-observability: BUILT — live ×2 on 48816ebec4fc — T19 next-turn cost/fate, T18 per-pass routing, R15 per-quality macro
+  - 08/T18 authoring role on memory route: FOLDED -> v2.5/06 J1 (a16 fix; authoring not recommended, es 7/8)
+- 09-acceptance: PARTIAL — FROZEN 4ebe1db: 24 green/6 red/5 partial/2 not run of 37; post-freeze 13/14 green on e7626d7 — acceptance
+- host-facts: RESEARCH — verified ST host facts (reference, extended by v2.5 plans)
+- extension-research/: RESEARCH — 55 extension notes (inputs; triaged into SUMMARY ids)
+- v2.5-seeds: RESEARCH — seeds list; NEW rows placed by v2.5/00 §Seeds reconciliation (traced below)
+  - seed A1/A2 reload drops blocks, nudge outlives switch: BUILT — `69b378f`, A2 live `b30b8ac`
+  - seed A3 in-flight group gen lands in next chat: BUILT — v2.5/02 C1/D1 fix + v2.6/04 C1r watchHostChatMove
+  - seed A4 transition note after onEnter reply: BUILT — v2.5/02 C7 fix (2026-09-26 gate record)
+  - seed A5/A7 label evidence, quoted enums: BUILT — `c64c540`, `2702435`
+  - seed A6/A11 breaker, memorize retry: BUILT — `582d56a` (live arms mixed, see Owed v2.5)
+  - seed A8/A10 scene-judge timeouts, early window: BUILT — `ed6c367`, `9524384`
+  - seed A13 token estimate low: PARTIAL — v2.5/05 F7 measurement harness only; no fix
+  - seed A17 live suite three tiers / vacuous facts: BUILT — v2.5/05 F2 fixtures; facts tier redefined v3.0/25 scorer v3
+  - seed A35 markdown `*` in evidence: BUILT — J7 green ×2 on e080b9749436 post-A35 (v2.5/05 A36 note)
+  - seed A36 quoted bool/int: DROPPED — v2.5/05 A36 decision 2026-09-26: stays refused (~1% of lines)
+  - seed "×2" definition: BUILT — v2.5/10 rule (U10, decided in decisions sheet); later "first-try" reporting
+  - seed C harness rows (A25, A27-A29, fileSha256): BUILT — v2.5/03 D9 `4a169d3`
+  - seed C sandbox cleanup vs in-flight gen: BUILT — v2.5/02 H1 + C1 stop
+  - seed C frozen tree per matrix (A31): BUILT later — st-lanes bundle freeze (v3.0 43 X, debug-scripts "Frozen bundle")
+  - seed C backend per lane (E1): BUILT later — SO_MAX_LLM_LANES cap (debug-scripts §Lanes)
+  - seed C commit matrix harness fixes: BUILT — committed with v2.5 work
+  - seed D clean-host storybook gate: BUILT — v2.5/12 UP `1a32a787` (clean-host default gates)
+  - seed E curator role recommendation: BUILT — v2.5/06 J1 doc `ecd4d3f`
+  - seed F D12 inspector, story_quality::, CC buckets: BUILT — v2.5/07 A2/A4, inspector via v2.6/08 (see v2.5)
+
+## v2.5
+- 00-overview: FOLDED -> v2.6/00 — closed 2026-09-30 unreleased; status table stale (says DRAFT) — plan set
+- 01-wi-scan-gating: BUILT — `cc21c37`..`5cf6722`; scan default R7 2026-10-09 — per-scan WI gating, normaliser, ledger
+  - 01/A-E, W1/W2, capability, Repair, removal restore: BUILT — commits in 01 §Items
+  - 01/P01-L1 file path writes before gating: BUILT — fix gate record 2026-09-26
+  - 01/inv-14 rewording: BUILT — applied with R7 (architecture.md World Info)
+  - 01/W4 lost ledger save loses wasOn: NOT BUILT — 01 R7 record "W4 unchanged"; fault cell partial
+- 02-carry-in: BUILT — C10 `28c71f7`, C9 `43d3845`, C3 `1016040`, C1 `56e831e`, C2 recorder `21b3ca9`, D1/C7 fixes — carry-in
+  - 02/C2 save race guard: BUILT — C2 guard gate record (late-bound save refused)
+  - 02/C4 host facts: BUILT — docs `6da13de`
+  - 02/C5, C11-C13: NOT BUILT — "not taken" (no signed deferral); see v2.4 rows
+  - 02/A37 output budget: BUILT — gate record 2026-09-26 (live needs model)
+- 03-code-health: BUILT — D4 `5b47882`, D6 `6d56990`, D7 `20bcd39`, D8 `f9804c7`, D9 `4a169d3` — budgets, logger, mount registry
+  - 03/AE-04 fault-matrix citation check: DROPPED — measured, fails both admission conditions (03 record)
+  - 03/T4 React 19 types, eslint 9, npm audit: NOT BUILT — @types/react ^18, eslint ^8 (package.json); v2.6/04 "blocked"
+  - 03/D10 required ownership: DROPPED — not triggered (done in plan 11)
+- 04-memory-contradictions: PARTIAL — K0 `32c2aa87`, N1 `6c348fd9`, J1 Phase A `2b8f7f29`, O1 `c33b344a` — contradiction second pass
+  - 04/N1 polarity screen: BUILT — memory/polarity.ts
+  - 04/J1 judge release write: NOT BUILT — Phase A met floor ×2 (v2.6/12 matrix) but no route key/consumer; Q3/Q4 open
+  - 04/J2 judge catch below bands: NOT BUILT — conditional on J1
+  - 04/O1 ordinary rows below band: BUILT — spike counted offline; no product change
+  - 04/Q1 "a character claimed" copy: NOT BUILT — waits Q5 (speaker name on card)
+- 05-extraction-followups: PARTIAL — F8 `68a3e857`, F0 `11199ede`, F1a `bd743215`, F2 `16df2c00` — extraction follow-ups
+  - 05/F1b screen: DROPPED — below floor (precision 0/37) `007b35f6`
+  - 05/F4 reasoning strip: DROPPED — 0/898 residue `a718aceb` (stripReasoningBlocks exists anyway)
+  - 05/F5 constrained decoding: DROPPED — 0 JSON causes `8aa0ac43`
+  - 05/F3 whole-scene epistemic/ledger: PARTIAL — harness only `6015f27f`; arm run never read into a verdict (v2.6/13 row 01-v25-05)
+  - 05/F6 rate spacing/mutex: PARTIAL — measurement harness `37541f9f`; never measured
+  - 05/F7 token estimate: PARTIAL — measurement `66d10364`; CC arm never run
+  - 05/F9 regex parity: FOLDED -> v2.8/61 V1 -> 35 G9
+  - 05/Spanish fixtures: DROPPED — English only (owner W25)
+- 06-judge-next: PARTIAL — J1 `5378062`/`ecd4d3f`, J2 `c4af43b`, J3 J13 journey `db1bcab` — judge hosts + next uses
+  - 06/J3 agency arm: NOT BUILT — owner question (may a story pressure narrator) unanswered; J13.2 never added
+  - 06/J4 TypeSafe terms, J5 hosted routes: FOLDED -> v2.6/12 Phase 0 survey, C13
+  - 06/J6a-d, J7, J8: FOLDED -> v2.6/12 Phase C C1-C12
+- 07-author-tools: BUILT — A2 `2d882a7`, A3 `68dba90`/`a4bdd02`, A5 `37d32f0`, A4 `89d9ac1` — author tools
+  - 07/A1 per-message inspector: FOLDED -> v2.6/08 (done by inline timeline; #so-inspector exists)
+  - 07/A5 routed half (audit<->callId): PARTIAL — modelCallLog `routed` rows exist; audits still "route not recorded" (v2.6/04 deviations)
+  - 07/A4 CC buckets: BUILT — live Phase 0 never run (see Owed)
+- 08-lore-scan-seam: BUILT — L2 `ca926dee`, L4 `99524269`, L1 `ee69dddf`, L5 `7f14897a`, L6 `943d823e` — lore on scan seam
+  - 08/L3 member-scoped lore: DROPPED — Q3 taken: characterFilter suffices (08 decisions)
+  - 08/L7 warden lore contradiction: BUILT later — v2.6/04 L7 2026-10-01 (judge.uses.wardenLore); combined-request arm not built
+  - 08/L4 per-tier scan:true: BUILT — worldInfo.scanMemory now default true (settingsModel.ts:198; was off in 08 Q4)
+- 09-research-spikes: FOLDED -> v2.6/03 (Adolion re-evaluation) — ten spikes SP1-SP10
+- 09-sp1-spike-report: RESEARCH — verdict pending S3/S4 (S1/S2 PASS); never re-run in v2.6; code on as `spikes.swipeBackCache`
+- 09-sp2-spike-report: RESEARCH — pending; v2.6 DROP (R4 recast 0/2, removed `301b0d5a`) -> v2.7/10 recommit v2
+- 09-sp3-spike-report: RESEARCH — pending A3; v2.6 include -> SP3.b built (director-only aliases, Phase B PASS ×2)
+- 09-sp4-spike-report: RESEARCH — FAIL (T3) on Adolion, removed `dc110330`
+- 09-sp5-spike-report: RESEARCH — det PASS; v2.6 C1-C5 PASS -> SP5.b built (effects.scenario)
+- 09-sp6-spike-report: RESEARCH — K1 PASS, K2-K5 pending; flag sp6Complications; -> v2.7/35 SP6 measurement
+- 09-sp7-spike-report: RESEARCH — det PASS; D4/D4b PASS ×2 -> SP7.b built (seeded chance, roll gate)
+- 09-sp8-spike-report: RESEARCH — tiers+spans include (SP8.b built), digest dropped `8017879f`
+- 09-sp9-spike-report: RESEARCH — pending; v2.6 DROP (F2/F4 FAIL, removed `301b0d5a`); later copier filter per member (memory.copierFilter)
+- 09-sp10-spike-report: RESEARCH — FAIL (Q3), fold removed -> v2.7/15 (probe removed; A -> v3.0 05.2)
+- 10-acceptance: FOLDED -> v2.6/10 — never started (v2.6/00 §Why v2.6 absorbs v2.5) — acceptance + Phase 0 harness
+- 11-legacy-removal: BUILT — `b0c65ca4`.. steps 0-9 + leftovers gate records; blob v5 then v7 — legacy removal
+- 12-release-packaging: PARTIAL — R/R6 `c30d7311`, D1/D2 `7390d5ff`, D3 `04f5f0ba`, R3 `6b3bc1f0`, F1 `f0ce32c6`, Q2t `9164ce81` — release
+  - 12/D1-D4 prod/dev split: DROPPED — reverted `d5454066` "one build" (owner 2026-10-07)
+  - 12/U6 distribution, SV/UP/JP/SM 1-4, R1, CI remote: DROPPED — nothing released (owner: private plugin, no releases)
+  - 12/Q1 repo out of public/: BUILT — repo moved 2026-09-30 (staged copy via npm run stage)
+  - 12/A1 Storybook colour-contrast: FOLDED -> v2.6/15-review CR-U 7 (measured, rule stays off; theme stub updated)
+  - 12/U7 judge key scope (PS-J row 4): NOT BUILT — open decision; moot for one-user install
+  - 12/README rewrite (install, privacy, backup, uninstall): NOT BUILT — waited on FR/EG/UN/BR records; no release
+- 13-harness-routing: PARTIAL — Phase 0 `0f9aaf29`; H1-H4 built v2.6/04 (opencode only, no CLI logins) — per-role harness routes
+  - 13/H1-H4 route, plugin, failure kinds, call record: BUILT — v2.6/04 §Gate record H; server-plugin/story-orchestrator-harness
+  - 13/H5 UI + egress copy, H7 knobs: BUILT — v2.6/04 (Repair via model-role area)
+  - 13/H8 warm servers: BUILT later — opencode runs on its own service via client library (opencodeTransport.mjs)
+  - 13/H9 role split (nine roles): NOT BUILT — PASS_ROLES has no critic/memorize/epistemic/expansion (src/extraction/passRole.ts)
+  - 13/H10 cross-family critic: NOT BUILT — needs H9
+  - 13/Claude Code + Codex arms: DROPPED — opencode only (W 2026-09-30); claude transport returned later for the bridge only
+  - 13/Phase A per role x route: PARTIAL — authoring default on opencode decided by owner; no recorded Phase A ×2 per role
+- 14-adolion: BUILT — A/B done, C5-C10 2026-09-27; C3/C4 built v2.6/04 — campaign clean install + plugin findings
+  - 14/C11 lore-select 263-entry chunking: FOLDED -> v2.6/02 D10 (partial token measurement) — cost/accuracy call never made
+  - 14/C12, C13 design notes: BUILT — v2.6/04 C12/C13
+- 15-image-director-merge: BUILT — live green 2026-09-28 — image director merged
+- 16-adolion-install-image-review: BUILT — targeted repair 2026-09-29 — install + image review
+- 17-story-openings-and-gpu-recovery: BUILT — live-verified 2026-09-29; G binding UI v2.6/04 — openings, group binding, broker recovery
+- 18-commit-guard-chaining-recovery: BUILT — gate record 2026-09-29 — commit guard, chained voices
+- 19-saga-integration-repair: BUILT — `83b8c2bf` — saga repair, defaults on
+- decisions-sheet: RESEARCH — answered 2026-09-30 (all recommendations accepted, some re-asked in v2.6/00)
+- research/: RESEARCH — 5 docs (code-health-audit -> 03, legacy-inventory -> 11, prod-readiness-criteria -> 03/12, review-codex -> seeds, review-plan-set)
+
+Context: v2.6 frozen 2026-10-03; owed items -> v2.7/02 (deterministic) and v2.8/01 (model rows, §F frozen v2.6 measurements).
+v2.7 wrapped 2026-10-09 (symbolic), Phase C INCOMPLETE (155/204 manifest rows without evidence); every open row -> v2.8/24
+§v2.7 rows carried in. Destination plans named below belong to other slices (check their status there).
+
+## v2.6
+- 00-overview: BUILT (process) — step 0 commits 20379cbf/4e60c4e9/83b8c2bf, repo move 7b98f4e0 — rules, sequence, status
+- 01-carry-over-proof: PARTIAL — no-LLM half e7af4081; LLM rows -> v2.8/01 §A -> v2.7/39 C5 -> v2.8/24 — v2.5 open rows on new baseline
+- 02-data-gaps: PARTIAL — step 0 adolion-fresh + 02-audit.md built; data rows mostly never built — Adolion data gaps
+  - 02/D1 machine-play corpus: NOT BUILT — no corpus; INTENT_LAPSE_K_PROVISIONAL still true (src/memory/innerVoice.ts:14) — real play corpus
+  - 02/D2 needles on real story: DROPPED — consumer SP4 dropped (dc110330)
+  - 02/D3 tool-call turns: DROPPED — SP10 probe removed (v2.7/15 C), option A -> v3.0/05.2
+  - 02/D4 Spanish slices: DROPPED — W25 English only
+  - 02/D5 Adolion contradiction pairs: NOT BUILT — only toy test/fixtures/memory/contradictions.json (21 rows)
+  - 02/D6 ledger-tier extractor fixtures from D1: NOT BUILT — depends on D1
+  - 02/D7 lore contradictions: BUILT — English warden-lore fixtures (test/fixtures/judge/warden-lore.json), L7 60/60
+  - 02/D8-D10 warden volume / feature cadence / lore-select tokens: NOT BUILT — all are columns of the missing D1 corpus (D10 partly -> v2.7/39 B1-C12)
+  - 02/D11 structural design calls: BUILT — C12/C13 in 04
+- 02-audit: RESEARCH — audit table for 02, no build rows
+- 03-spike-reevaluation: PARTIAL — gate records 2026-10-01/02 — SP1-SP10 rerun on Adolion
+  - 03/SP7: BUILT — SP7.b src/runtime/chance.ts, worldInfo.seededChance
+  - 03/SP2: DROPPED — FAIL, removed 301b0d5a; v2 -> v2.7/10 (option C built, option A -> v2.7/33 W1 built)
+  - 03/SP3: BUILT — SP3.b roster aliases, Phase B PASS x2
+  - 03/SP4: DROPPED — T3 FAIL, removed dc110330
+  - 03/SP5: BUILT — SP5.b src/runtime/storyScenario.ts (v2.7/02 C1)
+  - 03/SP8: BUILT — tiers+spans promoted (v2.7/02 C13, spikeFlags.test "C13"); digest DROPPED 8017879f
+  - 03/SP9: DROPPED — FAIL, removed 301b0d5a; v2 -> v3.0/02 (option A = v2.7/02 C2 built)
+  - 03/SP6: FOLDED — -> v2.7/35 Phase 1 -> v2.8/49; still INCOMPLETE (see owed)
+  - 03/SP1: FOLDED — -> v3.0/01-sp1-swipe-back-cache
+  - 03/SP10: FOLDED — -> v2.7/15 (B+C built), option A -> v3.0/05.2
+- 03-sp2/sp3/sp4/sp5/sp7/sp8/sp9-restated: RESEARCH — predeclared bars per spike; results as above
+- 04-remaining-builds: PARTIAL — gate records in doc — leftover v2.5 builds
+  - 04/H harness routing H1-H4 + agent bridge: BUILT — server-plugin/story-orchestrator-harness, opencode only (Claude/Codex arms DROPPED W 2026-09-30)
+  - 04/L7 warden-lore runtime: BUILT — judge/contradiction + wardenLore use; R4-R6 live owed (-> v2.8/01 §B C3/C4)
+  - 04/J3 house rules judge-on arm: BUILT — houseRules use on (judge/readiness.ts); on-arm x2 live never passed (owed)
+  - 04/J3-J6a player intent (B8 order): NOT BUILT — no playerIntent anywhere in src (also 12/C1)
+  - 04/C1r NPC reply landing in switched chat: BUILT — npcLateLanding.review.test.ts, watchHostChatMove
+  - 04/C3,C4,C12,C13 design calls: BUILT — gate record C3/C4/C12/C13 (EffectsApplier, readGuidance)
+  - 04/A1 per-message inspector: BUILT — by plan 08 (messageInspector.ts)
+  - 04/A4 CC promptManager buckets: BUILT — stHost/promptBuckets.ts; live CC run never done
+  - 04/A5 "which route answered": BUILT — extras.modelCalls + components/drawer/ModelCallsPanel.tsx
+  - 04/S sprite/VN stage: BUILT — src/sprites, sprites probe
+  - 04/B17 loreExclusive author-only: BUILT — proposal.test.ts B17
+  - 04/G group->story binding UI: BUILT — groupStoryBinding.test.ts
+  - 04/T4 React 19 types, eslint 9, npm audit: NOT BUILT — package.json still @types/react ^18, eslint ^8.57; no later plan took it
+  - 04/SP7.b, SP3.b, SP5.b, SP8.b: BUILT — see 03
+  - 04/TL inline timeline: BUILT — plan 08
+- 05-reasoning-control: PARTIAL — R0-R2 built; reply effort built 2026-10-02 — effort per role, budget
+  - 05/R0-R2: BUILT — passProfiles effort, replyEffort*.ts, reasoning-exhausted
+  - 05/R3 measurement: BUILT — measured, recommended-reasoning.md (recommendation only, defaults unchanged)
+  - 05/R4 checkpoint effects.reasoning: BUILT — story level 0b4bce608 (v2.8/01 §E); blind pairs owed
+- 06-inner-voice: BUILT — 1e6f3f52, eba02fc8; memory.innerBeat/harvestReasoning now default true — drive/motives, intends, inner beat, narrator view
+  - 06/A-D: BUILT — memory/innerVoice.ts, innerRender.ts
+  - 06/K intent lapse from D1 median: NOT BUILT — K provisional 24 (D1 missing)
+  - 06/C0-C5 spike, B intents quality, A/D live legs: owed (-> v2.8/01 §F M2/M3)
+- 07-chapters-and-saga-memory: BUILT — 25b32284, eba02fc8; D10/D11 on (runtime/chapters.ts archiveRecall/eraSeals true) — chapters, seal, chronicle, fold
+  - 07/D1-D13: BUILT — chapterSeal.ts, memory/chronicle.ts, archiveRecall.ts
+  - 07/Q-M1..Q-M8 arms: owed — corpus + so-saga-recall.mts built, no results in test/measurements/v2.6-07
+- 08-inline-timeline: BUILT — components/inline, inlineTimeline.ts — what the machine did, under each message
+- 09-integration: FOLDED — T7 ran one session only (test/sessions/T7/SUMMARY.md); I1-I6 shape -> v2.8/24 §integration — everything-on long play
+- 10-acceptance: FOLDED — reordered into plan 14/15 Part B, then v2.7/39, then v2.8/24 — x2 matrix + sessions
+- 11-agentic-wizard: BUILT — src/copilot/agent, bridge.ts — tool-based wizard; W1-W6 measurements owed (W6 -> v2.8/01 §F M4)
+- 12-open-judge: PARTIAL — Phase 0 + A built (judge/providers.ts); B partial; C never started — provider seam + candidate uses
+  - 12/Phase B llama-logprob column: BUILT — 12-provider-matrix.md, readiness rows (opt-in)
+  - 12/Phase B open classifier column: FOLDED — -> v2.8/14 open-source Jev (systemone-local exists)
+  - 12/C1 J6a player intent: NOT BUILT — no code, no plan after v2.6 (v2.8/12 notes it ranked above J6d)
+  - 12/C2 J6b boundary bundle: NOT BUILT — v2.8/13:290 "Not built: ... boundary bundle"
+  - 12/C3 J6c tension read: NOT BUILT — v2.8/13:290; v2.8/61 V42 SKIP (defers to v2.8/13 consumers)
+  - 12/C4 J6d shadow record: FOLDED — -> v2.8/12
+  - 12/C5-C11 J7 ideas: FOLDED — -> v2.8/13
+  - 12/C12 harness model as judge (B10): DROPPED — v2.7/14 decision 1
+  - 12/C13 hosted Jev routes (2nd vendor): NOT BUILT — v2.8/13:290 "Not built: ... hosted routes"
+  - 12/C14+ new candidates: FOLDED — v2.8/13 and later judge uses
+- 12-survey, 12-provider-matrix: RESEARCH — survey + logprob matrix
+- 13-test-suite-review: BUILT — wave 1 + W25 on master; scripts/suite/*, defect replay — inventory, decisions, final suite list
+- 13-decisions / 13-final-suite / 13-inventory: RESEARCH — generated outputs of plan 13
+- 14-tiered-testing: BUILT — so-session.mts tooling + charters; T0-T7 run by Claude (test/sessions/T0..T7) — tiered sessions
+- 14-cards / 14-autonomous-runbook: RESEARCH — generated
+- 14-findings / 14-review-pack: RESEARCH — findings register, review pack (joint review items)
+- 15-final-review-and-autonomous-testing: BUILT — Part A done (15-review.md fixes), Part B through T7 — review + autonomous run
+- 15-review / 15-review-astra / 15-model-config / 15-prompts / 15-model-research: RESEARCH — reviews and audits, fixes recorded in 15-review
+- 15-judge-remeasure: BUILT — English re-measure run 2026-10-01 lane 4, houseRules context 2026-10-02
+- recommended-reasoning: RESEARCH — 05 R3 results
+- v2.7-seeds: RESEARCH — every seed rehomed (v2.7/RENUMBER.md): NG+ -> v3.0/03, SP2v2 -> v2.7/10, SP9v2 -> v3.0/02, J6d -> v2.8/12, J7 -> v2.8/13, B10 -> v2.7/14, curator create -> v2.8/11, warden-lore one request -> v2.7/13, cue+scene merge -> v2.8/15, C4(b) -> v2.7/11, double negatives -> v2.7/09, D6/T22 -> v3.0/04, model choice -> v2.7/12, thinking per story -> v2.7/08, open-source Jev -> v2.8/14
+
+## v2.7
+- 00-overview: WRAPPED — 39 wrap record 2026-10-14 — scope, build order, status
+- 01-docs-and-in-app-guidance: BUILT — cf35ec22, 6dcfccb8; triage applied in 29 — docs + feature registry + Help
+- 02-v26-carry-in: BUILT — C2 e9082dd5, C6-C10 74c8f50a, C1 storyScenario.ts, C13 spikeFlags test, C11-F1a evidenceCut.ts (bd1f3d61), C14 contextLimit table; model rows -> v2.8/01 §B (bb610004, 0b4bce60)
+- 03-group-chats-only: BUILT — 41c0c07e; makeGroup.ts, soloRemoval.guard — no group, no story
+- 04-story-health-center: BUILT — 41c0c07e; runtime/checks.ts — one check registry
+- 05-story-briefing: BUILT — 41c0c07e (static half); LLM drafting -> v2.8/10 (briefingDraft on) — briefing + Before you start
+- 06-story-presence-ui: BUILT — 41c0c07e; roll chips C4/C5/C7/C9a -> v2.8/04 -> v2.7/33 W4 / v2.7/36 — plays index, badges, panels
+- 07-adolion-campaign: BUILT — campaign 8012a61/b61639f/b65b5e6/c0927b5 (A1-A3, A6-A8); A4/A5 -> v2.7/38
+- 08-thinking-per-story: BUILT — option A e9082dd5 (model-not-thinking check); R4 story level 0b4bce60; option C refused
+- 09-commitment-double-negatives: BUILT — option E e9082dd5; B only if a session shows the miss (no session did); D refused
+- 10-sp2-recommit-v2: BUILT — option C e9082dd5; option A -> v2.7/33 W1 (spikes.editReread, spikes on by default)
+- 11-c4-option-b-restage: DROPPED — keep (c); option E -> v3.0/05.3
+- 12-model-choice: DROPPED (decision) — keep Artemis v1.1; funded thinking A/B -> v2.8/01 §D
+- 12a-model-switch-checklist: RESEARCH — runbook
+- 13-warden-lore-one-request: DROPPED — keep separate request (owner 2026-10-03)
+- 14-b10-cli-judge: BUILT — B10 DROPPED as runtime judge; picker + context table built as 02 C14
+- 15-sp10-tool-call-turns: BUILT — B guide note + C probe removed (8f850724); option A -> v3.0/05.2
+- 16-test-plan: FOLDED — C2 tier-D scenarios written b5ab7d7e (not run) -> v2.8/24
+- 17-self-contained-images: BUILT — route A/B, discovery (src/image); LI/CL acceptance PARTIAL -> 32 -> v2.8/24 (images on hold)
+- 18-sprite-generation: BUILT — src/sprites/builder; multi-character LI + identity rating owed -> 32 W5
+- 19-talking-sprites: BUILT — frames + animator; S28 blind mouth rating never run (owner chose two-frame, 32 W6); rig D -> v3.0/05
+- 20-living-cards: BUILT — cardOverlay now default on (sprites/settings.ts:64); S32-1/S32-2 -> 32 W8
+- 21-belle-image-pilot: RESEARCH — pilot record
+- 22-local-residency: BUILT — scripts/local controller, VRAM arbiter; FLUX families removed by 31; controller reworked v3.0/06-09
+- 22b-residency-harvest-2026-10-07: PARTIAL — 6 of 9 fixed; rows 6 (partial "full" layout), 7 (live-check RAM), 9 (reserve busy-poll) left Open; local tooling, superseded by v3.0 controller
+- 23-local-residency-freetoken: RESEARCH — no code ported by design
+- 24-image-and-local-completion: PARTIAL — D green; S28, S32-2, route/clean-host and final docs owed -> 32
+- 25-flux-memory-and-backend-spikes: DROPPED — FLUX removed (31)
+- 26-sprite-quality-and-speed: BUILT — owner visual approval 2026-10-07
+- 27-main-st-rollout: BUILT — complete 2026-10-06
+- 28-saga-main-cast: PARTIAL — 8 base packs done; open rows parked
+  - 28/31 authored outfits, living-card prompt repair, text->image recovery gate, Saga integration x2: DROPPED — campaign images on hold (owner 2026-10-15, v2.8/70:32)
+- 29-settings-by-area: BUILT — v2.7-29-settings merged; availability filtering not built by decision (one build)
+- 30-in-plugin-guide: BUILT — 01b9f8f2, 7f3bf89d; decision 3 screenshots not done (renderer refuses images)
+- 31-flux-out-and-tooling-split: BUILT — §A/§B v2.7-31-flux-out; §C parallel gates kept
+- 32-images-and-living-characters: PARTIAL — W2, W4, W6, W7, W9 built; W1/W3/W5 verified at D only
+  - 32/W8 living cards S32-1/S32-2: NOT BUILT (measurement only) — parked with images on hold
+  - 32/W1-W7 LI/CL/RP acceptance: owed -> v2.8/24 image track (on hold)
+- 33-player-loop-fixes: BUILT — W1 edit re-read, W2 agency auto, W3 N6 miner + N1 attentionCheck (judge uses all on, judge/settings.ts:88), W4 suggestions
+  - 33/N6 repetition nudge (warden note): FOLDED — -> v2.8/13
+  - 33/J7.2 canon verification: FOLDED — -> v2.8/13 (judge/canonVerify.ts exists)
+- 34-player-persona-and-start-setup: BUILT — playerSetup*.ts; judge fit check -> v3.0/05.5
+- 35-world-pressure-and-open-stretches: PARTIAL — Phase 2 open stretches built (engine/stretch.ts)
+  - 35/Phase 1 SP6 measurement: owed — INCOMPLETE (wrap record)
+  - 35/Phase 3 production complication component: FOLDED — gated on SP6 PASS, -> v2.8/49; still only spikes/sp6Complications.ts
+  - 35/Phase 4 pressure / trigger quiet: FOLDED — refused by validate/stretch.ts NOT_BUILT ["pressure","trigger"]; -> v2.8/19, v2.8/49
+  - 35/Phase 5 N3/N5 stall + adversity: FOLDED — -> v2.8/13
+- 36-quests-and-story-panels: BUILT — quests, checks, widgets; clock ships (wrap B2)
+- 37-character-life: BUILT — engine/life/*; L6 voice warden = judge.uses.wardenVoice (on); L5 -> v2.8/54 spikes.thoughtCarry
+- 38-adolion-campaign: PARTIAL — A4, D13a/b/d/e built (campaign); A5 owner playtest owed; D13c anim frames DROPPED (images on hold, v2.8/70:32)
+- 39-test-from-zero: WRAPPED — Phase C INCOMPLETE; B1/B2 partial; open rows -> v2.8/24
+- 39a-parallel-runs-and-coverage: PARTIAL — run evidence + so-pod tunnel/podCapture built
+  - 39a/T1 st-lanes swap: NOT BUILT — no swap verb in st-lanes.mts
+  - 39a/T4 st-lanes queue <file>: FOLDED — superseded by batch --list (test/batches)
+  - 39a/T3 /props in run header: PARTIAL — podCapture.mts reads /props per pod, run header does not
+- 41-prompt-size-and-cache: PARTIAL — measured; proposals
+  - 41/P3 Narrator cast holdings scope: BUILT — v2.7-41-p3 (renderNarratorHoldings), B1-NARR PASS run 1
+  - 41/P5 depth consolidation: BUILT — injectionRegistry playerRole/sceneHistory/ledger depth 4
+  - 41/P1 bounded history: owed — owner config; B1-HIST INCOMPLETE
+  - 41/P2 pod --swa-full prefix reuse: DROPPED — B1-PFX FAIL x2 (Pod 2 record)
+  - 41/P4 cross-member prefix (join cards): DROPPED — owner rule: no layout change for cache without blind rating (architecture.md local backend)
+  - 41/P6 memory requests off pod: RESEARCH — record only
+- RENUMBER: RESEARCH — move map
+- review-2026-10-03: RESEARCH — review findings applied
+
+## v2.8 (plans 00-41, subfolders, Astra reviews)
+
+How v2.8 closed: v2.9/13-close-out.md (owner 2026-10-25) closed v2.8 with C1-C11; everything else -> v3.0/05 §From the v2.8/v2.9 close-out (42 W4 redesign, long-context R2/R7/R12 SP6/R3 K5/R5, 55-59). Earlier, 70 §Owner revision 2026-10-17 (lean suite) moved every cloud-model row (CL raters, journeys, O/33-W block) to v3.0 and kept SP6/R7/PFX/HIST/blind-pack arms "on a pod when the owner says". Plans 02, 03, 20 moved to v2.7 (38, 34, 37); 05-08 -> v2.7 17-20; no files here.
+
+- 00-overview: RESEARCH (index) — status table last updated 2026-10-14 — plan index, rules, gate taxonomy
+- 01-v27-carry-over: PARTIAL — 0b4bce608, dca285e5/8b46324f/44bade38, 0ffbdcb6 — v2.7 follow-up: build rows done, measurements unrun
+  - 01/§A O1-O16: FOLDED — -> v2.7 39 C5 (01 §A "Absorbed 2026-10-07") — owed acceptance of merged v2.7 work
+  - 01/C3: BUILT — dca285e5, 8b46324f (vectorYield), 44bade38 (stall grace); 31 judge-throughput 0/57 — warden/lore-check timeouts fix
+  - 01/C12: BUILT — 0b4bce608 (per-scene lore score memo, runtime/loreSelect.ts) — lore-select batching
+  - 01/C11-F1, F2, F7: BUILT — 0b4bce608 (talkControl no_repeat, per-value commit_evidence, rating guard) — campaign carry-in fixes
+  - 01/C13-b: BUILT — 0ffbdcb6, 31dcafb4 (owner override, plan 40); runtime/curatorIndexArm.ts — curator digest; real calibration owed
+  - 01/§C SP2 option A: FOLDED — -> v2.7 33 W1 — re-commit after edit
+  - 01/§D funded thinking A/B: DROPPED — v3.0/05 "R8 thinking A/B dropped (owner keeps thinking on)" 2026-10-25
+  - 01/§E R4 story reasoning level: BUILT — 0b4bce608 (story `reasoning`, Studio "Reply thinking", spikes.reasoningEffect on) — B1-R4 blind pairs owed
+  - 01/§F M1-M5 frozen v2.6 measurements: PARTIAL — intents scorer built (2964ab14b); Q-M5/P3, B2, C3 pack, W6, other packs never run/rated
+  - 01/§G over-steer card: PARTIAL — card T6-5 in charters.json (0b4bce608); Claude's 40-turn session never run (70 X/D10)
+  - 01/§H send latency H1/H2: FOLDED — -> 31 F1/F18 + queue X2 (tokenize bypass, p95 808 ms) + vectorYield 8b46324f
+- 04-story-presence-panels: BUILT — 78cb60c71 (panels-rest); C4/C7/C9a in v2.7 36, C5 in v2.7 33 — Journal, suggestions, stat sheet, roll chips; C5 CL owed
+- 09-wizard-assistant: BUILT — 91bfc1163, ad8485b77; harvest c90d9635..1dfdcc5f — knowledge base, Ask, Build a character, §F tool calls
+  - 09/A knowledge base, B Ask, C tutorial, F native tool calls: BUILT — copilot/agent, stHost/profileToolBridge.ts
+  - 09/N2b-N2e owner decisions: BUILT — v2.8-owner-decisions (group rule, 60/36 budgets, default model)
+  - 09/harvest A1-A5, A8 (card checks, bounded revision, read-back): BUILT — src/wizard/cardChecks.ts, utils/cardReadBack.ts
+  - 09/A6 card revision: BUILT — floor MISS 0/10 recorded (owner 2026-10-16: miss stands); A6a 10/10 x2, A6b 2/10, 1/10
+  - 09/fold V10 reference-not-instructions: PARTIAL — only polishTools.ts/cardRead framing; extraction/contract prompts untouched
+  - 09/fold V11 example-dialogue monotony warning: NOT BUILT — no check in src/wizard/cardChecks.ts
+- 10-briefing-drafting: BUILT — 22286afb8 (setBriefing op/tool/recipe, per-chat draft) — CL spoiler/usefulness floors never run
+- 11-curator-create-op: BUILT — v2.8-curator-create; createNearDup.ts, createdStamp.ts, createdReaper.ts — create op, contract B
+  - 11/offline propose floor: BUILT — MISS 0.444/0.694 vs 0.90 recorded, on by default (owner 2026-10-09)
+  - 11/A15-A17 near-dup, stamp + reaper, writer census: BUILT — stagecraft/createNearDup.ts, runtime/lorebookWriters.guard.test.ts
+  - 11/M17 J8 create checks: BUILT — 31 pod round 2026-10-10 "every J8 create check green x2"
+  - 11/H9b destructive-rewrite guard in auto: NOT BUILT — no isDestructiveRewrite in src
+  - 11/H9c durable op id in stamp/ledger: NOT BUILT — createdStamp.ts has no op=
+  - 11/H14b "lasting identity" create rule: NOT BUILT — createCandidate gate unchanged
+  - 11/H16b decline key without op text: NOT BUILT — declineKey still includes normalize(opText) (stagecraft/proposal.ts:88)
+- 12-j6d-shadow-record: PARTIAL — src/extraction/shadowReplay.ts, so-j6d-replay.mts (v2.8-offline-replays) — reconstruction built; extractor leg never ran (0 real reads rebuild)
+- 13-j7-judge-ideas: PARTIAL — 337e32fcb, a7c4fbaac; judge/readiness.ts uses — Phase A every idea; consumers for passes
+  - 13/J7.2, J7.7 canonVerify/canonDraft: BUILT — src/judge/canonVerify.ts, 337e32fcb
+  - 13/N1, N2, N3, N5, N6, N7 consumers: BUILT — runtime/judgeIdeasWarden.ts, image/judgePicture.ts (on by default)
+  - 13/J7.3, J7.4, J7.5: BUILT — evaluation only by plan (PASS x2), no consumer by design
+  - 13/J7.6 per-quality floors: BUILT — Phase A run (Gate record J7.6), no floor moved (F16 blocks)
+  - 13/J7.1 scene-break confirmation: NOT BUILT — FAIL x2 (recall 0.83 vs 0.95); needs a new floor decision
+  - 13/N4 scene kind on reply path: NOT BUILT — p95 miss run 1; third run "if the owner wants" never asked
+  - 13/N8 relationship judge arm: NOT BUILT — blocked on v2.8 20 M1 (moved to v2.7 37); never revisited
+  - 13/"ride the warden call" bundle: NOT BUILT — B4 deviation: 3 separate off-path calls per reply
+- 14-open-source-jev: PARTIAL — 9fe2ee4e0 (systemone-local provider) — local judge provider built; memory-pairs only calibrated
+  - 14/A1 provider + plugin route + tray: BUILT — 9fe2ee4e0, server-plugin judge
+  - 14/A1 calibration other uses, Plumb-4B, A2 NLI, play-load: DROPPED — owner 2026-10-14 "local judge deferred to v3.0" (14 last section)
+- 15-cue-scene-read-merge: NOT BUILT — no commit; 40 §Out of scope; 70 R10 CL row -> v3.0 by lean revision — A/B before any merge
+- 16-sp5-story-scenario: BUILT — cf52846e2/3fb1743c8 (SP5.b promoted); live-v25-09-sp5-scenario.json green in suite:nomodel — O13 real-reply leg owed
+- 17-sp6-complication-pool: FOLDED — -> v3.0/05 §From v2.8/v2.9 (R12 SP6 long-context); never run — SP6 measurement
+- 18-quests-and-game-layer: PARTIAL — Q1-Q5 in v2.7 36; Q7 + check `when` built — quests/game layer + public sheet
+  - 18/Q1-Q5: FOLDED — -> v2.7 36 (00 re-scope 2026-10-07)
+  - 18/Q6 production complications: FOLDED — -> v2.7 35; gated on SP6, which -> v3.0/05
+  - 18/Q7 public sheet to narrator (ex-64): BUILT — copilot/guideTopicsSheet.ts, features/gameFeatures.ts; S1-S6 met
+  - 18/M18w check `when`: BUILT — `check-attempts` detector in engine/rollbackDetectors.ts
+  - 18/Q7 S8 harness: BUILT — 98711351b (so-q7-failure.mts); real run owed; S7 RP deferred (70 X)
+  - 18/fold G07 player authors feelings: BUILT — PLAYER_MIND_CLAUSE in engine/agency.ts (v2.9-decided-2026-10-25)
+  - 18/fold G02 margin word + whose attempt: NOT BUILT — no actor wording in storyCheckDraws.ts
+- 19-open-stretches: PARTIAL — v2.7 35 + A6 ef94cc26, 254a92f2/2907b686 — open stubs, encounter pool, quiet trigger, open anchors
+  - 19/engine half, named destination, Studio/wizard: BUILT — v2.7 35 6268b564, ef94cc26
+  - 19/encounter pool, trigger quiet, open anchors: BUILT — 254a92f2, 2907b686 (engine/stretch.ts)
+  - 19/pressure + trigger "complications": FOLDED — needs SP6 -> v3.0/05; validator refuses it
+  - 19/epilogue play (decision 5): NOT BUILT — waits on M2, which never ran
+  - 19/engagement latching, pool spent-ness: NOT BUILT — 19 §Owed 2026-10-13
+  - 19/owner Q1 director stubs as open stretches, Q2 destination-less fallback: NOT BUILT — owner questions never answered
+- 21-smart-context-harvest: PARTIAL — v2.8-a12-e0, v2.8-e0-run, v2.8-witness-real — E0 + §6.2 offline evaluations
+  - 21/E0 ranking evaluation: BUILT — winner (d) judge re-rank, hit@4 0.905 (Gate record 2026-10-16)
+  - 21/§6.2 offline witness feasibility: BUILT — run FAIL VR1 0.708 / VR2 4 nonces (2026-10-17); verbatim recall stays v3.0
+  - 21/fold M10 recency scaled to chat length: NOT BUILT — memory/score.ts still age/12
+- 22-living-story-director: BUILT — v2.8-living-director, ca8e6e4c1, b8de063a; src/generation/living — director M1-M3 + branching/prefetch
+  - 22/owner questions 1, 5, 6 (budget, thresholds calibration, critic strictness): NOT BUILT — "stay open" 2026-10-10, never decided
+  - 22/H1 prepared world facts: FOLDED — -> v2.8 62 (other slice)
+  - 22/fold N05 re-establish interrupted conversation: NOT BUILT — no commit
+  - 22/fold N15 recovery after setbacks: NOT BUILT — no commit
+- 23-story-widgets: BUILT — v2.8-story-widgets, 70ab9a7 (A4 follow-ups); engine/validate/widgets.ts `html` — clues, map, intents, sandboxed HTML; all rows built
+- 24-test-plan: FOLDED — -> 70 final suite, then 70 lean revision 2026-10-17 — feature/validation matrix, capped budget
+- 24-coverage-2026-10-14: RESEARCH — generated coverage report (115 green, 0 red)
+- 25-tunnelvision-pattern-harvest / 25-tunnelvision-report: BUILT — A14 report; A15-A21 built (3892086f, 50bcbc2b, 8c3b938a) — TV re-harvest
+  - 25/rank 5 A19 constant entries wait for review: FOLDED — reversed by owner 2026-11-01 (v3.0 43 K2, auto accepts constant)
+  - 25/rank 8 P13 lore re-injection cooldown: NOT BUILT — pointed at 21/A12, never planned; no code
+- 26-test-and-gate-speed: FOLDED — -> v2.7 (00 status "pulled into v2.7") — faster gates, gates:quick
+- 27-gamification-prior-art-deep-dive / 27-gamification-report: RESEARCH — fed v2.7 35-37
+- 28-gpu-broker-in-st-plugin: BUILT — d07bf388 (media stack); server-plugin/story-orchestrator-gpu; R14 retainBatches default on — LT median floor MISS 78 s recorded
+- 29-st-image-workflows-in-stories: BUILT — d07bf388; image/runtime.ts story-workflow; LI PASS x2 lane 38 — two-workflow story run owed (images on hold)
+- 30-model-downloads-civitai-hf: BUILT — d07bf388; media/downloads.mjs; HF DWPose download 2026-10-11 — Civitai real download never run
+- 31-v27-wrap-backlog: PARTIAL — F1-F29 fixed (F5-F9, F16, F17, F19-F27 records) — measure/fix/develop backlog
+  - 31/F rows F2-F9, F11, F12, F15-F17, F19-F21, F23-F29: BUILT — per-row fix commits in 31 (v2.8-small-fixes, -judge-throughput, -local-3090)
+  - 31/F1, F18: FOLDED — -> X2 + vectorYield (see 01/§H)
+  - 31/F22 C3 x2 on one build: PARTIAL — judge-throughput fix 0/57 timeouts; formal so-judge timeouts x2 never rerun
+  - 31/F10 D rows with no runner: FOLDED — -> 40 §3 no-model scenarios (12/12 green x2)
+  - 31/F13 campaign sprites, F14 owner flags: FOLDED — F13 -> X6 (images on hold 2026-10-15); F14 -> v2.9 13 C1
+  - 31/D1-D11: BUILT — D2 agenda proposals built; others = plans 01, 09-11, 21-23, 25, 28-30, 04, 34
+  - 31/M7, M8, M10, M11, M13, M16, M17: BUILT — measured (records in 31)
+  - 31/M1-M6, M9, M12, M14, M15, M18-M25: see Owed
+- 32-queue: RESEARCH — ordered queue / index; points to v2.9 13 close-out
+- 33-pose-library-and-avatars: BUILT — v2.8-poses; src/sprites/poses; full S0 P2 PCK 0.860 — pose library + layered looks
+  - 33/lie_side: BUILT — repaired geometry MISS 0.333 vs 0.70; owner 2026-10-14 keeps it listed
+  - 33/P4: DROPPED — not needed after full S0 (P2 met)
+  - 33/product Acceptance latency pair x2: PARTIAL — 2026-10-15 INCOMPLETE (owner pause); images on hold
+- 34-lorebook-features: BUILT — 1cb58c18; harvest A3/A3a/A4 + A7 run (2245e4206) — outlets, regex keys, NOT logic, triggers, key preview/lint
+- 35-test-coverage: PARTIAL — harvest G1/G2, G5-G8 built (b8701973, v2.8-harvest-rest) — coverage audit + grader hygiene
+  - 35/G3, G4, G4r, G9, G10: PARTIAL — fixtures/scorers built; CL runs never made
+  - 35/folds V10 fixtures, E01-E05, M09, C01, G06, G07 fixtures, A04, A06: NOT BUILT — no commits (v2.9 triage folds)
+- 36-live-head: BUILT — v2.8-live-head, 9566b088; src/sprites/liveHead; LI2-LI6 pass — LI1 misses by 0.06 ms; laptop unmeasured
+  - 36/fold A12 instrument the animation stall: NOT BUILT — no commit
+- 37-codex-handoff: BUILT — A0-A5 and B1-B6 done (records in 33/36/28/29/01/34/19/13) — task index
+  - 37/A6 campaign sprite fixes (X6): DROPPED — held: campaign images on hold, owner 2026-10-15 (70 line 32)
+- 38-muted-cast-repair: BUILT — fixed 2026-10-11 (queue X9), lane 30 x2 — muted cast no longer blocks setup
+- 40-build-now-no-gpu: BUILT — 50bcbc2b, 3892086f, 8c3b938a, 004abc8a, v2.8-nomodel-scenarios — no-GPU execution index; §3 scenarios 12/12 x2
+  - 40/orphaned living-frontier diagnostics fix (charming-wright-d54382): NOT BUILT — "stays in the backup, unreviewed" (40 integration record)
+- 41-product-integration-and-image-models: PARTIAL — d1a3f487 (stage 2), 9aead40bf — reference pack, Qwen POC, one flow
+  - 41/stage 1 review + POC: BUILT — decision retain current routes (2026-10-13)
+  - 41/stage 2 deterministic + 2b rigs: BUILT — d1a3f487, 9aead40bf
+  - 41/§5 journey pair: PARTIAL — v2.9 13: functional 2/2, gpu-idle floor confounded; clean-GPU rerun owed
+  - 41/H16i Danbooru tag canonicalisation: NOT BUILT — no tag vocabulary in src/image
+  - 41/look-to-rig texture reuse: NOT BUILT — "remains unmeasured"
+- ui-rework / ui-setting-placement: BUILT — src/components/workspace (later reworked by v3.0 29) — workspace design + placement inventory
+- extension-research-2026-10-14/: RESEARCH — 31 repo notes + SUMMARY H1-H16; triaged in 61 (other slice)
+- extension-research-2026-10-21/: RESEARCH — 16 repo notes; triaged in v2.9/01-triage-sol.md
+- gamification-research/: RESEARCH — 23 tool notes feeding 27
+- review-astra-2026-10-14: RESEARCH — plans 42-53 review; applied in each plan's "Review 2026-10-14 (Astra)" + X11 cap fix
+- review-astra-closed-v27-2026-10-15, review-astra-closed-v28-2026-10-15: RESEARCH — 20 findings; 18 fixed in 2250e127a (61b), 2 queried
+- review-astra-features-code-2026-10-16: RESEARCH — 2 P1 + 2 P2 on 48/49/18 Q7/65/68; fixed on v2.8-features-review-fixes
+- review-astra-harvest-2026-10-16: RESEARCH — revised 61-69 (c0862b81f)
+- review-astra-harvest-code-2026-10-16: RESEARCH — harvest code findings; fixed on v2.8-harvest-review-fixes
+
+Evidence base: master a46020fe9. v2.8 branches named in plan records are deleted, but their "Merge branch 'master' into <branch>"
+commits are ancestors of master (so the branch landed); src paths checked per row. Status tables in `.claude/CLAUDE.md` still say
+v2.8/v2.9 CLOSING; the v2.9 13 freeze (C11) never happened.
+
+## v2.8 (42-81)
+- 42-witness-filter-v2: PARTIAL — §0 + B on master (`memory/audience.ts`, `audienceRules.ts`, `memory/witness/contract.ts`); W4 FAIL 2026-10-25 -> v3.0 12 — span witness record
+  - 42/§0 audience contract: BUILT — `src/memory/audience.ts`, `audienceRules.ts` — shared source span + mayAdd/mayRemove
+  - 42/B witness lines + `extras.witness` + scorer: BUILT — `memory/witness/*`, `so-witness score` — record exists, never consumed
+  - 42/W4 real-label accuracy: FOLDED — FAIL exact-set 0.088 vs 0.9 (70 Gate record 2026-10-25) -> v3.0 12 redesign — decision gate
+  - 42/step 3 B′ fallback: DROPPED — accuracy failed so step 3 says stop (42 §5.4, owner 2026-10-25) — alternate witness form
+  - 42/C interceptor splice filter: FOLDED — conditional on B passing; -> v3.0 12 (itself parked) — per-member message splice
+  - 42/fold A04 witness acceptance: NOT BUILT — 42 §Folds 2026-10-25, no code/commit — acceptance fixture for witness
+- 43-verbatim-recall: NOT BUILT — runtime never wired (`memory/recall/*` offline harness only); R-Gate2 failed 2026-10-17 — exact-span recall
+  - 43/offline harness + E0 (arm d): BUILT — `src/memory/recall/*`, `so-recall replay`, R-Gate1 met (a3dec11e8) — offline only
+  - 43/D runtime recall (`story_orchestrator_recall`, `memory.verbatimRecall`): NOT BUILT — gate closed (R-Gate2 VR2=4, R-Gate3 needs 42) — waits v3.0 12
+  - 43/F automatic callbacks: NOT BUILT — "later" after D (43 §5) — relevance-ranked recall
+  - 43/folds M08 causal recall, A05: NOT BUILT — 43 §Folds 2026-10-25
+- 44-rumors-and-gossip: PARTIAL — stage 1 + 1b on master (`memory/rumors/spread.ts`, `runtime/rumorPort.ts`, `memory.rumors` on) — typed hearsay
+  - 44/stage 1 authoring + spread + hearsay: BUILT — `engine/rumorSchema.ts`, `validate/rumors.ts`, spread.ts — reversible hops
+  - 44/stage 1b recipient disclosure (`leaks_to`): BUILT — `MemoryInjector.addDisclosureSource` — secret leak to one member
+  - 44/G7/G8/G14 harness: BUILT — `so-rumor-voicing.mts` (merge 98711351b) — measurement tooling, never run
+  - 44/stage 2 extracted rumor rows: NOT BUILT — needs stage-1 gates + G15 (44 Gate record 2026-10-16) — read-derived hearsay
+  - 44/option C, option F: NOT BUILT — 44 Gate record "not built: stage 2, C, option F" — no decision recorded
+- 45-new-game-plus: BUILT — `runtime/carryCandidate.ts`, `carryUnit.ts`, `validate/carry.ts`; seal PASS 2026-10-25 (v2.9 13 C2) — sequel/replay carry
+  - 45/B typed carry, C "Previously…", D replay: BUILT — carry fixtures, `INJECTION_REGISTRY.previously` — per recommendation
+  - 45/E trophy shelf (M45e): BUILT — Continue › Finished stories (queue M45e, merge 6dfc1ee1f)
+  - 45/C′, D′: DROPPED — rejected in 45 §Options
+- 46-consequences-recap: BUILT — `runtime/consequences.ts`, boundary work `recap` — authored + neutral recap, evidenced "Because you"
+  - 46/A authored + neutral lines: BUILT — `deriveRefs` consequences.ts:175
+  - 46/B evidence-linked "Because you…": BUILT — `playerSpan` commit guard (architecture §recap)
+  - 46/B₀, C model pass, D chapter consequences: DROPPED — 46 §Recommendation "not built" (owner approved 2026-10-14)
+- 47-promises-remembered: BUILT — `memory/promises/*`, `runtime/promisePort.ts`; H rerun PASS 2026-10-25 — exact-quote promises
+  - 47/C typed promise lines + reminders: BUILT — impl.ts, live-v28-47 PASS (70 Gate record)
+  - 47/P1/P2/P6/P8 harness: BUILT — `so-promises.mts` (merge 270997b5d) — never run
+  - 47/F NPC promises to player: FOLDED — -> v2.8 55 A (`engine/life/commitments.ts`) and v3.0 50 member promises
+  - 47/party promises (unnamed groups): DROPPED — v1 refuses; "may come later" (47 §Unresolved)
+- 48-director-scene-test: BUILT — `generation/living/sceneTest.ts`, `extras.living.sceneTests` — frozen chaos draw
+  - 48/A narrowed: BUILT — S1-S6, S12, S13 jest; review fixes 99931d7d, d03b37ca
+  - 48/S7-S11 replay harness: BUILT — `so-scene-test-replay.mts` (merge 87281d31a) — never run
+  - 48/B steering line for authored stories: DROPPED — "not now", refused until SP6 (48 decision 4)
+  - 48/C chaos moved by outcomes: DROPPED — refused (48 decision 5)
+  - 48/authored chaos quality: DROPPED — deferred, no checkpoint effect exists (48 §Recommendation)
+  - 48/interrupt member focus: NOT BUILT — "later, with 49 Phase 3" — whereabouts-aware focus
+- 49-complications-and-twists: PARTIAL — only `pacing/focus.ts` focusPick built — complication pool
+  - 49/focusPick: BUILT — `src/pacing/focus.ts`, C4 green, fix 23af055d
+  - 49/Phase 3 production component (G17/G19/G21): NOT BUILT — gated on SP6 PASS; SP6 never run, moved to v3.0 A3 long context
+  - 49/Phase 4 pressure in open stretches: NOT BUILT — after Phase 3
+  - 49/folds G04 weighted outcomes (G19), N15 recovery: NOT BUILT — 49 §Folds 2026-10-25
+- 50-story-calendar: PARTIAL — B1a/B1b/B1c core on master (`engine/life/clock.ts`, `calendar.ts`) — canonical story_time
+  - 50/B1a + B1b + B1c core: BUILT — clock.ts, `life_time_read`, `story-time` rollback detector; T8 4/4 (v2.9 13 C4)
+  - 50/B1c rest (clock widget on time_part, player time display, H5b time chips): NOT BUILT — 50 §Gate record "owed"
+  - 50/B2 skip read + director `time` op + `per_days` agendas (T9/T10/T12): NOT BUILT — decided (decision 6), no code; v3.0 57 B4 cites it as a harvest row
+  - 50/B3 scene-break advancement: DROPPED — deferred by decision 2/6 until B2 stable
+  - 50/R15 realization status for meanwhile notes: NOT BUILT — "deferred note, not planned"
+  - 50/folds M02 story-time span on chapter cards: FOLDED — -> v3.0 35 (PLANNED, not built)
+  - 50/fold M03 chronology: NOT BUILT — 50 §Folds 2026-10-25
+- 51-relationship-labels: BUILT — `engine/life/labels.ts`, `runtime/labelView.ts`, detector `relationship-labels` — public/secret labels
+  - 51/A labels + latched reveal: BUILT — R1-R4 jest, no-model lane green 2026-10-16
+  - 51/B bands, C model labels, D manual reveal: DROPPED — 51 §Options/recommendation A (D rejected, B only via follows_feeling)
+  - 51/folds G05 slow-burn caps, G06, N06 mood causes, A08: NOT BUILT — 51 §Folds 2026-10-25; v3.0 30 index wrongly lists slow-burn caps as built
+- 52-people-places-codex: BUILT — `engine/codex.ts`, `runtime/codexView.ts`, `knownEntities` — people/places pages
+  - 52/A codex + SC1-SC5 shared contract: BUILT — `ROLLBACK_DETECTORS`, boundaryOrder.test.ts
+  - 52/E return visits (M52e): BUILT — `places[].returns` (merge 6dfc1ee1f)
+  - 52/B learn_from_memory facts: DROPPED — decision 2 "B later" (52 Gate record "not built, as decided")
+  - 52/C generated pages, D clues-only: DROPPED — rejected in 52 §Options
+  - 52/H14b wording (settled past events allowed): NOT BUILT — "wording change owed" (52 addendum); unverified since
+  - 52/folds G15 people met (option B), N20/A13 codex supersede: NOT BUILT — 52 §Folds 2026-10-25
+- 53-reputation-factions: BUILT — `engine/validate/factions.ts`, `rep_*` detector `factions`; disabled-member rule 2026-10-25 — standing + bands
+  - 53/A authored factions + moves: BUILT — v28-53-disabled-hears-no-present green x2 (v2.9 13 C6)
+  - 53/B extractor-read nudges: DROPPED — "not now; measure after A ships" (53 decision 2)
+  - 53/C ledger-driven, D per-member only: DROPPED — rejected in 53 §Options
+- 54-inner-voice-l5: BUILT — `runtime/spikes/thoughtCarry.ts`, `spikes.thoughtCarry` on (merge 3a716f2b8) — carried thought
+  - 54/fold A06 thought-carry fresh corpus: NOT BUILT — 54 §Folds 2026-10-25
+- 55-npc-commitments: PARTIAL — A built (`engine/life/commitments.ts`, merge 6dfc1ee1f + 1c77b8537); moved to v3.0 then parked — NPC promises to player
+  - 55/A authored commitments: BUILT — M1-M6 green, payload case group-commitments
+  - 55/B `[pledged]` read lines: DROPPED — parked with 55-59 until a playtest flag (v3.0 00 §216, owner 2026-10-25 #7)
+- 56-social-permissions: DROPPED — candidate, never built; parked until playtest flag (v3.0 00-overview line 216) — member permissions
+- 57-shared-rituals: DROPPED — same parking (v3.0 00 line 216) — recurring shared cues
+- 58-keepsakes: DROPPED — same parking; blocks 65 keepsake lines; folds E04/G08 not built — keepsakes tied to witnessed moments
+- 59-reconciliation-beats: DROPPED — same parking (v3.0 00 line 216) — beat detection after conflict
+- 60-extension-harvest-fixes: BUILT — B1-B3, B5, B6, B9-B16 + B4/B8/B17 (queue 2026-10-22), B7 = 69 K17; B18/B19 refuted — harvest defects
+- 61-harvest-triage-2026-10-14: RESEARCH — triage of H1-H16 + v2.4 ideas + R1-R82 into 18/35/46/62-69; owner accepted 2026-10-16 — routing only
+- 61b-astra-closed-fixes: BUILT — every review finding fixed (branch landed, live 2026-10-16/23) — closed-plan correctness fixes
+  - 61b/§For the queue: living scene public labels: PARTIAL — `player_name` exists in `generation/living/export.ts`; "checked, non-spoiling" check unverified
+  - 61b/§For the queue: open-stretch offer receipts + cooldown, director field constraint beyond regex: NOT BUILT — no plan took them
+  - 61b/§For the queue: v2.7/v2.8 player-experience suggestions (~16 items): NOT BUILT — listed only, no plan/triage row
+- 62-quantum-ogre-and-prepared-facts: PARTIAL — stage 1 probe run 2026-10-17 (Q1 0/60 x2) — continuity probe, prepared facts
+  - 62/stage 1 probe: BUILT — Sol relay lane 84 x2 (62 Gate record)
+  - 62/stage 2 authored prepared facts: NOT BUILT — owner decision pending since 2026-10-17, never taken
+  - 62/stage 3 model-filled facts: NOT BUILT — only after stage 2 + session
+- 63-stepped-history-window: PARTIAL — tooling built (`so-trim-arms`, `so-history-recall`); no window — front-trim latency A/B
+  - 63/H1/H6r latency arms: NOT BUILT (run) — see Owed; rides v3.0 A3 long context
+  - 63/B stateless stepped window: NOT BUILT — owner's call after measurement, which never ran
+- 64-public-sheet-to-narrator: FOLDED — -> 18 §Phase Q7 + 46 (built 2026-10-16, queue M64) — pointer file
+- 65-here-now-scene-card: BUILT — v1 `scene` widget + A+ labels/standing (queue M65); Here now tab later owned by v3.0 29 — scene card
+  - 65/keepsake lines: NOT BUILT — blocked on 58 (parked)
+- 66-authoring-quality-cards-and-lore: FOLDED — -> 09 + 34 §Harvest phase (other slice) — pointer
+- 67-grader-hygiene-and-adversarial-fixtures: FOLDED — -> 35 §Harvest phase + 24 (G1-G10, queue M67) — pointer
+- 68-your-move-chip: BUILT — Y1-Y6 met, live x2 lane 67 (queue M68) — revision-bound hand-back chip
+- 69-harvest-hardening-bundle: PARTIAL — 15 of 17 items built (queue M69) — small hardening items
+  - 69/K1a, K2, K3 (+acknowledge), K5, K6, K6b, K7, K8, K9, K10 (info check), K11, K12, K13, K14, K15, K17: BUILT — commits in 69 Gate records (b1490976, 1451f01c, aab4a05a, ...)
+  - 69/K16: DROPPED — measured, nothing to build (7e98143f)
+  - 69/K4 last-word request rewrite: DROPPED — conditional; B8 built 2026-10-22, no evidence it is needed (69 §K4)
+  - 69/K1b compaction retained-fact check (CL): NOT BUILT — owed; checklist must be written outside the repo by another model
+  - 69/folds M05 fold holes, M06 VectFox keys: BUILT — 042443848
+  - 69/fold M12/A02 stopped partial (K13): BUILT — `runtime/stoppedReply.ts`, A02 green x2
+  - 69/folds G03 stale-build check, G13 image upload read-back: NOT BUILT — 69 §Folds 2026-10-25, no commit
+- 70-final-suite: PARTIAL — lean suite x1 on G/H/I, verdict PARTIAL (70 Gate record 2026-10-25) — v2.8 final real-model suite
+  - 70/lean rows (GS1, GS6, 47, T8, 45 seal, 42 W4): BUILT (ran) — GS1 9/9, 47 PASS, seal PASS on rerun; W4/GS6.8 recorded misses
+  - 70/image POC rows (41 journey, 33 latency pair): DROPPED — owner: images on hold (70 Gate record)
+  - 70/cloud-model rows (AS-smoke x9, GS2, journeys, CL raters): FOLDED — "move to v3.0" (owner 2026-10-17); no v3.0 doc lists them
+  - 70/per-plan measurements (44 G7/G8/G14, 47 P1-P8, 48 S7-S11, etc.): NOT BUILT (run) — "stay in v2.8, run on a pod when owner says"; never run
+  - 70/owner-surfaces human rubric: NOT BUILT (run) — superseded by the owner playtest, never run
+- 71-gpu-plan: FOLDED — planning only; replaced by 70 lean revision 2026-10-17 (owner could not afford ~68 h) — GPU budget plan
+- 72-tour-setup-path: BUILT — `src/guide/tour/CoachMarks.tsx`, `coachFlows.ts`, `docs/dev/style.md` — tour coach + setup path
+- 74-live-character-motion: PARTIAL — step 1 built (`sprites/liveHead/hair.ts`, `hand.ts`, `motionDriver`) — live head motion
+  - 74/step 1 springs, sway, hands, gestures: BUILT — merge into master (branch v2.8-live-head-motion landed)
+  - 74/step 2 full-body pose rigs: DROPPED — trial NO-GO 2026-10-18 (Sol review 5/9 < 8), code dormant in `liveHead/body/`
+  - 74/image-to-video loops: DROPPED — parked to v3.0 05.7
+  - 74/fold A12 instrument the animation stall: NOT BUILT — 74 §Folds 2026-10-25
+- 78-ui-audit-followup: BUILT — merged + installed 2026-10-18 (78 Gate record) — nine UI fixes, story card, busy jobs
+- 79-image-acceptance-followup: BUILT — journey pair a14+a15 GREEN 2026-10-22, merged b220a868f — image acceptance fixes
+- 80-image-quality: BUILT — stages B/R/E/W/Q/C1-C3/A/A2, merged b220a868f; misses recorded (eye width, renders, prep time) — image quality
+- 81-live-head-expressions: BUILT — stages T/E/P/S, merged via v2.8-81-merge (636c25f87); switch-latency floor MISS 4 of 8 — expression textures
+- review-astra-2026-10-14 / -closed-v27/-closed-v28-2026-10-15 / -features-code / -harvest / -harvest-code-2026-10-16: RESEARCH — findings applied in 42-53, 61, 61b, 69 records
+- ui-rework.md: FOLDED — IN BUILD 2026-10-11 (v2.8-ui-rework), superseded by v3.0 29 workspace — design contract
+- ui-setting-placement.md: RESEARCH — setting ownership inventory for the rework
+- extension-research-2026-10-14/: RESEARCH — inputs; triaged by 60/61
+- extension-research-2026-10-21/: RESEARCH — inputs; triaged by v2.9 01
+- gamification-research/: RESEARCH — inputs for plan 27 report (other slice)
+
+## v2.9
+- 00-overview: RESEARCH — status, folds, owner decisions 2026-10-25; status table never moved past CLOSING
+- 01-triage-sol: RESEARCH — Sol triage of the 2026-10-21 harvest; FOLD rows applied 2026-10-25, V3.0 rows copied to v3.0 05 §line 143
+- 02-roster-voice-prevention: BUILT — `engine/deliverySchema.ts` (`roster[].polish`, tics, by_mood), `runtime/delivery/*`; wave 1 297e7234 — voice sheet in private block
+  - 02/S5 `readCharacterCard` wizard tool: BUILT — `stHost/characters.ts` readCharacterCardTexts
+  - 02/S6 attribution measurement: BUILT (ran) — first set gain 0 (miss), harder set +100 (met)
+  - 02/folds V03, N08 mood delivery, N21: BUILT — tics/by_mood in deliverySchema
+  - 02/fold A07 separate distinctness score: NOT BUILT — no scorer found (grep)
+  - 02/fold V06 runtime attribution classifier: FOLDED — -> v3.0 05 (V3.0 verdict)
+- 03-per-character-reply-polish: PARTIAL — S0-S2 on master (shadow), polish off by owner — per-member wording rewrite
+  - 03/S0-S2 spike, core, shadow writer: BUILT — merged 2026-10-22 (03 Gate record)
+  - 03/S2 rating at plan size: FOLDED — -> v3.0 05 / v3.0 17 (13 §Move to v3.0)
+  - 03/S3 automatic polish: FOLDED — -> v3.0 17 (blocked on P0 thought-carry design)
+  - 03/folds V04, V08, V10, V13: NOT BUILT — ride S3 (v3.0 17)
+- 04-reactive-character-cues: BUILT — `engine/cueSchema.ts`, `engine/life/cues.ts`; wave 2 — authored cue bank
+  - 04/slices A-E (remarks, topic tiers, norms, must-lane, reconciliation): BUILT — 04 Gate record 2026-10-21
+  - 04/slice F extraction-assisted topics: DROPPED — optional, owner decision 2 (topics from explicit state)
+  - 04/folds N01 guide framing, N03, N04, N07: BUILT — within slices A-C (04 Gate record)
+- 05-evidenced-story-threads: BUILT — authored-only pattern matcher, wave 1 — story-sifting threads
+  - 05/built-in pattern library: DROPPED — owner decision 1 authored-only
+  - 05/Studio last-matches preview, refold from retained refs, chapter card callbacks: NOT BUILT — 05 §Not built (design limits)
+  - 05/P5 matcher p95 <= 2 ms: MISS recorded (2.7-8.5 ms), no fix planned
+- 06-grounded-next-actions-and-stakes: BUILT — slices 1-4, wave 2; help line player / greyed Author (owner 2026-10-25) — next-action anchors
+  - 06/folds N14 greyed prerequisites, N25 ways to improve a check: BUILT — slice 2/3 + owner decision 2 scenario v29-06-help-line-player
+  - 06/F4 usefulness follow-up: FOLDED — -> v3.0 14 §D1 (rerun 2026-10-31 still MISS -0.15; owner question open)
+- 07-delayed-story-echoes: BUILT — S1-S4, master 2026-10-22; narrator ack 18/20 — delayed consequences
+- 08-player-observations: BUILT — slices 1-4 wave 1 (O1-O3 met) — "You notice…"
+  - 08/O4 task run: NOT BUILT (run) — waits for owner playtest Part A, never run
+  - 08/Studio `quality-never-in-scope` false positive on observations: NOT BUILT — named in 08 status, no fix commit found
+- 09-effective-feature-help: BUILT — 24/24 agreement, Show me 8/8 — Help shows effective state
+- 10-review-sol: RESEARCH — Sol review, fixes applied 2026-10-21
+- 11-test-economy: BUILT — B1, B2 (+ext), B4, B5, B6 (2026-10-25); B3 replay + B6 mutation review built in v3.0 F1/F2 (`so-replay.mts`) — test classes, stop rules
+- 12-owner-playtest: DROPPED — superseded by v3.0 owner-playtest-2026-11-08, never run — owner playtest guide
+- 13-close-out: PARTIAL — C2-C10 done; C1 and C11 open — v2.8/v2.9 close
+  - 13/C1 owner playtest + flag triage: NOT BUILT (run) — never run (v3.0 owner-playtest-2026-11-08 also never run)
+  - 13/C2 NG+ seal: BUILT — PASS 2026-10-25 (c5e3546b, f6740313)
+  - 13/C3 promise row on saga: DROPPED — recorded model miss, prompt unchanged (47 §C3)
+  - 13/C4 T8 flashback: BUILT — 4/4 after fixture correction
+  - 13/C5 06 LT: BUILT (ran) — F4 miss recorded
+  - 13/C6 live checks: BUILT — 06/53 scenarios x2; A02 x2 GREEN 2026-10-26 and 2026-10-27
+  - 13/C7 bundle headroom: BUILT — merged
+  - 13/C8 suite:nomodel x2: BUILT — 188/188 2026-10-26; second green run met 2026-10-28 (v3.0 00 §End batch 2)
+  - 13/C9 copy check: BUILT — Sol, v2.9-13-c9 fixes
+  - 13/C10 B2 extension: BUILT — merged
+  - 13/C11 freeze (one gates + suite:nomodel on frozen commit, status CLOSED): NOT BUILT — status table still CLOSING
+  - 13/image journey rerun (head-box fix): BUILT (ran) — functional 2/2 on GPU, gpu-idle floor miss (v3.0 00 line ~285)
+  - 13/J6 x2: BUILT (ran) — green x2 2026-10-28/30 (v3.0 gpu-queue inventory)
+  - 13/unresolved: does a `degraded` final record count as ended for NG+: NOT BUILT — open question, unanswered
+- _review-brief / _triage-brief / _writer-brief: RESEARCH — agent briefs
+
+## v3.0 (slice a: 00-overview, 01-29, side docs)
+
+Context: v3.0 is IN BUILD, never frozen. 27/28 merged to master 2026-11-28 (d89f1b82c, 80b6d9652), off by default. Unmerged v3.0 branches in this slice: v3.0-facts-candidate-a, v3.0-campaign-talk-s2, v3.0-c4a-requeue, v3.0-oneq-blind, v3.0-llama-r4/07-engine-eval (records landed another way).
+
+- 00-overview: index/replan — tracks A-F + D rows; status table stale in places (10/27/28 now merged) — v3.0 plan index and replan 2026-10-26
+  - 00/A0 prefix-stability gate: BUILT — -> v3.0/13 — first-divergence gate
+  - 00/A1 09 remainder + correctness items: BUILT — 09 + 10 (trimForImage, /cache, key isolation) — controller round 3
+  - 00/A1 story-read line reorder: BUILT-OFF — extraction.readLayout off; live suite intents -0.18 MISS 2026-11-27 (cpu-memory) — read prompt reorder
+  - 00/A2 max-memory profile: BUILT — -> v3.0/10, merged bb5f13b2 — max mode + tray headroom
+  - 00/A3 long-context compaction: FOLDED — -> v3.0/40 (other slice) — compaction near 32K
+  - 00/A4 IQ4_XS vs Q4_K_M: NOT BUILT — owner-gated, conditional on A2 showing VRAM blocks images; no run — smaller text quant
+  - 00/R5 48K context test: NOT BUILT — owner decision 9 (test after A2); ctx40k/48k bench arms never added (gpu-queue 11-28) — long-context profile
+  - 00/B1 image perf: PARTIAL — -> v3.0/11, quick matrix run in 23; --plan full owed — image speed after unlock
+  - 00/B2 head-box GPU verify: BUILT — end batch 2026-10-28 frames 2/2 — sprite head-box race fix
+  - 00/B3 image quality misses: DROPPED — parked until playtest image flags (00 §Replan) — eye width / fringe
+  - 00/B4 05.5 avatars / 05.7 i2v: see 05 — motion and avatars
+  - 00/C1 witness redesign: BUILT — -> v3.0/12 (W2 on, unconsumed) — witness record redesign
+  - 00/C2+D4 promise addressee line: BUILT-OFF — extraction.promiseAddressee off; live suite MISS 11-27; GS6.8 owed — read prompt line
+  - 00/D1 06 F4 usefulness: BUILT — 14 D1 prompt change; rerun F4 -0.15 MISS 2026-10-31; owner Q open — suggestions prompt
+  - 00/D2 cue effect corpus: PARTIAL — cpu-memory C-D2 corpus + model arms 11-27; Sol rating owed — off-screen cue measurement
+  - 00/D3 harder-set repetition: BUILT — 14 D3: metric undefined (0/0), recorded — offline metric
+  - 00/D5 J6.8 flake: BUILT — 14 D5 property assertion; J6 x2 green 10-30 — fixture fix
+  - 00/D6 P5 matcher p95: BUILT — 14 D6 patterns.ts speedup; floor still missed by 0.03-0.19 ms, recorded — perf
+  - 00/D7 real-play rows (05 P3, 07 count): NOT BUILT — waits on owner playtest transcripts, none exist — real-play scoring
+  - 00/D8 Studio false positive: BUILT — cb5b036b — quality-never-in-scope
+  - 00/F1 replay backend: BUILT — v2.9 11 B3 on v3.0-f-test-economy; first record 2026-11-28 (box config) — class R replay
+  - 00/F2 suite:mutation review: BUILT — v2.9 11 B6 review — mutation suite review
+  - 00/F3 controller regression batch list: BUILT — test/batches/controller-regression.json — named batch list
+  - 00/D-EB1..EB6 end-batch defects: BUILT — v3.0-endbatch-fixes, harness-eb, harness-cpu; D-EB3 cause not pinned (C-H1) — end batch fixes
+- 01-sp1-swipe-back-cache: DROPPED (pending) — owner 2026-10-03 auto-drop at v3.0 freeze unless S4 >= 3/100 over 300 turns; spike still in src/runtime/spikes/swipeBack.ts (spikes on by default) — swipe-back state cache
+- 02-sp9-witness-filter-v2: FOLDED — -> v2.8/42 (owner 2026-10-14) — message-level witness filter
+- 03-new-game-plus: FOLDED — -> v2.8/45 (owner 2026-10-14) — sequel carry
+- 04-d6-t22-revisits: DROPPED (parked) — decision-only, waits on over-steer playtest evidence (00 §E); option D -> v2.7 33 W2 — agency default revisits
+- 05-deferred-items: parked list — owner 2026-10-03/10-26 decisions — deferred items with triggers
+  - 05/05.1 layered 2D rig: DROPPED — owner parked 2026-10-07/10-18 — See-through + auto-rig
+  - 05/05.2 SP10 tool-call turns: DROPPED (parked) — trigger unmet (00 §E) — CC tool-call turns
+  - 05/05.3 C4 staging panel: DROPPED (parked) — trigger unmet — report-only staging panel
+  - 05/05.4 runtime verbatim recall: FOLDED — -> v2.8/43 — recall
+  - 05/05.5 persona-fit judge: DROPPED (parked) — no judge use in src/judge/settings.ts — judge persona fit
+  - 05/05.5 per-chat avatars (force_avatar): DROPPED (parked) — owner decision 7 2026-10-26: wait for flags; no code — avatars per look
+  - 05/05.5 same-Jev other hosts A5: DROPPED (parked) — trigger: TypeSafe price change — alt Jev hosts
+  - 05/05.6 Critic role: DROPPED (parked) — trigger unmet; no critic role in passProfiles — separate critic model
+  - 05/05.7 sprite image-to-video loops: NOT BUILT — owner decision 6 (one short trial after B1); arm A downloaded (11b), trial never run — idle/talk video loops
+  - 05/v2.8 55-59: DROPPED (parked) — owner decision 11 2026-10-26 (flag-gated); v2.8 slice owns rows — NPC commitments etc.
+  - 05/v2.9 V3.0 triage rows (V07 M01 M04 G01 G10 N09 N10 N16 N19 N23 N26 V06 G05): DROPPED (parked) — 30-harvest-index:60,74 "stay on their triggers"/owner request only — misc harvest rows
+  - 05/long-context R2/R7/R12/R3: FOLDED — -> v3.0/40 — long-context measurements
+- 06-local-controller-perf: BUILT — MTP n-max 2 adopted 2026-10-25; median timing fix; depth revert cdbfd6a6 — controller perf round 1
+  - 06/A MTP drafter: BUILT — adopted on owner controller — speculative decoding
+  - 06/B stable head + depth-0 layout: DROPPED — blind rating fail + member-secret privacy, reverted 2026-10-26 — prefix reuse layout
+  - 06/C --cache-ram: FOLDED — -> v3.0/09 A RAM member cache — RAM prompt cache
+  - 06/D recordTiming median: BUILT — broker/scheduler.mjs — timing fix
+  - 06/E fewer side requests: FOLDED — -> v3.0/38 (other slice) — side-pass reduction
+  - 06/F,G,H parallel 2, q4 KV, ckpt step: DROPPED — measured drop (06 table) — server flags
+  - 06/promptReuse + slot pinning: BUILT-OFF — broker/promptReuse.mjs, pinning off — stable-boundary prefill
+- 07-inference-engine-eval: RESEARCH — spike 2026-10-26: ExLlamaV3 dropped, b11888 + gateway cache recommended (-> 08/09) — engine eval
+- 08-member-state-cache: BUILT-OFF — disk mode built, off; superseded by 09 RAM mode — disk member cache
+- 09-controller-round-3: BUILT — patched b11888 + RAM member cache live 2026-10-26 — controller round 3
+  - 09/A RAM member cache: BUILT — adopted 2026-10-26 (warm switch 8.55 -> 3.8 s) — keyed RAM cache
+  - 09/B -ub, C n-max 3/prob drafting: DROPPED — floors missed (09 batch 1/2) — prefill/draft tuning
+  - 09/C2 chatFirst: BUILT — adopted 2026-10-26 (literal floor miss, owner adopted) — chat priority
+  - 09/M performance modes (Max): BUILT — adopted 2026-10-26 — measured modes
+  - 09/R checkpoint_at + rewind: BUILT-OFF — not adopted; R2/W3 rating owed (-> 27 W3) — warm TTFT halving
+  - 09/T thrash (imageBursts, replyBeforeImage, reclaimFreeFirst, reply-wait log): BUILT-OFF — bursts/reply-first off, reclaimFreeFirst inert on — image/text thrash
+  - 09/I idle prefill: BUILT-OFF — idlePrefill off; send-latency probe never run — next-speaker prefill
+  - 09/S stream floor < 2400: FOLDED — superseded by 27 W1 (gpu-queue 11-28) — streaming beside text
+  - 09/K keep cache across image: BUILT — adopted 2026-10-26 (keepAcrossImages, so3) — sleep keeps cache
+  - 09/R2 duplicate-checkpoint drop: PARTIAL — so3 patch built; rating -> 27 W3, owed — smaller entries
+  - 09/E llama.cpp patch fork: BUILT — scripts/local/llama-patches/ — patched fork
+- 10-max-memory-profile: BUILT — merged 2026-11-02 (bb5f13b2/7e055d50); A2-1 pass, J13 green; owner adoption owed — max-memory profile + headroom toggle
+  - 10/A1 correctness (trimForImage, /cache, key isolation, erase on abort): BUILT — memberCacheNative.test.mjs — RAM eviction coordination
+  - 10/follow-ups M5 fitImageCacheRam, H1 unloadTextOnApply, M4 judge placement: BUILT-OFF — maxFollowups.test.mjs, unbenched — floor-miss follow-ups
+- 11-image-perf-after-unlock: PARTIAL — bench built (imageMatrix.mjs), quick plan run (23); --plan full arms never run — image perf B1
+- 11a-image-text-thrash-proposal: BUILT-OFF — P1/P3 built (09 T), P2 bursts off, P4 = chatFirst, P5 -> 10, P6 -> 27 W1/A4 — thrash policy
+- 11b-i2v-trial-prep: NOT BUILT — Wan 2.2 TI2V 5B on D:, workflow and floors TO DECIDE, trial never run — 05.7 trial prep
+- 12-witness-redesign: BUILT — W2 derived witness on master (memory.witness true), merged 049355053; unconsumed — witness redesign
+  - 12/W2 derived witness: BUILT — 49fa0fa5 — witness from code facts
+  - 12/P1 presence source: NOT BUILT — measured 0.817 vs 0.95 floor FAIL (pass 3); parked by recommendation, owner Q open — presence judge
+  - 12/O4 mixed/aside classifier: NOT BUILT — owner question open — per-message classifier
+- 13-prefix-stability-gate: BUILT — merged 2026-10-28; gateway divergence follow-up on v3.0-ctl-cpu-1030 (merged); REG-6 real-gen row DROPPED 11-28 — prefix gate
+- 14-d-followups: BUILT — merged 2026-10-28 (D1/D3/D5/D6/D8, so-swipe-backs.mts); D1 F4 MISS — track D offline parts
+- 15-end-test-batch: BUILT — run 2026-10-27/28 + end batch 2 (00 §End batch) — end batch design
+- 16-twine-twee-spike: DROPPED — SPIKE-LATER, Astra triage 2026-10-26 (reopen only on a concrete workflow) — Twine import/export
+- 17-reply-polish-integration-review: DROPPED (parked) — automatic polish out of plan for now, not dropped (owner 2026-11-28, v3.0/68, a70688d8b); steps 1-6 never run; polish on in shadow mode (settingsModel polish true/shadow); S3 branch v2.9-03-s3-merge parked — polish re-admission review
+- 18-image-e2e-review: RESEARCH — recs 1-4,6 -> v3.0/20 + 21; rec 7 -> C-H5; rec 5 TTFT metric/quiet window not built — image e2e review
+- 19-talk-pacing: BUILT — stages 1-3 + round 3 merged (talk-r3, adopted 2026-11-02 F1 tie/F2 pass); campaign stage 2 via talk-r3 — talk pacing
+  - 19/zero-cost idle nudge: NOT BUILT — "still open" list, no code — UI offer when idle
+  - 19/closing-question clause by speaker: NOT BUILT — needs blind A/B first — narrower question clause
+  - 19/judge turn:player signal: NOT BUILT — needs calibration row — implicit-yield signal
+  - 19/campaign talk-s2 records branch: DROPPED — v3.0-campaign-talk-s2 unmerged, F1/F2 fail, superseded by r3 — records only on branch
+- 20-visual-bridge: PARTIAL — stages 1+2 merged 3cea7708; stages 3,5,6 not built — visual packs + resolver + Qwen route
+  - 20/stage 1 packs, resolver, consumption: BUILT — 3cea7708 — identity/place/style packs
+  - 20/stage 2 automatic Qwen route: BUILT — image.automaticRoute auto; adoption (pilot Opus rating, gameplay comparison) owed — Qwen ref route
+  - 20/stage 3 campaign pack exporter/install: NOT BUILT — no exporter in campaign repo — campaign packs
+  - 20/stage 4 background renders as place packs: FOLDED — backgrounds via v3.0/45, 60 installed 2026-11-28 (68), not as place packs — place plates
+  - 20/stage 5 place plates in pictures/composites: NOT BUILT — no code — composite arm
+  - 20/stage 6 IP-Adapter / LoRA: NOT BUILT — conditional on identity gap — cached conditioning
+  - 20/persona identity packs: DROPPED (later) — owner decision 2 2026-10-26 — persona packs
+- 21-image-fixes-playtest-1: BUILT — 2403c70f, f96dabda, d12deead — playtest-1 image fixes
+- 22-wake-after-image: BUILT — 5d10a4d34; follow-up via ctl-cpu-1030 — 409 wedge fix
+- 23-unlock-benchmarks: RESEARCH — run 2026-10-27, nothing adopted — unlock bench record
+- 24-bundle-headroom: BUILT — rounds 1+2 (b0ab6db88, d8ae1c8e6) — main bundle headroom
+- 25-read-facts-tier: PARTIAL — scorer v3 + parser e0e84c9a9; candidate A unmerged (v3.0-facts-candidate-a); live suite 0.65 x4 MISS; Q2 open — facts tier
+  - 25/candidate A prompt: BUILT-OFF — branch v3.0-facts-candidate-a, unmerged (format -0.267) — FACT-line prompt
+  - 25/Q2 contract change (one format per tier): NOT BUILT — owner Q2 open — read contract
+- 26-llama-fork-round-4: BUILT-OFF — 570ea3088 so5 series, lightSleep/draft caps off; R2/C2/C2b/C3 miss — fork round 4
+  - 26/C4a read preemption: FOLDED — -> 27 W4 (v3.0-c4a-requeue unmerged) — preempt story read
+- 27-llama-fork-wrap-up: BUILT-OFF — merged d89f1b82c 2026-11-28, all off — fork wrap-up
+  - 27/W1 guarded light sleep: BUILT-OFF — not testable on Vast (cu130); owner-machine arms owed — stream beside sleeper
+  - 27/W3 R2 multi-seed + rating: PARTIAL — generation done 11-28, Sol rating owed — checkpoint_at rating
+  - 27/W4 limited read preemption: BUILT-OFF — Part A PASS, Part B FAIL 11-28 — preemptReads limited
+  - 27/W6 adoption: NOT BUILT — owner step after passing items — config adoption
+  - 27/C8 stronger drafter: DROPPED — owner 2026-10-29 (no v1.2) — DFlash/EAGLE-3
+- 28-cache-spill-and-restore: BUILT-OFF — merged 80b6d9652 2026-11-28 (so6, off) — keyed cache spill
+  - 28/C5 spill: BUILT-OFF — undecided, row B on owner machine owed — spill to disk
+  - 28/C6 faster restore: DROPPED — "do not build" (restore p50 193 ms, Vast 11-28) — restore speed
+  - 28/C9 backend sampling: DROPPED — no trial (2.4 %) — decode-step profile
+- 29-ui-rework: BUILT — phases 0-3 merged (29-ui-p0/p2/p3 branches), studio fields be14d830a — UI rework
+  - 29/leftovers (wand greyed with images off, Review nav badge, phone identity wrap, mobile resume page, waits not named): NOT BUILT — "Not done" lines in phase 2 records — small UI gaps
+- branch-triage-2026-10-29: RESEARCH — read-only triage, 3 owner decisions open — unmerged branch triage
+- cpu-harness-2026-10-30: BUILT — v3.0-harness-cpu merged (C-H2..H5); C-H1 diagnosis only — harness CPU items
+  - cpu-harness/C-H1 D-EB3 Promise collected: PARTIAL — diagnosis + SO_EVAL_JOBS switch; repro recipe owed — CDP flake
+  - cpu-harness/C-H4 replay prep: PARTIAL — tools built; REG-2 record done 11-28 on box; replay R1 lanes 36-37 not run — replay store
+- cpu-memory-2026-10-30: BUILT-OFF — v3.0-memory-cpu merged; readLayout + promiseAddressee off after 11-27 MISS — read prompt settings
+- gpu-queue-2026-10-30: RESEARCH — queue/index doc with Vast and local records to 2026-11-28 — GPU queue
+- owner-playtest-2026-11-08: NOT BUILT (never run) — no record or commit after 11-08; 68 lists playtest as not collected — owner playtest guide
+- sprite-motion-research-2026-10-30: RESEARCH — -> v3.0/39 (other slice) — sprite motion ideas
+- ui-review/: RESEARCH — inputs to v3.0/29 (settings, player, inchat, author, design-system, mockups) — UI review
+- research/: RESEARCH — controller, context, image, talk, memory, lore, voice, progression inputs (feature-impact-controller = regression list) — research inputs
+  - research/llama-fork-opportunities C7 lower-bit KV: NOT BUILT — rating-gated, never planned (27 overview) — KV quant
+
+## v3.0 (plans 30-68)
+
+Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancestor of master. Settings = `src/runtime/settingsModel.ts` defaults. 00-overview's plan table still lists 30-38 as PLANNED (stale for 31-34, 37).
+
+- 30-harvest-index: PARTIAL — 8 plans indexed (31-38), small-harvest items 1-3 merged (90f201ae6, `utils/jsonRepair.ts`, `offMeansUnseen.test.ts`), defects via `v3.0-harvest-1030-fixes` merged in harvest wave — harvest index 2026-10-30
+  - 30/plans 31,32,33,34: BUILT — see each plan below
+  - 30/plans 35,36,37: PARTIAL — parts folded into 29 (02cc9dbc5); remainders below
+  - 30/plan 38: PARTIAL — only the small-harvest pieces exist; see 38
+  - 30/small 1 JSON repair before director retry: BUILT — `utils/jsonRepair.ts` + `living/parse.ts` (c54b21a8b) — living director only
+  - 30/small 2 off means unseen: BUILT — `src/runtime/offMeansUnseen.test.ts` (8 harvest switches, planted controls)
+  - 30/small 3 host facts into docs: BUILT — 803fbf649 (gotchas, debug-scripts, ui-dom-selectors)
+  - 30/suspected defects (regen row, macro flip, fold IGNORE, archive recall, display-only qualities, held-secret defaults): BUILT — harvest-1030-fixes @96e74c62 merged (00 §Integration record 2026-10-30)
+  - 30/considered-not-planned, dropped/parked/rejected lists: DROPPED — 30 §Considered (Sol review 2026-10-30)
+  - 30/owner Q5 story sheet in a real second window (stat-tab P2, BroadcastChannel): NOT BUILT — no BroadcastChannel in src; no answer recorded
+  - 30/owner Q6 new player surfaces (diary M01, player-authored feelings, named inner voices N23, per-member typography N26): DROPPED — "on your explicit request only" (30 §Owner decisions)
+  - 30/owner Q4 count director/wizard output as player-facing for 38 H1/H2: NOT BUILT — question never answered (38 never built)
+- 30-review-sol: RESEARCH — Sol review of 31-38; all fixes applied in the plan docs (30-review-sol §Applied) — no build rows
+- 31-outward-narration-and-swipe-contrast: BUILT — branch v3.0-34-grounding merged (a955e6e55) — narrator outward clause + swipe contrast
+  - 31/S0 copy-rate + interior-sentence baselines: NOT BUILT — "S0 baselines still owed" (31 §Live gate 2026-11-27)
+  - 31/S1 outward clause: BUILT — `memory/innerRender.ts` NARRATOR_OUTWARD_CLAUSE; `memory.outwardNarration` on after ARMS-31S1 PASS (g1-defaults e27d4569)
+  - 31/S2 swipe contrast: BUILT-OFF — `runtime/swipeContrast.ts`; `talk.swipeContrast:false` after ARMS-31S2 FAIL (0.08 vs 0.6); live gate PASS 2026-11-27
+- 32-player-skip-ahead: BUILT-OFF — v3.0-32-skip merged (c3b52eb91); `talk.skipAhead:false`, RP rating MISS 2026-10-30 — player "Skip ahead"
+  - 32/S1 control (story card, `/story skip`): BUILT — `#so-hud-card-skip`, `features/skipFeatures.ts`
+  - 32/S1 quest target "to <open quest>": NOT BUILT — builder: quests carry no place (32 §Gate record)
+  - 32/S2 time in code: BUILT — option A via the read (`pacing/skipAhead.ts`); option B `time_skip` writer not built (by choice)
+  - 32/S3 due work interrupts: BUILT — `pacing/skipAhead.ts` due scan
+  - 32/S4 one narrator delivery: BUILT — origin `skip`, teller rule
+  - 32/S5 guide + per-checkpoint opt-out: BUILT — `agency.skip:false`; campaign adoption deferred until rating
+- 33-deferred-threads: BUILT — v3.0-33-threads merged (086e98063; f4dec099, ab7f5b5f, 394a6476) — put-off threads stop being pushed
+  - 33/S1 events history: BUILT — `ArcEntry.history` (memory/types.ts), `memory.deferrals` on
+  - 33/S2 evidence guard: BUILT — `memory/arcThreads.ts` deferralSpan
+  - 33/S3 out of injected list: BUILT-OFF — `memory.deferredOutOfPrompt:false` until H33-RP
+  - 33/S4 dormant-thread anchors: BUILT — H33-F rerun no regression (corpus holds no deferred arcs)
+  - 33/S5 author history view: BUILT — DrawerTabs Memory header (394a6476)
+- 34-place-and-time-grounding: BUILT — v3.0-34-grounding merged (a955e6e55) — history notes, lore pins, place rule
+  - 34/S0 measure (contradiction/description baselines): NOT BUILT — never run; ARMS-34S1 used instead
+  - 34/S1 history notes: BUILT — `runtime/historyNotes.ts`, `memory.historyNotes` on after ARMS-34S1 PASS (25/0)
+  - 34/S2 here-pin `requirements.place_lore`: BUILT — `worldInfo.lorePins` on; live PASS 2026-11-27
+  - 34/S3 place description rule: BUILT — guide line + PLACE_DESCRIPTION_RULE
+- 35-here-now-and-last-seen: PARTIAL — Here now tab built by 29 (5f1b0b9cb); spans not built
+  - 35/S1 Here now tab: FOLDED — -> v3.0/29 IC5 (`sheet` tab `here`, 5f1b0b9cb)
+  - 35/S2 story-time spans on chapter records + away recap line: NOT BUILT — no story_time stamp in chapter/awayRecap code
+  - 35/last seen: DROPPED — parked by Sol review (30 §Parked), reopen with sighting design
+- 36-author-secret-grid-and-read-health: PARTIAL — grid + alert by 29 (7f9f8b3f6); read health not built
+  - 36/S1 secret grid: FOLDED — -> 29 WP-A2 `runtime/whoKnows.ts`, `SecretGridPanel.tsx` (7f9f8b3f6)
+  - 36/S2 kept-out-on-stage row: FOLDED — -> 29 WP-A2 alert (Author view), not a registry check
+  - 36/S3 read failures per route/model (+ audit telemetry route/model): NOT BUILT — SharedReadAudit has no route/served model field
+  - 36/learned-at story time: DROPPED — parked (30 §Parked)
+- 37-honest-pipeline-and-feature-rows: PARTIAL — owned by 29 (02cc9dbc5); built there except named waits beyond inner beat
+  - 37/S0 wait inventory: FOLDED — -> 29 §Phase 2 inchat ("only the inner beat is observable today")
+  - 37/S1 waitingOn: PARTIAL — `pipeline.ts` names `inner-beat` only; image/judge/gpu-queue not named (5f1b0b9cb)
+  - 37/S2 bounded scheduler-safe Retry: BUILT — READ_WAIT_BOUND_MS, `retryExtraction` joins in-flight (5f1b0b9cb)
+  - 37/S3 feature rows name model + writes: BUILT — FeatureList `FEATURE_WRITES` (29 S3-S9)
+  - 37/S4 rollback chip own end: PARTIAL — cleared at next boundary (`runtimeManager.ts:250`); no dismiss
+- 38-side-pass-hygiene: NOT BUILT — "Nothing built" (status line), branch v3.0-38-sidepass has no commits (at master tip); 68 re-points plan 38 to a side-pass cost/value audit (owner 2026-11-28) — side-pass hygiene bundle
+  - 38/H1 JSON repair in generation/living/copilot parse + `repaired:true` row + count first: PARTIAL — only living parse (`jsonRepair.ts`, small harvest); generation/copilot parse, model-call flag and the 1-in-50 count missing
+  - 38/H2 bounded retry feedback (<=16 issues, <=160 chars, quoted): NOT BUILT — `living/prompt.ts:117,184` still joins raw `input.retry`
+  - 38/H3 naming hint: DROPPED — Sol review (38 §Items)
+  - 38/H4 off-means-unseen payload golden per chat-overridable feature (featurePolicy enumerated): PARTIAL — only `offMeansUnseen.test.ts` for 8 harvest switches; no payload-golden feature-off cases
+  - 38/H5 no empty labels assertion: NOT BUILT — no such assertion in src/test/scripts
+  - 38/H6 conflict rows: PARTIAL — TavernOS `generation-body-rewriter` built (`stHost/tavernOs.ts`); `reply-tracker-footer` (Simply-LoreAndTracker) not in `extensionConflicts.ts`
+  - 38/H7 nested vector thresholds + self-filter: NOT BUILT — `consolidationMatches.ts` still 3 queries per row; `createNearDups.ts` unchanged
+- 39-sprite-motion: BUILT — branch v3.0-39-sprite-motion merged (eda792b01) — sprite motion + transitions, `sprites.effects`
+  - 39/build 1-9: BUILT — all nine in gate record (eda792b01)
+  - 39/emote bubbles (D2): DROPPED — "stay parked" (39 §Gate record)
+  - 39/next plan (tint/look, story_time lighting, authored positions/entrances, camera push-in): NOT BUILT — no plan written; weather/lighting partly covered by 45 backdrops
+  - 39/campaign adoption of `effects.transition`: NOT BUILT — private campaign step owed (39 decision 3)
+- 40-long-context-compaction: BUILT-OFF — v3.0-a3-compaction merged (6f1d8433); `memory.chapters.compact` off until A3-R — chunked history compaction
+  - 40/compaction: BUILT-OFF — A3-R rating never run
+  - 40/D6 P5 matcher structural cut: DROPPED — tried, no gain, reverted; recorded miss (40 §D6)
+- 41-memory-wave1: BUILT — merges 4b54f7662 (A), a0d49e1d3 (B); all switches on — memory wave 1
+  - 41/A5 probe harness: BUILT — `test/support/memoryProbes.ts`
+  - 41/A1 compactionTokens, A2 summaryGuard, A3 supersedeVerdicts, A4 placeFold: BUILT — on (4b54f7662)
+  - 41/B1 used detector, B2 mentionLedger, B3 strengthRetention, B4 retrievalQuery: BUILT — on (a0d49e1d3); B1/B2 MISS, B3/B4 INCOMPLETE on Vast
+- 42-mechanics-wave: BUILT — 42a F 6d4bde3c0, G e2d119e1d; 42b items built in 43 phase 2 — core mechanics
+  - 42/agent F (seeded chance, critic fail-closed, timing scorer, railroad readout, path arc + relax, min_turns): BUILT — 6d4bde3c0
+  - 42/agent G (cross-voice trim, drift scorer, DRY names, lore budget evidence, BM25 arm, hold round, prefer known): BUILT — e2d119e1d; `lexicalPrefilter` BUILT-OFF (owner 2026-10-31)
+  - 42/42b (stuck ladder, judge critic, multi-lead, lore state + aliases, example-drop warning): FOLDED — -> 43 agents P/L (built)
+  - 42/decision 2 clocks on check misses: DROPPED — owner 2026-10-31 (later only as spike `checkClocks`, 43)
+  - 42/GPU wave rating rows (others-speak clause, persona re-anchor, typed redirect, multi-draft pick, chapter spine, reserved lore slot, in-character thinking clause): NOT BUILT — no code (grep), never planned in detail; see 43 phase 4
+- 43-research-roadmap: PARTIAL — phases 1-3 built; phase 4 ratings and phase 5 not built; R unmerged — roadmap from 2026-10-31 research
+  - 43/phase 1 (41, 42a, campaign lore budget): BUILT — see 41/42
+  - 43/phase 2 C context savings + contradiction + echo floors: BUILT — b8428ba47 (`memory.recapOutsideWindow` on)
+  - 43/phase 2 C4 probes + archive recall: BUILT — later `test/support/memoryProbesRecall.ts`
+  - 43/phase 2 P (stuck ladder, director critic, multi-lead): BUILT — gate record P; `pacing.stuckLadder`, `stagecraft.livingLeads` on
+  - 43/phase 2 L (lore lifetime, state, aliases, example drop): BUILT — gate record L; `worldInfo.loreLifetime/loreState/loreAliases` on
+  - 43/phase 2 Studio fields min_turns/urgent + lore budget Studio warning: BUILT — `CheckpointEditor.tsx`, `studio/loreDiagnostics.ts`
+  - 43/phase 2 C2 fixed instruction text below prefix: BUILT-OFF — offline arm only until M43-C2 rates neutral
+  - 43/phase 3 M memory wave 2 (neighbourRead, readKeys, relationRows, socialActs): BUILT — gate record M; all on
+  - 43/S six spikes: PARTIAL — CPU side built (4e35c94b6); live hooks for relationGraph/selfEditMemory/promptCompress/phraseBans/cpuReranker not built; SP-PB server build not built
+  - 43/R CPU reranker in play (`memory.rerank`, `worldInfo.rerank`, /rerank route): PARTIAL — built on branch v3.0-43-r, unmerged (8 commits, 8a923c819)
+  - 43/H restyle ST UI, X, H2, G2 lane safety, V copier filter, E in-chat, U, T, K, K2: BUILT — each has a gate record (e.g. b57d6c43a for E)
+  - 43/phase 4 ratings (others-speak, persona re-anchor, typed redirect, multi-draft pick, chapter spine, reserved slot, recap dedupe, in-character thinking): NOT BUILT — no code; only research notes
+  - 43/phase 5 memory wave 3 ("you and the player" memories, "since you last spoke", per-member perspective recap): NOT BUILT — grep empty
+  - 43/phase 5 director (setup/payoff ledger, motive check, re-plan after divergence): NOT BUILT — grep empty (`living.payoffs`, `living.spine` only in research)
+  - 43/phase 5 reserved lore budget slot: NOT BUILT — conditional on phase 4 rating
+- 44-in-chat-elements: PARTIAL — five built (b57d6c43a), twelve candidates left "for review" with no decision — in-chat elements
+  - 44/1-5 dividers, because line, chips, journal cards, gate meter: BUILT — b57d6c43a, `components/inchat/`, `display.inChat.*`
+  - 44/rest (promise highlights, feeling ticks, inner-voice bubble, quest stamps, illustration slot, kept-out marker, warden/judge flags, place on divider, new place banner, why-this-character-spoke, rewind marker, remember this): NOT BUILT — candidate list, owner review open
+  - 44/owner Qs (chips show Ideas directly; full-width dividers): NOT BUILT — undecided
+- 45-animated-backdrops: BUILT — A/A2/B/C/vast/selective branches merged (c41bb2877 last); v3.0-45-review unmerged but only merges — backdrop stage, parallax, loops
+  - 45/phase A effects, B depth+parallax, C loops, recipe 4, selective animation: BUILT — merged branches; `display.backdrop` defaults on
+  - 45/DIM_MIN linear-light / fog colour from sky: NOT BUILT — "owner decision", no constant changed (45 §Loops Vast)
+  - 45/1280x704 opt-in tier: NOT BUILT — floor miss, "owner's call"
+  - 45/full-tier MP4 seam: DROPPED — CRF sweep miss recorded, kept CRF 23; owner 2026-11-27 less motion ok
+- 46-guide-site-showcase: BUILT — W2/W3/W6, audit, demos, renders, S1/S2 merged (4939dde66, 35dd12e3f, d28de6172) — guide site + showcase
+  - 46/W1 audit, W2 engine, W3 diagrams, W6 guards: BUILT — gate records 2026-11-08
+  - 46/W4 demos: PARTIAL — merged; 6 pose renders never made
+  - 46/W5 recordings: PARTIAL — `so-demo-record.mts` built, no clip recorded (needs model lane, owner go)
+- 47-harvest-2026-11-08: PARTIAL — A1-A6 (d4d74f7f8), B1/B3/B4/D1 (defects2), archctl merged; candidates C-F mostly untouched — harvest 2026-11-08
+  - 47/A1-A6 defects: BUILT — d4d74f7f8
+  - 47/B1 renamed mirror adopt, B3 lorebookFileId, B4 degenerate loops: BUILT — v3.0-defects2-1108 (a6e681590)
+  - 47/B2 check outcome lags the attempt (clause or pre-reply read): NOT BUILT — open owner question (47 §Unresolved)
+  - 47/B5 ST cancel interrupts a media-plugin job: NOT BUILT — "check first", never checked
+  - 47/C1 save invented NPC look via curator create: NOT BUILT — no writer; owner Q (auto vs author)
+  - 47/C2 strip appearance words when looks stored: NOT BUILT — grep empty
+  - 47/C3 loop finishing: FOLDED — -> 45 C loops (recipe 4)
+  - 47/C4 post filled workflow to /api/sd/comfy/generate: NOT BUILT — grep empty
+  - 47/C5 expression recipe wording: NOT BUILT — image track on hold
+  - 47/C6 previous scene picture as place reference: NOT BUILT — grep empty
+  - 47/D1 compaction cut at a player row: BUILT — defects2 batch (`historyCompaction.ts`)
+  - 47/D2 sticky recall in a scene: NOT BUILT — no usedAt bonus in score.ts
+  - 47/D3 memorize-backlog coverage record: NOT BUILT — grep empty
+  - 47/D4 author "reread just this value": NOT BUILT — no key filter in extraction/scope.ts
+  - 47/D5 evidence source by claim kind: NOT BUILT — never checked
+  - 47/D6 peer dry-run WI scan interop test: NOT BUILT — no test
+  - 47/E1 wound line, E2 nudge pinned across swipes, E3 physical tells: NOT BUILT — grep empty; re-cited by 11-15/11-27 harvests, not re-planned
+  - 47/F small (empty macro `(none)`, lore-budget number, dim strength, Nemo cite): NOT BUILT — `macros.ts:48` still `(none)`, `extensionConflicts.ts:46` still `:105`; dim routed to 45
+  - 47/archctl batch (chance invariant, doc drift, controller orphan): BUILT — merged 85a9d9ac2
+- 48-quest-resolutions: BUILT — v3.0-48-resolutions/journey/fixes merged; journey x2 floors PASS 2026-11-28 — named quest resolutions
+  - 48/design rows (resolutions, precedence, conditional consequences, refs, Studio matrix + simulator, wizard, guide): BUILT — gate record 2026-11-08 (3450f0849)
+  - 48/unlatched-flag warning: BUILT — `studio/questDiagnostics.ts` (432d536dc)
+  - 48/owner Qs (switch off stops extraction of keys; journal line for held quest): NOT BUILT — open
+  - 48/campaign arm generator latch + drop exemption: NOT BUILT — private step open
+- 49-situations-and-pressures: BUILT — v3.0-49-situations merged (5dab993a7) — stakes, stakeholders, discoveries, pressures
+  - 49/S1-S3 + N2 projections + switches: BUILT — `engine/pressureSchema.ts`, `engine/pressures.ts`; `situations`, `situationPressures` on
+  - 49/Studio fields: BUILT — v3.0-studio-fields merged (be14d830a)
+  - 49/optional/alternative steps, top-level situations[]: DROPPED — 65 §Review scope
+  - 49/56 C7 time moves from talk: DROPPED — 65 §3 2026-11-27
+  - 49/story-record row for a reached threshold: NOT BUILT — 49 §Gate record "Not built"
+  - 49/55 recipes write `pressures` instead of author_note: NOT BUILT — same
+  - 49/campaign adoption: NOT BUILT — content decision for another model (pin 4ea31e1 adopted "quest situations" on master e7a59d264: may be done)
+- 50-adaptive-agendas: BUILT — v3.0-50-agendas merged (1906f6a8a) — methods, ends, priorities, NPC-to-NPC commitments
+  - 50/all design rows: BUILT — `engine/life/agendaPlan.ts`, `characters.agendas` on; Studio fields merged
+- 51-consequence-aware-director: BUILT — v3.0-51-director merged (29b9dfa6c) — code-built director candidates
+  - 51/sources 1 consequence, 4 relationship, 5 recover: BUILT — `generation/living/candidates.ts`, `stagecraft.livingCandidates` on
+  - 51/source 3 pressure: BUILT — via 49 `pressureNearness`
+  - 51/source 2 npc-goal (from 50): NOT BUILT — kind reserved in CANDIDATE_KINDS, no producer
+- 52-pacing-engagement-signals: BUILT — v3.0-52-engagement merged (daeb521e7); GPU rows 5d91d2373; 65 N1 merged — engagement classifier
+  - 52/classifier + answers: BUILT — `pacing/engagement.ts`, `pacing.engagement` on; offline windows MISS 0.35, rating MISS
+  - 52/N1 resolutions feed: BUILT — 52 §Gate record 65 N1
+- 53-belief-trust-world-pressures: DROPPED — research stub, parked until a playtest flag (00 §Quests wave, 65 §2 Not scheduled); holds 56 C5, 64 F2 — belief/trust/factions
+- 54-story-record: BUILT — gate records 2026-11-08/09, no-model x2 PASS — what happened / why / who knows
+- 55-situation-recipes: BUILT — v3.0-55-recipes merged (95d05083a) — six recipes, wizard knowledge, `copilot.situationRecipes` on
+  - 55/Studio "start from recipe" button: NOT BUILT — "later separate row" (65 §3)
+- 56-harvest-2026-11-15: PARTIAL — A1-A3 built (4a7c36717); B-H routed to 57-63 — harvest 2026-11-15
+  - 56/A1 weak line, A2 twist rule (guide follows code), A3 promise due: BUILT — 4a7c36717
+  - 56/B1-B4, H2: FOLDED — -> 57
+  - 56/G1-G3, H3: FOLDED — -> 58
+  - 56/D1-D4: FOLDED — -> 59
+  - 56/C1-C4, C6, C8: FOLDED — -> 60
+  - 56/E1-E4: FOLDED — -> 61
+  - 56/F1-F3, H1: FOLDED — -> 62
+  - 56/D5 phone tab: FOLDED — -> 63
+  - 56/C5 trust locks: FOLDED — -> 53 (parked)
+  - 56/C7 time from talk: DROPPED — 65 §3
+- 57-harvest-suspected-defects: PARTIAL — B1/B2/H2 merged; B4 fix on unmerged branch — suspected defects
+  - 57/B1 swipe-number revision keys: BUILT — v3.0-57-n1 merged (149a40549)
+  - 57/B2 construction-only loop reaches polish: BUILT — `characters.polishConstructions` on (v3.0-57-58-rest merged)
+  - 57/B3 thought leak with empty reasoning: DROPPED — count 0, no build by plan rule (57 §Gate record 2026-11-27)
+  - 57/B4 flashback moves story time: BUILT — (a) flashback marker merged 642edaebb (5ce9a0cd5); real-model rows owed
+  - 57/H2 decorative spaces in JSON: BUILT — `foldJsonSpaces` (`utils/json.ts`), merged
+  - 57/SourceRevision swipeId (audience): NOT BUILT — "decided on its own", left open (9bc11cbc8)
+- 58-extension-conflict-rows: BUILT — G1-G8 merged (1edf73a82), H3 merged (57-58-rest) — conflict rows + open-in-editor
+  - 58/G1-G8 + G5 guard + G3 fixture: BUILT — `extensionConflicts.ts:109-116`
+  - 58/H3 open entry in ST editor: BUILT — 57-58-rest
+  - 58/curator text under the G5 guard; G4 parse-side tag fold: NOT BUILT — "Open" (58 §Gate record)
+- 59-prose-measures-and-repairs: BUILT — D1 (v3.0-59-d1), D2 (+live), D3 (34e55b0ba) merged — prose scorer and repairs
+  - 59/D1 offline scorer + 64 E1 families: BUILT — `polish/measures.ts`
+  - 59/D2 gaze + dash repairs: BUILT — `talk.gazeRepair`, `talk.dashRepair` on; Sol PASS 2026-11-28 on unmerged v3.0-sol-ratings
+  - 59/D3 prompt-copy history repair: BUILT — `runtime/proseHistory.ts`, `talk.historyRepair` on
+  - 59/D4 retold-line repair: DROPPED — count 0% < 2% floor, stays a measure (59 §D4 count)
+  - 59/next D2 families (anaphora, melodrama): NOT BUILT — "a later row decides"
+- 60-checks-and-quest-offers: BUILT — dice (cfa1eb704), C4 (8c22dfbe4), C6 (0e005daaa) merged — checks, offers, holds
+  - 60/C1 weak cost + twist, C2 push a miss, C3 advantage: BUILT — v3.0-60-dice (898b2de27)
+  - 60/C4 accept chip: BUILT — 432d536dc
+  - 60/C6 up/down label hold: BUILT — 15ba69422
+  - 60/C8 lore on public state: DROPPED — 65 §3 (64 F1/F3 cover it)
+- 61-cited-memory: PARTIAL — E1/E2a/E4 merged (c6695e0f5, 61-e4); E2b-E2d, E3 not built — cited memory
+  - 61/E1 cited canon + 64 D2: BUILT — `memory.citedCanon` on (c6695e0f5)
+  - 61/E2a knowledge retire needs scene words: BUILT — `memory.removalEvidence` on (c6695e0f5)
+  - 61/E2b ledger value flips need a quote: NOT BUILT — "Next" (61 §E2 split)
+  - 61/E2c relationship steps down/moods need resolving evidence: NOT BUILT — was waiting on v3.0-57b4-64d (merged 642edaebb)
+  - 61/E2d quest closed as failed needs evidence: NOT BUILT — with E2c
+  - 61/E2e established facts: DROPPED — already held by `memory/conflicts.ts`, "no row" (61 §E2 split)
+  - 61/E3 consolidation cites inputs: NOT BUILT — 65 A1 "only if re-targeted"; no retarget written
+  - 61/E4 quote folding: BUILT — `utils/foldedFind.ts` (855c1bbf0)
+  - 61/E4 post-summary promise check: NOT BUILT — needs an audience decision (61 §Gate record E4)
+- 62-image-identity-and-scene-audio: DROPPED — held with the image track (owner 2026-10-15/11-08), 65 §2 "held" — tagger, art direction, blink swaps, audio
+  - 62/F1-F7 (tagger, art direction, blink swap, count-noun names, last pictures, disguise outfit, stature): DROPPED — held until the image track reopens
+  - 62/H1 scene audio: DROPPED — owner no for now (65 §3, 68)
+- 63-offstage-messages: DROPPED — parked (65 §3, A12 invented-message risk) — phone-style tab
+- 64-harvest-2026-11-27: PARTIAL — A, F1/F3-F6, D2/D3, E1 merged; D1/D4/D6 unmerged; B1 fixture unmerged — harvest 2026-11-27
+  - 64/A1-A4 defects: BUILT — v3.0-64-defects merged (4d9e4661f)
+  - 64/B1 role name then real name: PARTIAL — ledger live-suite set only on unmerged v3.0-final-batch (35f02326a); no fixture result
+  - 64/C G4-G8: FOLDED — -> 58 (built)
+  - 64/D1 retry cut summary smaller, D4 constraint recall arm, D6 optional fields last: BUILT (D1/D3 `memory.shorterRetry` on, D6) / BUILT-OFF (D4 `memory.constraintRecall` off) — merged 642edaebb
+  - 64/D2: FOLDED — -> 61 E1 (built); 64/D3: FOLDED — -> 61 E4 batch (built)
+  - 64/D5 author-kept verbatim line: DROPPED — parked (64 §D, 65 §2 Not scheduled)
+  - 64/E1 more construction families: FOLDED — -> 59 D1 (built)
+  - 64/E2 player-marked fix: NOT BUILT — "owner-gated" (65 §2 step 29), no owner answer
+  - 64/E3 one automatic-regenerate budget: DROPPED — not scheduled, no second auto regenerate exists (65 A5)
+  - 64/F1 lore while a gate holds, F3 place_lore list: BUILT — v3.0-64-f1f3 merged (315cd43a1); `worldInfo.loreWhile` on
+  - 64/F2 did anyone notice: FOLDED — -> 53 (parked)
+  - 64/F4 try a line, F5 regex-key lint, F6 Ask starters: BUILT — 15ba69422; `copilot.tryLine/regexLint/askStarters` on
+  - 64/F7 + G1-G4: FOLDED — -> 62 (held)
+  - 64/G5 persona on stage: DROPPED — owner 2026-11-27
+- 65-review-2026-11-27: RESEARCH — review of 49-64 + build order; steps 1-23, 26-27 built (see plans above); 24 merged 642edaebb, 25 on unmerged v3.0-final-batch; 28 ratings owed; 29 owner-gated; 30 held
+  - 65/§6 full Astra 6.2 pass: NOT BUILT — stopped on quota, "owed when quota returns"
+- 66-memory-spike / 66-memory-spike-log: PARTIAL — stage 0-2 done (merged 866a809bb, d7e617fcf, master 819a89ea0); stage 2 adopted no arm; stage 3 on unmerged branch — memory extraction spike
+  - 66/stage 0 taxonomy, eval set, replay driver, store replay: BUILT — e74deaade, d7e617fcf
+  - 66/arms K1 durableField, K4a focusedPasses, R-perm permanentFacts: BUILT-OFF — `memory.durableField/focusedPasses/permanentFacts:false` (no arm adopted, 66 §Stage 2 record)
+  - 66/K3, K3a, memoryVerify-as-guard: DROPPED — "drop" (66 §Stage 2 record)
+  - 66/K2c/K2s summary secret gates: NOT BUILT — candidate only, adoption not decided
+  - 66/S3-0 rescore, S3-2 `memory.rowAudience` (on), S3-3 claim guard (FAIL): PARTIAL — built on branch v3.0-66-s3, unmerged (9e1f69c90, 795ba7d83)
+  - 66/S3-4 durability classifier: DROPPED — conditional on S3-3, which failed
+  - 66/S3-5 K2 widened + extractive cited selection: NOT BUILT — not run
+  - 66/K5 store replay: PARTIAL — "K5 pass" on unmerged v3.0-66-s3
+  - 66/scene-end promotion, entity profiles, Mem0 write ops, K7 cairn ids, sentence privacy judge: NOT BUILT — "deferred" (66 §9.2/9.5)
+- 68-decisions-2026-11-28: RESEARCH — process/model/Vast/delegated product decisions; open: 60 C2 push cost default, memory stage 3 spend, owner journal playtest
+  - 68/plan 38 as side-pass cost/value audit: NOT BUILT — branch v3.0-38-sidepass created with no commits
+  - 68/docs/plans/INVENTORY.md rule: NOT BUILT — file does not exist on master
+- extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
+- extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
+- extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56
+- extension-research-2026-11-27/: RESEARCH — 28 files, triaged by 64 (chami-scene-plugin excluded, SUSPICIOUS)
+
+## Not built, not decided
+
+Ranked by apparent value, then size (judgment). Duplicates across versions merged (v2.5 03 T4 = v2.6 04 T4; v2.8 22 N15 = 49 fold; 74 A12 = 36 A12).
+
+### High value
+- v3.0 38/H4 per-feature off-means-unseen goldens: size M, value high — privacy-adjacent proof that switching a feature off removes its data
+- v3.0 43/phase 5 memory wave 3 ("since you last spoke", perspective recap, player memories): size M, value high — memory is the owner's top concern
+- v3.0 47/B2 check outcome lags attempt: size S-L, value high — reply can narrate a result the next reply contradicts
+- v3.0 61/E2b-E2d removal evidence for ledger/relationship/quest-failed: size M, value high — wrong removals end secrets or facts
+- v3.0 66/K2c/K2s summary secret gate adoption: size M, value high — summaries leak held secrets (14/20 control)
+- v3.0 66/deferred designs (scene-end promotion, entity profiles, Mem0 ops, privacy judge): size M-L, value high
+
+### Medium value
+- v2.8 11/H9b destructive-rewrite guard: size S, value med — auto curator can wipe most of an entry unreviewed
+- v2.8 11/H16b decline key by entry, not text: size S, value med — reworded proposals escape a decline
+- v2.8 22/owner Q1, Q5, Q6 (bundle, thresholds, critic): size S, value med — divergence never calibrated
+- v2.8 22/N05 re-establish interrupted conversation: size S, value med — guidance experiment
+- v2.8 09/V10 reference-not-instructions on extraction prompts: size S, value med — prompt-injection framing
+- v2.8 50/B1c rest (clock widget, player time display, H5b chips): size S, value med — players cannot see story time outside Here now
+- v2.8 69/folds G03 stale-build check, G13 image upload read-back: size S, value med — cheap guards
+- v2.9 08/Studio false positive on observation qualities: size S, value med — authors see a wrong warning
+- v2.9 13/NG+ `degraded` record question: size S, value med — finished runs with a degraded record may vanish from the picker
+- v3.0 19/zero-cost idle nudge: size S, value med — pulls an idle player back in without a generation
+- v3.0 18/rec 5 image->next-reply TTFT metric + quiet window: size S, value med — each auto picture costs next reply 25-35 s
+- v3.0 00/R5 48K profile (CTX-BENCH arms): size S, value med — owner decision 9 never executed
+- v3.0 38/H2 bounded retry feedback: size S, value med — unbounded model text echoed into the next director prompt
+- v3.0 38/H5 no empty labels: size S, value med — empty labels churn the cache prefix and waste tokens
+- v3.0 49/threshold story-record row + recipes writing pressures: size S, value med — reached thresholds invisible in the record
+- v3.0 51/source 2 npc-goal: size S, value med — director ignores agenda goals
+- v3.0 57/SourceRevision swipeId: size S, value med — audience span may mis-key across swipes
+- v3.0 61/E4 post-summary promise check: size S, value med — summary can drop a promise
+- v2.8 49/folds G04 weighted outcomes, N15 recovery after setbacks: size S-M, value med — owner-approved folds, no build pass
+- v2.8 51/folds G05 slow-burn caps, G06, N06 mood causes, A08: size S-M, value med — relationship pacing guards; v3.0 index thinks they exist
+- v3.0 47/D2 sticky recall, D3 backlog coverage, D4 reread one value, D5 evidence by claim kind, D6 interop test: size S-M, value med — memory/read quality
+- v2.5 04/J1 contradiction judge release write: size M, value med — Phase A passed ×2; would release agreeing paraphrases held as conflicts
+- v2.5 13/H9 role split (critic, memorize, epistemic, expansion, wizard routable apart): size M, value med — per-role model choice for expensive passes
+- v2.6 04/T4 React 19 types + eslint 9 + npm audit: size M, value med — toolchain debt; React runtime is 19 but types 18; no later plan owns it
+- v2.6 12/C1 (04 J6a) player intent judge use: size M, value med — meta turns skip forced lore/warden; ranked first of J6; never got a plan
+- v2.6 02/D1 machine-play corpus: size M, value med — unblocks K (06), D5/D6/D8-D10 and several measurements
+- v2.8 11/H9c durable op id on creates: size M, value med — lost ack can double-create (Astra P1)
+- v2.8 13/warden-call bundle: size M, value med — 3 extra judge calls per reply today
+- v2.8 15/cue + scene read merge A/B: size M, value med — saves a read per boundary if the merged arm holds
+- v2.8 19/epilogue play: size M, value med — free play after the story ends
+- v2.8 19/owner Q1-Q2 (director stubs as open stretches, fallback): size M, value med — undecided design questions
+- v2.8 35/v2.9 folds E01-E05, M09, C01, G06, G07 fixtures, A04, A06: size M, value med — measurement validity
+- v2.8 43/D runtime verbatim recall: size M, value med — group recall of exact words; blocked until a witness record passes (v3.0 12 parked)
+- v2.8 50/B2 skip read + director time op: size M, value med — narrated time skips never move story_time beyond one part per boundary
+- v2.8 62/stage 2 authored prepared facts: size M, value med — owner decision pending since 2026-10-17
+- v3.0 20/stage 3 campaign pack exporter: size M, value med — campaign characters would use identity packs (Qwen route)
+- v3.0 20/stage 5 place plates in pictures: size M, value med — backgrounds consistent between pictures and stage
+- v3.0 25/Q2 read contract one-format-per-tier: size M, value med — facts tier stuck at 0.65 vs 0.68 floor
+- v3.0 36/S3 read failures per route/model: size M, value med — author cannot see which model fails reads
+- v3.0 43/phase 5 director (setup/payoff ledger, motive check, re-plan): size M, value med — director coherence
+- v3.0 44/twelve in-chat candidates: size S-L, value med — owner review never happened
+- v3.0 64/E2 player-marked fix: size M, value med — owner-gated
+- v2.8 49/Phase 3 complication pool + Phase 4 pressure: size L, value med — no production complications; gate SP6 never measured
+
+### Low to medium value
+- v2.1 08/copilot chat-search tool: size S, value low-med — wizard/Ask cannot search the chat
+- v2.8 52/folds G15 people met, N20/A13 codex supersede; H14b wording: size S, value low-med
+- v2.2 04/memory re-rank: size M, value low-med — needs larger labelled set; recall@budget gain unproven
+
+### Low value
+- v2 12/id-addressed transition refs: size S, value low — wizard now uses agent tools; brittleness only with duplicate from/to
+- v2 12/quality-scoped Probe: size S, value low — author debug read only
+- v2.1 04/tension display toggle: size S, value low — player can't hide the mood/tension line
+- v2.1 08/driver questions protocol: size S, value low — in-play steering asks before acting
+- v2.1 08/so-library prune --gate-checks: size S, value low — test residue in library (runResidue sweep covers SO- assets only)
+- v2.2 06/sun-ruins read_as hints: size S, value low — shipped example never exercises typed reads
+- v2.3 v2.4-seeds/player_summary (per-checkpoint): size S, value low — player-facing objective text; story briefing/journal may already cover it
+- v2.4 01/phantom outermost mitigation: size S, value low — a typed-slash-command STARTED left open; no recurring symptom recorded
+- v2.4 01/T1 hashing cost: size S, value low — measurement only
+- v2.4 02/hidden re-read report: size S, value low — author-facing journal line for a re-read over hidden messages
+- v2.5 04/Q1 "a character claimed" author copy: size S, value low — clearer conflict card wording
+- v2.5 06/J3 agency induced arm (J13.2): size S, value low — needs owner yes on the story premise
+- v2.5 13/H10 cross-family critic measurement: size S, value low — needs H9
+- v2.5 01/W4 ledger save lost loses wasOn: size S, value low — restore cannot offer an entry's original state after a lost save
+- v2.5 12/README rewrite + U7 key scope: size S, value low — moot without a release
+- v2.5 07/A5 audit<->callId linking: size S, value low — "which route answered" for read audits
+- v2.6 12/C3 J6c judge tension read: size S, value low — pacing EMA sample; v2.8/61 skipped it to v2.8/13 which did not build it
+- v2.6 12/C13 hosted Jev second vendor routes: size S, value low — vendor redundancy (Rout/OpenRouter/NanoGPT hosts)
+- v2.6 02/D5 Adolion contradiction pairs (>= 40): size S, value low — memory contradiction floors still on toy data
+- v2.7 39a/T1 st-lanes swap (snapshot pool for resets): size S, value low — faster lane resets for pod batches; pods now rare
+- v2.7 22b/rows 6,7,9 residency harness issues: size S, value low — local controller tooling, probably superseded by v3.0 06-09 controller
+- v2.8 11/H14b lasting-identity create rule: size S, value low — fewer scene-moment entries
+- v2.8 13/J7.1 scene-break confirm: size S, value low — FAIL x2; needs a new floor decision to revisit
+- v2.8 13/N4 scene kind on reply path: size S, value low — one more run would decide
+- v2.8 18/G02 margin word + actor: size S, value low — clearer check outcome prose
+- v2.8 21/M10 recency scaled to chat length: size S, value low — experimental memory arm
+- v2.8 09/V11 example-dialogue monotony warning: size S, value low — card quality
+- v2.8 36/A12 animation stall instrumentation: size S, value low — live head jank diagnosis
+- v2.8 40/orphaned living-frontier diagnostics fix: size S, value low — five staged files never reviewed
+- v2.8 48/interrupt member focus: size S, value low — interrupts ignore who is present
+- v2.8 50/fold M03 chronology, R15 meanwhile realization: size S, value low
+- v2.8 54/fold A06, 42/fold A04, 43/folds M08 + A05: size S, value low — measurement/fixture folds never scheduled
+- v2.8 69/K1b: size S, value low — CL check of compaction, checklist needs another model
+- v2.9 02/fold A07 distinctness score: size S, value low — measurement split never made
+- v3.0 19/closing-question clause by speaker: size S, value low — fewer stacked questions; needs blind A/B
+- v3.0 29/UI leftovers: size S, value low — wand greyed, Review badge, phone identity wrap, mobile resume, wait reasons
+- v3.0 38/H7 nested vector thresholds: size S, value low — consolidation re-embeds each row 3x
+- v3.0 38/H6 reply-tracker-footer row: size S, value low — in-reply tracker footers corrupt reads silently
+- v3.0 38/H1 JSON repair elsewhere + count: size S, value low — wizard/expansion retries on trailing commas
+- v3.0 35/S2 story-time spans on chapters: size S, value low — chapter cards and away recap show no story time
+- v3.0 37/S1 named waits (image, judge, gpu-queue): size S, value low — player sees a generic wait
+- v3.0 32/quest target: size S, value low — needs places on quests first
+- v3.0 47/B5 ST cancel interrupts media job: size S, value low — check only
+- v3.0 47/F small items: size S, value low — cosmetics/doc refs
+- v3.0 48/owner Qs + campaign latch exemption: size S, value low
+- v3.0 55/Studio "start from recipe": size S, value low
+- v3.0 58/curator text under G5 guard, G4 tag fold: size S, value low
+- v3.0 61/E3 consolidation citations: size S, value low — needs retarget
+- v3.0 45/DIM_MIN + fog colour: size S, value low — chat dim cuts a third of the light
+- v2.9 05/refold + Studio preview + chapter-card callbacks: size S-M, value low — edited patterns drop live branches
+- v3.0 47/C1, C2, C4, C6: size S-M, value low — image track on hold
+- v2 09/semantic arc dedup: size M, value low — jaccard dedup has been adequate; embeddings never revisited
+- v2.1 08/profile snapshots: size M, value low — regenerated character/world summaries (Smart-Memory pattern)
+- v2.1 08/entity/memory graph view: size M, value low — author visualisation of ledger + epistemic map
+- v2.2 03/OOC consumer: size M, value low — failed floor; would need a new question with addressee list
+- v2.5 04/J2 judge catch below bands: size M, value low — conditional on J1
+- v2.6 12/C2 J6b boundary bundle: size M, value low — fewer judge calls per boundary (-30 %)
+- v2.8 13/N8 relationship judge arm: size M, value low — orphaned when v2.8 20 moved to v2.7 37
+- v2.8 19/engagement latching + pool spent-ness: size M, value low — encounter pool polish
+- v2.8 25/P13 lore re-injection cooldown: size M, value low — token churn
+- v2.8 41/H16i Danbooru tag canonicalisation: size M, value low — images on hold
+- v2.8 44/stage 2 extracted rumors (+ C, F): size M, value low — rumors only from authored data today
+- v2.8 63/B stepped window: size M, value low — needs the H1/H6r latency numbers first
+- v3.0 19/judge turn:player signal: size M, value low — yield on implicit invitations; needs calibration
+- v3.0 12/P1 presence source: size M, value low — failed calibration; no consumer until playtest shows a missed-scene act
+- v3.0 12/O4 mixed/aside classifier: size M, value low — span/mixed false inclusions stay structural
+- v3.0 00/A4 IQ4_XS: size M, value low — VRAM for image residency; download + rating
+- v3.0 research/C7 lower-bit KV: size M, value low — ~0.7 GiB VRAM; output-changing, rating-gated
+- v3.0 39/next sprite plan: size M, value low — sprite track mostly held
+- v3.0 59/next repair families: size M, value low — no low-misfire rewrite yet
+- v3.0 30/Q5 story sheet second window: size M, value low
+- v3.0 20/stage 6 IP-Adapter: size L, value low — only if identity gap remains
+- v3.0 05/05.7 sprite i2v loops: size L, value low — decided "one trial" 10-26 but floors never declared
+
+### Unrated
+- v2.8 61b/queue items (open-stretch offer receipts, director field constraint, ~16 player-experience suggestions): size S-M each, value med — no plan ever took them
+- v3.0 42+43 phase 4 rating rows (others-speak, persona re-anchor, typed redirect, multi-draft pick, chapter spine, reserved lore slot, in-character thinking): size M each, value med — play-quality levers never built
+- v3.0 47/E1 wound line, E2 nudge across swipes, E3 physical tells: size S each, value med — play texture, re-proposed twice
+
+## Owed runs
+
+Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SOL run is listed under SOL. Tags as recorded.
+
+### CPU (no-model lane, deterministic, harness) (37)
+- v2.5 01/G7 sticky across confirmed switch + clean host per ST version: CPU — live-v25-01-g7-sticky.json — 01 §Pending; G1-G5 done in v2.8/31 equivalents, G7 not found
+- v2.5 02/C2 guard + control on a fresh lane: CPU — c2-attempt.js hard-codes an old lane chat — 02 v2.6 carry-over record "open"
+- v2.5 12/live rows FR, UN, BR, EG, E3, PS-J 2/3/5/6: CPU — 12 §Live-pending — release no longer a goal; low value
+- v2.6 06/K intent lapse from D1 median: CPU (after D1 corpus exists) — so-intent-k.mts measure — v2.6/06 2026-10-01
+- v2.6 04/J3 house rules judge-on arm x2: CPU+judge (TypeSafe) — on-arm failed 4/4 timeouts — v2.6/04 row J3
+- v2.6 04/A4 CC prompt-bucket live check: CPU (CC profile on lane) — v2.5/07 A4 never run
+- v2.7 16/C2 tier-D no-model scenarios for plans 01-10: CPU — written b5ab7d7e, not run — 39 §C2 rows
+- v2.7 39/S-17 + 37-S17 scope budget CL re-run on budget build: CPU+cloud (DeepSeek) — FAIL x2 at +24.6 % tokens — 39 B2/Pod 2
+- v2.7 39/S-04..S-13 Sol-finding live rows (persona lock, held-secret suggestions/canon/memory tab): CPU — 39 §Rows for Sol findings
+- v2.7 39/manifest evidence lag (B1-PFX, B1-NARR, 37-L6-C written into test/phase-c/manifest.json): CPU — 39 wrap "owed"
+- v2.8 04/C5 suggestions CL rows (memory profile, 10 runs): CPU — cloud memory model; -> v3.0 per 70 lean — 04 status, 40 §Deferred
+- v2.8 01/C13-b real curator calibration + C12 CL requests-per-turn: CPU — cloud curator/TypeSafe — 01 A3 Gate record
+- v2.8 31/F22 so-judge timeouts x2 on one build: CPU — TypeSafe — 31 F22
+- v2.8 13/B4 live real-judge browser checks x2 per consumer + assert-player-clean: CPU — TypeSafe on a lane — 13 B4 Owed
+- v2.8 13/independent J7.4/J7.5 rows, N7 intermediate levels: CPU — TypeSafe — 13 B4 Owed, 40 §5
+- v2.8 15/cue + scene read A/B: CPU — DeepSeek reads — 15 status; -> v3.0 per 70 lean
+- v2.8 35/G3, G4, G4r, G9, G10 CL runs: CPU — cloud — 35 harvest Gate records, queue M67
+- v2.8 34/real lore-select TypeSafe leg (character eligibility): CPU — 40 §2, §5
+- v2.8 52/C5 payload goldens: CPU — 52 Gate record (C7 ran 10/10 x2)
+- v2.8 69/K10 live CC fixture: CPU — 69 Gate record 2026-10-16 "Owed"
+- v2.8 70/payload golden B vs F diff with declarations: CPU — 70 §Deterministic rows; no record of the diff
+- v2.9 13/C11 freeze: CPU — one `npm run gates` + `suite:nomodel` on a frozen commit, header, status CLOSED — 13 §Do now
+- v3.0 cpu-memory group-story-read payload golden capture: CPU — needs a staged lane — cpu-memory §Gate record
+- v3.0 cpu-harness C-H1 repro (SO_EVAL_JOBS=off, pw:protocol, J6 x3): CPU — no-model lane — cpu-harness §C-H1
+- v3.0 cpu-harness C-H4 replay R1 on lanes 36-37 (+ seed): CPU — store from 11-28 is box config only — cpu-harness §C-H4, gpu-queue 11-28
+- v3.0 HF-RECALL latency harness: CPU — no scenario measures recall latency — gpu-queue 11-28
+- v3.0 30/small 1: CPU — count parse-stage refusals in recorded director runs (lattice precondition) — 30 §Small harvest 1
+- v3.0 30/small 2: CPU — lane `so-payload-golden capture` defaults vs master for the wiring guards — 30 §Small harvest 2
+- v3.0 31/S0: CPU — copy-rate + interior-sentence baselines — 31 §Live gate 2026-11-27
+- v3.0 32/fixture title: CPU — neutral fixture title for the rating pack — 32 §Rating record
+- v3.0 33/read-prompt payload golden: CPU — no-model capture — gpu-queue §Inventory 2026-11-28
+- v3.0 33/S4 corpus row: CPU — LT06 row with a put-off thread — 33 §H33-F
+- v3.0 34/S0: CPU — contradiction/description baselines — 34 §Recommendation (never run)
+- v3.0 42/M42-F3: CPU — live replay tool for timing fixtures — gpu-queue §Vast rows 2026-11-27
+- v3.0 45/live ST check: CPU — cinemagraph clock + MP4 base swap on a lane — 45 §Loops review resume
+- v3.0 59/D2 Sol rating: CPU — PASS recorded only on unmerged v3.0-sol-ratings; merge the record — 43a7eca33
+- v3.0 68/remote gates parity: CPU — Vast gates vs a local run — 68 §Vast
+
+### GPU (local model or rented box) (91)
+- v2.2 05/warden on ≥10 real-play Artemis replies: GPU — "still owed and come from the live gate"; no later record — 05 calibration section
+- v2.2 06/so-live-suite --judge run + miss triage: GPU — "not run: needs the plugin in ST"; no test/goldens/judge/live — 06 §As built
+- v2.2 07/llm pick mode vs Artemis + variant temperature loop risk: GPU — "Still not measured" (variants off by default) — 07 as-built
+- v2.3 11/L7 live fault injection, 3 independent stories, 2-story privacy capture: CPU/GPU — machine legs of L7 — 11 §Freeze; folded into v2.4/09 rows (green there)
+- v2.4 09/I1 live replay-equality ×2: GPU — middle-delete interop on uncontended backend — v2.5-seeds §D; carried to v2.5/10, v2.6/13; no later run found
+- v2.4 09/CL cost/latency over J11 + judge-on J7: GPU — metered director/lore on-path latency — v2.5-seeds §D "still partial"; no later run found
+- v2.4 09/P05 live-v24-05-mirror-rate: GPU — needs a recipe that builds a mirror book (A34 structural) — v2.5-seeds §D; listed again v2.9/11 judged scenarios
+- v2.5 02/A11 forced arm, A6 slow-probe arm: GPU — live-v25-05-memorize-timeout/breaker-slow — v2.6/13 row 01-v25-02; no later run found
+- v2.5 03/reply-path p95 probe, F2/F3 macro-after-boundary: GPU — v2.6/13 row 01-v25-03 — no later run found
+- v2.5 04/N1 negation live + K0 cosine brackets: GPU — live-v25-04-negation.json — v2.6/13 01-v25-04; listed again v2.9/11 judged scenarios
+- v2.5 05/F2 live suite with new tiers + F7 CC arm + F3 arm verdict: GPU — v2.6/13 01-v25-05 — later live-suite runs exist (v3.0 25) but F3/F7 never read
+- v2.5 07/A4 CC prompt buckets on a CC profile lane: GPU — never run (07 live record, v2.6/04 "A4 never run")
+- v2.5 08/G-L4 P2, G-L5 X5, L6 mirror-rate replay: GPU — v2.6/13 01-v25-08; mirror-rate listed again v2.9/11
+- v2.5 08/L7 R4-R6 latency/over-steer, J8 on/off: GPU — v2.6/04 L7 "live owed"
+- v2.5 14-19/campaign live legs (cue on real transition, fifth-reply cadence, Pass D/E playtests, planted refusal): GPU — v2.6/13 01-v25-14-19
+- v2.5 09/SP6 K2-K5: GPU — -> v2.7/35 / 39 B1 (check there)
+- v2.5 06/J3 house-rule judge-on arm: GPU — on arm failed 4/4 on timeouts (v2.6/04 J3)
+- v2.6 07/Q-M1..Q-M8 saga recall arms: GPU — needle recall, fold token cut, seal cost; never run — v2.6/07 gate record; -> v2.8/01 §F M1/M5, v2.8/24 "deferred"
+- v2.6 06/B intents quality (live-suite intents tier at floor): GPU — v2.6/06; -> v2.8/01 §F M2
+- v2.6 05/reply-effort live gate (R4-live off/low/medium/high): GPU — v2.6/05 status; v2.7/39 C5 R4-live
+- v2.6 04/L7 R4-R6 warden-lore latency, over-steer, G-L7 J8 on/off: GPU+judge — v2.8/01 §B C3/C4 (B1-C3, C4-R6, C4-J8)
+- v2.6 03/SP6 K3/K5 complication pool: GPU — INCOMPLETE (K5 < 20 pooled releases) — v2.7/39 wrap; v3.0/00 GPU queue (R12 SP6)
+- v2.6 03/SP5 C1-C5 x2 on built code, SP8 W3 x2 on built code: GPU — v2.6/04 rows SP5.b/SP8.b "live x2 (plan 10)"
+- v2.6 12/Phase B 8 unmeasured fixtures (harness concurrency) + judge-off column: GPU — 12-provider-matrix.md status
+- v2.6 09/I4-I6 mutation storm, outage mid-play, reload/reopen: GPU — never run (T7 single session) — v2.8/24 integration shape
+- v2.7 39/Phase C 155 of 204 manifest rows (C0 freeze, x2 from zero): CPU+GPU — never run — 39 wrap; -> v2.8/24
+- v2.7 35/SP6 K3 run 2 + K5 >= 20 pooled releases: GPU — INCOMPLETE — 39 wrap, v3.0 GPU queue R12
+- v2.7 35/M2 open-stretch A/B: GPU — not run — 39 wrap
+- v2.7 41/B1-HIST bounded history: GPU — INCOMPLETE (3/30 turns) — 39 Pod 2 record; v2.9/13:227
+- v2.7 41/B1-NARR run 2: GPU — run 1 only — 39 Pod 2
+- v2.7 39/B1-EMPTY formal arms, 35-K5 R3, lorebook R5, v2.8 01 rows R8: GPU — "not run (budget)" — 39 Pod 2
+- v2.7 39/B1-C3 warden + lore-check timeouts, B1-C12 lore-select count, B1-C13b digest arm: GPU+judge — 39 B1 rows
+- v2.7 32/W1-W8 image acceptance (LI/CL/RP): GPU — parked (images on hold) — 32 §Phase C rows owed
+- v2.7 12/funded thinking A/B: GPU — -> v2.8/01 §D
+- v2.8 01/C11-F7 RP chain-voice acceptance: GPU — group chain, Artemis — 01 A3 Gate record
+- v2.8 01/§G Claude over-steer session (T6-5, 40 turns): GPU — 01 §G, 70 D10
+- v2.8 12/J6d extractor leg + second-model arbitration: GPU — needs a rebuildable real corpus too — 12 Gate record, 13 J7.6
+- v2.8 13/N5 extractor tension comparison: GPU — 13 B4 Owed
+- v2.8 17/SP6 measurement (+ 35-K3/K4/K5, R3, 49 C8-C10): GPU — long context -> v3.0/05
+- v2.8 18/Q7 S7 narrator honours sheet (20 replies): GPU — deferred beyond cap (70 X)
+- v2.8 31/M2 K5 >= 20 releases: GPU — -> v3.0/05 (R3 K5 at 32K)
+- v2.8 31/M4 B1-EMPTY formal arms: GPU — 31 M4, queue R4
+- v2.8 31/M5 B1-NARR run 2: GPU — needs >= 48K ctx -> v3.0/05
+- v2.8 31/M6 B1-HIST + M9/R7 late-lore SWA rerun: GPU — pod 98K -> v3.0/05 (R2/R7)
+- v2.8 31/M14 Phase C x2 from zero on one build: GPU — "symbolic, when budget" 31 M14
+- v2.8 29/two-workflow story LI: GPU — 40 §Deferred (images on hold)
+- v2.8 33/product Acceptance latency pair x2 + product-path pose renders: GPU — 33 2026-10-15 INCOMPLETE
+- v2.8 41/§5 journey clean-GPU pair + cast/rig owed items: GPU — v2.9 13, 41 Gate record 2026-10-18
+- v2.8 44/G9 paraphrased-spoiler subset, G10 p95, RP/LT leg: GPU — 44 Gate record 2026-10-16
+- v2.8 47/P7/P7h relevance LT: GPU — cut to v3.0 in 70 §Budget, no v3.0 home — 70 cut list
+- v2.8 47/GS6 `--model judged` (C3 recheck): GPU — recorded model miss; still listed in v3.0 gpu-queue inventory 2026-11-28
+- v2.8 48/S10 living row in a long real run: GPU — 48 Gate record
+- v2.8 50/RP T11 + payload golden diff: GPU/CPU — 50 Live gate 2026-10-16 "still owed"
+- v2.8 54/RP legs (thought carry in real play): GPU — 54 status, queue A13
+- v2.8 55/M7 LT/RP: GPU — 55 status (plan parked)
+- v2.8 62/Q1r Artemis leg: GPU — deferred beyond cap (70 §X)
+- v2.8 63/H1 + H6r latency arms (~125 GPU-min): GPU — 63 §GPU queue; H6 CL: SOL
+- v2.8 68/real hand-back (not stubbed): GPU — queue M68
+- v2.8 69/K6b real-LLM (rewritten reply's thought not carried): GPU — 69 Gate record 2026-10-17
+- v2.8 61b/narrator changed-look image prompt live check: GPU — 61b Live gate 2026-10-16 "owed"
+- v2.8 79/live-head acceptance with real streamed motion, pose-quality panel on new renders, lie_side labels: GPU — 79 Gate record 2026-10-22
+- v2.9 05/P3 real-play rows, 07 larger count, 04 C2 off-screen corpus: GPU — optional, moved to v3.0 05 — 13 §Move to v3.0
+- v3.0 10 follow-up bench arms M5/H1: GPU — fitImageCacheRam / unloadTextOnApply arms; H1 owner choice — 10 §Follow-ups
+- v3.0 27/W1 stream arms: GPU — owner machine (cu130 ComfyUI) — gpu-queue §Vast queue record 11-28
+- v3.0 28/C5 row B with RAM pressure: GPU — owner machine — 28 §Vast window, gpu-queue 11-28
+- v3.0 09/I idle prefill send-latency probe: GPU — only if owner wants it on — 09 §I, gpu-queue owner-gated
+- v3.0 11/B1 --plan full image matrix: GPU — local, no parallel gates — 23 §Recommendation, gpu-queue 11-28
+- v3.0 11b/05.7 arm A trial: GPU — 2 chars x 2 poses; floors + format TO DECIDE first (OWNER) — 11b, gpu-queue §4
+- v3.0 REG-4 p41 x2 + reserve + render-survival comfy-kill: GPU — local image lane 33 alone; also covers D-EB4 and C-H5 rerun — gpu-queue 11-28
+- v3.0 12 W2 real-model check on shipped read path: GPU — runWitnessRead with/without witness section — 12 §Unresolved
+- v3.0 cpu-memory A1 read prefill bench: GPU — cache_key read, prefill p50 <= 0.4 s — cpu-memory §GPU rows 11-27
+- v3.0 cpu-memory D4 GS6 --model judged (GS6.8): GPU — needs judge plugin + Sol authoring — cpu-memory §GPU rows
+- v3.0 CTX-BENCH 40K/48K arms: CPU then GPU — arms not built in bench-controller — gpu-queue 11-28, research/context-census
+- v3.0 32/live gate: GPU — `test/scenarios/v30-32-skip-ahead.json` + payload golden armed/not + turn-types row — 32 §Gate record NOT run
+- v3.0 41/MW1-PROBE-U: CPU then GPU — lane probe scenario unbuilt — 41 §GPU rows status 2026-11-27
+- v3.0 41/MW1-A2: GPU — GS1-length sessions per arm (needs harness/judge plugins: local) — gpu-queue 2026-11-28 dropped on box
+- v3.0 41/MW1-A3: CPU then GPU — >= 30 labelled uncertain pairs unbuilt — 41 §GPU rows
+- v3.0 42/M42-F5 off arm, M42-G5 lexical on live judge: GPU — need judge plugin / reacting player — gpu-queue §Inventory
+- v3.0 43/M43-C1: GPU — recap-outside-window 120-boundary A/B — gpu-queue §Inventory (owner-gated)
+- v3.0 43/M43-L1, L2: GPU — lore lifetime A/B; TypeSafe goldens re-record + GS2.6 — gpu-queue §Inventory
+- v3.0 43/M43-P1..P3: CPU then GPU — hooks/harness first — gpu-queue §Inventory
+- v3.0 43/SP-CK, SP-RG, SP-SM, SP-PC, SP-PB, SP-CR: CPU then GPU — live hooks unbuilt — gpu-queue §Inventory
+- v3.0 43/CTX-BENCH 40K/48K: CPU then GPU — arms not built in bench-controller — gpu-queue §Inventory
+- v3.0 46/W4 poses: GPU — 6 pose renders — 46 §W4 resume
+- v3.0 47/real-model checks: GPU — A2 nudge stop/render, A3 refusal guard, A5 workflow fallback (owner 3090), B4 live suite, D1 with A3-R — 47 §Owed real-model checks
+- v3.0 49/SP journey + 5 trials: GPU — journey written only on unmerged v3.0-final-batch — 49 §Gate record
+- v3.0 52/turns-to-exit: GPU — not measurable until M43-P1 runs — 52 §GPU rows
+- v3.0 57/B4 live read `--set time` x2 + merge v3.0-57b4-64d (full gates): GPU — 57 B4 (a) floors (merge done 642edaebb)
+- v3.0 64/B1 ledger live suite: GPU — on unmerged v3.0-final-batch — 64 §Owner decisions
+- v3.0 64/D1/D3/D4/D6: GPU — real-model rows (D4 RM arm floors); merge done 642edaebb
+- v3.0 final batch: GPU — `test/batches/final-2026-11.json` on unmerged v3.0-final-batch (35f02326a), gates not run
+
+### Sol/Astra rating or review (44)
+- v2.5 13/H1-H5 live rows (journeys on harness routes, chaos, egress, director p90): GPU+SOL — 13 §Live gates — no record dir beyond phase0
+- v2.6 06/C0-C5 inner beat spike + C3 blind pack: GPU+SOL — pack 1/30 — v2.6/06 "Not green"; -> v2.8/01 §F M3
+- v2.6 11/W1-W5 agentic wizard measurements: SOL (opencode authoring) — tool validity, story validity, effort, playability, safety — v2.6/11 gate record
+- v2.6 05/R4 checkpoint thinking blind pairs (16 more): GPU+SOL — v2.7/39 B1-R4, pack 4 pairs — not run (Pod 2 record)
+- v2.7 19/S28 two- vs three-frame mouth blind rating: SOL — never run; owner picked two-frame
+- v2.8 09/M18 re-score widened golden, M19 at 60/36, M20 refused-read journal: SOL — wizard/Ask on Sol — 09 owner decisions, 40 §Deferred
+- v2.8 10/briefing CL floors (30 drafts, 0 spoilers, preference >= 70 %): SOL — 10 Gate record "Not run"
+- v2.8 01/B1-R4 16 blind pairs + R4-live: GPU+SOL — 01 §E, 70 X (blind-pack arms)
+- v2.8 01/§F Q-M5/P3, inner voice B2 + C3 pack, W6 pack, other v2.6 packs: GPU+SOL — 01 §F, 31 M15, queue R8
+- v2.8 16/O13 SP5 scenario in real replies (+ O13b, O16 wizard): GPU+SOL — 01 §A, 70 O-row block -> v3.0
+- v2.8 18/Q7 S8 real run (10 failure cases, second-model labels): GPU+SOL — 18 Gate record 2026-10-17
+- v2.8 19/M2 open-stretch A/B (12 sessions, needs session cards) + pool quality: GPU+SOL — 19 §Owed
+- v2.8 22/M21 L1/L5, M22 false-divergence (L3), M23 L2/L4, M24 blind pairs + M3 hybrid: GPU+SOL — 31 M21-M24, 70 GS2 -> v3.0
+- v2.8 44/G7/G8 voicing x2 + G14 promotion: GPU+SOL — Artemis replies, blind second-model labels; harness built, never run — 44 Gate record 2026-10-17
+- v2.8 45/real-LLM sequel play + "Previously…" CL/LT + payload golden: GPU+SOL — 45 Gate record "still owed"
+- v2.8 46/RP rating of recap value: GPU+SOL — 46 Gate record "Owed"
+- v2.8 47/P1, P1s, P2, P2w, P6, P8 labelled sets: GPU+SOL — `so-promises.mts` built, never run — 47 Gate record, 70 §Cloud rows
+- v2.8 48/S7-S9, S11 Sol replay x2 + rater: SOL — `so-scene-test-replay.mts` built — 48 Gate record
+- v2.8 51/R7, R9 CL/RP + R5 payload goldens: GPU+SOL/CPU — no lab story (70 §deferred X) — 51 Live gate 2026-10-16
+- v2.8 53/F7 RP, F9 CL, payload goldens: GPU+SOL/CPU — 53 Gate record "Owed"
+- v2.8 64(18 Q7)/S8 CL + payload golden: SOL/CPU — queue M64
+- v2.8 69/K1b CL x1: SOL — 69 Gate record 2026-10-17
+- v2.8 61b/real-LLM curator create scope, real wizard lore card, real suggestions after edit: GPU+SOL — 61b Live gate 2026-10-16
+- v3.0 14/D1 F3 leak adjudication s18/current: SOL — adjudicator owed — 14 §D1 rerun
+- v3.0 27/W3 blind rating: SOL — 4-seed A vs A2, subscription limit hit 11-28 — 27 §Vast window
+- v3.0 20 stage 2 Opus blind rating: SOL — brief in reviews/visual-bridge-s2-2026-10-27 — 20 §Gate record
+- v3.0 cpu-memory D2 blind rating: SOL — 60 cue-opportunity replies — cpu-memory §GPU rows
+- v3.0 33/H33-RP: GPU+SOL — put-off RP row + blind pairs (corpus of >= 25 put-off points unbuilt, CPU first) — gpu-queue §Inventory 2026-11-28
+- v3.0 40/A3-R: GPU+SOL — compaction generation + blind rating, then 8K real-LLM live gate (MW1-A1 rides it) — 40 §Rating prep
+- v3.0 41/MW1-A4: GPU+SOL — rides a GS1 campaign run — 41 §GPU rows
+- v3.0 43/M43-C2: SOL — fixed-text layout blind rating — gpu-queue §1
+- v3.0 46/blink re-check: SOL — Sol re-check of the S1 blink — 46 §S1 gate record
+- v3.0 48/reflection rating: GPU+SOL — journey x2 with `keep` then Sol pack — 48 §Sol reflection rating (v3.0-sol-ratings, unmerged)
+- v3.0 49/commitment rating: SOL — 49 §Sol commitment rating
+- v3.0 50/proposer row, blind A/B, model journey: GPU+SOL — 50 §Gate record
+- v3.0 51/living run on Sol + blind on/off rating: GPU+SOL — 51 §Gate record
+- v3.0 55/live wizard CL: SOL — 55 §Gate record
+- v3.0 56/A1 line rating + live card check: SOL+CPU — 56 §Gate record deviations
+- v3.0 57/B2 blind rating: GPU+SOL — 57 §Gate record 2026-11-28
+- v3.0 59/D3 blind rating + real-model live gate: GPU+SOL — 59 §Resume point
+- v3.0 60/C1 check turn + blind, C2 outcome rating: GPU+SOL — 60 §Gate record C1-C3
+- v3.0 61/E1/D2 probe, E2a probe + Sol adjudication, 30-turn real chat, Memory tab blind rating: GPU+SOL — 61 §Gate record E1
+- v3.0 65/§6: SOL — full Astra 6.2 pass on the 49-64 review — 65 §6
+- v3.0 66/S3-1, S3-5..S3-8, fresh sessions: GPU+SOL — ~10.5 box hours — 66 §9.5.4 (master e7a59d264)
+
+### Owner (playtest, human eval, decision) (54)
+- v2.1 08/player human-eval session (≥30 msgs, J3 rubric, flags triage): OWNER — never run — 08 §Not done; now subsumed by v2.9 owner playtest C1
+- v2.1 08/author human-eval session (Studio author + mid-play edit): OWNER — never run — 08 §Not done
+- v2.1 04/J3.9-J3.13 rubric: OWNER — never scored — 04 §Not done
+- v2.1 05/J2.10-J2.11 rubric: OWNER — never scored — 05 §Not done
+- v2.1 06/J9.6-J9.7 rubric (proposal/interview quality): OWNER — never scored — 06 §Not done
+- v2.1 07/J8.4 + curator rubric: OWNER — never scored — 07 §Not done
+- v2.2 08/human eval player session (sun-ruins, judge on): OWNER — never run — acceptance-report §Human eval
+- v2.2 08/human eval author session: OWNER — never run — acceptance-report §Human eval
+- v2.3 11/L1 P0′ adventurer playthrough: OWNER — human player+observer, rubric scored by a person — 11 §Freeze; v2.4 R1 "not runnable"; no later run found
+- v2.3 11/L7 human sessions + NVDA trace: OWNER — human eval, assistive-tech trace — 11 §Freeze; carried to v2.4/09, v2.5/00 §Human sessions
+- v2.4 09/human sessions (21 human rows J0.4...J10.10): OWNER — player + author sessions — 09 §Gate record, v2.5-seeds §A; superseded by v2.9 13 C1 owner playtest (still owed)
+- v2.4 09/R1 P0′ matched replay: OWNER — not runnable without v2.3 L1 — v2.5-seeds §A
+- v2.4 09/over-steer human rubric (JM): OWNER — rubric rows — v2.5-seeds §A
+- v2.5 11/human rows J1.8, J1.9, J10.9, J10.10: OWNER — moved to plan 10 (v2.6/01)
+- v2.5 09/SP1 S4 human scoring: OWNER — swipe-back cache verdict waits a session — sp1 report
+- v2.6 11/W6 wizard blind pack: SOL/OWNER — pack 1/10 — v2.8/01 §F M4
+- v2.6 14 joint blind-rating pack (C3, R4, Q-M, W6): SOL/OWNER — v2.6 rule 11; "recorded, not rated" — v2.8/01 §F M5
+- v2.7 38/A5 campaign playtest fix round: OWNER — the owner's own sessions — 38 steps
+- v2.8 19/M1 stub-length baseline closure: OWNER — "owner's call" 19 §Owed
+- v2.8 31/M25 CC vs TC blind pack: OWNER — "pending the owner"; Sol pre-rating sealed — 31 M25, 70 §Human
+- v2.8 28/plan 28 LT median floor rerun (dio load mode decision): OWNER+GPU — 28 3090 block 2026-10-14
+- v2.8 30/Civitai real download (interrupted + resumed x2): GPU-free, OWNER token — 30 Gate record
+- v2.8 36/LI1 laptop: OWNER — hardware — 36 A2 Gate record
+- v2.8 65/session or owner decision before adoption: OWNER — 65 gates, queue M65
+- v2.8 70/owner-surfaces rubric (65, 68, 18 Q7, 46, 52, 51, 53, 45 picker): OWNER — 70 §Human evaluations
+- v2.8 74/LM1 frame budget (FAIL on idle GPU) + laptop check: OWNER — laptop never measured — 74 Gate record, 79 scope
+- v2.9 13/C1 owner playtest (Part A = 08 O4 >= 8/10 with Sol rater; Part B = the human eval for v2.7-v2.9): OWNER — 13 §Do now, CLAUDE.md status
+- v2.9 08/O4 (10 Sol tasks frozen): OWNER+SOL — inside C1 — 08 status
+- v2.9 02/adoption into the campaign: OWNER/CPU — 00 table "Left: adoption" — 02 status
+- v2.9 06/F4 owner question (v3.0 14 D1): OWNER — no GPU row until the owner answers — v3.0 gpu-queue inventory 2026-11-28
+- v3.0 v3.0 freeze: OWNER — never frozen; image journey gpu-idle + playtest block it — 00 §Blocks freezing v3.0
+- v3.0 owner-playtest-2026-11-08 Part B: OWNER — human eval play + flags + 1-5 scores, never run — owner-playtest doc; 68 §Open for the owner
+- v3.0 owner-playtest Part A O4: OWNER — 10 tasks, then Sol rates (floor 8/10) — owner-playtest doc
+- v3.0 14/SP1 swipe-back count: OWNER — needs >= 300 turns of owner play; decides 01 drop — 14 §E/SP1
+- v3.0 00/D7 real-play rows: OWNER — score 05 P3 / 07 count over playtest transcripts — 00 §Replan D7
+- v3.0 14/D1 next step: OWNER — stop or one round on overlap cluster — 14 §D1 rerun 2026-10-31
+- v3.0 10 candidate L adoption on owner controller: OWNER — backup + restart with passing 27/28 keys — 10 §Merge gates, 27 §W6
+- v3.0 26/C1 floors 5-6 miss: OWNER — light sleep adopt or not — 26 status
+- v3.0 27 owner questions Q2-Q4: OWNER — OOM fallback, margin, late read landing — 27 §Owner questions
+- v3.0 12 P1 floors confirm / O4 decision: OWNER — 12 §Unresolved
+- v3.0 20 stage 2 gameplay comparison + Qwen vs SDXL default: OWNER — 20 decision 4, 00 table — 20
+- v3.0 25 Q2: OWNER — candidate A / contract change — 25 §Owner questions
+- v3.0 cpu-harness C-H4 judge/authoring on replay lanes: OWNER — live or off — cpu-harness §C-H4
+- v3.0 19 chapter-opening hooks question: OWNER — 19 §Unresolved
+- v3.0 branch-triage decisions (LT freeze record, talk-s2 records, prune 471 branches): OWNER — branch-triage §Owner decisions
+- v3.0 30/fold pre-story rows: OWNER — mid-chat-started story folds nothing; fold pre-story rows? — 00 §Integration record 2026-10-30
+- v3.0 41/MW1-B3, B4, B2 rerun: GPU/OWNER — owner-gated long sessions, B4 no harness — gpu-queue §Inventory
+- v3.0 45/DIM_MIN + 1280 tier: OWNER — dim constant and opt-in tier — 45 §Loops Vast 2026-11-27
+- v3.0 46/W5 clips: GPU+OWNER — `so-demo-record` prepare/record on a model lane — 46 §W4 resume
+- v3.0 47/B2, C1, F macros: OWNER — open questions — 47 §Unresolved
+- v3.0 48/owner Qs: OWNER — extraction of keys when off; held-quest journal line — 48 §Gate record
+- v3.0 60/C2 push cost default: OWNER — 68 §Open for the owner
+- v3.0 66/stage 3 spend: OWNER — 68 §Open for the owner
+- v3.0 68/journal playtest: OWNER — play a session with the journal on, then harvest — 68 §Open for the owner
