@@ -38,7 +38,7 @@ stage 1 Vast spend on 2026-11-28.
 | K2 held-list coverage | done: 0 of 7 gated leaks had their secret in the held list at the write; gate removes what the list holds | 66 §8.2 |
 | R-perm, K2s, memoryVerify scoring | built (CPU), coordinator input from the §9 brainstorm | 66 §8.1 |
 | Replay vs product gap (C3) | done: union of ~10 recorded reads a window any tier 0.70; one read 0.42; replay 0.33 | 66 §8.2a |
-| Stage 2 rows | not run (~7 box hours planned; Sol steps wait for quota) | 66 §8.4 |
+| Stage 2 rows | done 2026-11-28 (~5.2 box hours): no arm passes every floor; K4a FAIL (secrets +6, sessionPromoted +1 label), K3a FAIL (stopped x2), R-perm split, memoryVerify guard FAIL, K2c FAIL (4/20 leak), K2s FAIL (11/20); S2-5/S2-7/C4 not run | §Stage 2 run log below, 66 §Stage 2 record |
 
 ## Timeline
 
