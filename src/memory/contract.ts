@@ -194,7 +194,11 @@ export interface EpistemicPassEntry {
   hiddenFrom?: string;
 }
 
-export function buildEpistemicPassPrompt(sceneText: string, participants: string[], existingEntries: EpistemicPassEntry[] = [], reasoning = ""): string {
+export const RETIRE_LINE = "After your new entries, output [retire] <number> for each existing entry that this scene explicitly supersedes, contradicts, or resolves. ";
+export const QUOTED_RETIRE_LINE = "After your new entries, output [retire] <number> | \"words copied exactly from the scene that show the change\" for each existing entry "
+  + "that this scene explicitly supersedes, contradicts, or resolves. A retire without words copied from the scene is ignored. ";
+
+export function buildEpistemicPassPrompt(sceneText: string, participants: string[], existingEntries: EpistemicPassEntry[] = [], reasoning = "", quoteRetire = false): string {
   const participantHint = participants.length ? `Characters present in this scene: ${participants.join(", ")}.` : "";
   const existingBlock = existingEntries.length
     ? [
@@ -203,8 +207,7 @@ export function buildEpistemicPassPrompt(sceneText: string, participants: string
           const label = entry.tag === "hiding" && entry.hiddenFrom ? `[hiding] ${entry.subject} from ${entry.hiddenFrom} | ${entry.content}` : `[${entry.tag}] ${entry.subject} | ${entry.content}`;
           return `[${index + 1}] ${label}`;
         }),
-        "After your new entries, output [retire] <number> for each existing entry that this scene explicitly supersedes, contradicts, or resolves. Only retire on an explicit " +
-          `change — never on inference. Output at most ${EPISTEMIC_MAX_RETIRES} [retire] lines.`,
+        `${quoteRetire ? QUOTED_RETIRE_LINE : RETIRE_LINE}Only retire on an explicit change — never on inference. Output at most ${EPISTEMIC_MAX_RETIRES} [retire] lines.`,
         "",
       ]
     : [];

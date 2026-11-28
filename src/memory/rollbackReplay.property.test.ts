@@ -8,9 +8,9 @@
 // The rollback point is a MESSAGE id, so the comparison is against a store built by running the
 // same operations whose message id is below it — replay. Two things are deliberately outside the
 // generator: capping (it is not a function of the messages removed, so mixing it in would make the
-// property false for a reason that is not a defect) and the canon (a rollback marks it stale rather
+// property false for a reason that is not a defect) and the prose canon (a rollback marks it stale rather
 // than re-deriving it, which is conservative but not equal to replay; `derived.test.ts` pins that
-// half).
+// half). The cited canon (61 E1) is inside: its record keeps the pick it replaced.
 //
 // Seeds are fixed, so a failure is reproducible by name. Widen ITERATIONS locally when changing the
 // stores; the committed count is what the gate runs.
@@ -31,6 +31,7 @@ import { commitRecordBridge, markRecapSeen, pendingBridge, pushSealSkip, unfoldA
 import { eraCandidates, eraMessageId, fallbackEraText } from "./chronicle";
 import { arcDeferred, deferArc, withArcEvent } from "./arcThreads";
 import type { SourceSpan } from "./audience";
+import { canonPickHash, canonRowHash, renderCanon, rowCheck, visibleStatements, type CanonPart, type StoredCanon } from "./citedCanon";
 
 const ITERATIONS = 400;
 const SEEDS = [1, 7, 20260921, 424242];
@@ -50,7 +51,7 @@ const TAGS = ["knows", "believes", "suspects", "intends"] as const;
 
 interface Op {
   kind: "read" | "ledger" | "epistemic" | "intend" | "beat" | "consolidate" | "exclude" | "compact" | "seal" | "arc" | "resolve" | "bridge" | "skip" | "recap" | "hide" | "defer" | "reopen"
-    | "use" | "cap" | "verdict";
+    | "use" | "cap" | "verdict" | "canon";
   messageId: number;
   index: number;
 }
@@ -85,7 +86,7 @@ interface World {
   arcs: ArcEntry[];
   epistemic: EpistemicEntry[];
   ledger: LedgerEntry[];
-  canon: { text: string; inputHash: string; updatedAt: string } | null;
+  canon: StoredCanon | null;
   verifyDrops: Array<{ entry: MemoryEntry }>;
   derived: DerivedRecord[];
   innerBeats: InnerBeat[];
@@ -254,6 +255,7 @@ const beliefKey = (beliefs: EpistemicEntry[], id: string) => {
   return found ? `belief:${found.subject}|${found.tag}|${found.content}` : id;
 };
 const derivedView = (records: DerivedRecord[], beliefs: EpistemicEntry[] = []) => records.map((record) => `${record.kind}|${record.messageId}|${record.outputId ?? ""}|${(record.inputs ?? []).map((id) => beliefKey(beliefs, id)).join(",")}|${(record.removed ?? []).map((entry) => entry.id).join(",")}|${record.hash ?? ""}`).sort();
+const canonView = (canon: StoredCanon | null) => (canon ? { text: canon.text, cited: canon.cited ?? null } : null);
 const arcView = (arcs: ArcEntry[]) => arcs.map((arc) => JSON.stringify(Object.fromEntries(Object.entries(arc).sort(([left], [right]) => left.localeCompare(right))))).sort();
 
 // Beats are compared both ways. The one difference allowed: the ring is capped (BEAT_RING_CAP), so a
@@ -275,6 +277,7 @@ const expectWorldsEqual = (where: string, rolled: World, replayed: World, full: 
   expect({ where, eras: rolled.chronicle.eras }).toEqual({ where, eras: replayed.chronicle.eras });
   expect({ where, bridge: pendingBridge(rolled.chapters) }).toEqual({ where, bridge: pendingBridge(replayed.chapters) });
   expect({ where, skip: rolled.chapterSealSkip ?? null }).toEqual({ where, skip: replayed.chapterSealSkip ?? null });
+  expect({ where, canon: canonView(rolled.canon) }).toEqual({ where, canon: canonView(replayed.canon) });
 };
 
 const randomCuts = (seed: number, step: (world: World, op: Op) => World, kinds: Op["kind"][] = INNER_KINDS) => {
@@ -429,5 +432,57 @@ describe("v3.0 33: rollback is replay across put-off and picked-up threads", () 
     const histories = worlds.flatMap((world) => world.arcs).map((arc) => (arc.history ?? []).map((event) => event.kind).join(","));
     expect(histories.some((kinds) => kinds.startsWith("deferred,reopened,deferred"))).toBe(true);
     expect(worlds.flatMap((world) => world.arcs).some((arc) => arc.status === "resolved" && arc.history?.length)).toBe(true);
+  });
+});
+
+const PARTS: CanonPart[] = ["happened", "state", "fact"];
+
+const canonStep = (world: World, op: Op): World => {
+  if (op.kind !== "canon") return step(world, op);
+  const arcs = world.arcs.filter((arc) => arc.status === "resolved" && !arc.foldedInto).map((arc) => ({ id: arc.id, text: arc.text }));
+  const facts = world.entries.filter((entry) => entry.tier === "facts" && !entry.supersededBy && !entry.foldedInto).map((entry) => ({ id: entry.id, text: entry.text }));
+  const rows = [...arcs, ...facts].slice(-6);
+  if (!rows.length) return world;
+  const kept = world.canon?.cited ? visibleStatements(world.canon.cited, rowCheck(rows)) : [];
+  const fresh = rows.filter((row) => !kept.some((statement) => statement.cites.includes(row.id)))
+    .map((row, at) => ({ part: PARTS[(op.index + at) % PARTS.length], text: `statement ${op.index}.${at}`, cites: [row.id] }));
+  const statements = [...kept, ...fresh].slice(0, 8);
+  const cited = { statements, rows: Object.fromEntries(statements.flatMap((statement) => statement.cites).map((id) => [id, canonRowHash(rows.find((row) => row.id === id)?.text ?? "")])), basis: canonPickHash(world.canon) };
+  const canon: StoredCanon = { text: renderCanon(statements), inputHash: `c${op.index}`, updatedAt: "t", cited };
+  const derived = recordDerived(world.derived, { kind: "canon", inputs: Object.keys(cited.rows), previousCanon: world.canon, boundary: op.messageId, messageId: op.messageId });
+  return { ...world, canon, derived };
+};
+
+const CANON_KINDS: Op["kind"][] = ["read", "read", "canon", "canon", "arc", "resolve", "consolidate", "exclude", "compact", "seal", "verdict"];
+
+describe("v3.0 61 E1 + 64 D2: rollback is replay across cited canon passes that build on the previous pick", () => {
+  it.each(SEEDS)("holds across random canon passes (seed %i)", (seed) => randomCuts(seed, canonStep, CANON_KINDS));
+
+  it.each(SEEDS)("holds for random middle deletes (seed %i)", (seed) => {
+    const random = rng(seed);
+    const ops: Op[] = Array.from({ length: 60 }, (_, index) => ({ kind: CANON_KINDS[Math.floor(random() * CANON_KINDS.length)], messageId: index, index }));
+    const full = ops.reduce(canonStep, emptyWorld());
+    for (let probe = 0; probe < 100; probe += 1) {
+      const cut = 1 + Math.floor(random() * ops.length);
+      const replayed = ops.filter((op) => op.messageId < cut).reduce(canonStep, emptyWorld());
+      expectWorldsEqual(`seed ${seed}, cut ${cut}`, rollbackTo(full, cut, cut - 1), replayed, full);
+    }
+  });
+
+  it("control: passes carry previous statements forward, a later pass drops one whose row was superseded, and a rollback restores an earlier pick", () => {
+    const worlds = SEEDS.map((seed) => {
+      const random = rng(seed);
+      return Array.from({ length: 60 }, (_, index): Op => ({ kind: CANON_KINDS[Math.floor(random() * CANON_KINDS.length)], messageId: index, index }));
+    });
+    const fulls = worlds.map((ops) => ops.reduce(canonStep, emptyWorld()));
+    const records = fulls.flatMap((world) => world.derived.filter((record) => record.kind === "canon"));
+    expect(records.some((record) => record.previousCanon?.cited?.statements.length)).toBe(true);
+    expect(records.some((record) => record.previousCanon?.cited && (record.previousCanon.cited.statements.some((statement) => !record.inputs.includes(statement.cites[0]))))).toBe(true);
+    const restored = worlds.some((ops, at) => {
+      const full = fulls[at];
+      const firstCanon = ops.find((op) => op.kind === "canon" && full.derived.some((record) => record.kind === "canon" && record.messageId === op.messageId && record.previousCanon?.cited));
+      return firstCanon ? rollbackTo(full, firstCanon.messageId, firstCanon.messageId - 1).canon?.cited !== undefined : false;
+    });
+    expect(restored).toBe(true);
   });
 });

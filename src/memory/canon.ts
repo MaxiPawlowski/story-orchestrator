@@ -8,8 +8,8 @@ export interface CanonCheckpoint {
 
 // The checkpoint is an input: without it the model can only guess "where things stand" from arcs
 // resolved long ago, and a transition would never mark the canon stale.
-export function canonInputHash(arcSummaries: string[], facts: string[], checkpoint: CanonCheckpoint | null = null): string {
-  const parts = [...arcSummaries.map((summary) => `A:${summary}`), ...facts.map((fact) => `F:${fact}`), ...(checkpoint ? [`C:${checkpoint.id}`] : [])];
+export function canonInputHash(arcSummaries: string[], facts: string[], checkpoint: CanonCheckpoint | null = null, basis?: string): string {
+  const parts = [...arcSummaries.map((summary) => `A:${summary}`), ...facts.map((fact) => `F:${fact}`), ...(checkpoint ? [`C:${checkpoint.id}`] : []), ...(basis !== undefined ? [`P:${basis}`] : [])];
   return hashMemoryText(parts.join("\u0000"));
 }
 

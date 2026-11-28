@@ -32,6 +32,8 @@ const FEATURE_COPY: Record<StoryFeatureId, FeatureCopy> = {
     labels: {
       compactionTokens: "Count real tokens when dropping old messages",
       summaryGuard: "Keep the recent summary from losing names",
+      citedCanon: "Build the story so far from cited memories",
+      removalEvidence: "Retire what a character knows only on words from the scene",
       supersedeVerdicts: "Settle unclear old-versus-new memories while idle",
       placeFold: "Match places and things to the story's names",
     } },

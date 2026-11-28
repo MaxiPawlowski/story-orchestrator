@@ -940,6 +940,7 @@ describe("RuntimeManager memory injection and cast", () => {
     delete globalThis.storyOrchestratorDebugLedgerResponse;
     const manager = new RuntimeManager();
     await manager.importStory(JSON.stringify(castStory));
+    manager.setMemorySettings({ removalEvidence: false });
     await manager.applyExtractionAudit(memoryAudit(), [], [], [], [
       { tag: "believes", subject: "Mara", content: "nothing was taken from the vault" },
     ]);
@@ -951,6 +952,30 @@ describe("RuntimeManager memory injection and cast", () => {
     expect(epistemic.find((entry) => entry.tag === "believes")?.supersededBy).toBeTruthy();
     expect(epistemic.some((entry) => entry.tag === "knows" && entry.subject === "Mara")).toBe(true);
     expect(manager.getSnapshot().memory.ledger.find((row) => row.field === "location")?.value).toBe("dungeon");
+    delete globalThis.storyOrchestratorDebugEpistemicResponse;
+    delete globalThis.storyOrchestratorDebugLedgerResponse;
+  });
+
+  it("v3.0 61 E2a: a retire needs words copied from the scene; a bare or invented one is held and the row kept", async () => {
+    delete globalThis.storyOrchestratorDebugEpistemicResponse;
+    delete globalThis.storyOrchestratorDebugLedgerResponse;
+    const manager = new RuntimeManager();
+    await manager.importStory(JSON.stringify(castStory));
+    await manager.applyExtractionAudit(memoryAudit(), [], [], [], [
+      { tag: "hiding", subject: "Kael", hiddenFrom: "Mara", content: "that he took the gem" },
+    ]);
+    mockContext.chat = [{ name: "Kael", mes: "Fine. I took the gem from the vault myself.", is_user: false }];
+    globalThis.storyOrchestratorDebugLedgerResponse = "NONE";
+    const hiding = () => manager.getSnapshot().memory.epistemic.find((entry) => entry.tag === "hiding");
+    globalThis.storyOrchestratorDebugEpistemicResponse = "[retire] 1";
+    await manager.runEpistemicLedgerPass({ ...memoryAudit(), sceneBreak: { at: 0, reason: "divider" } });
+    expect(hiding()?.supersededBy).toBeFalsy();
+    globalThis.storyOrchestratorDebugEpistemicResponse = "[retire] 1 | \"Kael told Mara everything\"";
+    await manager.runEpistemicLedgerPass({ ...memoryAudit(), sceneBreak: { at: 0, reason: "divider" } });
+    expect(hiding()?.supersededBy).toBeFalsy();
+    globalThis.storyOrchestratorDebugEpistemicResponse = "[retire] 1 | \"I took the gem from the vault\"";
+    await manager.runEpistemicLedgerPass({ ...memoryAudit(), sceneBreak: { at: 0, reason: "divider" } });
+    expect(hiding()?.supersededBy).toBeTruthy();
     delete globalThis.storyOrchestratorDebugEpistemicResponse;
     delete globalThis.storyOrchestratorDebugLedgerResponse;
   });
@@ -1187,17 +1212,17 @@ describe("RuntimeManager arc bridge and canon", () => {
     expect(typeof manager.getCanon()).toBe("string");
 
     globalThis.storyOrchestratorDebugArcSummaryResponse = "The granary arsonist was unmasked as the steward, ending the mystery.";
-    globalThis.storyOrchestratorDebugCanonResponse = "WHAT HAS HAPPENED: The granary mystery was solved.";
+    globalThis.storyOrchestratorDebugCanonResponse = "happened | The granary mystery was solved. [r1]";
     await manager.runArcSummaryPass([resolved.id]);
 
     expect(manager.getArcs().find((arc) => arc.status === "resolved")?.summary).toContain("unmasked as the steward");
     expect(manager.getCanon()).toContain("granary mystery was solved");
 
-    globalThis.storyOrchestratorDebugCanonResponse = "DIFFERENT CANON TEXT";
+    globalThis.storyOrchestratorDebugCanonResponse = "fact | Different canon text. [r1]";
     expect(await manager.regenerateCanon()).toBe(false);
     expect(manager.getCanon()).toContain("granary mystery was solved");
     expect(await manager.regenerateCanon(true)).toBe(true);
-    expect(manager.getCanon()).toBe("DIFFERENT CANON TEXT");
+    expect(manager.getCanon()).toBe("ESTABLISHED FACTS:\nDifferent canon text.");
   });
 
   // v2.3 plan 05: the canon is prose, so its sentences cannot carry envelopes of their own. What a
@@ -1211,7 +1236,7 @@ describe("RuntimeManager arc bridge and canon", () => {
     const resolved = manager.getArcs().find((arc) => arc.status === "resolved");
     if (!resolved) throw new Error("expected a resolved arc");
     globalThis.storyOrchestratorDebugArcSummaryResponse = "The steward was unmasked.";
-    globalThis.storyOrchestratorDebugCanonResponse = "WHAT HAS HAPPENED:\nThe steward was unmasked.";
+    globalThis.storyOrchestratorDebugCanonResponse = "happened | The steward was unmasked. [r1]";
     await manager.runArcSummaryPass([resolved.id]);
 
     const canon = manager.getSnapshot().memory.canon;
@@ -1234,13 +1259,13 @@ describe("RuntimeManager arc bridge and canon", () => {
     const resolved = manager.getArcs().find((arc) => arc.status === "resolved");
     if (!resolved) throw new Error("expected a resolved arc");
     globalThis.storyOrchestratorDebugArcSummaryResponse = "The steward was unmasked.";
-    globalThis.storyOrchestratorDebugCanonResponse = "WHAT HAS HAPPENED:\nThe steward was unmasked.\n\nCURRENT STATE:\nThe village waits for the reveal.";
+    globalThis.storyOrchestratorDebugCanonResponse = "happened | The steward was unmasked. [r1]\nstate | The village waits for the reveal. [r1]";
     await manager.runArcSummaryPass([resolved.id]);
     expect(await manager.regenerateCanon()).toBe(false);
 
     await manager.commitBoundary();
     expect(manager.getEngineState()?.activeCheckpointId).toBe("reveal");
-    globalThis.storyOrchestratorDebugCanonResponse = "WHAT HAS HAPPENED:\nThe steward was unmasked and confessed.\n\nCURRENT STATE:\nThe reveal is under way.";
+    globalThis.storyOrchestratorDebugCanonResponse = "happened | The steward was unmasked and confessed. [r1]\nstate | The reveal is under way. [r1]";
     expect(await manager.regenerateCanon()).toBe(true);
     expect(manager.getCanon()).toContain("The reveal is under way.");
     const story = manager.getSnapshot().narrative.sections.find((section) => section.id === "story");
@@ -1256,7 +1281,7 @@ describe("RuntimeManager arc bridge and canon", () => {
     if (!resolved) throw new Error("expected a resolved arc");
 
     globalThis.storyOrchestratorDebugArcSummaryResponse = "The mystery closed.";
-    globalThis.storyOrchestratorDebugCanonResponse = "WHAT HAS HAPPENED: the mystery was solved.";
+    globalThis.storyOrchestratorDebugCanonResponse = "happened | The mystery was solved. [r1]";
     await manager.runArcSummaryPass([resolved.id]);
     expect(manager.getSnapshot().memory.canon?.text).toContain("solved");
 

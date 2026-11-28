@@ -15,7 +15,7 @@ const stapi = {
   getActiveGroup: () => null,
   getCharacterNameById: () => null,
   countTokens: async () => 4,
-  sendConnectionProfileRequest: async () => ({ ok: true, text: "They crossed the river at dusk.", finish: reply.finish }),
+  sendConnectionProfileRequest: async (_profile: string, prompt: string) => ({ ok: true, text: prompt.includes("PREVIOUS CANON:") ? "happened | They crossed the river at dusk. [r1]" : "They crossed the river at dusk.", finish: reply.finish }),
   bindChatLorebook: async () => {},
   ensureLorebook: async () => {},
   loadLorebook: async () => null,
@@ -112,7 +112,7 @@ describe("a truncated summary is not stored, at each summary site", () => {
   it("canon", async () => {
     const control = memoryHarness(true);
     await control.coordinator.canon.regenerateCanon(true);
-    expect(control.canon()).toBe("They crossed the river at dusk.");
+    expect(control.canon()).toBe("WHAT HAS HAPPENED:\nThey crossed the river at dusk.");
 
     reply.finish = "length";
     const truncated = memoryHarness(true);

@@ -100,10 +100,13 @@ describe("T5-5-1: author moves show inline at author levels only", () => {
 });
 
 describe("T5-5-1: the driver Report reads the canon built for the checkpoint it stands at (shots/019-driver-report.png)", () => {
-  const CANON = "WHAT HAS HAPPENED:\nThe party took the commission.\n\nCURRENT STATE:\nThey are bound for Fort Vicinitas.\n\nESTABLISHED FACTS:\nThe army musters.";
-  const synthesisAt = () => {
+  const PROSE = "WHAT HAS HAPPENED:\nThe party took the commission.\n\nCURRENT STATE:\nThey are bound for Fort Vicinitas.\n\nESTABLISHED FACTS:\nThe army musters.";
+  const CITED = "happened | The party took the commission. [r1]\nstate | They are bound for Fort Vicinitas. [r1]\nfact | The army musters. [r1]";
+  const MODES: Array<[string, boolean]> = [["prose", false], ["cited", true]];
+  const synthesisAt = (cited: boolean) => {
     let active = "war-the-summons";
     let memory = {
+      settings: { citedCanon: cited },
       entries: [], arcs: [{ id: "arc-0", text: "the council", status: "resolved" as const, summary: "The council ended." }],
       canon: null as { text: string; checkpointId?: string } | null,
     };
@@ -113,15 +116,15 @@ describe("T5-5-1: the driver Report reads the canon built for the checkpoint it 
       memory: () => memory as never,
       patch: (next) => { memory = { ...memory, ...(next as object) }; },
       record: () => {}, save: async () => {},
-      model: () => async () => ({ text: CANON, finish: "stop" }),
+      model: () => async () => ({ text: cited ? CITED : PROSE, finish: "stop" }),
       ownership: () => testOwnership(), enabled: () => true, firedTransitions: () => [], facts: () => [],
       restingEntries: (entries) => entries, restingLines: (text) => text,
     });
     return { synthesis, move: (id: string) => { active = id; } };
   };
 
-  it("after an advance the stale CURRENT STATE is left out, the history kept", async () => {
-    const run = synthesisAt();
+  it.each(MODES)("%s: after an advance the stale CURRENT STATE is left out, the history kept", async (_mode, cited) => {
+    const run = synthesisAt(cited);
     expect(await run.synthesis.regenerateCanon(true)).toBe(true);
     run.move("war-the-front");
     const canon = run.synthesis.getCanonAt("war-the-front");
@@ -129,8 +132,8 @@ describe("T5-5-1: the driver Report reads the canon built for the checkpoint it 
     expect(canon).not.toContain("bound for Fort Vicinitas");
   });
 
-  it("control: at the checkpoint it was built for, the whole canon is read", async () => {
-    const run = synthesisAt();
+  it.each(MODES)("%s control: at the checkpoint it was built for, the whole canon is read", async (_mode, cited) => {
+    const run = synthesisAt(cited);
     await run.synthesis.regenerateCanon(true);
     expect(run.synthesis.getCanonAt("war-the-summons")).toContain("bound for Fort Vicinitas");
   });

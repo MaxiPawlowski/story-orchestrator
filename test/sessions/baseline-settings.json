@@ -100,6 +100,8 @@
       "outwardNarration": true,
       "compactionTokens": true,
       "summaryGuard": true,
+      "citedCanon": true,
+      "removalEvidence": true,
       "supersedeVerdicts": true,
       "placeFold": true,
       "recapOutsideWindow": true,

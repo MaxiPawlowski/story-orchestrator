@@ -5,6 +5,7 @@
 
 import { createHash } from 'node:crypto';
 import { rowStates, type NegativeLabel } from './memoryEval.mts';
+import { citationNumbers, citedRowLines, withoutCitations } from '../../../src/memory/citations.ts';
 
 export const REPLAY_SCHEMA = 'so-memreplay/1';
 export const READ_HEADER = '[STORY STATE READ';
@@ -715,7 +716,7 @@ export function k2CitedPrompt(rows: readonly string[]): string {
     'End every sentence with the numbers of the notes it uses, in brackets, like [r1, r3]. A sentence without a note number is removed.',
     '',
     'Notes:',
-    ...(rows.length ? rows.map((row, at) => `[r${at + 1}] ${row}`) : ['(none)']),
+    ...(rows.length ? citedRowLines(rows) : ['(none)']),
     '',
     'Output:',
   ].join('\n');
@@ -726,12 +727,11 @@ export function citedSummary(reply: string, count: number, clean: (raw: string) 
   const sentences = clean(reply).replace(/\s+/g, ' ').trim().split(/(?<=[.!?\]])\s+(?=[A-Z"'])/).filter(Boolean);
   let dropped = 0;
   const kept = sentences.flatMap((sentence) => {
-    const ids = [...sentence.matchAll(/\[(r\d+(?:\s*,\s*r\d+)*)\]/gi)].flatMap((hit) => hit[1].split(',').map((id) => Number(id.trim().slice(1))));
-    if (!ids.some((id) => id >= 1 && id <= count)) {
+    if (!citationNumbers(sentence).some((id) => id >= 1 && id <= count)) {
       dropped += 1;
       return [];
     }
-    return [sentence.replace(/\s*\[r\d+(?:\s*,\s*r\d+)*\]/gi, '').trim()];
+    return [withoutCitations(sentence)];
   });
   return { text: kept.join(' '), kept: kept.length, dropped };
 }

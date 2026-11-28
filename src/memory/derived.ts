@@ -1,3 +1,4 @@
+import type { StoredCanon } from "./citedCanon";
 import { generateMemoryId, type MemoryEntry } from "./types";
 
 // Nothing derived survives the removal of what it was derived from. Every artifact a
@@ -30,6 +31,7 @@ export interface DerivedRecord {
   removed?: MemoryEntry[];
   /** An exclusion's text hash, the key `excluded` is written with. */
   hash?: string;
+  previousCanon?: StoredCanon | null;
 }
 
 export type DerivedInput = Omit<DerivedRecord, "id">;

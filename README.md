@@ -181,6 +181,8 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Memory | Who heard what | After each story read, notes in code which characters heard each message. |  |
 | Memory | Real token counts for chunked dropping | Chunked dropping of old messages measures them with the model's own tokenizer. |  |
 | Memory | Recent summary keeps its names | A rolling summary that loses a name or collapses is refused and the previous one kept. |  |
+| Memory | Story so far from cited memories | The story so far is a short list of statements, each naming the memories it rests on. |  |
+| Memory | Knowledge retired only on the scene's words | A read may end what a character knows or hides only by quoting the scene that shows the change. |  |
 | Memory | Settle old and new versions while idle | Unclear pairs of an older and a newer memory are settled by one short question while nothing is generating. |  |
 | Memory | Places and things under the story's names | A place, group or thing the story names is recorded under the story's spelling. |  |
 | Memory | Hold back what a character just said | A memory a character just brought up is left out of that character's next few replies, unless you raise it. |  |

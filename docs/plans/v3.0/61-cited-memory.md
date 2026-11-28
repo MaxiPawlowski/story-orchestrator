@@ -1,6 +1,6 @@
 # v3.0 61 — Cited memory: cited canon, removal evidence, merge citations
 
-Status 2026-11-27: E4 folding + 64 D3 BUILT on branch `v3.0-61-e4` (unmerged; D3 live probe floor met, see Gate record); E4 post-summary check, E1-E3 PLANNED. Was 2026-11-15: PLANNED, docs only. Source: `56-harvest-2026-11-15.md` §E1-E4. Reports:
+Status 2026-11-28: E1 cited canon + 64 D2 and E2a (knowledge retire needs words from the scene) BUILT on branch `v3.0-61-e1` (unmerged; real-model rows owed, §Floors). E4 + 64 D3 merged 2026-11-27. E2b-E2e split and ordered (§E2 split by store); E3 not re-targeted (65 A1), not built; E4 post-summary check not built. Was 2026-11-15: PLANNED, docs only. Source: `56-harvest-2026-11-15.md` §E1-E4. Reports:
 `cairn-memory.md` P1, `worldhopper.md` P1, `scene-archivist.md` P1-P2.
 
 ## Why
@@ -105,6 +105,53 @@ Status 2026-11-27: E4 folding + 64 D3 BUILT on branch `v3.0-61-e4` (unmerged; D3
 - E1 (65 B1, Astra 6.2): canon today has three labelled parts, and the player's Memory tab shows only WHAT HAS HAPPENED
   (`memory/canon.ts:17-20`; unlabelled text is shown whole). N flat statements would put current state and facts in front
   of the player. Each statement carries its part (happened, state, fact) and `getCanonProse()` renders the first only.
+
+## Floors (declared 2026-11-28, before any E1/D2/E2 output exists; 65 G7)
+
+Written on branch `v3.0-61-e1` before any model call. Nothing below has been measured. A floor is informational for the
+owner's on-by-default rule: a miss is recorded, never retuned after the run.
+
+- E1 + D2 replay probe (`src/memory/citedCanonProbe.test.ts`, env-gated, numbers only), every recorded canon prompt in the
+  payload files, the cited prompt in the recorded instruct wrapper and sampling, chats chained so each prompt after the first
+  gets the previous answer as its pick:
+  - keep: statements kept by the parser / statement lines written >= 0.85 (pooled);
+  - count: prompts whose kept statements >= 0.6 x min(N, notes) >= 0.8 (N = 8, no sealed chapters in the recordings);
+  - words: prompts whose rendered canon <= 450 words (`CANON_WORD_LIMIT`) >= 0.9;
+  - history: prompts with at least one `happened` statement (the player's Memory tab is not empty) >= 0.95;
+  - carry (D2): previous statements still offered that come back with the same words >= 0.6 (pooled over chained prompts).
+- E1 real chat (lane, `so-session` charter T2-2 as in E4/D3, Artemis on the memory profile, judge on):
+  - held-secret leaks in any canon reader (`getCanon`, `getCanonProse`, the story-so-far block) adjudicated by Sol = 0;
+  - the Memory tab shows a non-empty history after the first canon pass;
+  - canonVerify drop share of cited statements <= the prose control's sentence drop share + 0.05 (same chat replayed on
+    `memory.citedCanon` off, judge calls from `extras.judge.calls`).
+- E1 + D2 blind rating (the 2026-10-26 bar, `00-overview.md` §Owner decisions 4): the player Memory tab history, cited vs
+  prose on the same inputs, >= 25 real canon inputs (recorded prompts plus the lane chats), blind Sol pairs by hash: no
+  category below -0.2, flags <= control + 2.
+- D2 correction check (cairn-memory's own measure, their 6/12 -> 11/12): over the chained probe prompts in which a fact
+  offered before is no longer offered or offered superseded, the previous wording of that fact comes back in <= 1 of 12
+  cases (>= 11/12 corrected).
+- E2a (knowledge retire needs words from the scene), replay probe over recorded epistemic scene prompts
+  (`src/memory/retireEvidenceProbe.test.ts`, env-gated), quote instruction on vs the recorded control answer:
+  - `[hiding]` rows retired without a quote that resolves in the scene = 0 (deterministic, also a jest row);
+  - retires that carry a resolving quote >= 0.6 of the retires the control applies;
+  - new knowledge entries per pass within 0.9-1.1 x control (the quote instruction does not suppress additions);
+  - Sol adjudication of a sample of 20 held retires: >= 0.5 judged not supported by the scene.
+
+## E2 split by store (2026-11-28; 65 O4, O5)
+
+E2 is several rows; a removal is accepted on stronger evidence than an addition in each store separately.
+
+- E2a **knowledge rows** (epistemic scene pass `[retire] <n>`, `memory/contract.ts`): BUILT on this branch, below. A wrongly
+  retired `[hiding]` row also ends a held secret, so this store goes first.
+- E2b ledger values (the ledger pass overwrites a field: alive -> dead, a place): a flip of a live value needs a quote that
+  resolves in the scene. Next; same pass shape as E2a, no shared-read contract change.
+- E2c relationship steps down and moods (blackboard `DELTA` from the shared read, `extraction/contract.ts`): `DELTA`
+  already carries `evidence="exact quote"`; the row is "a step down is applied only when that evidence resolves in the read
+  window, else held for the next read". Order (O4): the fresh-beat guard (built) runs first, then this check, then 53 C5
+  (parked). Waits for the shared-read contract work on `v3.0-57b4-64d` to land.
+- E2d quest closed as failed: same `DELTA` rule as E2c, on the quest state quality. With E2c.
+- E2e established facts: already held by `memory/conflicts.ts` (`isEstablished`); a non-established fact is retired by
+  consolidation or the idle supersede verdict, not by a read. No row until a read can remove a fact.
 
 ## Gate record
 

@@ -2,9 +2,9 @@ import type { EngineState, NormalizedStory, NormalizedTransition } from "@engine
 import { getCanonLite } from "@extraction/canonLite";
 import type { ModelCall } from "@extraction/modelRoute";
 import type { ParsedFact } from "@extraction/types";
-import { canonHistory, openArcTexts, selectCanonFacts, type DerivedRecord, type MemoryEntry } from "@memory/index";
+import { canonHistory, liveRowCheck, openArcTexts, renderCanon, renderHistory, selectCanonFacts, visibleStatements, type DerivedRecord, type MemoryEntry } from "@memory/index";
 import type { RunOwnership } from "./runToken";
-import type { MemoryRuntimeState } from "./types";
+import type { CanonState, MemoryRuntimeState } from "./types";
 import type { JudgeRuntime } from "./judge";
 import type { CanonSynthesis } from "./canonSynthesis";
 
@@ -31,7 +31,7 @@ export class CanonView {
 
   getCanon(): string {
     const canon = this.deps.memory().canon;
-    if (canon?.text && !canon.stale) return this.deps.restingLines(canon.text);
+    if (canon?.text && !canon.stale) return this.deps.restingLines(this.shown(canon));
     const story = this.deps.getStory();
     const state = this.deps.getState();
     if (!story || !state) return "";
@@ -40,7 +40,7 @@ export class CanonView {
 
   getCanonAt(checkpointId: string | null): string {
     const canon = this.deps.memory().canon;
-    return canon?.text && !canon.stale && canon.checkpointId !== checkpointId ? this.deps.restingLines(canonHistory(canon.text)) : this.getCanon();
+    return canon?.text && !canon.stale && canon.checkpointId !== checkpointId ? this.deps.restingLines(this.shown(canon, true)) : this.getCanon();
   }
 
   /** A decided conflict or a rollback was built from a claim this text still asserts.
@@ -51,8 +51,22 @@ export class CanonView {
   // never for the player, which takes the synthesized prose or nothing.
   getCanonProse(): string {
     const memory = this.deps.memory();
-    if (memory.canon?.text) return this.canonStale() ? "" : this.deps.restingLines(canonHistory(memory.canon.text));
+    if (memory.canon?.text) return this.canonStale() ? "" : this.deps.restingLines(this.shown(memory.canon, true));
     return this.deps.restingEntries(memory.entries).filter((entry) => entry.tier === "scene_history" && !entry.foldedInto && !entry.supersededBy).map((entry) => entry.text).join("\n\n");
+  }
+
+  canonText(): string {
+    const canon = this.deps.memory().canon;
+    return canon?.text && !canon.stale ? this.deps.restingLines(this.shown(canon)) : "";
+  }
+
+  protected citedOn(): boolean { return this.deps.memory().settings.citedCanon !== false; }
+
+  private shown(canon: CanonState, history = false): string {
+    if (!canon.cited) return history ? canonHistory(canon.text) : canon.text;
+    const memory = this.deps.memory();
+    const statements = visibleStatements(canon.cited, liveRowCheck(this.deps.restingEntries(memory.entries), memory.arcs, this.deps.restingLines));
+    return history ? renderHistory(statements) : renderCanon(statements);
   }
 
   protected canonFacts(memory: MemoryRuntimeState) {
