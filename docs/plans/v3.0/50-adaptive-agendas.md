@@ -149,3 +149,36 @@ Size M. CPU build; GPU rating about 1 h. After 48; parallel with 49 except `vali
 - Commitments `to: <roster id>`: holder line "You told <name> you would ...", promisee line "<holder> told you they would
   ..." in the promisee's own life lines, which pass its `withoutSecretLines` filter (I13). Excluded from People pages,
   director hooks and the player record. Studio's promise editor has a "Promised to" select.
+
+## Gate record
+
+- Date 2026-11-28, branch `v3.0-50-agendas`, code commit `8893185da` (unmerged, not staged or installed).
+- `npm run gates:quick` on `8893185da`: green (typecheck, typecheck:test, lint, jest related, replay --cached). Earlier
+  quick runs were red and fixed: lint (unused imports), codeHealth S3/S8 (`copilot/agent/tools.ts` over the packed-line
+  budget; a dead export), `sessionBaseline` (new setting added to `test/sessions/baseline-settings.json`), the setup
+  path page row, the arrival golden (new scenario story key, re-recorded) and `npcCommitments.review` (a promise to a
+  member is now allowed; the case now names an id outside the roster).
+- `node C:/dev/backups/story-orchestrator/heavy.mjs so-50 -- npm run gates -- --jobs=1`, no --resume, on `8893185da`:
+  all green in 1171.2 s (test:replay 32/32 killed, test-storybook:ci, test, build, test:debug, typecheck,
+  typecheck:test, lint, debug:typecheck, test:plugin, test:release). Main bundle `dist/index.js` 1,262,652 B (budget
+  1,300,000).
+- D floors (jest, `engine/life/agendas.test.ts`): the first way's `abandon_when` switches way at that boundary, the
+  left latch is that boundary and the way never comes back over the following turns; rollback = replay over 200 seeds;
+  another member's block never holds the aim, way, `limit` or asks text. Meanwhile prompt golden and landing re-check:
+  `runtime/adaptiveMeanwhile.test.ts`.
+- Live, no-model lane 66 (seeded fresh, images and sprites off), frozen bundle `18d94a75` from this checkout:
+  `st-lanes.mts run 66 --bundle C:/dev/so-50 -- scripts/debug/so-scenario.mts run test/scenarios/v30-50-agendas.json --sandbox --group "Group: Arin, DM Narrator"`
+  PASS x2, 13/13 steps each: `C:\dev\so-lanes6\debuguns6-11-28T09-07-06-190Z-so-scenario-run`,
+  `C:\dev\so-lanes6\debuguns6-11-28T09-10-46-254Z-so-scenario-run`. A first attempt froze the staged
+  master slot by mistake (`--bundle` with no path) and failed at `import_story` (that bundle has no methods); not a
+  product result. The bundle was built before the setup-path guide row was added (guide text only).
+  Lane 66 stopped afterwards.
+- Owed (final batch, not run): the meanwhile proposer real-model row with a floor (65 G9); the blind A/B of member
+  replies with methods on vs off (>= 0.6 on vs <= 0.3 off, "acted for the player" <= control + 1); one model journey.
+  Plan 24 matrix row `adaptive-agendas` added.
+- Deviations:
+  - Ends take their precedence from list order; no `precedence` key.
+  - Off keeps done-step meanwhile lines (history) beside the aim; the plan said "only its goal".
+  - Proposal step identity is recorded but only way, end and pause are re-checked at landing.
+  - Aim/way lines appear only for agendas with `methods` or `priority`, so existing stories are byte-identical.
+  - `validate/agendas.ts` split out of `validate/life.ts`; studio promise editor got a "Promised to" select.
