@@ -200,3 +200,31 @@ W0 upkeep 2026-10-30 (CPU only, worktree `C:\dev\so-wrapup`, no GPU):
 - W1 recipe paths and flags unchanged (`run-w1.sh`, `run-w4.sh`, `run-r2.sh`). The recipes call `cli.mjs stop`, which
   now waits up to 15 s for active work and then stops anyway (plan 22 follow-up); `stop --force` also skips the
   ComfyUI job check. Pushed `origin/v3.0-27-fork-wrapup`; not merged (GPU-gated).
+
+## Vast window 2026-11-28 (box 62882574, GPU window recipe on Linux)
+
+Upkeep (CPU): master `e8358e7a5` merged (`1edd430f6`, one conflict in `broker/arbiter.mjs`: master's images-off `queue` guard kept
+beside this branch's `comfy` history/submit hooks); broker suites 235/235; `npm run gates:quick` green (290.1 s); `node
+C:/dev/backups/story-orchestrator/heavy.mjs wrapup-27 -- npm run gates -- --jobs=1` (no `--resume`, Storybook included) all green in
+1,640.8 s. Not merged into master.
+
+Where and how: rented 2x3090 (Linux), so5 = the box's master-patch build; this branch's `scripts/local` + gpu/media plugins via `git
+archive` with the image TS modules pre-bundled; bench files path-rewritten to `/root/bench`; a box-only Linux stand-in for the Windows
+fast-telemetry probe (NVML + `/proc/meminfo`); `nvidia-smi -i <gpu>` and tree-kill wrappers. Numbers compare arms within the box only.
+Evidence: so-sessions `evidence/phase-c/vast-gpu-queue-2026-11-28/`.
+
+- **W1: NOT TESTABLE on this box.** K1 r1, W512 r1, W1024 r1, W1024 r2 ran (pattern RRRIRRRIRRRI): every image `swap-text`, 0
+  beside-sleeper streams, `lightStream.leases` 0 in the W arms, because `runtimeIdentity.mjs` marks ComfyUI streaming only on torch
+  cu130 with `--fast-disk`, and the box's ComfyUI venv has torch 2.11.0+cu128. Installing cu130 is a download; coordinator: not now.
+  For the record (no floor read): image → next reply ~15 s in every arm, 0 failed images, 0 text spills, `fitCorrectionMiB` 0. Run
+  stopped after W1024 r2 (W512 r2's controller then left an image lease stuck on kill: `stop --force`).
+- **W4 Part B (real-LLM live gate of the page read marker): FAIL** on two floors. Lane 89 (copy, plugins off, images off), page
+  bundle `5e25110c` frozen from this branch's build, through a box controller on this branch (GPU 1, text only, `chatFirst`), arms
+  P1 (no `preemptReads`) / C4L (`limited` defaults), order P1 C4L C4L P1, `26/c4a-part-b.scenario.json` (12 real turns), aggregate
+  `aggregate-partb-vast.py` (same rules, result path regex widened to any drive):
+  - boundary lag of applied reads, pooled p95: C4L 4 vs P1 3: PASS (≤ P1 + 1);
+  - reads per 12 turns: C4L 10 / 14 (mean 12) vs P1 15 / 13 (mean 14): MISS (≥ 13);
+  - exactly once: 0 duplicate applied audits, but 1 duplicate read window in C4L r2: MISS;
+  - retries max 1: PASS; preempts 4 / 5 per C4L run (the marker reaches the gateway and preemption fires), wasted 8.4 / 8.9 s.
+- **27-R** (regression on the C4L config): `so-turn-types-check --skip-image` 8/8 on lane 89, bundle `5e25110c`, evidence complete. The
+  real page image row needs the media/gpu plugins: local.
