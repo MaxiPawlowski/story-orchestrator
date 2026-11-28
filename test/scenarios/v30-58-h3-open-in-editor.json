@@ -30,7 +30,8 @@
       "ui": {
         "action": "drawer-tab",
         "label": "Proposals"
-      }
+      },
+      "attempts": 2
     },
     {
       "log": true,
