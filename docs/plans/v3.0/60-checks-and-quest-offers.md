@@ -140,3 +140,27 @@ Each row is small and deterministic, with no model call.
 - Earlier full runs on this branch were red and fixed, not resumed: storybook timeouts under machine load (different stories each run), the
   TryLinePanel story line (fixed in e3b22ca80), `errorCopy.guard` on the hold copy (eb49de4d8), a 208-char story line (0bd7f4745).
 - `npm run gates:quick`: green in 380.1 s on the first commit's tree (an earlier run caught the session baseline, show-me and code-health rows).
+
+### C4, 2026-11-28 (branch `v3.0-60c4-latch`, code 432d536dc, gates on 0ea527cef)
+
+- Chat-end chips add "Accept: <title>" per quest whose status is `offered` (`runtime/inChat.ts` `questAccepts`, at most 2), screened like the
+  offers (resting filter, unknown entities, unseen names minus the titles the Journal already shows); fills "I'll take it: <title>." and never
+  sends; acceptance is still read from the reply. Rides the built offer chips (65 O9). Switch `display.inChat.questAccept` (on), feature
+  `in-chat-quest-accept`, settings copy/index, Display row `#so-in-chat-quest-accept`, player guide, `docs:settings`, plan 24 matrix row.
+- Jest `inChat.test.ts` C4 row (offered only; not hidden, taken, unknown-naming, resting-filtered or switched off), red first. Storybook
+  `Inline/InChat/ChatEndChips` `AcceptOfferedQuest` (fill called with the template, ok outcome).
+- `node C:/dev/backups/story-orchestrator/heavy.mjs p60c4 -- npm run gates -- --jobs=1` on `0ea527cef` (no `--resume`, Storybook included):
+  all green in 786.4 s. test 12015 passed (3 skipped); test-storybook:ci 1195 passed; test:replay, build, test:debug, typecheck,
+  typecheck:test, lint, debug:typecheck, test:plugin, test:release ok. Earlier full runs on this branch were red and fixed, not resumed: the
+  arrival findings golden lacked the new scenario story (fff55f44c), the plan 24 matrix lacked the feature row (0ea527cef).
+- `npm run gates:quick` green in 164.3 s on 432d536dc (an earlier run caught show-me, the seeded diagnostics story and the pinned build row).
+- Live, no-model lane 44 (re-run `no-model 44` first: remote authoring was still on; images off; frozen bundle eff55450 from this branch,
+  page reloaded with the cache off): `st-lanes.mts run 44 --bundle C:/dev/so-60c4-latch -- scripts/debug/so-scenario.mts run
+  test/scenarios/v30-60-c4-quest-accept.json --sandbox --group 'Group: Arin, DM Narrator'` x2: 20/20 both, cleanup leaked none
+  (`<so-lanes>/44/debug/runs/2026-11-28T00-47-03-455Z-so-scenario-run`, `...T00-48-39-559Z-so-scenario-run`). No chip before the offer;
+  chip "Accept: Find the lost key" filled the template, chat rows unchanged; switch off hides it, on brings it back; gone once taken.
+  Red control on the staged master bundle 5b6f8cc0 (frozen, cache-off reload): step 11 FAIL, chips row without an Accept chip
+  (`...T00-52-40-072Z-so-scenario-run`). A first control attempt without the cache-off reload ran this branch's lazy chunks from the browser
+  cache and passed; discarded. Refused GPU broker `lease` 409s appear in the page log on every run (no model, no GPU work).
+  Lane 44 left stopped, bundle route off, still no-model.
+- Adolion: not adopted here; the chip needs no story change (any offered quest gets it).
