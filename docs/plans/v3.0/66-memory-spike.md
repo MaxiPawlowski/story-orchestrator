@@ -1155,3 +1155,37 @@ GPU:
 Estimate: 8.4 (S3-1) + 0.6 (S3-5) + 4.0 (S3-6) + 3.0 (S3-7) + 2.3 (S3-8) = ~18 GPU-h, ~9.5 h wall on two 3090s plus ~1 h bootstrap:
 **~10.5 box hours, about $4.3 at $0.405/h.** Minimum useful set (S3-1 pilot, S3-6 x1, S3-8): ~5 GPU-h, ~3.5 box hours, ~$1.4. S3-0,
 S3-2 and S3-3 come first and decide whether R-perm and K4a are adoptable at all.
+
+## Instrument audit (2026-11-28)
+
+Question (owner): are stage 1/2's weak numbers partly the measuring instrument (matcher, labels, truncated answers, the prompt) rather
+than the reader? Branch `v3.0-66-instrument` (worktree `C:\dev\so-66-instrument`), CPU + Sol only, no GPU. Counts only; every pair,
+label and verdict is private (so-sessions `evidence/memory-eval/instrument-audit/`).
+
+### Criteria (written before any audit output was looked at)
+
+Pools: stage 2 control (`s2-1-control-g{0,1}-r{1,2,3}`) and K4a (`s2-2-K4a-g1-r{1,2,3}`) answers, scored as shipped (`score-answers`,
+no `--perm`). A *hit* = a label x run pair whose needles match a non-rejected row in any tier (the scorer's any tier minus parser-rejected
+rows); a *miss* = no row matches.
+1. **Matcher validity.** 30 hits + 30 misses (each 15 control, 15 K4a; seeded random, one pair per label), Sol blind to the matcher
+   verdict and the arm: does any numbered answer line state the labelled fact (any wording, any tier; negated, reversed or merely
+   topical = no)? Matcher false-positive rate FP = hits Sol rejects / 30; false-negative rate FN = misses Sol accepts / 30, Wilson 95%.
+   **Pass: FP <= 0.10 and FN <= 0.10.** Flag the instrument as biased if either > 0.20, or if the arms' error rates differ by >= 4 of 15.
+   Correction model: corrected any-tier hits = hits x (1 - FP) + misses x FN (rates per arm when the arms differ by >= 4 of 15, else
+   pooled); for the headline the same with the facts-tier subset (FP among sampled facts-tier hits; FN = misses whose Sol-cited line is
+   a facts-tier row).
+2. **Label quality.** 40 fact labels (seeded random over the 313, durable and session in proportion), Sol (separate call) against the
+   window transcript: real (the transcript shows it as true in the story, not a claim or a guess), durable/session flag right, attributed
+   right. **Pass: <= 6 of 40 labels with any error (0.15).** Flag "too noisy to carry the +0.10 floors" if > 10 of 40.
+3. **Truncation / thinking.** Every saved `*.response.txt` of stage 1 and 2 (per pass and combined): empty, unclosed reasoning or
+   channel block, ends mid-line without a final newline after the last line kind, `n_predict`/`stop` limit recorded in `run.json`
+   where present, no FACT/MEMORY line at all. **Pass: <= 2% of answers truncated or empty in every arm, and no arm more than 2 points
+   above its control.** Misses concentrated in truncated answers (miss rate there >= 0.15 above the rest) would flag a cause.
+4. **Prompt audit.** Read 3 rendered control prompts and the K4a pass prompts. **Pass: no instruction pair that cannot both be followed
+   for tier assignment** (tier definitions vs FACT/MEMORY formats vs the facts-tier rule); every overload or ambiguity is listed with a
+   file:line reference either way.
+5. **Parity breadth.** Count eval sessions recorded on a renderer-equivalent build (no `src/extraction`, `src/memory` change since the
+   recorded build). If >= 1 besides `T2/T2-2-p61e4`: `parity --sessions` on 2-3 of them, **pass = 10/10 prompts, wire byte-exact**.
+6. **Re-score.** Stage 1 and 2 verdicts recomputed with the corrections from 1-3 (model above; truncated answers excluded pairwise
+   when check 3 flags them). A verdict *flips* only if the corrected point estimate crosses its declared floor on the same side as
+   the shipped one fails/passes.
