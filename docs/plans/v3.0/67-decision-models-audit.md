@@ -1,6 +1,6 @@
 # v3.0 67 — Decision models audit: where Jev and decider-4b would help
 
-Status 2026-11-28: audit and plan only (branch `v3.0-67-judge-audit`, docs only). No product code. TypeSafe calls made: 0.
+Status 2026-11-28: audit (branch `v3.0-67-judge-audit`, docs) then build of 2.1 and 2.5 (branch `v3.0-67-judge`, unmerged; see Build record). Audit figures: No product code. TypeSafe calls made: 0.
 Sol calls: 0. Offline probes: 3 over private session evidence (`test/sessions/**/runtime-*.json`, 71 files, 64 distinct
 chat x story runs, 1612 boundaries in total), counts only below; scripts in the session scratchpad, not committed.
 
@@ -311,3 +311,39 @@ Estimated TypeSafe calls for all calibrations: ~1,700-2,100 (each set x2 runs, p
 
 - 2026-11-28, docs only: no gates required (CLAUDE.md validation table). Probes (counts above) ran over private evidence, read
   only; no product code, no TypeSafe or Sol calls.
+
+- 2026-11-28, build (branch `v3.0-67-judge`, commits 7d6ef292a, 1a8746e8c; unmerged, not staged or installed):
+  - Built: `judge.uses.beatSame` (on by default, Settings label "Same event, one feeling step"). `engine/life/beats.ts`
+    `beatQuestions` (pure: a stepped `rel_*` reading whose last step, or a waiting step, is within 8 boundaries and not already a
+    substring match) and `holdSameBeat` holding a reading marked `sameEvent` (reason "held: the judge read the same event as the
+    last step on this feeling"); `judge/beat.ts` (one choice same_event/new_event/unclear over the feeling, both quotes and both
+    messages clipped to 600 chars around the quote); `runtime/beatJudge.ts`; the extractor intake moved out of the manager into
+    `runtime/extractorIntake.ts` (manager 700 -> 681 effective lines), async only when a question exists, run token on the read
+    window before the enqueue. Judge off, busy, refused or timed out: today's substring rule, unchanged.
+  - Deviation: the verdict rides the reading (`BeatReading.sameEvent`), not `BlackboardDelta.beatSame`: the hold runs at read time
+    before the apply queue, so a held reading never enters it and nothing new persists; rollback is unaffected.
+  - beatSame calibration (floors §2.1, threshold rule §5; the rule was coded in `chooseBeatThreshold` before the first run and
+    written here after it): public synthetic 80 pairs (Sol, 2 calls) + private session pairs 77 (Sol labels, 1 call; evidence under
+    `test/sessions/evidence/v30-67/`). Threshold from pooled dev: 0.85. Held-out x2: same-event recall 22/23 (0.957), new events
+    wrongly held 0/55, p95 256 ms / 206 ms, p50 137 ms. PASS x2. Dev: 29/29, 0/50. Private half alone: same 12/12, new held 0/65.
+    decider-4b column: not run (the 3090 was in use by the owner).
+  - 2.5 divergence (64 synthetic windows, Sol 1 call, shipped thresholds): single-reading branch 0/48, off-script counted 16/16,
+    commits 64/64, fit 64/64, on-script none >= 0.6 0/32, p95 173/335 ms. PASS x2 (synthetic; real-play M22 still owed).
+  - 2.5 wardenVoice (40 synthetic, Sol 1 call, L6-C floors): OOC noted 16/20 and 17/20, false notes 0/20, rewrite/player notes 0,
+    fallbacks 0. PASS x2. Deviation: synthetic population; L6-C's real-reply fixture (`spike-voice.json`) stays blocked.
+  - 2.5 expressions (40 synthetic replies / 98 passages, Sol 1 call): who 74/74, face 96/98 and 98/98, p95 180/219 ms. PASS x2.
+  - 2.5 loreExclusive (32 English windows of lore, lore-holdout, lore-relevance; production lore request; keyword arm = title after
+    " - " as a whole phrase, recursion through activated content; exclusive arm = keyword hits kept as the product keeps `left`, plus
+    picks among the rest; no lexical plan): X1 exclusive recall 59/70 (0.843) vs 0.85 FAIL, gap to keyword+force (61/70) 0.029
+    pass; X2 noise 0.375/0.3125 vs 4.78/4.53 a turn (ratio 0.08/0.07) pass. Recorded miss x2; stays on (owner rule). Readiness row
+    `passed: false`.
+  - Not built: 2.2 timeFrame (time), 2.3, 2.4.
+  - Calls: TypeSafe 666 (beat-same 160 + 154 private, divergence 128, warden-voice 80, expressions 80, lore-exclusive 64), 0
+    fallbacks. Sol 6 (`openai/gpt-6.2-sol`).
+  - Gates: `npm run gates:quick` green after fixes (lint, typecheck, typecheck:test, jest related, replay --cached).
+    `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-67-judge`: run 1 red (suiteCoverage
+    matrix row, JudgeSettingsGroup story list; both fixed in 1a8746e8c); run 2 (20261128T214232-sn66ol) green except
+    test-storybook:ci (HelpPanel AuthorViewAddsTheRestAndTheGuide 15 s timeout, unrelated); `-- --resume` (20261128T214958-v784f5)
+    all green, Storybook rerun green; test:debug and test:plugin ran locally green (box skips them). The green record cites a
+    `--resume` run (Storybook only).
+  - Live gate: not run (no lane browser check of the beatSame hold). NOT green for a merge on this alone: a live real-LLM row is owed.
