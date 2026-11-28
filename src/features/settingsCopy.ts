@@ -387,6 +387,11 @@ export const SETTING_COPY = {
     "Right after a reply arrives, its narration keeps one dash (or one pair); the others become commas, or a full stop where a new sentence starts. "
       + "Spoken lines, a dash that cuts a line short and thinking are never changed.",
   ),
+  "talk.historyRepair": copy(
+    "Clean past replies in the prompt",
+    "Older replies get the looks and dashes repairs switched on above in the copy sent with each new reply, so habits from before stop teaching the model. "
+      + "Saved replies, your lines, the opening greetings and the newest message are never changed.",
+  ),
   "talk.dryNames": copy(
     "Protect names from the repetition penalty",
     "Adds the cast's names and yours to the DRY repetition penalty's sequence breakers for each reply, so names are not bent into misspellings. "

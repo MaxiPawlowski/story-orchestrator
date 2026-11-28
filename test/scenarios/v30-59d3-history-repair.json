@@ -1,0 +1,66 @@
+{
+  "model": "none",
+  "_note": "v3.0 59 D3 history prose repair, no model (plumbing only). A past reply saved with its habits (planted while the D2 switches were off) must reach the next request's prompt with the look cut and the dashes down to the budget, while the saved chat keeps the raw text; with talk.historyRepair off the prompt carries the raw text. Requests fail on the closed port; the bodies are read from an in-page fetch recorder. Prose quality is not measured here (blind rating owed).",
+  "requires": {
+    "lane": "no-model",
+    "group": "Group: Arin, DM Narrator",
+    "members": [
+      "Arin",
+      "DM Narrator"
+    ],
+    "judge": "off",
+    "briefingDraft": "off",
+    "innerBeat": "off",
+    "why": "requests go to the closed port (ST sees no connection on a no-model lane, so each turn is a send plus a direct generate with ST's online status set to a stub label for that call; the request still fails on the closed port); only the prompt ST builds is checked"
+  },
+  "steps": [
+    {
+      "eval": "for (const name of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[name]; globalThis.storyOrchestratorDebugExtractionResponse = 'SCENE_NONE'; return { cleared: true };"
+    },
+    {
+      "import_story": {
+        "file": "v27-34-player-setup.story.json"
+      },
+      "log": true
+    },
+    {
+      "eval": "const talk = globalThis.storyOrchestratorRuntime.getGlobalSettings().talk; if (talk.historyRepair !== true || talk.gazeRepair !== true || talk.dashRepair !== true) throw new Error(`defaults off: ${JSON.stringify({ history: talk.historyRepair, gaze: talk.gazeRepair, dash: talk.dashRepair })}`); return { history: true, gaze: true, dash: true };",
+      "log": true
+    },
+    {
+      "send": "I check the knots on the mooring line."
+    },
+    {
+      "eval": "const ctx = SillyTavern.getContext(); const rt = globalThis.storyOrchestratorRuntime; const root = ctx.extensionSettings['story-orchestrator']; const setTalk = (patch) => { root.settings ??= {}; const talk = { ...(root.settings.talk ?? {}), ...patch }; for (const key of ['gazeRepair', 'dashRepair', 'historyRepair']) if (talk[key] === true) delete talk[key]; root.settings.talk = talk; }; const raw = 'SO-D3 *Arin ties the rope off at the post, his gaze fixed on the water. The dock is quiet—too quiet. A gull cries—once—and the rope creaks.*'; try { setTalk({ gazeRepair: false, dashRepair: false }); const result = await ctx.executeSlashCommandsWithOptions(`/sendas name=Arin ${raw}`, { handleParserErrors: false }); if (result?.isError) throw new Error(`sendas failed: ${result.errorMessage}`); } finally { setTalk({ gazeRepair: true, dashRepair: true }); } const id = ctx.chat.length - 1; if (ctx.chat[id].mes !== raw) throw new Error(`the planted reply is not raw: ${ctx.chat[id].mes}`); const talk = rt.getGlobalSettings().talk; if (!talk.gazeRepair || !talk.dashRepair) throw new Error('switches not restored'); globalThis.__soD3Row = id; globalThis.__soD3Raw = raw; return { planted: id };",
+      "log": true
+    },
+    {
+      "eval": "const g = globalThis; g.__soD3Bodies = []; if (!g.__soD3Fetch) { const original = g.fetch; g.__soD3Fetch = original; g.fetch = function soD3Fetch(input, init) { const url = String(typeof input === 'string' ? input : input?.url ?? ''); if (/\\/api\\/backends\\/[^/]+\\/generate/.test(url) && typeof init?.body === 'string') g.__soD3Bodies.push(init.body); return original.apply(this, arguments); }; } return { recording: true };"
+    },
+    {
+      "send": "We walk down to the end of the dock."
+    },
+    {
+      "eval": "const c = SillyTavern.getContext(); const host = await import('/script.js'); const before = c.chat.length; host.setOnlineStatus('SO-D3 closed-port stub'); try { await Promise.race([Promise.resolve(c.generate('normal')).catch(() => null), new Promise((resolve) => setTimeout(resolve, 60000))]); await new Promise((resolve) => setTimeout(resolve, 2000)); } finally { host.setOnlineStatus('no_connection'); } return { generated: true, before, after: c.chat.length };",
+      "log": true
+    },
+    {
+      "eval": "const g = globalThis; const ctx = SillyTavern.getContext(); const bodies = g.__soD3Bodies.filter((body) => body.includes('SO-D3')); if (!bodies.length) throw new Error(`no generation request carried the planted reply (${g.__soD3Bodies.length} requests)`); const stale = bodies.filter((body) => body.includes('his gaze fixed on the water') || body.includes('A gull cries—once—and')); if (stale.length) throw new Error(`${stale.length} of ${bodies.length} prompts kept the raw reply`); if (!bodies.every((body) => body.includes('Arin ties the rope off at the post.') && body.includes('A gull cries, once, and the rope creaks.'))) throw new Error('the repaired reply is missing from a prompt'); if (ctx.chat[g.__soD3Row].mes !== g.__soD3Raw) throw new Error(`the saved reply changed: ${ctx.chat[g.__soD3Row].mes}`); return { prompts: bodies.length, savedRaw: true };",
+      "log": true
+    },
+    {
+      "eval": "const ctx = SillyTavern.getContext(); const root = ctx.extensionSettings['story-orchestrator']; root.settings ??= {}; root.settings.talk = { ...(root.settings.talk ?? {}), historyRepair: false }; globalThis.__soD3Bodies = []; return { historyRepair: false };"
+    },
+    {
+      "send": "I sit on a crate and wait for the boat."
+    },
+    {
+      "eval": "const c = SillyTavern.getContext(); const host = await import('/script.js'); const before = c.chat.length; host.setOnlineStatus('SO-D3 closed-port stub'); try { await Promise.race([Promise.resolve(c.generate('normal')).catch(() => null), new Promise((resolve) => setTimeout(resolve, 60000))]); await new Promise((resolve) => setTimeout(resolve, 2000)); } finally { host.setOnlineStatus('no_connection'); } return { generated: true, before, after: c.chat.length };",
+      "log": true
+    },
+    {
+      "eval": "const g = globalThis; const ctx = SillyTavern.getContext(); const rt = globalThis.storyOrchestratorRuntime; const root = ctx.extensionSettings['story-orchestrator']; const bodies = g.__soD3Bodies.filter((body) => body.includes('SO-D3')); const talk = { ...(root.settings.talk ?? {}) }; delete talk.historyRepair; root.settings.talk = talk; if (g.__soD3Fetch) { g.fetch = g.__soD3Fetch; delete g.__soD3Fetch; } if (!bodies.length) throw new Error('no request carried the planted reply with the switch off'); if (!bodies.every((body) => body.includes('his gaze fixed on the water') && body.includes('A gull cries—once—and'))) throw new Error('with the switch off a prompt was still repaired'); if (rt.getGlobalSettings().talk.historyRepair !== true) throw new Error('switch not restored'); delete g.__soD3Row; delete g.__soD3Raw; delete g.__soD3Bodies; return { offControl: bodies.length, restored: true };",
+      "log": true
+    }
+  ]
+}

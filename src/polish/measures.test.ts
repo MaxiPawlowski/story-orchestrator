@@ -6,7 +6,9 @@ import {
 
 interface Case { hit: string[]; miss: string[]; quoted: string }
 
-const CASES: Record<Exclude<ProseFamily, "player-echo">, Case> = {
+const CONTEXT_ONLY = ["player-echo", "retold"];
+
+const CASES: Record<Exclude<ProseFamily, "player-echo" | "retold">, Case> = {
   contrast: {
     hit: ["It was not fear, but resolve.", "Not anger - but something colder.", "It wasn't a threat. It was a promise."],
     miss: ["She did not answer, and he left.", "But the door was locked."],
@@ -67,7 +69,7 @@ const CASES: Record<Exclude<ProseFamily, "player-echo">, Case> = {
 describe("v3.0 59 D1 + 64 E1: offline prose measures", () => {
   it("names every family once and pairs each with fixtures", () => {
     expect(new Set(PROSE_FAMILIES).size).toBe(PROSE_FAMILIES.length);
-    expect(Object.keys(CASES).sort()).toEqual(PROSE_FAMILIES.filter((family) => family !== "player-echo").sort());
+    expect(Object.keys(CASES).sort()).toEqual(PROSE_FAMILIES.filter((family) => !CONTEXT_ONLY.includes(family)).sort());
   });
 
   for (const [family, fixture] of Object.entries(CASES) as Array<[ProseFamily, Case]>) {
@@ -84,6 +86,16 @@ describe("v3.0 59 D1 + 64 E1: offline prose measures", () => {
     expect(measureProse("The gate creaks open.", { player }).counts["player-echo"]).toBe(0);
     expect(measureProse("\"I draw my sword and step toward the gate,\" he mocks.", { player }).counts["player-echo"]).toBe(0);
     expect(measureProse("You draw your sword and step toward the gate.").counts["player-echo"]).toBe(0);
+  });
+
+  it("v3.0 59 D4: counts a retold player line, a 'you' speech verb with the player's words", () => {
+    const player = "*I lean over the map* \"Is the northern gate still open tonight?\"";
+    expect(measureProse("You lean over the map and ask whether the northern gate is open tonight. Mira shrugs.", { player }).counts.retold).toBe(1);
+    expect(measureProse("\"Is the northern gate still open tonight?\" you ask. Mira shrugs.", { player }).counts.retold).toBe(1);
+    expect(measureProse("Mira studies the northern gate on the map. \"Open tonight? No.\"", { player }).counts.retold).toBe(0);
+    expect(measureProse("You ask about supper. Mira shrugs.", { player }).counts.retold).toBe(0);
+    expect(measureProse("You lean over the map and ask whether the northern gate is open tonight.").counts.retold).toBe(0);
+    expect(measureProse("You ask whether it is so.", { player: "Is it so?" }).counts.retold).toBe(0);
   });
 
   it("counts one tricolon per list and one run per anaphora streak", () => {

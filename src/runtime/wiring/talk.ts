@@ -93,6 +93,7 @@ const trials = {
   disposed: false,
   contrast: null as { arm: (type: string, withheld: boolean) => boolean; dispose: () => void } | null,
   notes: null as ((rows: Array<Record<string, unknown>>, type: string, withheld: boolean) => number) | null,
+  history: null as ((rows: Array<Record<string, unknown>>) => number) | null,
   stopEcho: null as (() => void) | null,
 };
 
@@ -105,6 +106,7 @@ export const startPromptTrials = (disposers: Disposers) => {
     trials.contrast = null;
     trials.stopEcho = null;
   });
+  void import("../proseRepairLive").then(({ applyLiveProseHistory }) => { if (!trials.disposed) trials.history = applyLiveProseHistory; });
   void import("../historyNotesLive").then(({ applyLiveHistoryNotes, startLiveHistoryNotes }) => {
     if (trials.disposed) return;
     trials.notes = applyLiveHistoryNotes;
@@ -120,6 +122,11 @@ const armSwipeContrast = async (type: string) => {
     trials.contrast ??= startSwipeContrast();
   }
   trials.contrast.arm(type, withholds(type));
+};
+
+const cleanHistory = (chat: unknown[]) => {
+  const cleaned = trials.history?.(chat.filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === "object")) ?? 0;
+  if (cleaned) log.debug("prose repairs on past replies in the prompt", cleaned);
 };
 
 const noteHistory = (chat: unknown[], type: string) => {
@@ -146,6 +153,7 @@ export const startTalk = (live: LiveParts, judgeRuntime: JudgeRuntime, window: W
     if (folded) runtimeManager.noteFolded(folded.folded);
     if (!aborted && Array.isArray(chat)) await runtimeManager.chapters.primeCompaction(chat, type, contextSize);
     if (!aborted && Array.isArray(chat)) runtimeManager.chapters.compact(chat, type, getContext().chat ?? [], contextSize, readCoverageEnd(runtimeManager.getExtractionAudits()));
+    if (!aborted && Array.isArray(chat)) cleanHistory(chat);
     if (!aborted && Array.isArray(chat)) noteHistory(chat, type);
   }, () => log.warn("speaker direction: a second reply started while one was already being written; it was stopped so the model is asked once"), holdForChat);
   const interceptor = globalThis.talkControlInterceptor;

@@ -1,15 +1,15 @@
 import { STOCK_CONSTRUCTIONS } from "@stagecraft/repetition";
 import { foldTerm } from "@utils/termPresent";
 
-export const PROSE_MEASURES_VERSION = 1;
+export const PROSE_MEASURES_VERSION = 2;
 
 export const PROSE_FAMILIES = [
   "contrast", "instead-of", "dash", "staged-question", "player-echo", "gaze",
-  "tricolon", "heartbeat-breath", "apophasis", "litotes", "anaphora", "melodrama",
+  "tricolon", "heartbeat-breath", "apophasis", "litotes", "anaphora", "melodrama", "retold",
 ] as const;
 export type ProseFamily = typeof PROSE_FAMILIES[number];
 
-export const CONTEXT_FAMILIES: readonly ProseFamily[] = ["player-echo"];
+export const CONTEXT_FAMILIES: readonly ProseFamily[] = ["player-echo", "retold"];
 
 export interface NeedleFamily {
   id: string;
@@ -209,6 +209,51 @@ export function playerEcho(narration: string, player: string): number {
   return [...own].filter((gram) => seen.has(gram)).length;
 }
 
+const RETELL_VERBS = [
+  "ask", "say", "tell", "suggest", "offer", "explain", "reply", "answer", "mention", "insist", "declare", "announce",
+  "admit", "demand", "propose", "wonder", "inquire", "request", "claim", "promise", "point out", "call out",
+];
+
+const verbForms = (verb: string): string[] => {
+  const [head, ...rest] = verb.split(" ");
+  const tail = rest.length ? ` ${rest.join(" ")}` : "";
+  const stem = head.endsWith("e") ? head.slice(0, -1) : head;
+  const irregular: Record<string, string[]> = { say: ["says", "said"], tell: ["tells", "told"], reply: ["replies", "replied"] };
+  const forms = irregular[head] ?? [`${head}s`, `${stem}ed`];
+  return [head, ...forms].map((form) => `${form}${tail}`);
+};
+
+export const RETELL_CUE = new RegExp(`\\byou (?:(?:[a-z',]+ ){1,8}?and )?(?:\\w+ly |just |had |have |'ve )?(?:${RETELL_VERBS.flatMap(verbForms).join("|")})\\b`, "u");
+
+const RETELL_STOP = new Set([
+  "a", "an", "the", "and", "or", "but", "if", "of", "to", "in", "on", "at", "for", "with", "from", "by", "as", "into", "about",
+  "is", "are", "was", "were", "be", "been", "am", "do", "does", "did", "have", "has", "had", "will", "would", "can", "could",
+  "i", "me", "my", "you", "your", "we", "us", "our", "he", "him", "his", "she", "her", "it", "its", "they", "them", "their",
+  "this", "that", "these", "those", "there", "here", "what", "who", "how", "why", "when", "where", "not", "no", "yes", "so",
+  "just", "then", "up", "out", "all", "any", "some", "too", "very", "oh", "well", "now", "i'm", "it's", "don't", "you're",
+  ...RETELL_VERBS.flatMap(verbForms),
+]);
+
+const RETELL_SHARED_WORDS = 3;
+
+const contentWords = (text: string): Set<string> => new Set(wordsOf(text).filter((word) => word.length > 2 && !RETELL_STOP.has(word)));
+
+export function retoldSentences(text: string, player: string): number {
+  const own = contentWords(player);
+  const ownGrams = grams(wordsOf(player), ECHO_GRAM);
+  if (!own.size) return 0;
+  const narration = narrationOf(text);
+  let found = 0;
+  for (const match of narration.matchAll(/[^.!?…\n]+[.!?…]*/g)) {
+    if (!RETELL_CUE.test(foldTerm(match[0]).toLowerCase())) continue;
+    const raw = text.slice(match.index ?? 0, (match.index ?? 0) + match[0].length);
+    const shared = [...contentWords(raw)].filter((word) => own.has(word)).length;
+    const gram = [...grams(wordsOf(raw), ECHO_GRAM)].some((entry) => ownGrams.has(entry));
+    if (shared >= RETELL_SHARED_WORDS || gram) found += 1;
+  }
+  return found;
+}
+
 export interface ProseContext {
   player?: string;
 }
@@ -233,6 +278,7 @@ export function measureProse(text: string, context: ProseContext = {}): ProseCou
   counts.tricolon = tricolons(narration);
   counts.anaphora = anaphoraRuns(narration);
   counts["player-echo"] = context.player ? playerEcho(narration, context.player) : 0;
+  counts.retold = context.player ? retoldSentences(text, context.player) : 0;
   return { words: wordsOf(text).length, narrationWords: wordsOf(narration).length, counts };
 }
 

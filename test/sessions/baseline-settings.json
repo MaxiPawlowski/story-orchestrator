@@ -161,6 +161,7 @@
       "dryNames": true,
       "gazeRepair": true,
       "dashRepair": true,
+      "historyRepair": true,
       "swipeContrast": false,
       "skipAhead": false
     },

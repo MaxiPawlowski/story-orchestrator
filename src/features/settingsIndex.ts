@@ -80,6 +80,7 @@ export const SETTING_CONTROLS: Record<string, string> = {
   "talk.keepLastQuestion": "so-keep-last-question",
   "talk.gazeRepair": "so-gaze-repair",
   "talk.dashRepair": "so-dash-repair",
+  "talk.historyRepair": "so-history-repair",
   "talk.crossVoiceTrim": "so-cross-voice-trim",
   "talk.dryNames": "so-dry-names",
   "worldInfo.gatingMode": "so-wi-gating-mode",
