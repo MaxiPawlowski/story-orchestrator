@@ -593,3 +593,157 @@ Evidence (private, so-sessions `evidence/memory-eval/`)
 - `parity.json`, `s1-0-compare.json`, `s1-1-K1-compare.json`, `s1-3-K3-compare.json`, `s1-3-K4-compare.json`, `k3-precision/`,
   `s1-2-k2-drop.json`, `s1-4-k2-reask.json`, `s1-4-k2-adjudication/`, `s1-live-suite/` (8 reports), `s1-tools/` (scripts, run logs).
 - Model calls: Sol 2 (K3 precision, K2 adjudication). No owner ST, no lane 0, no local GPU.
+
+## 9. Approach brainstorm (Astra 6.2, 2026-11-28)
+
+Purpose: widen the candidate list beyond §5 before stage 2 spends box time, and verify each idea against the code and the stage 0/1
+numbers. Counts only. Brief, raw output and stderr: `C:\dev\so-lanes\reviews\2026-11-28-memory-brainstorm\` (`prompt.txt`,
+`astra-raw.txt`, `astra-stderr.txt`). Markers: `[A]` Astra, `[C]` Claude.
+
+**The Astra round did not complete.** `opencode run -m "openai/gpt-6.2-astra#high" --agent plan` (read-only) started, fanned out five
+sub-agents over the code, then stopped with `The usage limit has been reached` (opencode subscription quota; `gpt-6.2-sol` refused the
+same way; pings at 12:31 and 12:33 UTC still refused). Raw output is one planning sentence, no proposals, so there are no `[A]` rows.
+Not re-run on a fallback model (never `-fast`; DeepSeek is a pay-per-token fallback and was not asked for). Everything below is `[C]`:
+the brief's ten families checked against the code, three of them measured offline on the stage 1 answers already on disk (no model
+call, no GPU). Re-run when the quota resets, with the same brief: `opencode run -m "openai/gpt-6.2-astra#high" --agent plan
+"$(cat prompt.txt)" </dev/null` from the repo root; fold its rows in as `[A]` with the same verify-then-mark rule as §7.
+
+### 9.1 Offline measurements on stage 1 answers (CPU, 2026-11-28)
+
+Copies of the stage 1 answer files, rewritten or re-read, scored with `score-answers` and `s1-tools/compare.mjs` exactly as stage 1
+(majority of 3, paired, window bootstrap, sign test). Private copies: so-sessions `evidence/memory-eval/runs/_c-perm-*`,
+`_c-permnr-*` (answers only, prompts not copied).
+
+1. **R-perm: tier by `expiration=permanent`, a parse rule, no prompt change.** Every MEMORY line already carries
+   `expiration=scene|session|permanent` (`memory/types.ts:23`, required by `memory/parse.ts:80-81`), but the tier comes from the type
+   alone (`TIER_FOR_ENTRY_TYPE`, `memory/types.ts:12`; `tierOf`, `memory/parse.ts:62`). In a control run about 48 of ~145
+   session-type MEMORY lines say `expiration=permanent` (revelation ~35, detail ~10, development ~3): the model already marks them
+   durable and the parser files them in the session tier. Rule: a session-type line with `expiration=permanent` goes to the facts tier.
+   - Control GPU 0: headline 0.149 -> 0.194, **+0.044 [+0.020, +0.078]**, 11/0, sign p 0.001. GPU 1: 0.133 -> 0.185, **+0.052
+     [+0.024, +0.090]**, 13/0. Any tier unchanged (by construction). sessionPromoted 0/65 -> 0/65 (GPU 0), 1 -> 1 (GPU 1).
+   - Cost: violated negatives per run +4 (GPU 0 35 -> 39.3, GPU 1 31 -> 34.3 mean), almost all claims (one run: claims 5 -> 9,
+     transient 0 -> 2; another 2 -> 5): a claim filed as `revelation` is not scored as a violation in the session tier, and is once it
+     is promoted.
+   - Variant without `revelation` (`_c-permnr`): +0.020 [+0.004, +0.043] (GPU 0), +0.020 [0, +0.045] (GPU 1), violations +1.3 / 0.
+     So revelations carry both most of the gain and most of the claim cost.
+   - On K4 answers: +0.016 [0, +0.038], 4/0 (K4 vs control becomes +0.153 [+0.102, +0.214]); on K3: 0 (its verify pass sets
+     `durable=`, which wins in `tierOf`).
+   - Same order of gain as K1 (+0.05/+0.06) without K1's any-tier loss and without a prompt change, so no prefix or format risk. Alone it
+     cannot reach the +0.10 floor; it is a free base for every arm.
+2. **Self-consistency does not fix K3 precision.** The 30 Sol-judged K3 added facts (`k3-precision/`, 22 correct, 8 wrong) checked for a
+   matching FACT line (content-word overlap >= 0.5) in the same window's verify answer of the other two K3 runs: requiring 2 of 3 keeps
+   18 of 22 correct and **8 of 8 wrong** (precision 0.73 -> 0.69); 3 of 3 keeps 12 and 6 (0.67). At temperature 0.1 the wrong facts are
+   systematic, not sampling noise; voting removes good rows faster than bad ones.
+3. **The replay-vs-product gap is unexplained and large.** Answer-only replay: any tier 0.31-0.35, i.e. about two thirds of labels
+   never written. Recorded product (§3.1): stored any tier 0.64, never written 0.11. Differences: one read per 8-message eval window vs
+   shorter cadence windows and rereads in the product; summaries and other passes in "stored any tier"; the `memoryVerify` judge and
+   store guards absent from replay. Until this is split, stage 2 floors measure a harder task than the product's, and an arm that wins on
+   replay need not win in play (and the reverse). CPU check owed (§9.4 C3).
+
+### 9.2 Candidates, verified
+
+Each: verdict, mechanism, plug-in (checked), cost per turn, buckets, risks, one floor that can fail.
+
+1. **Tier classifier after the read.**
+   - (a) **Code rule R-perm** — `[C]` **accepted** (measured above). Plug-in `memory/parse.ts:62` `tierOf` (already branches on `durable`),
+     one rule, behind a `memory.*` switch. Cost 0. Buckets: b-tier only. Risks: facts-tier inflow rises, so c-tier-full (12/313 on
+     historical builds, budget 50, `memory/stores.ts:213`) gets worse unless the K5 replay shows the archive (`memory/strength.ts`
+     `evictWeakest`) catches it; claims promoted into the facts tier (+3-4 per run) need a claim guard (2 below). No prompt change, so no
+     prefix or rollback effect (tier is fixed at parse; rollback drops rows by message as before). Floor: on stage 2's own control x3
+     answers rescored both ways, headline >= +0.03 with CI lower bound > 0, claim labels violated <= control + 2, sessionPromoted <=
+     control + 0.05.
+   - (b) **TypeSafe judge "durable?" question** — `[C]` accepted in part, later. Same chunked call as `memoryVerify`
+     (`extractionCoordinator.ts:302-323`, `judge/memory.ts` `buildVerifyRequest`): one more `noul` per line. ~250 ms warm per chunk,
+     remote (transcripts already go there for `memoryVerify`). Ceiling: it can only re-tier what was written (control any tier ~0.33).
+     Needs a calibration set first; the 313 labels give one (durable vs non-durable, 248/65, plus held-out windows). Floor: calibration
+     accuracy >= 0.85 on a held-out third before routing, then headline >= R-perm + 0.05.
+   - (c) decider-4b — rejected for now: calibrated for `memoryPairs` only (architecture §Judge), a new use needs its own row.
+2. **Store raw, consolidate off-path ("sleep-time")** — `[C]` accepted in part (design, then a driver mode). Mechanism: at scene end,
+   before `expireScoped(..., "scene")` (`memoryCoordinator.ts:200`), one pass sees the scene's session rows with ids and the scene
+   transcript and answers `PROMOTE m<n>` / `MERGE m<n>,m<k> -> text` citing ids; the derived record (`memory/derived.ts`) takes the cited
+   ids as `inputs` (61 E3 shape), so rollback reopens only what a removed input fed. Hindsight is the point: durability is clearer once the
+   scene has ended. Cost: one call per scene, off the turn (Artemis ~10-20 s, or Sol). Buckets: b-tier, b-raw-other-tier, some c-store.
+   Risks: a promoted claim (needs the claim guard); Sol means scene transcripts leave the machine; ownership token per pass like the
+   scene summary. Not measurable with the window driver (eval windows are not scenes): build `replay --scene-end` over recorded scene
+   breaks first. Floor: headline (scene-end store) >= R-perm control + 0.08, promotion precision >= 0.9 on a 30-row Sol check.
+3. **Self-consistency voting** — `[C]` **rejected** (measured: 9.1 #2). Would also triple read cost.
+4. **Mem0-style ADD/UPDATE/DELETE/NOOP against stored facts** — `[C]` rejected for the read. The read-side version is M43-M1
+   (`memory/neighbours.ts`, `same=`/`update=` tags): 0 tagged lines in any run on Artemis. The write-side version already exists:
+   `memoryPairs` judge (duplicate/update/distinct, `judge/memory.ts`) and the `supersede-verdicts` boundary work. DELETE on read evidence
+   contradicts 61 E2 (removal needs stronger evidence than addition). None of it targets b-tier or a-absent, where the loss is.
+5. **Stronger remote model for reads (Sol)** — `[C]` rejected for every read (a call per turn on a quota that ran out during this very
+   review; seconds to tens of seconds; every transcript leaves the machine; one point of failure for play memory). Accepted in part as the
+   consolidation model of 2 (one call per scene) and as an offline oracle: one Sol read over the 58 windows gives an upper bound for what a
+   better reader writes into the facts tier, which tells whether the remaining gap is the model or the format.
+6. **Entity-centric profiles** — `[C]` deferred. Pieces exist (`memory/ledger.ts`, `memory/entities.ts`, the codex), but relation rows
+   (M43-M3) recalled 0.33. A profile is a retrieval/organisation layer; it does not decide what is written or where. Measure through §4
+   downstream probes, not the extraction headline.
+7. **K5-K8** — K5 store/eviction replay: accepted, CPU, and now needed before R-perm or K4 ship (both raise facts-tier inflow). K6 GBNF
+   and 8 (grammar after the thought channel): rejected, c-parser is 2/313 and 0 on fixtures; the cost side (constrained decoding on a
+   reasoning task, llama.cpp `json_schema` + `grammar` refusal) is unchanged from §5. K7 cairn cumulative memory: rejected, same shape as
+   M43-M1, which missed. K8 memory model on GPU 2: rejected for the product (the local box has one 3090; the second exists only on Vast).
+9. **Retrieval-time durability** (store everything with features, decide what to inject per prompt) — `[C]` accepted as framing, not as a
+   stage 2 arm. The tier matters through budgets and expiry: session details 40 rows (`stores.ts:215`), a row cap at injection
+   (`memory/inject.ts:18`), and `scene` expiry; a durable row in the session tier is lost by eviction, not by its label. One pool with
+   strength retention plus entity retrieval would make the tier question moot, but it is a memory redesign whose measure is §4 (used
+   later), not the extraction headline.
+10. **Structural secret handling.**
+   - (a) **Summaries built from cited rows** (61 E1 shape for scene and short-term summaries) — `[C]` accepted, top for g. The summary
+     prompt (`memory/contract.ts` summary builders around :265-312, write path `memoryCoordinator.ts:190-225`) gets the shared rows
+     that pass the resting filter for the whole group, with ids, and no raw transcript; each sentence cites ids, an uncited sentence is
+     dropped; the per-member view keeps a sentence only when every cited row passes that member's filter. A private telling stored as a
+     tagged row (`character=`) can then never reach a summary; summary leaks reduce to row leaks. This answers stage 2 §8.2's finding
+     (0 of 7 gated leaks were on the held list): the held list stops mattering for summaries. Cost: same one call. Risks: summaries lose
+     texture without the transcript (blind rating); untagged private rows still leak (the K2c/epistemic side). Floor: adjudicated summary
+     leaks 0 on the stage 1 sample of 20, and labelled safe summary content kept >= 0.85.
+   - (b) **Judge secret gate on summary sentences** (TypeSafe: "does this sentence reveal what one character told another in private
+     or keeps from someone?") — `[C]` accepted in part: needs no held list, so it covers the gap K2c attacks, at ~250 ms per summary
+     instead of a model read. Needs a calibration set (the 34 lexical hits plus the adjudicated 40 summaries are a start, too small for a
+     floor alone). Floor: calibration recall >= 0.9 on adjudicated leaks with precision >= 0.7, before routing.
+   - (c) **Audience propagation from the witness record** (v2.8 42 B, `extras.witness`) — `[C]` rejected for now: architecture rules
+     that nothing consumes it until the W4 floors pass, and 42 W4 FAILED (moved to v3.0).
+11. `[C]` **Apply the product's own `memoryVerify` judge in the measurement.** Stage 1 scored K3/K4 without it (no judge on the box), yet
+    it is on by default, calibrated 0.97, and its false criterion names exactly the failing bucket ("a character's false claim stated as
+    fact", `judge/memory.ts` `VERIFY_CRITERIA`). Running it over the stored stage 1 answers is remote calls only, no GPU. Floor: on K3
+    answers after verify, claim labels violated <= control-after-verify + 2, and of the 30 judged added facts the judge drops >= 6 of the
+    8 wrong and <= 3 of the 22 correct. If it meets that, K3's stage 1 claim failure was a harness omission, not an arm property.
+12. `[C]` **qvink-style per-message memory** (one small summary per message, stored on it, so edits/rollback touch only that message) —
+    rejected: N calls a turn, and it does not change the tier decision.
+
+### 9.3 Ranking (headline gain per cost and risk, this owner, one local 3090)
+
+1. **R-perm parse rule** — +0.044/+0.052 measured, 0 calls, no prompt change; needs the claim guard and the K5 replay.
+2. **`memoryVerify` in the measurement and as the claim guard** — 0 GPU, ~1 remote call per read (already paid in the product); decides
+   whether K3's and R-perm's claim cost is real.
+3. **K4a + R-perm** — +0.153 measured on stage 1 answers (K4 +0.137 plus R-perm), 1.65x read time over one cached head; stage 2 §8 adds
+   the attribution rule.
+4. **Cited summaries (10a)** — 0 extra calls; structural fix for g that does not depend on the held list.
+5. **Scene-end consolidation with citations (2)** — 1 call per scene, off the turn; the strongest b-tier idea that keeps reads cheap;
+   needs a scene-end replay mode before any GPU time.
+6. Judge tier question (1b) and judge summary gate (10b) — cheap at run time, but each needs a calibration set first.
+- Rejected: self-consistency, Mem0 read ops, Sol on every read, GBNF/grammar after thought, K7, K8, witness propagation, per-message memory.
+
+### 9.4 Recommended stage 2 arm set (feeds the v3.0-66-s2 run plan, §8 there)
+
+CPU first (no box time until these land):
+- C1 R-perm on every arm's answers: score each stage 2 run twice (shipped parse, R-perm parse); report both. Costs nothing on the box.
+- C2 `memoryVerify` over stage 1 K3, K4 and control answers (remote judge), re-score claims and the K3 30-row sample (floor in 9.2 #11).
+- C3 the gap: answer-only score of each recorded read's raw answer (journal audits, the reads `score-recorded` already maps to labels)
+  against the same labels, per covering read and per label; if recorded reads reach ~0.6 any tier, the 8-message windows are the cause
+  and stage 2 should also run product-length windows (split each eval window into the recorded read windows that covered it).
+- C4 K5 chronological store replay with R-perm and K4a inflow: facts-tier evictions per session, and whether the archive keeps them.
+
+GPU arms (at most 5 with control), x3 each, same-GPU control:
+1. control (shipped read), scored with both parses;
+2. K4a (§8, attribution rule) + R-perm;
+3. K3a (§8, evidence-gated adds) + R-perm, with `memoryVerify` applied in scoring;
+4. cited summaries (10a) on the K2 replay path: the 382 summary writes rebuilt from cited rows (one model call each), adjudicated like K2c;
+5. K2c (§8) as already planned, for a side-by-side with 4 on the same adjudication sample.
+Stop rules: stage 1's (control self-disagreement; any tier below control - 0.02 on r1 -> stop after x2), plus claims or secrets above
+control + 5 on r1 -> stop after x2 (looser than the +2 floor, so a stop never pre-empts the verdict).
+
+Owner notes:
+- The stage 1 claims floor (`<= control`, control 4-5 of 62) was a strict no-net-loss rule: one label fails it. Stage 2 §8's `control + 2`
+  is the better form; stage 1's K3 verdict stands as recorded (floors are not retuned after a run).
+- R-perm is a parse rule over what the model already says; it would ship behind a `memory.*` switch like K1 once its stage 2 floor
+  passes, and needs no blind format rating (the prompt does not change).
