@@ -317,7 +317,7 @@ duplicates. The vector path is not measured here (needs ST's embedding source); 
 
 From `docs/plans/v2.8/61-harvest-triage-2026-10-14.md`. Ideas only (source licences: AGPL/GPL/none unless noted). First verified against master `9e96871d`; revised 2026-10-16 on `e8b9dd6d` after `review-astra-harvest-2026-10-16.md`. The owner decides with the rest of this plan.
 
-- **H9b destructive-rewrite guard in `auto` mode** (`docs/plans/v2.8/extension-research-2026-10-14/worldinfo-workspace.md` P3, value 3, S). Not built:
+- **H9b destructive-rewrite guard in `auto` mode** (`docs/plans/v2.8/extension-research-2026-10-14/worldinfo-workspace.md` P3, value 3, S). BUILT 2026-11-28 (§H9b and H16b built). Was not built:
   `routeByTier` (`src/stagecraft/curatorTiers.ts:101`) accepts any op on an `auto` entry with no size check. Recommended: a pure
   `isDestructiveRewrite(before, after)` (word diff, more than 50 % of the entry's words removed) sends the op to review even
   for `auto` entries. Floor: planted controls (60 % removal → review; 10 % → auto), 100 %, D. Shares a test file with plan
@@ -336,7 +336,7 @@ From `docs/plans/v2.8/61-harvest-triage-2026-10-14.md`. Ideas only (source licen
   true: a person, place, thing, group, or a settled past event; never a passing moment of the current scene". A settled past
   event ("fought in the river war") is allowed. Near-dup fixture row; the M16/M17 offline frozen fixtures re-run ×2 (CL).
   52's built rule gets the same wording (addendum there).
-- **H16b accepted-uncertainty memo keyed by identity** (`docs/plans/v2.8/extension-research-2026-10-14/bb-interactive-map.md` P2, 3/S–M). Partly built: a decline is
+- **H16b accepted-uncertainty memo keyed by identity** (`docs/plans/v2.8/extension-research-2026-10-14/bb-interactive-map.md` P2, 3/S–M). BUILT 2026-11-28 (§H9b and H16b built). Was partly built: a decline is
   remembered with a target revision (the entry's content signature, `src/stagecraft/declines.ts:15-16,36-40`) and a declared
   expiry (`DECLINE_MEMORY_BOUNDARIES = 32`, `:5,18-19`), but its key includes the op's normalised text (`declineKey`,
   `src/stagecraft/proposal.ts:88`; target `book::comment`, `:50`), so a reworded proposal for the same entry escapes it.
@@ -344,6 +344,29 @@ From `docs/plans/v2.8/61-harvest-triage-2026-10-14.md`. Ideas only (source licen
   dropping the op text; keep the signature and the expiry. Floors: a reworded re-proposal of a declined op is refused on
   5/5 planted cases; an entry changed since (signature differs) lifts the decline 1/1; expiry lifts it after 32 boundaries
   1/1, D.
+
+## H9b and H16b built (2026-11-28, branch `v3.0-inv-1`)
+
+Built on the owner session's order (INVENTORY rows 11/H9b, 11/H16b). Floors are the addendum's, declared 2026-10-16; restated here
+before the run.
+
+- H9b: `stagecraft/curatorTiers.ts` `removedShare(before, after)` = share of the entry's words (lower-case letter/number runs, counted as a
+  multiset) the result no longer holds; `isDestructiveRewrite` = more than `DESTRUCTIVE_SHARE` (0.5). In `routeByMode`, auto mode keeps a
+  rewrite or patch over that share pending, its card message ending "(held for review: it removes N% of this entry's words)"; every other
+  op on an existing entry is accepted on the spot as before; review mode unchanged. Not a switch (a guard on the existing auto mode, like
+  the protected-span refusal; Claude). Floors (D): 60 % removed -> review, 10 % -> auto, 100 % -> review; exactly 50 % -> auto.
+- H16b: the standing decline is matched by its target (`stagecraft/proposal.ts` `declineTarget`): the change class (rewrite and patch are
+  one class, `edit`; enable and disable their own; Claude 2026-11-28: a rewrite after a declined patch of the same entry is the same
+  unwanted change), the book's file id, and the entry uid (the uid both sides have, else the title). The op text is no longer in the key.
+  The entry signature (lift on change) and `DECLINE_MEMORY_BOUNDARIES` (32) stay. `rememberDecline` keeps the entry's uid
+  (`CuratorDecline.uid`) and one row per target; `forgetDecline` (an accepted op) lifts the target's row; `planCuratorProposal` takes the
+  standing declines as `standing` beside the text-keyed `declined` list (this visit's refused ops keep their text key, so one bad patch
+  does not block every later edit of that entry). Floors (D): a reworded re-proposal of a declined op refused 5/5 planted (reworded,
+  other case, with uid, patch after a declined rewrite, entry renamed since); an entry changed since lifts it 1/1; expiry lifts it after
+  32 boundaries 1/1.
+- Live (L, no-model lane, x2 consecutive): `test/scenarios/v30-inv1-curator-guards.json`: in auto mode a destructive market rewrite stays
+  pending with the share on the card while a small well rewrite is accepted; after the author declines it, a reworded rewrite and a
+  patch of the same entry are both refused as declined earlier.
 
 ## Review 2026-10-16 (Astra)
 

@@ -1,7 +1,7 @@
 import { unitDraw } from "@engine/chance";
 import { knownEntities, unknownEntityNames } from "@engine/codex";
 import {
-  checkAttempted, checkRolledKey, checksAt, evaluateGate, isClosed, questStatus, stepStatus, valueReader,
+  evaluateGate, isClosed, questStatus, stepStatus, valueReader,
   type CheckpointOffer, type EngineState, type NormalizedStory, type PrimitiveValue,
 } from "@engine/index";
 import { arcDeferred, openArcs, withoutExcludedThreads, type ArcEntry, type DerivedRecord } from "@memory/index";
@@ -12,6 +12,7 @@ import type { PublicPattern } from "./patternsPort";
 import type { PlayedProjection } from "./playerProjection";
 import { currentThreads } from "./recapCurrent";
 import { checkLabel } from "./storyCheckDraws";
+import { awaitingAttempt } from "./checkPending";
 import { namesIn } from "./suggestions";
 
 export const ANCHOR_KINDS = ["objective", "quest-step", "quest", "thread", "dormant-thread", "promise", "clue-action", "check-help", "offer", "pattern"] as const;
@@ -75,15 +76,8 @@ export interface GreyedOffer {
 type Values = Readonly<Record<string, PrimitiveValue>>;
 
 const pendingHere = (story: NormalizedStory, state: EngineState) => {
-  const values = state.blackboard.values as Values;
-  const reader = valueReader(values);
-  return checksAt(story, state.activeCheckpointId).filter((active) => {
-    if (active.check.narrate !== "public") return false;
-    if (active.check.hint_when && !evaluateGate(active.check.hint_when, reader)) return false;
-    if (active.transition) return !checkAttempted(active, reader);
-    const rolled = values[checkRolledKey(active.check.id)];
-    return Boolean(active.check.when) && !(typeof rolled === "number" && rolled > state.checkpointStartedBoundary);
-  });
+  const reader = valueReader(state.blackboard.values as Values);
+  return awaitingAttempt(story, state).filter((active) => !active.check.hint_when || evaluateGate(active.check.hint_when, reader));
 };
 
 export const stakesLines = (story: NormalizedStory, state: EngineState, screen: Screen): StakesLine[] => {

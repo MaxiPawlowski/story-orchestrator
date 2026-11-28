@@ -1,0 +1,144 @@
+{
+ "model": "none",
+ "name": "v30-inv1-check-pending",
+ "objective": "v3.0 47 B2 live row, no model. A story with a public checkpoint check 'Climb the wall' that waits for its attempt (when tried_climb). Before the attempt the check-outcome injection holds the pending list (the reply is told to stop at the attempt); once the mocked read lands the attempt and a reply commits the boundary that rolls, the injection holds the decided outcome and no longer lists the check as pending. Run twice: node scripts/debug/so-scenario.mts run test/scenarios/v30-inv1-check-pending.json --sandbox --group \"Group: Arin, DM Narrator\" (a no-model lane).",
+ "requires": {
+  "lane": "no-model",
+  "group": "Group: Arin, DM Narrator",
+  "members": [
+   "Arin"
+  ],
+  "judge": "off",
+  "why": "the read is mocked (debugResponse); the subject is which block the reply prompt carries before and after the seeded roll, which is code"
+ },
+ "steps": [
+  {
+   "eval": "const ctx = SillyTavern.getContext(); const greetings = ctx.chat.length; for (let id = ctx.chat.length - 1; id >= 0; id -= 1) await ctx.deleteMessage(id, undefined, false); if (ctx.chat.length !== 0) throw new Error(`the sandbox chat still holds ${ctx.chat.length} message(s) after clearing its greetings, so the message ids below would name the wrong line`); return { greetingsCleared: greetings };",
+   "log": true
+  },
+  {
+   "eval": "globalThis.storyOrchestratorDebugExtractionResponse = 'SCENE_NONE'; return { pinned: 'SCENE_NONE' };"
+  },
+  {
+   "import_story": {
+    "id": "so-inv1p",
+    "title": "SO-INV1P Wait For The Roll",
+    "description": "v3.0 47 B2 live row.",
+    "qualities": [
+     {
+      "key": "tried_climb",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Has the party started climbing the wall?"
+     },
+     {
+      "key": "climbed",
+      "type": "bool",
+      "source": "code",
+      "rubric": "Did the climb succeed?"
+     }
+    ],
+    "checkpoints": [
+     {
+      "id": "base",
+      "name": "The wall",
+      "objective": "Climb.",
+      "type": "anchor",
+      "start": true,
+      "checks": [
+       {
+        "id": "climb",
+        "label": "Climb the wall",
+        "quality": "climbed",
+        "roll": {
+         "sides": 20,
+         "target": 12
+        },
+        "narrate": "public",
+        "when": {
+         "q": "tried_climb",
+         "op": "==",
+         "v": true
+        }
+       }
+      ]
+     },
+     {
+      "id": "top",
+      "name": "The top",
+      "objective": "Rest.",
+      "type": "anchor"
+     }
+    ],
+    "transitions": [
+     {
+      "from": "base",
+      "to": "top",
+      "priority": 1,
+      "gate": {
+       "all": [
+        {
+         "q": "tried_climb",
+         "op": "==",
+         "v": true
+        },
+        {
+         "q": "climbed",
+         "op": "==",
+         "v": true
+        }
+       ]
+      }
+     }
+    ],
+    "roster": [
+     {
+      "id": "arin",
+      "name": "Arin"
+     }
+    ]
+   }
+  },
+  {
+   "eval": "const rt = globalThis.storyOrchestratorRuntime; rt.setExtractionSettings({ cadence: 0, stabilityLag: 0 }); if (!rt.getSnapshot().ready) throw new Error(`the story did not load: ${rt.getSnapshot().status}`); return { ready: true };"
+  },
+  {
+   "send": "I look up at the wall."
+  },
+  {
+   "slash": "/sendas name=Arin The wall is tall and wet."
+  },
+  {
+   "wait": {
+    "idle": true,
+    "timeoutMs": 30000
+   }
+  },
+  {
+   "eval": "const until = async (test, ms, what) => { const end = Date.now() + ms; for (;;) { const value = await test(); if (value) return value; if (Date.now() > end) throw new Error(`timed out after ${ms} ms: ${what}`); await new Promise((r) => setTimeout(r, 200)); } }; const prompt = () => String(SillyTavern.getContext().extensionPrompts?.story_orchestrator_check_outcome?.value ?? ''); const text = await until(() => prompt().includes('- Climb the wall') ? prompt() : null, 10000, 'the pending list to reach the reply prompt'); if (!text.includes(\"wait on the story's own roll\")) throw new Error(`the pending header is missing: ${text}`); if (text.includes('already decided')) throw new Error(`an outcome was injected before any attempt: ${text}`); return { before: text };",
+   "log": true
+  },
+  {
+   "extract": {
+    "debugResponse": "DELTA q=tried_climb value=true evidence=\"I grab the stones and start to climb\"",
+    "reason": "inv1p-attempt"
+   }
+  },
+  {
+   "send": "I grab the stones and start to climb."
+  },
+  {
+   "slash": "/sendas name=Arin You haul yourself up the first stones."
+  },
+  {
+   "wait": {
+    "idle": true,
+    "timeoutMs": 30000
+   }
+  },
+  {
+   "eval": "const until = async (test, ms, what) => { const end = Date.now() + ms; for (;;) { const value = await test(); if (value) return value; if (Date.now() > end) throw new Error(`timed out after ${ms} ms: ${what}`); await new Promise((r) => setTimeout(r, 200)); } }; const prompt = () => String(SillyTavern.getContext().extensionPrompts?.story_orchestrator_check_outcome?.value ?? ''); const rt = globalThis.storyOrchestratorRuntime; const rolled = await until(() => (rt.getEngineState().blackboard.values.check_climb_rolled !== undefined || rt.getEngineState().activeCheckpointId === 'top') ? true : null, 15000, 'the check to roll'); const text = prompt(); if (text.includes('- Climb the wall\\n') || /- Climb the wall$/.test(text)) throw new Error(`the rolled check is still listed as pending: ${text}`); if (!/already decided[\\s\\S]*- Climb the wall: /.test(text)) throw new Error(`the decided outcome is not in the reply prompt: ${text}`); return { rolled, after: text, checkpoint: rt.getEngineState().activeCheckpointId };",
+   "log": true
+  }
+ ]
+}

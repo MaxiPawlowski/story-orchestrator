@@ -4,6 +4,7 @@ import {
 } from "./types";
 import { findSpanFuzzy } from "./fuzzy";
 import { viewForOp } from "./scope";
+import { lorebookFileId } from "@utils/string";
 
 const normalize = (value: string) => value.replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -87,6 +88,25 @@ const opText = (op: WiCuratorOp) => (op.kind === "rewrite" ? op.text : op.kind =
 
 export const declineKey = (op: WiCuratorOp): string => `${op.kind}:${opTargetKey(op)}:${normalize(opText(op))}`;
 
+interface DeclineTarget {
+  change: string;
+  book: string;
+  uid?: number;
+  comment: string;
+}
+
+const changeOf = (kind: WiCuratorOp["kind"]): string => (kind === "rewrite" || kind === "patch" ? "edit" : kind);
+
+export const declineTarget = (op: WiCuratorOp, entry?: { uid?: number; comment?: string }): DeclineTarget => {
+  const uid = entry?.uid ?? op.uid;
+  return { change: changeOf(op.kind), book: lorebookFileId(op.lorebook).toLowerCase(), ...(uid !== undefined ? { uid } : {}), comment: (entry?.comment ?? op.comment).toLowerCase() };
+};
+
+export const entryDeclineKey = (target: DeclineTarget): string => `${target.change}:${target.book}::${target.uid !== undefined ? `#${target.uid}` : target.comment}`;
+
+export const sameDeclineTarget = (left: DeclineTarget, right: DeclineTarget): boolean =>
+  left.change === right.change && left.book === right.book && (left.uid !== undefined && right.uid !== undefined ? left.uid === right.uid : left.comment === right.comment);
+
 export const declinedOps = (proposals: CuratorProposalRecord[], checkpointId: string, sinceBoundary: number, options: { rejected?: boolean } = {}): WiCuratorOp[] =>
   proposals
     .filter((record) => record.curator === "wi" && record.checkpointId === checkpointId && record.boundary >= sinceBoundary)
@@ -117,9 +137,14 @@ const beforeImage = (entry: CuratorEntryView) => ({ content: entry.content, disa
 export function planCuratorProposal(
   proposal: CuratorProposal,
   entries: CuratorEntryView[],
-  options: { mode?: StagecraftAcceptMode; declined?: WiCuratorOp[] } = {},
+  options: { mode?: StagecraftAcceptMode; declined?: WiCuratorOp[]; standing?: WiCuratorOp[] } = {},
 ): CuratorPlan {
   const declined = new Set((options.declined ?? []).map(declineKey));
+  const standing = (options.standing ?? []).map((op) => declineTarget(op, viewForOp(entries, op)));
+  const stands = (op: WiCuratorOp) => {
+    const target = declineTarget(op, viewForOp(entries, op));
+    return standing.some((held) => sameDeclineTarget(held, target));
+  };
   const seen = new Set<string>();
   const dropped = [...proposal.dropped];
   const refused: WiCuratorOp[] = [];
@@ -132,7 +157,7 @@ export function planCuratorProposal(
       continue;
     }
     seen.add(key);
-    if (declined.has(declineKey(op))) {
+    if (declined.has(declineKey(op)) || stands(op)) {
       dropped.push(`${op.kind}: "${op.comment}" was declined earlier`);
       refused.push(op);
       continue;

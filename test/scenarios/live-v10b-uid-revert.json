@@ -23,7 +23,7 @@
       "log": true
     },
     {
-      "eval": "const rt = globalThis.storyOrchestratorRuntime; rt.setStagecraftSettings({ curatorEnabled: true });globalThis.storyOrchestratorDebugCuratorResponse = '[rewrite] The washed road || The road has drained; the bare stones are walkable.'; return rt.getStagecraftState().settings;",
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; rt.setStagecraftSettings({ curatorEnabled: true });globalThis.storyOrchestratorDebugCuratorResponse = '[rewrite] The washed road || The road to the tavern is flooded but drained enough; the bare stones are walkable.'; return rt.getStagecraftState().settings;",
       "log": true
     },
     { "stagecraft": { "action": "curate", "reason": "v10b", "expectProposal": true, "expectOps": 1, "attempts": 2 } },

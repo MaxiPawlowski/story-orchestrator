@@ -51,6 +51,7 @@ export const FEATURE_CONTROL_PATHS: Record<StoryFeatureId, readonly FeatureContr
   situations: [enabled("featureSwitches.situations")],
   situationPressures: [enabled("featureSwitches.situationPressures")],
   checkPush: [enabled("featureSwitches.checkPush")],
+  checkPending: [enabled("featureSwitches.checkPending")],
   meanwhile: [enabled("featureSwitches.meanwhile"), mode("stagecraft.meanwhileAcceptMode")],
   living: [enabled("stagecraft.livingEnabled")],
   branching: [enabled("stagecraft.branchingEnabled")],

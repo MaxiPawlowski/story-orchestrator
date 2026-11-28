@@ -29,7 +29,7 @@
       "log": true
     },
     {
-      "eval": "globalThis.storyOrchestratorDebugCuratorResponse = '[rewrite] The washed road || The road has drained; the bare stones are walkable.'; return { armed: true };",
+      "eval": "globalThis.storyOrchestratorDebugCuratorResponse = '[rewrite] The washed road || The road to the tavern is flooded but drained enough; the bare stones are walkable.'; return { armed: true };",
       "log": true
     },
     { "stagecraft": { "action": "curate", "reason": "journey-first", "expectProposal": true, "expectOps": 1, "attempts": 2 } },
@@ -39,7 +39,7 @@
       "log": true
     },
     {
-      "eval": "globalThis.storyOrchestratorDebugCuratorResponse = '[rewrite] The washed road || The road is mud now, but passable if you keep to the stones.'; return { armed: true };",
+      "eval": "globalThis.storyOrchestratorDebugCuratorResponse = '[rewrite] The washed road || The road to the tavern is mud now, but passable if you keep to the bare stones.'; return { armed: true };",
       "log": true
     },
     { "stagecraft": { "action": "curate", "reason": "journey-second", "expectProposal": true, "expectOps": 1, "attempts": 2 } },

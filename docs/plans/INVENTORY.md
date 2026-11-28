@@ -14,8 +14,8 @@ Statuses: BUILT (commit/file), BUILT-OFF (built, switch off or not adopted), PAR
 it), DROPPED (owner/review decision cited; "parked" rows wait on a named trigger), NOT BUILT (no code, no decision), RESEARCH
 (report/review/index, no build rows of its own), WRAPPED (v2.7 symbolic wrap).
 
-Counts (plan and row lines, 1030): BUILT 422, BUILT-OFF 25, PARTIAL 98, FOLDED 104, DROPPED 120, NOT BUILT 174, RESEARCH 85, WRAPPED 2.
-Owed runs: 226 (CPU 37, GPU 91, SOL 44, OWNER 54).
+Counts (plan and row lines, 1030): BUILT 425, BUILT-OFF 25, PARTIAL 98, FOLDED 104, DROPPED 120, NOT BUILT 171, RESEARCH 85, WRAPPED 2.
+Owed runs: 227 (CPU 37, GPU 91, SOL 45, OWNER 54).
 Stale status tables found: v2.5 00-overview (all DRAFT; most built), v3.0 00-overview plan table (31-38 PLANNED; 31-34, 37 built),
 `.claude/CLAUDE.md` v2.8/v2.9 "CLOSING" (v2.9 13 C11 freeze never ran).
 
@@ -474,10 +474,10 @@ How v2.8 closed: v2.9/13-close-out.md (owner 2026-10-25) closed v2.8 with C1-C11
   - 11/offline propose floor: BUILT — MISS 0.444/0.694 vs 0.90 recorded, on by default (owner 2026-10-09)
   - 11/A15-A17 near-dup, stamp + reaper, writer census: BUILT — stagecraft/createNearDup.ts, runtime/lorebookWriters.guard.test.ts
   - 11/M17 J8 create checks: BUILT — 31 pod round 2026-10-10 "every J8 create check green x2"
-  - 11/H9b destructive-rewrite guard in auto: NOT BUILT — no isDestructiveRewrite in src
+  - 11/H9b destructive-rewrite guard in auto: BUILT — v3.0-inv-1, stagecraft/curatorTiers.ts `isDestructiveRewrite` (>50 % of words removed waits for review); 11 §H9b and H16b built
   - 11/H9c durable op id in stamp/ledger: NOT BUILT — createdStamp.ts has no op=
   - 11/H14b "lasting identity" create rule: NOT BUILT — createCandidate gate unchanged
-  - 11/H16b decline key without op text: NOT BUILT — declineKey still includes normalize(opText) (stagecraft/proposal.ts:88)
+  - 11/H16b decline key without op text: BUILT — v3.0-inv-1, stagecraft/proposal.ts `declineTarget` (change class + book file id + uid/title); 11 §H9b and H16b built
 - 12-j6d-shadow-record: PARTIAL — src/extraction/shadowReplay.ts, so-j6d-replay.mts (v2.8-offline-replays) — reconstruction built; extractor leg never ran (0 real reads rebuild)
 - 13-j7-judge-ideas: PARTIAL — 337e32fcb, a7c4fbaac; judge/readiness.ts uses — Phase A every idea; consumers for passes
   - 13/J7.2, J7.7 canonVerify/canonDraft: BUILT — src/judge/canonVerify.ts, 337e32fcb
@@ -990,10 +990,10 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 46/W1 audit, W2 engine, W3 diagrams, W6 guards: BUILT — gate records 2026-11-08
   - 46/W4 demos: PARTIAL — merged; 6 pose renders never made
   - 46/W5 recordings: PARTIAL — `so-demo-record.mts` built, no clip recorded (needs model lane, owner go)
-- 47-harvest-2026-11-08: PARTIAL — A1-A6 (d4d74f7f8), B1/B3/B4/D1 (defects2), archctl merged; candidates C-F mostly untouched — harvest 2026-11-08
+- 47-harvest-2026-11-08: PARTIAL — A1-A6 (d4d74f7f8), B1/B3/B4/D1 (defects2), archctl merged, B2 (a) on v3.0-inv-1; candidates C-F mostly untouched — harvest 2026-11-08
   - 47/A1-A6 defects: BUILT — d4d74f7f8
   - 47/B1 renamed mirror adopt, B3 lorebookFileId, B4 degenerate loops: BUILT — v3.0-defects2-1108 (a6e681590)
-  - 47/B2 check outcome lags the attempt (clause or pre-reply read): NOT BUILT — open owner question (47 §Unresolved)
+  - 47/B2 check outcome lags the attempt (clause or pre-reply read): BUILT — v3.0-inv-1, option (a) clause (Claude 2026-11-28), runtime/checkPending.ts, switch `featureSwitches.checkPending` on; (b) not built; R1 rating owed — 47 §B2 built
   - 47/B5 ST cancel interrupts a media-plugin job: NOT BUILT — "check first", never checked
   - 47/C1 save invented NPC look via curator create: NOT BUILT — no writer; owner Q (auto vs author)
   - 47/C2 strip appearance words when looks stored: NOT BUILT — grep empty
@@ -1125,14 +1125,11 @@ Ranked by apparent value, then size (judgment). Duplicates across versions merge
 ### High value
 - v3.0 38/H4 per-feature off-means-unseen goldens: size M, value high — privacy-adjacent proof that switching a feature off removes its data
 - v3.0 43/phase 5 memory wave 3 ("since you last spoke", perspective recap, player memories): size M, value high — memory is the owner's top concern
-- v3.0 47/B2 check outcome lags attempt: size S-L, value high — reply can narrate a result the next reply contradicts
 - v3.0 61/E2b-E2d removal evidence for ledger/relationship/quest-failed: size M, value high — wrong removals end secrets or facts
 - v3.0 66/K2c/K2s summary secret gate adoption: size M, value high — summaries leak held secrets (14/20 control)
 - v3.0 66/deferred designs (scene-end promotion, entity profiles, Mem0 ops, privacy judge): size M-L, value high
 
 ### Medium value
-- v2.8 11/H9b destructive-rewrite guard: size S, value med — auto curator can wipe most of an entry unreviewed
-- v2.8 11/H16b decline key by entry, not text: size S, value med — reworded proposals escape a decline
 - v2.8 22/owner Q1, Q5, Q6 (bundle, thresholds, critic): size S, value med — divergence never calibrated
 - v2.8 22/N05 re-establish interrupted conversation: size S, value med — guidance experiment
 - v2.8 09/V10 reference-not-instructions on extraction prompts: size S, value med — prompt-injection framing
@@ -1396,7 +1393,7 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 64/D1/D3/D4/D6: GPU — real-model rows (D4 RM arm floors); merge done 642edaebb
 - v3.0 final batch: GPU — `test/batches/final-2026-11.json` on unmerged v3.0-final-batch (35f02326a), gates not run
 
-### Sol/Astra rating or review (44)
+### Sol/Astra rating or review (45)
 - v2.5 13/H1-H5 live rows (journeys on harness routes, chaos, egress, director p90): GPU+SOL — 13 §Live gates — no record dir beyond phase0
 - v2.6 06/C0-C5 inner beat spike + C3 blind pack: GPU+SOL — pack 1/30 — v2.6/06 "Not green"; -> v2.8/01 §F M3
 - v2.6 11/W1-W5 agentic wizard measurements: SOL (opencode authoring) — tool validity, story validity, effort, playability, safety — v2.6/11 gate record
@@ -1436,6 +1433,7 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 55/live wizard CL: SOL — 55 §Gate record
 - v3.0 56/A1 line rating + live card check: SOL+CPU — 56 §Gate record deviations
 - v3.0 57/B2 blind rating: GPU+SOL — 57 §Gate record 2026-11-28
+- v3.0 47/B2 R1 Wait for the roll blind rating (on vs off, 20 pairs): GPU+SOL — 47 §B2 built
 - v3.0 59/D3 blind rating + real-model live gate: GPU+SOL — 59 §Resume point
 - v3.0 60/C1 check turn + blind, C2 outcome rating: GPU+SOL — 60 §Gate record C1-C3
 - v3.0 61/E1/D2 probe, E2a probe + Sol adjudication, 30-turn real chat, Memory tab blind rating: GPU+SOL — 61 §Gate record E1
@@ -1492,7 +1490,7 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 41/MW1-B3, B4, B2 rerun: GPU/OWNER — owner-gated long sessions, B4 no harness — gpu-queue §Inventory
 - v3.0 45/DIM_MIN + 1280 tier: OWNER — dim constant and opt-in tier — 45 §Loops Vast 2026-11-27
 - v3.0 46/W5 clips: GPU+OWNER — `so-demo-record` prepare/record on a model lane — 46 §W4 resume
-- v3.0 47/B2, C1, F macros: OWNER — open questions — 47 §Unresolved
+- v3.0 47/C1, F macros: OWNER — open questions — 47 §Unresolved
 - v3.0 48/owner Qs: OWNER — extraction of keys when off; held-quest journal line — 48 §Gate record
 - v3.0 60/C2 push cost default: OWNER — 68 §Open for the owner
 - v3.0 66/stage 3 spend: OWNER — 68 §Open for the owner

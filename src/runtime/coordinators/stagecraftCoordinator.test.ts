@@ -854,15 +854,15 @@ describe("ownership: a curator batch belongs to one chat", () => {
     it("CR-P22: a curator completion re-delivered as a second auto-accepted record lands the entry as one delivery would", async () => {
       book.current = lorebook("{{// so:auto}}The bridge stands, its ropes new and taut.");
       const env = harness({ settings: { acceptMode: "auto" } });
-      respond("[rewrite] The bridge || The bridge is gone.");
+      respond("[rewrite] The bridge || The bridge stands, its ropes new and taut and wet.");
       await env.coordinator.runCuratorPass("first");
       Object.assign(env.read(), { lastRunBoundary: -1 });
-      respond("[rewrite] The bridge || The bridge is gone.");
+      respond("[rewrite] The bridge || The bridge stands, its ropes new and taut and wet.");
       await env.coordinator.runCuratorPass("re-delivered");
       expect(env.read().proposals.map((record) => record.ops.map((entry) => entry.status))).toEqual([["accepted"], ["accepted"]]);
       expect(await env.coordinator.applyAccepted()).toBe(1);
       expect(updateWIEntryByUid).toHaveBeenCalledTimes(1);
-      expect(entryOf("The bridge")?.content).toBe("The bridge is gone.");
+      expect(entryOf("The bridge")?.content).toBe("The bridge stands, its ropes new and taut and wet.");
       expect(env.read().proposals.map((record) => record.ops.map((entry) => entry.status))).toEqual([["applied"], ["failed"]]);
     });
 

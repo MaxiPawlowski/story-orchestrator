@@ -88,6 +88,15 @@ export const GAME_FEATURES: readonly Feature[] = [
     settings: [], guideTopic: "check-dice", doc: authorGuideDoc("check-dice"), status: "experimental", needs: ["story"],
   },
   {
+    id: "check-pending", name: "Wait for the roll", area: "play", audience: "player",
+    oneLine: "While a check waits for the player's try, replies stop at the attempt instead of guessing how it ends.",
+    what: "A check rolls once the story has read the player's attempt, which is after the reply to that attempt is written. "
+      + "While a public check waits for its attempt, each reply is told to show the attempt begin and stop before it is clear whether it works; "
+      + "a later reply is told the outcome as it fell. No model call; the list comes from the story state, so a swipe puts it back as it was. Hidden checks are not listed.",
+    where: featureAt("checkPending", "enabled", "Wait for the roll"),
+    settings: [], guideTopic: "checks", doc: authorGuideDoc("checks"), status: "experimental", needs: ["story"],
+  },
+  {
     id: "codex", name: "People and Places", area: "play", audience: "player",
     oneLine: "Journal pages that fill in with the people and places you have learned about.",
     what: "A person or a place shows only once you have learned something about it, and each line appears the moment the story says you learned it. "

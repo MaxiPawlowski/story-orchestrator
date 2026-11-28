@@ -1,5 +1,18 @@
 import type { GuideTopic } from "./guideTopics";
 
+export const CHECK_TOPICS = {
+  checks: {
+    title: "Checks",
+    fields: "checkpoints[].checks[], transitions[].check, roll, modifiers[], narrate, outcome, twist, when, hint, hint_when",
+    text: "A seeded roll once per visit: {id, label, quality (code bool), roll {sides, target, dice}, modifiers [{q, v, add, label}], narrate public|hidden}. "
+      + "Total = dice + holding modifiers; quality = total >= target. outcome {quality, bands: margin, partial_margin} writes miss|weak|strong; "
+      + "twist {quality}: all dice equal. A transition check is tried when its other gate parts hold. A checkpoint check with when (gate on declared keys, "
+      + "not its own) waits until when holds, rolls once a visit; a swipe undoes it. The next reply is told the outcome; public adds a chip. "
+      + "Pending public: replies stop at the attempt (checkPending). "
+      + "Public modifier hint: help, no dice; hint_when gates it.",
+  },
+} as const satisfies Record<string, GuideTopic>;
+
 export const CHECK_DICE_TOPICS = {
   "check-dice": {
     title: "Check costs, advantage and pushes",

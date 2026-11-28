@@ -39,6 +39,7 @@ export const FEATURE_POLICY_FIELDS = {
   situations: { enabled: toggle },
   situationPressures: { enabled: toggle },
   checkPush: { enabled: toggle },
+  checkPending: { enabled: toggle },
   meanwhile: { enabled: toggle, acceptMode: choice("auto", "review") },
   living: { enabled: toggle },
   branching: { enabled: toggle },

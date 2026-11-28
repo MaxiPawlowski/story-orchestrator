@@ -1,4 +1,4 @@
-import { applyCuratorPatch } from "./proposal";
+import { applyCuratorPatch, previewCuratorOp } from "./proposal";
 import { viewForOp } from "./scope";
 import type { CuratorEntryView, CuratorOpRecord, CuratorPlan, StagecraftAcceptMode, WiCuratorOp } from "./types";
 
@@ -95,10 +95,39 @@ export function refuseProtected(plan: CuratorPlan, entries: CuratorEntryView[]):
   return { records, dropped, refused };
 }
 
+export const DESTRUCTIVE_SHARE = 0.5;
+
+const wordsOf = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? [];
+
+export function removedShare(before: string, after: string): number {
+  const was = wordsOf(before);
+  if (!was.length) return 0;
+  const left = new Map<string, number>();
+  for (const word of wordsOf(after)) left.set(word, (left.get(word) ?? 0) + 1);
+  const removed = was.filter((word) => {
+    const count = left.get(word) ?? 0;
+    if (count > 0) left.set(word, count - 1);
+    return count === 0;
+  }).length;
+  return removed / was.length;
+}
+
+export const isDestructiveRewrite = (before: string, after: string): boolean => removedShare(before, after) > DESTRUCTIVE_SHARE;
+
+const heldShare = (op: WiCuratorOp, entry: CuratorEntryView): number | null => {
+  if (op.kind !== "rewrite" && op.kind !== "patch") return null;
+  const after = previewCuratorOp(op, entry).content;
+  return after !== undefined && isDestructiveRewrite(entry.content, after) ? removedShare(entry.content, after) : null;
+};
+
 export function routeByMode(records: CuratorOpRecord[], entries: CuratorEntryView[], mode: StagecraftAcceptMode): CuratorOpRecord[] {
   return records.map((record) => {
     const op = record.op as WiCuratorOp;
-    const auto = mode === "auto" && op.kind !== "create" && viewForOp(entries, op) !== undefined;
-    return auto ? { ...record, status: "accepted" as const } : record;
+    const entry = op.kind === "create" ? undefined : viewForOp(entries, op);
+    if (mode !== "auto" || !entry) return record;
+    const held = heldShare(op, entry);
+    if (held === null) return { ...record, status: "accepted" as const };
+    const note = `held for review: it removes ${Math.round(held * 100)}% of this entry's words`;
+    return { ...record, message: record.message ? `${record.message} (${note})` : note };
   });
 }

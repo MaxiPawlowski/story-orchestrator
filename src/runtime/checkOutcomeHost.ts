@@ -4,10 +4,13 @@ import type { RuntimeManager } from "./runtimeManager";
 
 export function startCheckOutcome(manager: RuntimeManager): () => void {
   const spec = INJECTION_REGISTRY.checkOutcome;
-  const update = () => {
-    const block = manager.getLoadedChatId() && !manager.turnBlocksHeld() ? manager.game.outcomeBlock() : null;
+  const resting = (block: string | null): string | null => {
     const shown = block ? manager.memoryActions.restingText(block) : null;
-    const text = shown && (shown === block || shown.split("\n").some((line) => line.startsWith("- "))) ? shown : null;
+    return shown && (shown === block || shown.split("\n").some((line) => line.startsWith("- "))) ? shown : null;
+  };
+  const update = () => {
+    const live = manager.getLoadedChatId() && !manager.turnBlocksHeld();
+    const text = live ? [resting(manager.game.outcomeBlock()), resting(manager.game.pendingBlock())].filter(Boolean).join("\n\n") : "";
     if (text) setStoryExtensionPrompt(spec.key, text, spec.depth);
     else clearStoryExtensionPrompt(spec.key);
   };
