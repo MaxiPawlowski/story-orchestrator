@@ -35,12 +35,25 @@ export function preTargets(story: LoopStory | null | undefined): LoopTarget[] {
   return targets;
 }
 
-export function currentTarget(story: LoopStory | null | undefined, checkpointId: string | null | undefined, still: string | null | undefined): LoopTarget | null {
+export const LOOP_MOTION_MIN_SHARE = 0.08;
+
+export function motionShare(rgba: ArrayLike<number>): number {
+  let moving = 0, count = 0;
+  for (let index = 0; index + 3 < rgba.length; index += 4) {
+    count += 1;
+    if (rgba[index] > 127 || rgba[index + 1] > 127) moving += 1;
+  }
+  return count ? moving / count : 0;
+}
+
+export const autoLoopWanted = (motion: number | null | undefined): boolean => typeof motion === "number" && motion >= LOOP_MOTION_MIN_SHARE;
+
+export function currentTarget(story: LoopStory | null | undefined, checkpointId: string | null | undefined, still: string | null | undefined, motion: number | null = null): LoopTarget | null {
   const url = still?.trim();
   if (!url) return null;
   const checkpoint = story?.checkpoints?.find((entry) => entry.id === checkpointId) ?? null;
   const mode = loopModeOf(story, checkpoint);
-  if (mode === false) return null;
+  if (mode === false || (mode === "auto" && !autoLoopWanted(motion))) return null;
   return { checkpoint: checkpoint?.id ?? "", background: backgroundNameOf(url), still: url, mode: mode === "pre" ? "pre" : "auto" };
 }
 

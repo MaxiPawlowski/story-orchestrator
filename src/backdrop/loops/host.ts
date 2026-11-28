@@ -1,4 +1,4 @@
-import { notifyAssetsChanged, onBaseShown, registerAssetProvider, shownBase } from "../assets";
+import { lookupAssets, notifyAssetsChanged, onAssetsChanged, onBaseShown, registerAssetProvider, shownBase } from "../assets";
 import { registerLayer } from "../stage/registry";
 import type { BackdropBase } from "../types";
 import { cinemagraphAuto, cinemagraphLayer, CINEMAGRAPH_KIND } from "./cinemagraph";
@@ -10,7 +10,7 @@ import { log } from "@utils/log";
 import { sha256Hex } from "@utils/sha256";
 import { couldNot } from "@utils/writeResult";
 import { loopKey, loopSeed } from "./key";
-import { backgroundNameOf, currentTarget, preTargets, type LoopStory, type LoopTarget } from "./plan";
+import { backgroundNameOf, currentTarget, motionShare, preTargets, type LoopStory, type LoopTarget } from "./plan";
 import { loopPrompt } from "./prompt";
 import { LoopScheduler, type ResolvedLoop } from "./scheduler";
 import { buildLoopGraph, centerCrop, fitShape, LOOP_MODEL, LOOP_PROMPT_VERSION, LOOP_SHAPES, loopModelFiles, type LoopShape, type LoopTier, type VideoTier } from "./workflow";
@@ -41,6 +41,22 @@ async function stillPng(bytes: ArrayBuffer, shape: LoopShape, signal: AbortSigna
   if (context) { context.imageSmoothingEnabled = true; context.imageSmoothingQuality = "high"; context.drawImage(bitmap, crop.x, crop.y, crop.width, crop.height, 0, 0, shape.width, shape.height); }
   bitmap.close();
   return canvas.toDataURL("image/png").replace(/^data:image\/png;base64,/, "");
+}
+
+async function maskMotion(maskUrl: string): Promise<number | null> {
+  const response = await fetch(maskUrl);
+  if (!response.ok) return null;
+  const bitmap = await createImageBitmap(await response.blob());
+  const width = Math.max(1, Math.min(160, bitmap.width));
+  const height = Math.max(1, Math.round((bitmap.height / bitmap.width) * width));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) { bitmap.close(); return null; }
+  context.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+  return motionShare(context.getImageData(0, 0, width, height).data);
 }
 
 export async function gpuIdle(input: Pick<LoopHostInput, "hostGenerating" | "chatId">): Promise<boolean> {
@@ -145,8 +161,21 @@ export function startBackdropLoops(input: LoopHostInput): () => void {
     log: (event, detail) => log.info(`Backdrop loop ${event}`, detail),
   });
 
-  const current = (base: BackdropBase | null): LoopTarget | null =>
-    base && base.kind === "image" ? currentTarget(input.story(), input.checkpointId(), base.url) : null;
+  const motions = new Map<string, Promise<number | null>>();
+  const motionOf = async (base: BackdropBase): Promise<number | null> => {
+    const { maskUrl } = await lookupAssets(base);
+    if (!maskUrl) return null;
+    const known = motions.get(maskUrl);
+    if (known) return known;
+    const next = maskMotion(maskUrl).catch(() => null);
+    motions.set(maskUrl, next);
+    return next;
+  };
+  const current = async (base: BackdropBase | null): Promise<LoopTarget | null> =>
+    base && base.kind === "image" ? currentTarget(input.story(), input.checkpointId(), base.url, await motionOf(base)) : null;
+  const follow = (base: BackdropBase | null) => {
+    void current(base).then((target) => { if (shownBase()?.url === base?.url) scheduler.setCurrent(target); });
+  };
 
   let story = input.story();
   let chat = input.chatId();
@@ -155,12 +184,13 @@ export function startBackdropLoops(input: LoopHostInput): () => void {
     story = input.story();
     chat = input.chatId();
     lastTier = tier();
-    scheduler.start(preTargets(story), current(shownBase()));
+    scheduler.start(preTargets(story), null);
+    follow(shownBase());
     notifyAssetsChanged(shownBase()?.key ?? null);
   };
   const refresh = () => {
     if (input.story() !== story || input.chatId() !== chat || tier() !== lastTier) { restart(); return; }
-    scheduler.setCurrent(current(shownBase()));
+    follow(shownBase());
   };
   restart();
   void loopModelsInstalled().then((value) => { installed = value; refresh(); });
@@ -176,7 +206,8 @@ export function startBackdropLoops(input: LoopHostInput): () => void {
     },
   });
   const offLayer = registerLayer(CINEMAGRAPH_KIND, (context) => cinemagraphLayer(context), { gate: "loops", auto: cinemagraphAuto });
-  const offShown = onBaseShown((base) => scheduler.setCurrent(current(base)));
+  const offShown = onBaseShown(follow);
+  const offAssets = onAssetsChanged(() => follow(shownBase()));
   const offRuntime = input.subscribe(refresh);
   const offBusy = busyWork.subscribe(() => {
     if (gpuWork(input.chatId()) && scheduler.preempt()) quietSince = Date.now();
@@ -191,6 +222,7 @@ export function startBackdropLoops(input: LoopHostInput): () => void {
     clearInterval(watch);
     offBusy();
     offRuntime();
+    offAssets();
     offShown();
     offLayer();
     offProvider();
