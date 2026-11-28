@@ -11,6 +11,7 @@
 #   NGL=all FIT=off (all layers on the GPU or the load fails: --fit on measured the MTP draft as 0 and put layers on the CPU, 1.8 tok/s)
 #   THREADS=$(nproc) (llama.cpp counts the host cores, 64, not the container quota)
 #   controller phase: CTL_DIR=/root/so-ctl (repo subset: upload with git archive, else cloned at SO_REF from SO_REPO), CTL_STATE=/root/so-ctl-state,
+#     CTL_GPU=0 (CUDA_VISIBLE_DEVICES for llama-server on a multi-GPU box; ComfyUI on another GPU: vast-comfy.sh)
 #     GATEWAY_PORT=18888 BACKEND_PORT=18889 CTL_CTX=131072 MAX_CONTEXT SLOTS=1 CACHE_MIB=32768 EST_GPU_MIB=27000 NODE_VERSION=22.22.1 (scripts/remote/controllerConfig.mjs)
 #   CTX=49152 (3090: 98304 and 65536 x 4 slots + MTP run out of VRAM) PARALLEL=4 NMAX=2 FIT_TARGET=2436 PORT=18080 EXTRA_ARGS="" (8080 is the Vast template jupyter)
 set -euo pipefail
@@ -38,6 +39,7 @@ CTL_STATE="${CTL_STATE:-/root/so-ctl-state}"
 CTL_SESSION="so-ctl"
 CTL_LOG="${CTL_LOG:-/tmp/so-controller.log}"
 CTL_CTX="${CTL_CTX:-131072}"
+CTL_GPU="${CTL_GPU:-}"
 GATEWAY_PORT="${GATEWAY_PORT:-18888}"
 BACKEND_PORT="${BACKEND_PORT:-18889}"
 SO_REPO="${SO_REPO:-https://github.com/MaxiPawlowski/story-orchestrator}"
@@ -95,6 +97,7 @@ phase_deps() {
 
 phase_build() {
   if [ -x "$BIN" ]; then say "build: $BIN exists, skipping"; "$BIN" --version 2>&1 | head -2 || true; return; fi
+  rm -rf "$BUILD/tools/ui"
   export PATH="/usr/local/cuda/bin:$PATH"
   mkdir -p "$ROOT/src" "$ROOT/build"
   if [ ! -d "$SRC/.git" ]; then
@@ -122,7 +125,7 @@ phase_build() {
     cmake -S "$SRC" -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release \
       $cuda_flags -DGGML_NATIVE=ON \
       ${CCCL:+-DGGML_CUDA_CCCL_VERSION=$CCCL} \
-      -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_CURL=OFF >"$ROOT/cmake-configure.log" 2>&1
+      -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_CURL=OFF -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_BUILD_UI=OFF >"$ROOT/cmake-configure.log" 2>&1
   }
   if ! configure; then
     [ -n "$CCCL" ] || { tail -40 "$ROOT/cmake-configure.log"; die "cmake configure failed (log $ROOT/cmake-configure.log)"; }
@@ -278,8 +281,13 @@ phase_controller() {
     "$node" "$CTL_DIR/scripts/remote/controllerConfig.mjs" "$CTL_STATE/config.json"
   [ -z "${CTL_CONFIG_PATCH:-}" ] || "$node" -e 'const fs=require("fs");const f=process.argv[1];const c=JSON.parse(fs.readFileSync(f,"utf8"));const p=JSON.parse(process.argv[2]);for(const[k,v]of Object.entries(p))c[k]=v&&typeof v==="object"&&!Array.isArray(v)&&c[k]&&typeof c[k]==="object"?{...c[k],...v}:v;fs.writeFileSync(f,JSON.stringify(c,null,2));' "$CTL_STATE/config.json" "$CTL_CONFIG_PATCH"
   if pgrep -f "^$BIN " >/dev/null; then say "controller: stopping a stray $BIN left by an earlier run"; pkill -f "^$BIN " || true; sleep 2; fi
-  printf '#!/usr/bin/env bash\ncd %s\necho "=== start $(date -u +%%FT%%TZ) ===" >> %s\n%s scripts/local/controller.mjs %s >> %s 2>&1\ncode=$?\npkill -f "^%s " || true\necho "=== exit $code $(date -u +%%FT%%TZ) ===" >> %s\n' \
-    "$CTL_DIR" "$CTL_LOG" "$node" "$CTL_STATE/config.json" "$CTL_LOG" "$BIN" "$CTL_LOG" > "$CTL_STATE/run-controller.sh"
+  local pin=":"
+  if [ -n "$CTL_GPU" ]; then
+    [ "$CTL_GPU" = "0" ] || die "CTL_GPU=$CTL_GPU: the controller's telemetry reads nvidia-smi row 0, so the text model must run on GPU 0"
+    pin="export CUDA_VISIBLE_DEVICES=$CTL_GPU"
+  fi
+  printf '#!/usr/bin/env bash\ncd %s\n%s\necho "=== start $(date -u +%%FT%%TZ) ===" >> %s\n%s scripts/local/controller.mjs %s >> %s 2>&1\ncode=$?\npkill -f "^%s " || true\necho "=== exit $code $(date -u +%%FT%%TZ) ===" >> %s\n' \
+    "$CTL_DIR" "$pin" "$CTL_LOG" "$node" "$CTL_STATE/config.json" "$CTL_LOG" "$BIN" "$CTL_LOG" > "$CTL_STATE/run-controller.sh"
   chmod +x "$CTL_STATE/run-controller.sh"
   say "controller: starting in tmux '$CTL_SESSION' (gateway 127.0.0.1:$GATEWAY_PORT, llama-server 127.0.0.1:$BACKEND_PORT, log $CTL_LOG)"
   tmux new-session -d -s "$CTL_SESSION" "$CTL_STATE/run-controller.sh"
