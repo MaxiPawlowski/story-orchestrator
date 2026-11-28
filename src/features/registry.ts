@@ -466,6 +466,7 @@ const POLICY_TARGETS: Record<string, [import("@engine/featurePolicy").StoryFeatu
   "reactive-cues": ["cues", "enabled"], "delayed-echoes": ["echoes", "enabled"], "adaptive-agendas": ["agendas", "enabled"], "threads-put-off": ["deferrals", "enabled"],
   "skip-ahead": ["skip", "enabled"], "quest-resolutions": ["questResolutions", "enabled"],
   "story-record": ["storyRecord", "enabled"], situations: ["situations", "enabled"], "situation-pressures": ["situationPressures", "enabled"],
+  "check-push": ["checkPush", "enabled"],
 };
 
 export const SOURCE_FEATURES: readonly Feature[] = [

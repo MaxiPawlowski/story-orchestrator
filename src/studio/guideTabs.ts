@@ -19,6 +19,6 @@ export const STUDIO_TAB_GUIDE: Partial<Record<StudioTab, readonly GuideTopicId[]
     "story-time", "living-cards", "poses"],
   sprites: ["poses"],
   game: ["quests", "quest-resolutions", "quest-consequences", "situations", "quest-pressures",
-    "situation-recipes", "checks", "offers", "widgets", "clues-and-maps", "html-panels", "widget-scene", "display-narrate", "display-warn",
+    "situation-recipes", "checks", "check-dice", "offers", "widgets", "clues-and-maps", "html-panels", "widget-scene", "display-narrate", "display-warn",
     "rumors", "patterns", "norms", "echoes"],
 };

@@ -4,6 +4,7 @@ import { agencyRecovery, playerTurnIds } from "./agencyRecovery";
 import { setRecordSwitch } from "./recordSwitch";
 import { setAgendaSwitch } from "./agendaSwitch";
 import { pressuresOn, setSituationSwitches, situationsOn } from "./situationSwitch";
+import { setPushSwitch } from "./checkPush";
 import type { coordinatorHosts } from "./coordinatorHosts";
 import { CopilotCoordinator } from "./coordinators/copilotCoordinator";
 import { ExpansionCoordinator } from "./coordinators/expansionCoordinator";
@@ -138,6 +139,7 @@ function wirePatterns(port: ManagerPort, memory: MemoryCoordinator) {
   setAgendaSwitch(agendas);
   setRecordSwitch((story, overrides) => resolveFeatures(getGlobalSettings(), story, overrides).storyRecord.enabled);
   wireSituations(port, memory);
+  setPushSwitch(() => resolveFeatures(getGlobalSettings(), port.loaded()?.story ?? null, port.extras().overrides).checkPush.enabled);
   return {
     port: createPatternsPort({
       engine, loaded: port.loaded, extras: port.extras, enabled: on, persist: lifecycle.persist, notify: lifecycle.notify, refresh: () => memory.updateInjection(),

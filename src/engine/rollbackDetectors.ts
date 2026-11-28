@@ -8,6 +8,7 @@ import {
 import { PLAYER_TURNS_KEY } from "./stretch";
 import { isCueKey, isTopicKey } from "./cueKeys";
 import { checkRolledKeys } from "./storyChecks";
+import { checkPushedKeys } from "./checkPush";
 import { gameLayer } from "./validate/gameLayer";
 import { isActCountKey, isActLogKey } from "./socialActs";
 
@@ -94,6 +95,7 @@ export const ROLLBACK_DETECTORS: readonly RollbackDetector[] = [
   byPrefix("heritage", isHeritage),
   byPrefix("social-acts", isActLogKey, lived),
   { id: "check-attempts", keys: checkRolledKeys, moved: (story, before, after) => checkRolledKeys(story).some((key) => before[key] !== after[key]) },
+  { id: "check-pushes", keys: checkPushedKeys, moved: (story, before, after) => checkPushedKeys(story).some((key) => before[key] !== after[key]) },
 ];
 
 export const ROLLBACK_EXEMPT: readonly RollbackExemption[] = [

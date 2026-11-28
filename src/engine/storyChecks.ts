@@ -10,6 +10,7 @@ export interface ActiveCheck {
 
 export interface CheckResult {
   faces: number[];
+  dropped?: number[];
   modifiers: Array<{ q: string; add: number; label?: string }>;
   total: number;
   success: boolean;
@@ -34,18 +35,38 @@ export const checkWrittenKeys = (check: StoryCheck): string[] => [check.quality,
 
 export const checkDice = (check: StoryCheck): number => check.roll.dice ?? 1;
 
+export const pickCost = (costs: readonly string[] | undefined, unit: number): string | undefined =>
+  (costs?.length ? costs[Math.min(costs.length - 1, Math.max(0, Math.floor(unit * costs.length)))] : undefined);
+
+export const checkDiceRolled = (check: StoryCheck): number => checkDice(check) + Math.abs(check.advantage ?? 0);
+
 export type RollResult = Omit<CheckResult, "degree">;
 
-export const resolveRoll = (roll: CheckRoll, checkModifiers: readonly CheckModifier[] | undefined, units: readonly number[], values: Readonly<Record<string, PrimitiveValue>>): RollResult => {
-  const faces = units.map((unit) => dieFace(roll.sides, unit));
+const keptIndexes = (rolled: readonly number[], keep: number, advantage: number): Set<number> => {
+  const order = rolled.map((face, index) => ({ face, index }));
+  if (!advantage || rolled.length <= keep) return new Set(order.map(({ index }) => index));
+  order.sort((left, right) => (advantage > 0 ? right.face - left.face : left.face - right.face) || left.index - right.index);
+  return new Set(order.slice(0, keep).map(({ index }) => index));
+};
+
+export const resolveRoll = (
+  roll: CheckRoll, checkModifiers: readonly CheckModifier[] | undefined, units: readonly number[], values: Readonly<Record<string, PrimitiveValue>>, advantage = 0,
+): RollResult => {
+  const rolled = units.map((unit) => dieFace(roll.sides, unit));
+  const kept = keptIndexes(rolled, roll.dice ?? 1, advantage);
+  const faces = rolled.filter((_, index) => kept.has(index));
+  const dropped = rolled.filter((_, index) => !kept.has(index));
   const modifiers = (checkModifiers ?? []).filter((modifier) => values[modifier.q] === modifier.v)
     .map((modifier) => ({ q: modifier.q, add: modifier.add, ...(modifier.label ? { label: modifier.label } : {}) }));
   const total = faces.reduce((sum, face) => sum + face, 0) + modifiers.reduce((sum, modifier) => sum + modifier.add, 0);
-  return { faces, modifiers, total, success: total >= roll.target, twist: faces.length > 1 && faces.every((face) => face === faces[0]) };
+  return {
+    faces, ...(dropped.length ? { dropped } : {}), modifiers, total, success: total >= roll.target,
+    twist: faces.length > 1 && faces.every((face) => face === faces[0]),
+  };
 };
 
 export const resolveCheck = (check: StoryCheck, units: readonly number[], values: Readonly<Record<string, PrimitiveValue>>): CheckResult => {
-  const result = resolveRoll(check.roll, check.modifiers, units, values);
+  const result = resolveRoll(check.roll, check.modifiers, units, values, check.advantage ?? 0);
   const margin = check.outcome?.partial_margin;
   const degree: CheckDegree | null = margin === undefined ? null : !result.success ? "miss" : result.total >= check.roll.target + margin ? "strong" : "weak";
   return { ...result, degree };

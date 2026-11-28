@@ -1,4 +1,4 @@
-import { ApplyQueue, appliedKeys, type AppliedKey, type ApplyQueueEntry, type QueueDrainResult } from "./applyQueue";
+import { ApplyQueue, appliedKeys, type ApplyQueueEntry, type QueueDrainResult } from "./applyQueue";
 import { Blackboard, type BlackboardSnapshot } from "./blackboard";
 import { applyTransitionProgress, progressQualityForAnchor } from "./convergence";
 import { gateKeys } from "./gates";
@@ -10,25 +10,8 @@ import { gameLayer } from "./validate/gameLayer";
 import { actPass } from "./socialActs";
 import { rollbackMoved } from "./rollbackDetectors";
 
-export interface DerivedQualityView {
-  boundary: number;
-  activeCheckpointId: string;
-  checkpointStartedBoundary: number;
-  checkpointStartedMessageId: number;
-  lastMessageId: number;
-  values: Readonly<Record<string, PrimitiveValue>>;
-  versions?: Readonly<Record<string, number>>;
-  applied?: Readonly<Record<string, AppliedKey>>;
-  offers?: import("./life/offers").OfferEvidence;
-  agendas?: boolean;
-}
-
-export interface EntryView {
-  boundary: number;
-  lastMessageId: number;
-  activeCheckpointId: string;
-  values: Readonly<Record<string, PrimitiveValue>>;
-}
+export type { DerivedQualityView, EntryView } from "./engineViews";
+import type { DerivedQualityView, EntryView } from "./engineViews";
 
 export interface EngineHost {
   now(): number;
@@ -272,7 +255,7 @@ export class StoryEngine {
     this.chatLength = normalizedContext.chatLength;
     blackboard.setWriteBoundary(this.boundary + 1, normalizedContext.lastMessageId);
     const queue = actPass(story, this.queue.drainAtBoundary(blackboard), this.boundary + 1, blackboard);
-    this.refreshMechanicalQualities(appliedKeys(queue, normalizedContext.lastMessageId), this.boundary + 1);
+    this.refreshMechanicalQualities(appliedKeys(queue, normalizedContext.lastMessageId), this.boundary + 1, before.lastMessageId);
     this.latchPass(this.boundary + 1, "first");
 
     const outgoing = story.outgoingByCheckpoint[this.activeCheckpointId] ?? [];
@@ -481,7 +464,7 @@ export class StoryEngine {
     return () => this.advanceCallbacks.delete(callback);
   }
 
-  private refreshMechanicalQualities(applied: DerivedQualityView["applied"], boundary: number): void {
+  private refreshMechanicalQualities(applied: DerivedQualityView["applied"], boundary: number, windowFrom: number): void {
     const story = this.requireStory();
     const blackboard = this.requireBlackboard();
     if (story.qualityByKey.message_count?.source === "code") {
@@ -495,7 +478,7 @@ export class StoryEngine {
     }
     const view = {
       boundary: this.boundary, activeCheckpointId: this.activeCheckpointId, checkpointStartedBoundary: this.checkpointStartedBoundary,
-      checkpointStartedMessageId: this.checkpointStartedMessageId, lastMessageId: this.lastMessageId, values: blackboard.entries(),
+      checkpointStartedMessageId: this.checkpointStartedMessageId, lastMessageId: this.lastMessageId, windowFrom, values: blackboard.entries(),
       versions: blackboard.snapshot().versions, applied, offers: this.host.offers?.(), agendas: this.agendaSwitch(),
     };
     for (const delta of this.host.derive?.(view) ?? []) blackboard.applyDelta({ q: delta.q, v: delta.v, source: "code" });

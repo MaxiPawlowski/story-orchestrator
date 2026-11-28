@@ -1,6 +1,6 @@
 import { StoryEngine, parseStory, parseStoryOrThrow, resolveCheck, resolveRoll, type NormalizedStory, type PrimitiveValue } from "@engine/index";
 import { createChanceSeams } from "./chance";
-import { CHECK_OUTCOME_HEADER, checkOutcomeBlock, checkRecordsAt, createChecks, recordChecks, rollbackChecks, sanitizeChecks, type ChecksRuntimeState } from "./storyCheckDraws";
+import { CHECK_OUTCOME_HEADER, checkOutcomeBlock, checkRecordsAt, checkUnits, createChecks, recordChecks, rollbackChecks, sanitizeChecks, type ChecksRuntimeState } from "./storyCheckDraws";
 import { checkRolls } from "./storyCheckDraws";
 
 const IDS = { chatId: "chat-a", storyId: "climb" };
@@ -133,6 +133,39 @@ describe("story checks", () => {
     expect(resolveRoll(roll, undefined, [0.1, 0.1, 0.9], {}).twist).toBe(false);
     expect(resolveRoll(roll, undefined, [0.1, 0.1, 0.1], {}).twist).toBe(true);
     expect(resolveRoll({ ...roll, dice: 1 }, undefined, [0.1], {}).twist).toBe(false);
+  });
+
+  test("v3.0 60 C3: advantage rolls extra dice and keeps the highest, the original count of them", () => {
+    const roll = { sides: 20, target: 12 };
+    expect(resolveRoll(roll, undefined, [0.1, 0.9], {}, 1)).toMatchObject({ faces: [19], dropped: [3], total: 19, success: true });
+    expect(resolveRoll(roll, undefined, [0.1, 0.9], {}, -1)).toMatchObject({ faces: [3], dropped: [19], total: 3, success: false });
+    expect(resolveRoll({ ...roll, dice: 2 }, undefined, [0.9, 0.1, 0.5, 0.9], {}, 2)).toMatchObject({ faces: [19, 19], dropped: [3, 11], total: 38, twist: true });
+    expect(resolveRoll({ ...roll, dice: 2 }, undefined, [0.9, 0.1, 0.5], {}, -1)).toMatchObject({ faces: [3, 11], dropped: [19], twist: false });
+    expect(resolveRoll(roll, undefined, [0.5, 0.5], {}, 1)).toMatchObject({ faces: [11], dropped: [11] });
+    expect(resolveRoll(roll, undefined, [0.5], {})).not.toHaveProperty("dropped");
+  });
+
+  test("v3.0 60 C3: the extra dice draw after the check's own, so adding advantage keeps the first dice, and the record names the dropped ones", () => {
+    const plain = parseStoryOrThrow(raw({ roll: { sides: 1000, target: 1 } })).transitions[0].check!;
+    const keen = parseStoryOrThrow(raw({ roll: { sides: 1000, target: 1 }, advantage: 2 })).transitions[0].check!;
+    const base = checkUnits(IDS, 0, plain);
+    const more = checkUnits(IDS, 0, keen);
+    expect(more).toHaveLength(3);
+    expect(more.slice(0, 1)).toEqual(base);
+    const story = parseStoryOrThrow(raw({ roll: { sides: 1000, target: 1 }, advantage: 2 }));
+    const play = playing(story);
+    play.turn({ at_wall: true });
+    const [record] = play.checks().records;
+    expect(record.draws).toHaveLength(1);
+    expect(record.dropped).toHaveLength(2);
+    expect(Math.max(...record.dropped!)).toBeLessThanOrEqual(record.draws[0]);
+    expect(sanitizeChecks(JSON.parse(JSON.stringify(play.checks())))).toEqual(play.checks());
+    expect(checkRolls(story, play.checks())[0].detail).toMatch(/; dropped \d+, \d+/);
+  });
+
+  test("v3.0 60 C3: advantage is a whole number from -4 to 4, not 0", () => {
+    for (const advantage of [0, 5, -5, 1.5, "1"]) expect(Array.isArray(parseStory(raw({ advantage })))).toBe(true);
+    for (const advantage of [1, -1, 4, -4]) expect(parseStoryOrThrow(raw({ advantage })).transitions[0].check?.advantage).toBe(advantage);
   });
 
   test("a story with no checks has no block and no chips", () => {

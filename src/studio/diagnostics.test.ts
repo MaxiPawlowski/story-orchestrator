@@ -234,7 +234,7 @@ describe("runDiagnostics", () => {
       ...runDiagnostics({
         ...clean, checkpoints: [{ ...clean.checkpoints[0], offers: [{ id: "go", text: "I head for the cache." }] }, clean.checkpoints[1]],
         transitions: [{ ...clean.transitions[0], check: { id: "climb", quality: "trust", roll: { sides: 20, target: 12 }, narrate: "public",
-          modifiers: [{ q: "trust", v: 1, add: 2, hint: "the map of the cache" }] } }],
+          modifiers: [{ q: "trust", v: 1, add: 2, hint: "the map of the cache" }], outcome: { quality: "trust", bands: "margin", partial_margin: 2, costs: ["the cache door jams"] } } }],
       }),
       ...runDiagnostics({
         ...clean, codex: { people: [{ id: "tobin", name: "Tobin", known_when: { q: "trust", op: ">=", v: 1 }, facts: [] }] },

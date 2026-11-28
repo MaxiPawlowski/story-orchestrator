@@ -162,6 +162,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Playing | Stat sheet | A story sheet page with what you carry and the meters the story shows in the open. |  |
 | Playing | Story panels | Extra panels a story adds, such as a clock that fills, a board of quests, a wall of clues or a map. |  |
 | Playing | Story-made panels | A panel page a story brings, run shut off from SillyTavern. |  |
+| Playing | Push a missed check | After a public check misses, a Push chip lets the player try once more, at a cost the story names. | Experimental |
 | Playing | People and Places | Journal pages that fill in with the people and places you have learned about. |  |
 | Playing | Things you notice | Small details the story lets you notice, on the story card when they land and in the Journal after. |  |
 | Playing | Here now | A small card a story can place: where you are, when, and who you have met is with you. |  |

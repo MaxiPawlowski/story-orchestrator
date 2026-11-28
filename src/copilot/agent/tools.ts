@@ -48,7 +48,7 @@ const CHECKPOINT = "{id, name, objective, type: anchor|intermediate, tension_tar
   + "stretch?: {mode: open, pace?, pull_after?, max_turns?, offer?: [encounters], arrive_when (an anchor's opening has only mode, pace, pull_after)} (null clears)}";
 const GATE = "{q, op: ==|!=|>=|<=|>|<|in, v} | {all: gate[]} | {any: gate[]} | {not: gate}";
 const QUEST = "[{id, title, visible_when?, offered_when?, done_when?, failed_when?, steps: [{text, done_when}], requires?, progress?, labels?, giver?, reward?}]";
-const CHECK = "{id, label?, quality, roll: {sides, target, dice?}, modifiers?: [{q, v, add, label?, hint? (public only, 60)}], narrate: public|hidden, outcome?, twist?, hint_when?}";
+const CHECK = "{id, label?, quality, roll: {sides, target, dice?}, advantage?, modifiers?: [{q, v, add, hint?}], narrate, outcome?: {…, costs?, twist_cue?}, twist?, push_cost?, hint_when?}";
 const CHAPTER = "[{id, title, player_title?, kind?: chapter|interlude, final?: boolean, seal?: {open_threads?: carry|close|decide, keep_tail?, fold_messages?, record_style?: prose|chronicle}}]";
 
 type EditSpec = Omit<AgentToolSpec, "name" | "family"> & { backedBy: keyof Mutations };

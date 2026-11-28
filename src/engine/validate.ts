@@ -143,7 +143,7 @@ export const parseStory = (json: unknown): NormalizedStory | ValidationError[] =
   const rumorNet = layer?.rumors.readRumors(json, errors);
   const rewarded = layer ? layer.codex.addCodexQualities(layer.life.addLifeQualities(layer.addRewardQualities(builtin, quests, errors), life, errors), codex, errors) : builtin;
   const coded = layer ? layer.observations.addObservationQualities(rewarded, observations, errors) : rewarded;
-  const lived = layer ? layer.addCheckQualities(coded, checkpoints, errors) : coded;
+  const lived = layer ? layer.addCheckQualities(coded, checkpoints, errors, authoredTransitions) : coded;
   const factioned = layer ? layer.factions.addFactionQualities(lived, factions, (json.roster as unknown[]).filter(isRecord), errors) : lived;
   const acted = addActQualities(factioned, life, json, errors);
   const { transitions, qualities } = compileDwell(checkpoints, authoredTransitions, acted.qualities, errors);

@@ -1,4 +1,4 @@
-import { CHECK_DEGREES, GENERATED_CHECKPOINT_PREFIX, checkRolledKey, type Checkpoint, type Quality, type StoryCheck, type Transition, type ValidationError } from "../schema";
+import { CHECK_DEGREES, GENERATED_CHECKPOINT_PREFIX, checkPushedKey, checkRolledKey, type Checkpoint, type Quality, type StoryCheck, type Transition, type ValidationError } from "../schema";
 import { gateKeys } from "../gates";
 import { nearestKey } from "@utils/levenshtein";
 import { addError } from "./common";
@@ -38,10 +38,15 @@ const checkModifiers = (placed: PlacedCheck, qualityByKey: Record<string, Qualit
   });
 };
 
-export const addCheckQualities = (qualities: Quality[], checkpoints: Checkpoint[], errors: ValidationError[]): Quality[] => {
-  const kept = checkpoints.flatMap((checkpoint) => (checkpoint.checks ?? []).filter((check) => check.when)).map((check): Quality => ({
-    key: checkRolledKey(check.id), type: "int", source: "code", rubric: "Set by the story to the boundary this check rolled at, once its when held",
-  }));
+export const addCheckQualities = (qualities: Quality[], checkpoints: Checkpoint[], errors: ValidationError[], transitions: Transition[] = []): Quality[] => {
+  const kept = [
+    ...checkpoints.flatMap((checkpoint) => (checkpoint.checks ?? []).filter((check) => check.when)).map((check): Quality => ({
+      key: checkRolledKey(check.id), type: "int", source: "code", rubric: "Set by the story to the boundary this check rolled at, once its when held",
+    })),
+    ...placedChecks(checkpoints, transitions).filter(({ check }) => check.narrate === "public").map(({ check }): Quality => ({
+      key: checkPushedKey(check.id), type: "int", source: "code", rubric: "Set by the story to the boundary the player pushed this missed check at",
+    })),
+  ];
   const existing = new Set(qualities.map((quality) => quality.key));
   kept.filter((quality) => existing.has(quality.key)).forEach((quality) => addError(errors, `qualities.${quality.key}`, "this key is kept for a check's attempt"));
   return [...qualities, ...kept.filter((quality) => !existing.has(quality.key))];
@@ -51,7 +56,7 @@ const checkOwnGate = (placed: PlacedCheck, field: "when" | "hint_when", qualityB
   const { check, path } = placed;
   const gate = check[field];
   if (!gate) return;
-  const own = new Set([...written(check).map(([key]) => key), checkRolledKey(check.id)]);
+  const own = new Set([...written(check).map(([key]) => key), checkRolledKey(check.id), checkPushedKey(check.id)]);
   const keys = gateKeys(gate);
   const unknown = keys.filter((key) => !qualityByKey[key]);
   const known = Object.keys(qualityByKey);

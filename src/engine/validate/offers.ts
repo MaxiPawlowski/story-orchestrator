@@ -1,5 +1,5 @@
 import {
-  OFFER_REASON_MAX, OFFER_TEXT_MAX, OFFERS_MAX, checkRolledKey,
+  OFFER_REASON_MAX, OFFER_TEXT_MAX, OFFERS_MAX, checkPushedKey, checkRolledKey,
   type Checkpoint, type CheckpointOffer, type GateNode, type Quality, type Quest, type Transition, type ValidationError,
 } from "../schema";
 import { gateKeys } from "../gates";
@@ -65,7 +65,7 @@ const questKeys = (quests: readonly Quest[] | undefined): Set<string> => new Set
 
 export const hiddenOutcomeKeys = (checkpoints: Checkpoint[], transitions: Transition[], qualities: readonly Quality[], quests?: readonly Quest[]): Set<string> => {
   const quest = questKeys(quests);
-  const checks = placedChecks(checkpoints, transitions).flatMap(({ check }) => [...checkWrittenKeys(check), checkRolledKey(check.id)]);
+  const checks = placedChecks(checkpoints, transitions).flatMap(({ check }) => [...checkWrittenKeys(check), checkRolledKey(check.id), checkPushedKey(check.id)]);
   const latches = qualities.filter((quality) => quality.source === "code" && quality.latching && !quest.has(quality.key)).map((quality) => quality.key);
   return new Set([...checks, ...latches]);
 };
