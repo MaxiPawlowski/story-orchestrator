@@ -787,6 +787,7 @@ Recommended order: 57 ∥ 58 → 59 D1 → 60 → 61; 62 H1 any time; 62 F rows 
 - Conflict rows G4-G8 go to 58.
 - Candidates D-G. PLANNED, docs only.
 - Review of 49-64 and one build order: `65-review-2026-11-27.md`.
+- Memory extraction spike, stage 0 (diagnosis, eval set, stage-1 plan): `66-memory-spike.md`.
 
 ## Model default 2026-11-27
 

@@ -16,6 +16,7 @@ import { captureChatFingerprint, firstChange } from './lib/chatUntouched.mts';
 import { captureHeader } from './so-run-header.mts';
 import { evaluateStop, NO_STOP_FLAG, stopRecord, withOneRetry, type StopItem, type StopRecord } from './lib/stopRule.mts';
 import { liveSuiteDeclaration, liveSuiteItem, stoppedVerdict } from './lib/liveSuiteStop.mts';
+import { rawOf } from './lib/memoryMisses.mts';
 
 const USAGE = `Usage: node scripts/debug/so-live-suite.mts run [--min 0.9] [--filter <substr>] [--record] [--judge] [--effort default|off|low|medium|high] [--profile <name|id>] [--arm <label>] [--set extractor|time|adversarial|memwave] [--no-stop]
        node scripts/debug/so-live-suite.mts inventory|rescore [dir] [--out <file>] [--check]   (offline, v2.8 35: see so-live-rescore.mts)
@@ -110,7 +111,7 @@ async function runSuite(page, { min, filter, record, judge = false, floors = DEF
         waveOutcomes.push(...wave);
         for (const row of wave.filter((entry) => !entry.pass)) console.log(`  ${row.tier}: ${row.detail}`);
         const sources = (live.deltas ?? []).map((d) => `${d.q}:${d.judge === undefined ? 'llm' : `judge@${d.judge}`}`);
-        results.push({ name: fixture.name, pass, tiers, ...(wave.length ? { wave } : {}), expected: expectedNorm, live: liveNorm, ...(judge ? { sources, judged: live.judged?.answered ?? [] } : {}), ms: Date.now() - startedAt });
+        results.push({ name: fixture.name, pass, tiers, ...(wave.length ? { wave } : {}), expected: expectedNorm, live: liveNorm, ...(judge ? { sources, judged: live.judged?.answered ?? [] } : {}), ...rawOf(live), ms: Date.now() - startedAt });
         for (const row of tierFailures) console.log(`  ${row.tier}: ${row.detail}`);
         if (record && judge) await writeFile(join(JUDGE_GOLDEN_DIR, `${fixture.name}.json`), `${JSON.stringify({ rawResponse: live.rawResponse, judged: live.judged ?? null }, null, 2)}\n`);
         else if (record) await writeFile(join(LIVE_GOLDEN_DIR, `${fixture.name}.response.txt`), `${live.rawResponse}\n`);
