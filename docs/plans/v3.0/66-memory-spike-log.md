@@ -48,6 +48,10 @@ stage 1 Vast spend on 2026-11-28.
 - 2026-11-28 08:10-11:53 UTC: stage 1 on the box (3.7 box hours, ~$1.50 at $0.405/h): S1-0 control x3 per GPU, S1-1 K1 x2 (stop
   rule) + control repeat x3, S1-3 K3 x3 / K4 x3, S1-2/S1-4 K2 drop (CPU) and re-ask (GPU 0) + Sol adjudication, S1-5 live suites
   (A1, D4, control x2 each). Box processes killed 11:53 UTC; instance left running for the coordinator. Sol calls: 2.
+- 2026-11-28 12:15-12:40 UTC: approach brainstorm (branch `v3.0-66-brainstorm`, docs only, 66 §9). Astra 6.2 round stopped on the
+  opencode usage limit (no proposals; brief kept for a rerun); Claude verified the ten families and measured three offline on stage 1
+  answers: R-perm parse rule (`expiration=permanent` -> facts tier) +0.044 / +0.052 headline, 0 calls, claims +3-4 per run;
+  self-consistency keeps 8/8 wrong K3 facts (rejected); replay-vs-product gap (any tier 0.33 vs 0.64) unexplained, CPU check owed.
 
 ## Key findings so far
 
