@@ -11,7 +11,7 @@
     "judge": "off",
     "briefingDraft": "off",
     "innerBeat": "off",
-    "why": "requests go to the closed port; only the prompt ST builds is checked"
+    "why": "requests go to the closed port (ST sees no connection on a no-model lane, so each turn is a send plus a direct generate with ST's online status set to a stub label for that call; the request still fails on the closed port); only the prompt ST builds is checked"
   },
   "steps": [
     {
@@ -38,10 +38,10 @@
       "eval": "const g = globalThis; g.__soD3Bodies = []; if (!g.__soD3Fetch) { const original = g.fetch; g.__soD3Fetch = original; g.fetch = function soD3Fetch(input, init) { const url = String(typeof input === 'string' ? input : input?.url ?? ''); if (/\\/api\\/backends\\/[^/]+\\/generate/.test(url) && typeof init?.body === 'string') g.__soD3Bodies.push(init.body); return original.apply(this, arguments); }; } return { recording: true };"
     },
     {
-      "send_generate": {
-        "text": "We walk down to the end of the dock.",
-        "timeoutMs": 120000
-      },
+      "send": "We walk down to the end of the dock."
+    },
+    {
+      "eval": "const c = SillyTavern.getContext(); const host = await import('/script.js'); const before = c.chat.length; host.setOnlineStatus('SO-D3 closed-port stub'); try { await Promise.race([Promise.resolve(c.generate('normal')).catch(() => null), new Promise((resolve) => setTimeout(resolve, 60000))]); await new Promise((resolve) => setTimeout(resolve, 2000)); } finally { host.setOnlineStatus('no_connection'); } return { generated: true, before, after: c.chat.length };",
       "log": true
     },
     {
@@ -52,10 +52,10 @@
       "eval": "const ctx = SillyTavern.getContext(); const root = ctx.extensionSettings['story-orchestrator']; root.settings ??= {}; root.settings.talk = { ...(root.settings.talk ?? {}), historyRepair: false }; globalThis.__soD3Bodies = []; return { historyRepair: false };"
     },
     {
-      "send_generate": {
-        "text": "I sit on a crate and wait for the boat.",
-        "timeoutMs": 120000
-      },
+      "send": "I sit on a crate and wait for the boat."
+    },
+    {
+      "eval": "const c = SillyTavern.getContext(); const host = await import('/script.js'); const before = c.chat.length; host.setOnlineStatus('SO-D3 closed-port stub'); try { await Promise.race([Promise.resolve(c.generate('normal')).catch(() => null), new Promise((resolve) => setTimeout(resolve, 60000))]); await new Promise((resolve) => setTimeout(resolve, 2000)); } finally { host.setOnlineStatus('no_connection'); } return { generated: true, before, after: c.chat.length };",
       "log": true
     },
     {

@@ -11,7 +11,7 @@
     "judge": "off",
     "briefingDraft": "off",
     "innerBeat": "off",
-    "why": "requests go to the closed port; only the prompt ST builds is checked"
+    "why": "requests go to the closed port (ST sees no connection on a no-model lane, so each turn is a send plus a direct generate with ST's online status set to a stub label for that call; the request still fails on the closed port); only the prompt ST builds is checked"
   },
   "steps": [
     {
@@ -40,41 +40,41 @@
       "eval": "const root = SillyTavern.getContext().extensionSettings['story-orchestrator']; root.settings ??= {}; root.settings.talk = { ...(root.settings.talk ?? {}), historyRepair: false }; return { historyRepair: false };"
     },
     {
-      "send_generate": {
-        "text": "I sit on a crate and wait for the boat.",
-        "timeoutMs": 120000
-      },
+      "send": "I sit on a crate and wait for the boat."
+    },
+    {
+      "eval": "const c = SillyTavern.getContext(); const host = await import('/script.js'); const before = c.chat.length; host.setOnlineStatus('SO-D3 closed-port stub'); try { await Promise.race([Promise.resolve(c.generate('normal')).catch(() => null), new Promise((resolve) => setTimeout(resolve, 60000))]); await new Promise((resolve) => setTimeout(resolve, 2000)); } finally { host.setOnlineStatus('no_connection'); } return { generated: true, before, after: c.chat.length };",
       "log": true
     },
     {
-      "send_generate": {
-        "text": "I ask Arin how long the crossing takes.",
-        "timeoutMs": 120000
-      },
+      "send": "I ask Arin how long the crossing takes."
+    },
+    {
+      "eval": "const c = SillyTavern.getContext(); const host = await import('/script.js'); const before = c.chat.length; host.setOnlineStatus('SO-D3 closed-port stub'); try { await Promise.race([Promise.resolve(c.generate('normal')).catch(() => null), new Promise((resolve) => setTimeout(resolve, 60000))]); await new Promise((resolve) => setTimeout(resolve, 2000)); } finally { host.setOnlineStatus('no_connection'); } return { generated: true, before, after: c.chat.length };",
       "log": true
     },
     {
       "eval": "const root = SillyTavern.getContext().extensionSettings['story-orchestrator']; const talk = { ...(root.settings.talk ?? {}) }; delete talk.historyRepair; root.settings.talk = talk; if (globalThis.storyOrchestratorRuntime.getGlobalSettings().talk.historyRepair !== true) throw new Error('switch not on'); return { historyRepair: true };"
     },
     {
-      "send_generate": {
-        "text": "I stand and stretch my legs.",
-        "timeoutMs": 120000
-      },
+      "send": "I stand and stretch my legs."
+    },
+    {
+      "eval": "const c = SillyTavern.getContext(); const host = await import('/script.js'); const before = c.chat.length; host.setOnlineStatus('SO-D3 closed-port stub'); try { await Promise.race([Promise.resolve(c.generate('normal')).catch(() => null), new Promise((resolve) => setTimeout(resolve, 60000))]); await new Promise((resolve) => setTimeout(resolve, 2000)); } finally { host.setOnlineStatus('no_connection'); } return { generated: true, before, after: c.chat.length };",
       "log": true
     },
     {
-      "send_generate": {
-        "text": "I point at the boat coming in.",
-        "timeoutMs": 120000
-      },
+      "send": "I point at the boat coming in."
+    },
+    {
+      "eval": "const c = SillyTavern.getContext(); const host = await import('/script.js'); const before = c.chat.length; host.setOnlineStatus('SO-D3 closed-port stub'); try { await Promise.race([Promise.resolve(c.generate('normal')).catch(() => null), new Promise((resolve) => setTimeout(resolve, 60000))]); await new Promise((resolve) => setTimeout(resolve, 2000)); } finally { host.setOnlineStatus('no_connection'); } return { generated: true, before, after: c.chat.length };",
       "log": true
     },
     {
-      "send_generate": {
-        "text": "I pick up my pack and wait at the edge.",
-        "timeoutMs": 120000
-      },
+      "send": "I pick up my pack and wait at the edge."
+    },
+    {
+      "eval": "const c = SillyTavern.getContext(); const host = await import('/script.js'); const before = c.chat.length; host.setOnlineStatus('SO-D3 closed-port stub'); try { await Promise.race([Promise.resolve(c.generate('normal')).catch(() => null), new Promise((resolve) => setTimeout(resolve, 60000))]); await new Promise((resolve) => setTimeout(resolve, 2000)); } finally { host.setOnlineStatus('no_connection'); } return { generated: true, before, after: c.chat.length };",
       "log": true
     },
     {
