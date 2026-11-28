@@ -14,7 +14,8 @@ stage 1 Vast spend on 2026-11-28.
 ## Stages
 
 - **Stage 0, diagnosis** (DONE 2026-11-27/28, CPU only): miss taxonomy, a bigger private eval set, replay driver, real arms.
-- **Stage 1, measure arms on the real model** (RUNNING from 2026-11-28 on Vast 62882574, 2x3090): rows S1-0..S1-5, plan §6.
+- **Stage 1, measure arms on the real model** (DONE 2026-11-28, Vast 62882574, 2x3090, 3.7 box hours): rows S1-0..S1-5, plan §6.
+  No arm passed every declared floor; K4 passed every floor stage 1 can measure (its intents floor needs a product build).
 - **Stage 2, adopt** (NOT STARTED): the winning arm (if any) as a product default, blind Sol rating, live suite x2, guide update.
 
 ## Status table
@@ -31,7 +32,7 @@ stage 1 Vast spend on 2026-11-28.
 | Arms K1-K4, A1, D4 | built, merged (`d7e617fcf`); K1 behind `memory.durableField` (off) | 66 §6.2 |
 | K2 secret gate on summaries | CPU replay done: 54 of 247 writes cut; Sol: 14/20 control summaries leak, 5 still leak after drop | 66 §6.2 |
 | Owner questions 1-4 | decided by Claude for the owner 2026-11-28 | 66 §6.2 |
-| Stage 1 rows | running | §Stage 1 run log below |
+| Stage 1 rows | done 2026-11-28: control stable; K1 FAIL (stopped x2); K3 FAIL (claims, new-row precision) despite +0.22; K4 measurable floors met (+0.14 headline, +0.12 any tier), intents floor owed; K2 re-ask FAIL (7/20 still leak); A1 = the intents12 cause, D4 neutral | §Stage 1 run log below, 66 §Stage 1 record |
 | Stage 2 | not started | — |
 
 ## Timeline
@@ -44,6 +45,9 @@ stage 1 Vast spend on 2026-11-28.
   Gates green 741.4 s. Merged `d7e617fcf`.
 - 2026-11-28: owner approves stage 1 spend; Vast 62882574 back up after a queued restart; stage 1 agent started
   (branch `v3.0-66-s1`, worktree `C:\dev\so-66-s1`).
+- 2026-11-28 08:10-11:53 UTC: stage 1 on the box (3.7 box hours, ~$1.50 at $0.405/h): S1-0 control x3 per GPU, S1-1 K1 x2 (stop
+  rule) + control repeat x3, S1-3 K3 x3 / K4 x3, S1-2/S1-4 K2 drop (CPU) and re-ask (GPU 0) + Sol adjudication, S1-5 live suites
+  (A1, D4, control x2 each). Box processes killed 11:53 UTC; instance left running for the coordinator. Sol calls: 2.
 
 ## Key findings so far
 
@@ -69,7 +73,7 @@ Floors and stop rules: 66 §5 and §6, declared before any stage 1 output.
 ## Commits and branches
 
 - Merged: `27d66d349` (stage 0), `e74deaade` (replay), `d7e617fcf` (arms).
-- Running: `v3.0-66-s1` (stage 1 record).
+- Unmerged: `v3.0-66-s1` (stage 1 record and this log; docs only, no code change).
 
 ## Evidence (private, so-sessions `evidence/memory-eval/`)
 
@@ -82,7 +86,7 @@ Floors and stop rules: 66 §5 and §6, declared before any stage 1 output.
 ## Cost
 
 - Stage 0: no GPU. Model calls: Sol 11, Astra 1.
-- Stage 1 estimate: ~7.5 box hours (~$3 at $0.405/h).
+- Stage 1 estimate: ~7.5 box hours (~$3 at $0.405/h). Used: 3.7 box hours of model serving (08:10-11:53 UTC), ~$1.50; Sol 2 calls.
 
 ## Stage 1 run log
 
@@ -141,9 +145,40 @@ Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline r
 - 2026-11-28 11:07 UTC: GPU 0 free; lane tunnel 18087 moved to GPU 0 for the S1-5 live suites (A1 x2, D4 x2, control x2 on the
   same GPU). A stale tunnel process on 18087 (still pointing at GPU 1) caught the first A1 start; that start was killed before
   any fixture ran and restarted on GPU 0.
+- 2026-11-28 11:08-11:44 UTC, S1-5 live suites, GPU 0 (lane 57, frozen bundle `5df3a204`, 43 fixtures, 0 incomplete each):
+  A1 x2: intents 11/14, 10/14, precision 0.83 / 0.77, recall 0.83 / 0.83, playerAttributed 2 / 2, facts 18/20 both. D4 x2: intents
+  10/14, 11/14, precision 0.80 / 0.83, recall 0.67 / 0.83, playerAttributed 2 / 2. Control on GPU 0 x2: intents 10/14, 11/14,
+  precision 0.82 / 0.83, recall 0.75 / 0.83 (GPU 1 x2 earlier: 0.91 / 0.80). **intents12 fails in A1 2/2 and in none of the 4
+  control runs or the 2 D4 runs**: A1 (`readLayout: stable-first`) is the cause of the 2026-11-27 a1d4 regression; D4 is neutral
+  on intents. intents04 and intents14 fail in every run of every arm (known fixture issues, 66 §1.2). Reports
+  `evidence/memory-eval/s1-live-suite/`.
+- 2026-11-28 11:19-11:29 UTC, S1-2/S1-4 K2 (CPU drop replay 08:30 UTC, same counts as stage 0: 382 writes, 247 with a held list,
+  54 cut; re-ask on GPU 0, overlapping the live suites): 328 clean, 17 fixed by the re-ask, 37 still restating after it and cut.
+  Lexical secret-label hits 27 control -> 16 gated. Sol adjudication (one call, 20 of 34 hits, 28 items, 0 missing): **16/20
+  control summaries leak (Wilson [0.58, 0.92]), 7/20 still leak after re-ask + drop ([0.18, 0.57])**. Kept text 0.91 of control
+  characters (0.93 of sentences; a proxy, not labelled safe content). **K2 verdict: FAIL** (floor: 0 adjudicated summary leaks);
+  shared-row leaks not measured (the gate covers summaries only). Evidence `s1-2-k2-drop.json`, `s1-4-k2-reask.json`,
+  `s1-4-k2-adjudication/` (the stage 0 pack kept as `k2-adjudication-stage0-arms/`).
+- 2026-11-28 10:50-11:52 UTC, S1-3 K4 r2, r3, GPU 1: headline 0.262 [0.211, 0.320], 0.278 [0.226, 0.337]; any-tier 150, 147 of 313;
+  sessionPromoted 5, 6 of 65; negatives violated 43 (claim 9, secret 33), 48 (claim 12, secret 35). **K4 x3, majority vs control
+  GPU 1**: headline 0.270 vs 0.133, **+0.137 [+0.080, +0.199]**, 42/8, sign p < 0.001; any-tier 0.460 vs 0.339, **+0.121 [+0.064,
+  +0.174]** (floor >= control: met); sessionPromoted 6/65 (+0.077); wall 30.7-31.8 s a window vs 18.7-19.4 s control = **1.65x**
+  (floor <= 2x: met). Intents floor (precision >= 0.8, recall >= 0.7 on fixtures x3) **not measurable**: K4 is a driver arm, the
+  live suite runs only product settings. Claims violated 9-12 vs control 2-5, secrets 33-36 vs 24-30 (no K4 floor declared on
+  them). **K4 verdict: every measurable floor met, intents floor owed (needs a product build)**. K3 vs K4: headline +0.097
+  [+0.016, +0.174] for K3, any-tier -0.032 [-0.093, +0.030].
+- 2026-11-28 11:53 UTC: S1-4 combined eval row not run: no arm passed, and K2 changes summary writes only, so a K3/K4 + K2 eval
+  run would repeat S1-3. Box processes killed (tmux `mem0`/`mem1`, llama-server gone, GPUs 15/208 MiB, 0 %); tunnels closed; lane
+  57 stopped. Instance not stopped (coordinator's call).
+- Totals: 17 complete eval-window runs (986 windows answered, 0 errors; plus 1 killed partial), 8 live-suite runs, 1 K2 re-ask replay, 2 Sol calls.
+  Box hours 3.7 (08:10-11:53 UTC). Archived to so-sessions (see 66 §Stage 1 record).
 
 ## Open
 
-- Stage 2 decision after stage 1 (adopt the winning arm on by default, or none).
+- Stage 2 decision: no arm passed every floor. Candidate: K4 as a product option behind a switch, then the live suite x3 for
+  its intents floor and a claim-attribution check (K3 and K4 both triple unattributed-claim violations). K3 needs its added-fact
+  precision (0.73) and claims fixed before a rerun. K2 needs held-list coverage (7/20 still leak) before a rerun.
+- Owner: the ~0.02 GPU 1 offset against GPU 0 in the control repeat (S1-1 note) was not treated as an environment stop.
+- A1 stays off (it causes the intents12 miss); D4 neutral on intents, its GS6 half still owed.
 - Downstream recall probes (66 §4): ~3 GPU hours, not in stage 1 unless the owner adds it.
 - Fresh sessions on the current build widen parity beyond one session.
