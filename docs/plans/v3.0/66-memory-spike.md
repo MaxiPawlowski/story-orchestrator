@@ -1155,3 +1155,132 @@ GPU:
 Estimate: 8.4 (S3-1) + 0.6 (S3-5) + 4.0 (S3-6) + 3.0 (S3-7) + 2.3 (S3-8) = ~18 GPU-h, ~9.5 h wall on two 3090s plus ~1 h bootstrap:
 **~10.5 box hours, about $4.3 at $0.405/h.** Minimum useful set (S3-1 pilot, S3-6 x1, S3-8): ~5 GPU-h, ~3.5 box hours, ~$1.4. S3-0,
 S3-2 and S3-3 come first and decide whether R-perm and K4a are adoptable at all.
+
+## Instrument audit (2026-11-28)
+
+Question (owner): are stage 1/2's weak numbers partly the measuring instrument (matcher, labels, truncated answers, the prompt) rather
+than the reader? Branch `v3.0-66-instrument` (worktree `C:\dev\so-66-instrument`), CPU + Sol only, no GPU. Counts only; every pair,
+label and verdict is private (so-sessions `evidence/memory-eval/instrument-audit/`).
+
+### Criteria (written before any audit output was looked at)
+
+Pools: stage 2 control (`s2-1-control-g{0,1}-r{1,2,3}`) and K4a (`s2-2-K4a-g1-r{1,2,3}`) answers, scored as shipped (`score-answers`,
+no `--perm`). A *hit* = a label x run pair whose needles match a non-rejected row in any tier (the scorer's any tier minus parser-rejected
+rows); a *miss* = no row matches.
+1. **Matcher validity.** 30 hits + 30 misses (each 15 control, 15 K4a; seeded random, one pair per label), Sol blind to the matcher
+   verdict and the arm: does any numbered answer line state the labelled fact (any wording, any tier; negated, reversed or merely
+   topical = no)? Matcher false-positive rate FP = hits Sol rejects / 30; false-negative rate FN = misses Sol accepts / 30, Wilson 95%.
+   **Pass: FP <= 0.10 and FN <= 0.10.** Flag the instrument as biased if either > 0.20, or if the arms' error rates differ by >= 4 of 15.
+   Correction model: corrected any-tier hits = hits x (1 - FP) + misses x FN (rates per arm when the arms differ by >= 4 of 15, else
+   pooled); for the headline the same with the facts-tier subset (FP among sampled facts-tier hits; FN = misses whose Sol-cited line is
+   a facts-tier row).
+2. **Label quality.** 40 fact labels (seeded random over the 313, durable and session in proportion), Sol (separate call) against the
+   window transcript: real (the transcript shows it as true in the story, not a claim or a guess), durable/session flag right, attributed
+   right. **Pass: <= 6 of 40 labels with any error (0.15).** Flag "too noisy to carry the +0.10 floors" if > 10 of 40.
+3. **Truncation / thinking.** Every saved `*.response.txt` of stage 1 and 2 (per pass and combined): empty, unclosed reasoning or
+   channel block, ends mid-line without a final newline after the last line kind, `n_predict`/`stop` limit recorded in `run.json`
+   where present, no FACT/MEMORY line at all. **Pass: <= 2% of answers truncated or empty in every arm, and no arm more than 2 points
+   above its control.** Misses concentrated in truncated answers (miss rate there >= 0.15 above the rest) would flag a cause.
+4. **Prompt audit.** Read 3 rendered control prompts and the K4a pass prompts. **Pass: no instruction pair that cannot both be followed
+   for tier assignment** (tier definitions vs FACT/MEMORY formats vs the facts-tier rule); every overload or ambiguity is listed with a
+   file:line reference either way.
+5. **Parity breadth.** Count eval sessions recorded on a renderer-equivalent build (no `src/extraction`, `src/memory` change since the
+   recorded build). If >= 1 besides `T2/T2-2-p61e4`: `parity --sessions` on 2-3 of them, **pass = 10/10 prompts, wire byte-exact**.
+6. **Re-score.** Stage 1 and 2 verdicts recomputed with the corrections from 1-3 (model above; truncated answers excluded pairwise
+   when check 3 flags them). A verdict *flips* only if the corrected point estimate crosses its declared floor on the same side as
+   the shipped one fails/passes.
+7. **Supplementary (added after checks 1-3 had reported, before its own output): paired Sol re-match.** 80 seeded-random durable
+   labels x {control `s2-1-control-g1-r1`, K4a `s2-2-K4a-g1-r1`} = 160 items, shuffled, arm hidden, same question as check 1. Sol
+   facts-tier recall per arm (a cited line that is a facts-tier row) vs the matcher's on the same 80 labels and runs; paired diff with a
+   label bootstrap. Reported only (no verdict of its own); it tests the correction model's prediction that the arm gap shrinks by
+   about (1 - FP - FN).
+
+### Results (2026-11-28; Sol `openai/gpt-6.2-sol` 8 calls, no GPU, no ST)
+
+Tools and outputs (private): `evidence/memory-eval/instrument-audit/` (`tools/`, `matcher/`, `labels/`, `paired/`, `truncation.json`,
+`context.json`, `leak.json`, `negctx.json`, `rescore/`, `parity-master.json`). Seeds `66-instrument*`; Sol saw no matcher verdict or arm.
+
+1. **Matcher validity: FAIL (FN).** FP 3/30 = 0.10 [0.03, 0.26] (at the pass line); **FN 9/30 = 0.30 [0.17, 0.48]** (over the 0.20 bias
+   flag). Arms: FP 2/15 control, 1/15 K4a; FN 4/15 control, 5/15 K4a (differ by 1, under the 4-of-15 flag). Hand re-read of the 9 Sol
+   "states it" misses: 6 clear, 3 partial (2 of 3 needle groups), so FN >= 0.20 on the strictest reading. Causes seen: whole-term needles
+   miss inflections (`gun` vs "guns", `advance` vs "advances"); every needle group must sit in ONE row (a fact split over two rows
+   misses); needle groups that demand an incidental detail of the label (a third group the answer has no reason to state).
+   Predeclared correction (pooled; any tier factor 1 - FP - FN = 0.60, headline 1 - 0.077 - 0.286 = 0.64 from the facts-tier subsets):
+   levels rise (control any tier ~0.32 -> ~0.49) and every paired arm gap shrinks by that factor.
+   **Supplementary paired re-match (item 7) refutes the shrink:** on 80 durable labels, one run per arm, Sol facts-tier recall control
+   12/80 = 0.15 (matcher 8), K4a 33/80 = 0.41 (matcher 26): gap **+0.263 [+0.175, +0.375]** vs the matcher's +0.225 [+0.138, +0.313];
+   any tier control 0.50 (matcher 0.31), K4a 0.69 (0.48), gap +0.188 vs +0.163. The matcher misses more of the arm with more lines
+   (Sol-only facts-tier credits control 5, K4a 9), so its errors are not uniform per miss: it understates levels by about 1.3-1.6x and
+   understates, not overstates, the K4a gap.
+2. **Label quality: PASS.** 5/40 labels with an error = 0.125 [0.055, 0.26] (<= 6): 3 are a character's claim labelled as a fact
+   (0.075 [0.03, 0.20]), 2 durable flags wrong (1 each way), 0 attribution errors, 0 unsupported.
+3. **Truncation / thinking: PASS.** Over 1,624 combined answers and 2,610 pass files (stage 1 + 2): 0 empty, 0 unclosed reasoning or
+   channel blocks (every answer opens with an empty thought block the parser strips; checked: no line lost), 0 combined control answers
+   ending inside a quote; 3 pass files end inside a quote (K4 deltas 2, K4a deltas 1); 2 control answers are repetition loops (50 and
+   111 duplicate lines; `repeat_penalty 1`, DRY off); answers near the 2048-token `n_predict` all end with a scene line. Max share per arm
+   0.6%; too few to test miss concentration. 67/870 control answers omit the SCENE line after the arcs (format, not cut-off). Instrument
+   gap: the replay driver drops `finish` (`lib/memoryReplay.mts` `complete` returns it, `so-memory-eval.mts` `replayCmd` never writes it)
+   and does not re-ask a length-cut read as the product does, so a cut-off is detectable only by heuristics.
+4. **Prompt audit: FAIL (one instruction cannot be followed together with what is scored).**
+   - **Window-end state leak (the main finding).** `windowInputsFor` (`lib/memoryReplayProduct.mts:170-173`) rebuilds the store at the
+     window's END (`stateAt(lastMessageId <= to + lag)`, then `windowReadAt`), so rows the product already wrote from the window's own
+     messages appear in the prompt as context. **78 of 313 labels (68 of 248 durable = 0.27 [0.22, 0.33]) are stated by a context line
+     sourced inside the window**: STORED MEMORIES 57 (`memory/neighbours.ts:46`, "read-only; never copy them as new lines"), canon
+     `Fact(n)` 23, open arcs 22 (`memory/contract.ts:7`, "do not copy or re-output"). The reader is told not to write what the score then
+     asks for, or copies it. It copies: the model never uses `same=`/`update=` (0 and 1 of ~2,500 FACT/MEMORY lines in 8 runs), and hit
+     rates on these labels are about twice the rest (control headline 0.24 vs 0.11, K4a 0.45 vs 0.25, single-run pairs). 11 of 55 secret
+     labels are likewise already in a shared STORED MEMORIES row (a product leak upstream, handed to the reader).
+   - Tier definitions overlap (`memory/contract.ts:95-104`): `fact` = "an established truth" vs `detail` = "a specific fact, name,
+     object" and `revelation` = "something revealed" (session tier); `relationship` vs `development`. The model is asked for durability
+     twice, by type family and by `expiration=` (`:122`); the parser files by type only (`memory/types.ts:12`), discarding the second
+     (R-perm's gain).
+   - Two formats for the facts tier with no content rule for the first: `FACT importance=... text="fact text"` inside the DELTA block
+     (`extraction/contract.ts:70`) and `MEMORY type=fact|event|...`.
+   - Claim vs hearsay: `CLAIM_RULE` (`memory/contract.ts:41-42`, rendered twice: memory block and knowledge block) says record that the
+     character said it; `HEARSAY_RULE` (`:44`) forbids FACT, MEMORY and [knows] for a repeated rumour but says "at most record that they
+     said it", leaving no line kind to do it in.
+   - Recency: the last instruction before `Output:` is `STEP_READ_REMINDER` (`extraction/stepRead.ts:6`, direction qualities only),
+     ~100 lines after the memory rules, behind ~25 quality-question lines of up to ~900 characters (prompt ~150 lines, ~23k chars).
+   - K4a passes 2-3 keep `STEP_READ_REMINDER` right before "THIS PASS: write only knowledge lines / only MEMORY lines" (a DELTA cue in a
+     pass that forbids DELTA); the memory pass's `ATTRIBUTION_RULE` speaks of FACT lines the pass may not write
+     (`extraction/focusedRead.ts:8-20`).
+5. **Parity breadth: not runnable (0 eligible).** Of 56 recorded sessions none was recorded on a renderer-equivalent build; the newest
+   (`T2/T2-2-p61e4`, 2026-11-27) is 23 renderer files / 15 commits behind master. `parity --sessions T2/T2-2-p61e4` on this tree
+   (master `e7a59d264` + docs): 10/10, wire 9/9, proven. Widening needs >= 3 fresh sessions on the current build (S2-5, not run);
+   the 39 other eval sessions stay historical-build state rendered by today's renderer.
+6. **Re-score: no verdict flips.** Each arm vs its own GPU's control, majority of 3, shipped parse:
+
+   | comparison | headline as run | excl. 78 leaked labels | x 0.64 (model): as run / excl. | any tier as run / excl. |
+   |---|---|---|---|---|
+   | S2 K4a vs control g1 | +0.161 [+0.109, +0.217] | +0.133 [+0.081, +0.191] | +0.103 / +0.085 | +0.169 / +0.145 |
+   | S2 K3a vs control g0 | +0.125 | +0.111 | +0.080 / +0.071 | -0.016 / -0.013 |
+   | S2 R-perm g1 / g0 | +0.065 / +0.060 | +0.050 / +0.044 (CI > 0) | +0.042 / +0.038 | 0 |
+   | S1 K4 vs control g1 | +0.137 | +0.106 | +0.088 / +0.068 | +0.121 / +0.102 |
+   | S1 K3 vs control g0 | +0.218 | +0.217 | +0.139 / +0.138 | +0.096 / +0.098 |
+   | S1 K1 (x2) vs control g0 | +0.020 | +0.011 | +0.013 | -0.093 / -0.077 |
+
+   K4a stays FAIL: secrets +6 as run, +4 with the 29 negatives already in a stored context line removed (30 vs 26), over +2 either way;
+   its sessionPromoted miss (+0.108) clears on the leak-free set (5/55 vs 1/55 = +0.073), and its headline holds +0.133 there; the
+   uniform matcher model would put the leak-free headline at +0.085, but item 7 shows the matcher understates the gap, so that floor is
+   not judged failed. K3a stays FAIL (any tier, claims, precision). R-perm stays split (claims +3 on GPU 1, not recomputed on the
+   leak-free set; its gain stays > 0 and >= 0.03 on every correction). Stage 1 K4 (no headline floor) keeps any tier > 0; K3 keeps
+   failing on claims and precision; K1 fails on headline under every correction (its r1 any-tier stop would not have fired under the
+   model, -0.016 vs -0.02; verdict unchanged). Control headline on the leak-free set: 0.083-0.106.
+
+**Biggest underlying problem:** the eval prompt's context is taken at the window's end, so 27% of durable labels are already in it as
+product-written memory the reader is told never to copy; arms that copy more look better (K4a's gain on those labels +0.21 vs +0.14 on
+the rest) and the "never copy" rule makes a correct reader look worse on them. Second: the lexical matcher misses about a third of
+stated facts (levels understated about 1.3-1.6x; gaps not inflated). Neither flips a verdict; both make the absolute numbers (control
+headline 0.13) look worse than the reader is.
+
+**Fix before the next GPU stage:**
+- Rebuild eval-window inputs at the window's START (store, arcs, canon as of the last write before `window.from`), or drop context rows
+  sourced inside the window; re-render, re-prove parity, rerun control x3 (scores are not comparable across the change).
+- Matcher: a blind semantic pass (Sol or a calibrated TypeSafe use, one per label x answer) as the verdict scorer, the needle match kept
+  as a cheap lower bound; at least let needle groups span the rows of one answer, default needles to prefix, drop incidental groups
+  (then a fresh 30/30 check).
+- Replay: record `finish` per pass and re-ask a length-cut read as the product does; match the product's DRY/`repeat_penalty` if loops
+  recur.
+- Prompt (product, its own stage): one durability signal (type or `expiration`), a defined FACT line or none, a line kind for
+  "X says ...", memory rules nearer `Output:`; in K4a passes 2-3 drop `STEP_READ_REMINDER`.
+- Parity: fresh sessions on the current build before any adoption claim.
