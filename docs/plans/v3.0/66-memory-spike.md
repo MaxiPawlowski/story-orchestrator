@@ -1383,3 +1383,15 @@ labels violated by majority of 3 (K3a: single run). "Unresolved" = a `character=
 - S3-7 downstream probes 3.0 GPU-h; S3-8 latency 2.3 GPU-h; S3-5 extractive 0.6 GPU-h once built.
 - Total ~14.8 GPU-h, ~7.5 h wall on two 3090s + ~1 h bootstrap: **~8.5 box hours, ~$3.4 at $0.405/h**. Minimum useful (S3-1 pilot,
   S3-6 x1, S3-8): ~4.5 GPU-h, **~3 box hours, ~$1.2**. S3-1 needs a stage 2 survivor (K4a and/or R-perm) from the stage 2 record.
+
+### Stage 3 gate record (2026-11-28)
+
+- `npm run gates:quick -- --base v3.0-66-astra`: green (typecheck, typecheck:test, lint, jest related, replay --cached).
+- `node C:/dev/backups/story-orchestrator/heavy.mjs so-66-s3 -- npm run gates -- --jobs=1` on `713806e87`: test:replay, Storybook
+  (included), test, build green; test:debug red on one timing test in an unrelated file (`so-r4-spike.test.mts`, arm p95 2.52x vs
+  2x under the serial chain's load; 3/3 green alone). Then `npm run gates -- --jobs=1 --resume` on the same tree: **all green**
+  (3 steps reused). A merge must cite a run without `--resume`.
+- Earlier runs on `9e1f69c90`: Storybook red twice on different unrelated stories (timeouts, axe concurrency) and test:release red
+  on a real miss (no plan 24 matrix row for the new feature `row-audience`; row added in `713806e87`).
+- Live gate: not run (no ST lane or model in this task); `memory.rowAudience` changes what reaches each member's prompt, so a lane
+  run with a group and a tagged row is owed before merge.
