@@ -221,3 +221,8 @@ Built in one code commit (the three rows share `storyCheckDraws.ts`, the schema 
 - Owed: C1 real-LLM check turn + blind rating of the cost/twist lines (GPU window); C2 outcome-line rating (65 G4); no live row for C1/C3 (no UI
   beyond the block/roll detail, covered in jest).
 - Adolion: not adopted here (campaign repo; costs and push costs need authored lines).
+
+### Studio fields 2026-11-28
+
+- Studio check editor fields (advantage, cost lines, twist cue, push cost) under each check on Game → Checks; Go to for `check-cost-names-unknown`.
+  Branch `v3.0-studio-fields`; record in `29-ui-rework.md` §Studio fields for 49/50/60.

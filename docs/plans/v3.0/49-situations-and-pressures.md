@@ -196,5 +196,6 @@ Situation fields live on the quest; no top-level `situations[]`; no optional/alt
   scanned `snapshot.library` (the raw story records the Library keeps); the probe now skips the library and names any hit path. Lane 53 stopped.
 - Owed (final batch, not run): real-model journey `situation-pressure.journey.json` (not written yet), five trials for the 4/5 floor (A15) apart from the x2 regression;
   Sol rating of "no reply narrates a commitment the player never made" (owner-gated); a real-model reply showing a threshold development within 2 boundaries.
-- Not built: Studio editor fields for stakes/stakeholders/pressures (JSON and the wizard only), a story-record row for a reached threshold,
+- Studio editor fields for stakes/stakeholders/discoveries/pressures: built 2026-11-28 on branch `v3.0-studio-fields` (record in `29-ui-rework.md` §Studio fields for 49/50/60).
+- Not built: a story-record row for a reached threshold,
   55 recipes writing `pressures` instead of `author_note`, Adolion adoption (content decision for another model).

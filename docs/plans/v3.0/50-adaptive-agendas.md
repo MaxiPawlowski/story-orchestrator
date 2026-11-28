@@ -182,3 +182,8 @@ Size M. CPU build; GPU rating about 1 h. After 48; parallel with 49 except `vali
   - Proposal step identity is recorded but only way, end and pause are re-checked at landing.
   - Aim/way lines appear only for agendas with `methods` or `priority`, so existing stories are byte-identical.
   - `validate/agendas.ts` split out of `validate/life.ts`; studio promise editor got a "Promised to" select.
+
+## Studio fields 2026-11-28
+
+- Studio editor (Characters → member page, Off-stage plans): goal, priority, pace, steps or up to 3 ways (limit, when, abandon_when), step asks, ends.
+  Branch `v3.0-studio-fields`; record in `29-ui-rework.md` §Studio fields for 49/50/60.
