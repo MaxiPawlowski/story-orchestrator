@@ -35,7 +35,7 @@ describe("quest-reads-unlatched-flag (48 diagnosis): a quest gate reading a yes/
     expect(rows[1].message).toContain("'freed'");
     expect(rows[0].consequence).toBe(DIAGNOSTIC_CONSEQUENCES["quest-reads-unlatched-flag"]);
     expect(rows[0].consequence).toMatch(/flip/);
-    expect(diagnosticTarget(story, rows[1].path)).toEqual({ tab: "game" });
+    expect(diagnosticTarget(story, rows[1].path)).toEqual({ tab: "game", anchor: "quest-rescue-resolutions" });
     expect(DIAGNOSTIC_GUIDE_TOPIC["quest-reads-unlatched-flag"]).toBe("quest-resolutions");
   });
 

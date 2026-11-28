@@ -1,7 +1,7 @@
 import type {
   CheckpointOffer, CodexEntry, CodexPage, Faction, Milestone, Observation, QualityDisplay, Quest, RelationshipDecl, RosterMember, StoryCheck, StoryCodex, StoryWidget,
 } from "@engine/index";
-import type { CalendarInput, Commitment, StoryClock } from "@engine/lifeSchema";
+import type { Agenda, CalendarInput, Commitment, StoryClock } from "@engine/lifeSchema";
 import type { Rumor } from "@engine/rumorSchema";
 import type { StoryPattern } from "@engine/patternSchema";
 import type { MemberCue, MemberTopic, StoryNorm } from "@engine/cueSchema";
@@ -118,15 +118,19 @@ export const setRelationshipLabels = (draft: StoryDraft, id: string, toward: str
   })),
 });
 
-export const setCommitments = (draft: StoryDraft, id: string, commitments: Commitment[]): StoryDraft => ({
+const withMemberField = <K extends "commitments" | "agenda">(draft: StoryDraft, id: string, key: K, list: NonNullable<RosterMember[K]>): StoryDraft => ({
   ...draft,
   roster: draft.roster.map((member) => {
     if (member.id !== id) return member;
     const rest: RosterMember = { ...member };
-    delete rest.commitments;
-    return commitments.length ? { ...rest, commitments } : rest;
+    delete rest[key];
+    return list.length ? { ...rest, [key]: list } : rest;
   }),
 });
+
+export const setCommitments = (draft: StoryDraft, id: string, commitments: Commitment[]): StoryDraft => withMemberField(draft, id, "commitments", commitments);
+
+export const setAgendas = (draft: StoryDraft, id: string, agendas: Agenda[]): StoryDraft => withMemberField(draft, id, "agenda", agendas);
 
 const upsert = <T extends { id: string }>(list: readonly T[], item: T): T[] =>
   (list.some((entry) => entry.id === item.id) ? list.map((entry) => (entry.id === item.id ? item : entry)) : [...list, item]);

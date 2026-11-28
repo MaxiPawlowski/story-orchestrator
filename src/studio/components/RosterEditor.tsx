@@ -9,6 +9,7 @@ import CardFieldsEditor from "./CardFieldsEditor";
 import FactionsEditor from "./FactionsEditor";
 import RelationshipLabelsEditor from "./RelationshipLabelsEditor";
 import CommitmentsEditor from "./CommitmentsEditor";
+import AgendaEditor from "./AgendaEditor";
 import CuesEditor from "./CuesEditor";
 import VoiceDeliveryEditor from "./VoiceDeliveryEditor";
 
@@ -110,6 +111,7 @@ const CharacterPage = ({ member, index, onNavigate }: { member: RosterMember; in
       <MemberIdentity member={member} index={index} />
       <VoiceDeliveryEditor memberId={member.id} />
       <RelationshipLabelsEditor memberId={member.id} />
+      <AgendaEditor memberId={member.id} />
       <CommitmentsEditor memberId={member.id} />
       <CuesEditor memberId={member.id} />
       <MotiveLinks member={member} onNavigate={onNavigate} />

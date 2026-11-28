@@ -481,3 +481,8 @@ Branch `v3.0-cpu-1031b`; the four "Found, not fixed" rows of the p3 screenshot p
   `desktop-record.json`, `mobile-record.json`: "Show me" offset 0 on every row, disabled style `filter none / opacity 0.6 / dashed`,
   phone tab row `data-overflow: end`, Studio `flex-direction: column` applied). Cleanup leaked 0, library 0, page errors 0; lane stopped.
   `master-check\` holds the same Studio shot on the staged master build (collapsed layout, see `00-overview.md` Â§CPU batch 2026-10-31).
+
+## Resume point (Studio fields for 49/50/60, branch v3.0-studio-fields, 2026-11-28)
+
+- Done: code commit 931b6a6d8 (AgendaEditor, QuestSituationEditor, QuestPressuresEditor, CheckDiceFields, StudioFields + stories; Go to anchors in diagnosticTarget/StudioModal; setAgendas composed by setCharacterLife; guide links + story-guide bullets, docs:guide). gates:quick green 340.7s; Storybook for touched stories green (58/58 after fix). Live no-model lane 91 (frozen bundle 0313d31c from the worktree): `st-lanes.mts batch --lanes 91 --repeat 2 --strict --bundle C:/dev/so-studio-fields test/scenarios/v30-studio-fields.json` GREEN 2/2 (204 s, 188 s), evidence `C:\dev\so-lanes\91\debugatch‚6-11-28T15-53-35-418Z\`; lane stopped.
+- Next: full `node C:/dev/backups/story-orchestrator/heavy.mjs so-studio-fields -- npm run gates -- --jobs=1` (never acquired the heavy lock; killed at pause), then a gate record here with its output. Not merged/staged.

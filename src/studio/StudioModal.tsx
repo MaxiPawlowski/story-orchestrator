@@ -240,12 +240,13 @@ const StudioTabContent = ({
 };
 
 const useFocusRequest = () => {
-  const [request, setRequest] = useState<{ section?: string; nonce: number } | null>(null);
+  const [request, setRequest] = useState<{ section?: string; anchor?: string; nonce: number } | null>(null);
   useEffect(() => {
     if (!request) return undefined;
     const timer = window.setTimeout(() => {
       const panel = document.getElementById("so-studio-tabpanel");
-      const target = (request.section && panel?.querySelector<HTMLElement>(`[data-so-section="${request.section}"]`)) || panel?.querySelector<HTMLElement>("[data-so-focus]") || panel;
+      const target = (request.anchor && panel?.querySelector<HTMLElement>(`[data-so-anchor="${CSS.escape(request.anchor)}"]`))
+        || (request.section && panel?.querySelector<HTMLElement>(`[data-so-section="${request.section}"]`)) || panel?.querySelector<HTMLElement>("[data-so-focus]") || panel;
       if (!target) return;
       target.scrollIntoView?.({ block: "start" });
       const field = target.matches(FOCUSABLE) ? target : target.querySelector<HTMLElement>(FOCUSABLE);
@@ -253,7 +254,7 @@ const useFocusRequest = () => {
     }, 0);
     return () => window.clearTimeout(timer);
   }, [request]);
-  return (section?: string) => setRequest((current) => ({ section, nonce: (current?.nonce ?? 0) + 1 }));
+  return (section?: string, anchor?: string) => setRequest((current) => ({ section, anchor, nonce: (current?.nonce ?? 0) + 1 }));
 };
 
 const StudioModal: React.FC<Props> = ({ onClose, copilotEnabled = true, runCopilotStage, agentModel, askEnabled = true, onSaved, hostOptions, wizardHost, intent, replay = null }) => {
@@ -287,7 +288,7 @@ const StudioModal: React.FC<Props> = ({ onClose, copilotEnabled = true, runCopil
     if (target.checkpointId) store.selectCheckpoint(target.checkpointId);
     if (target.transitionIndex !== undefined) store.selectTransition(target.transitionIndex);
     navigate({ tab: target.tab, ...(target.member ? { member: target.member } : {}) });
-    requestFocus(target.section);
+    requestFocus(target.section, target.anchor);
   };
   const tabElementId = groups.flatMap((group) => group.links).find((link) => link.page.tab === activePage.tab && link.page.member === activePage.member)?.elementId
     ?? `so-studio-tab-${activeTab}`;

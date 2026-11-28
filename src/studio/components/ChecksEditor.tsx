@@ -4,6 +4,7 @@ import HelpTooltip from "@components/studio/HelpTooltip";
 import { useDraftStore } from "../draft";
 import { setCheckpointChecks, setQualityDisplay, setTransitionCheck } from "../gameMutations";
 import { JsonField } from "./GameFields";
+import CheckDiceFields from "./CheckDiceFields";
 
 const CHECK_HINT = '[{"id", "quality", "roll": {"sides", "target", "dice"?}, "advantage"?, "modifiers"?: [{"q", "v", "add", "label"?, "hint"?}], "narrate": "public|hidden", '
   + '"outcome"?: {"quality", "bands": "margin", "partial_margin", "costs"?, "twist_cue"?}, "twist"?, "push_cost"?, "when"?, "hint_when"?}]';
@@ -21,12 +22,22 @@ export const ChecksEditor: React.FC = () => {
     <div data-so="checks-editor" className="st-subpanel flex flex-col gap-2 p-3">
       <div className="text-sm font-medium">Checks<HelpTooltip title={CHECKS_HELP} /></div>
       {checkpoints.map((checkpoint) => (
-        <JsonField key={checkpoint.id} label={`Checks at ${checkpoint.name || checkpoint.id}`} hint={CHECK_HINT} value={checkpoint.checks}
-          onChange={(checks) => mutate((current) => setCheckpointChecks(current, checkpoint.id, Array.isArray(checks) ? (checks as StoryCheck[]) : []))} />
+        <div key={checkpoint.id} data-so-anchor={`checks-${checkpoint.id}`} className="flex flex-col gap-2">
+          <JsonField label={`Checks at ${checkpoint.name || checkpoint.id}`} hint={CHECK_HINT} value={checkpoint.checks}
+            onChange={(checks) => mutate((current) => setCheckpointChecks(current, checkpoint.id, Array.isArray(checks) ? (checks as StoryCheck[]) : []))} />
+          {(checkpoint.checks ?? []).map((check, at) => (
+            <CheckDiceFields key={`${check.id}-${at}`} name={`Check ${check.id} at ${checkpoint.id}`} check={check}
+              onChange={(next) => mutate((current) => setCheckpointChecks(current, checkpoint.id, (checkpoint.checks ?? []).map((entry, slot) => (slot === at ? next : entry))))} />
+          ))}
+        </div>
       ))}
       {transitions.map((transition, index) => (
-        <JsonField key={`${transition.from}-${transition.to}-${index}`} label={`Check on ${transition.from} → ${transition.to}`} value={transition.check}
-          onChange={(check) => mutate((current) => setTransitionCheck(current, index, check as StoryCheck | undefined))} />
+        <div key={`${transition.from}-${transition.to}-${index}`} data-so-anchor={`check-transition-${index}`} className="flex flex-col gap-2">
+          <JsonField label={`Check on ${transition.from} → ${transition.to}`} value={transition.check}
+            onChange={(check) => mutate((current) => setTransitionCheck(current, index, check as StoryCheck | undefined))} />
+          {transition.check && <CheckDiceFields name={`Check ${transition.check.id} on ${transition.from} → ${transition.to}`} check={transition.check}
+            onChange={(next) => mutate((current) => setTransitionCheck(current, index, next))} />}
+        </div>
       ))}
     </div>
   );

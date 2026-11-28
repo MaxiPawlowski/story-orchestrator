@@ -88,7 +88,7 @@ const QuestResolutionsPanel = ({ quest }: { quest: Quest }) => {
   const name = quest.id;
   const [order, setOrder] = useState((quest.precedence ?? []).join(", "));
   return (
-    <div data-so="quest-resolutions" className="flex flex-col gap-2">
+    <div data-so="quest-resolutions" data-so-anchor={`quest-${quest.id}-resolutions`} className="flex flex-col gap-2">
       <JsonField label={`${name} resolutions`} hint="[{id, when, label?, recap?, from?: [offered|active], consequences?: [{id, when?, set?, effects?, label?, visible_when?}]}]"
         value={quest.resolutions} onChange={(resolutions) => patch({ resolutions: resolutions as QuestResolution[] | undefined })} />
       <TextField label={`${name} precedence`} value={order} placeholder="first wins: abandoned, freed, done"
