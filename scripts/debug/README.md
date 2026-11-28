@@ -113,6 +113,8 @@ copy, move or download weights.
 | `so-library.mts` | library summary (id + version), `<id>` detail, `remove <id\|title>`, `wipe-chat-meta [--id i]` |
 | `so-judge.mts` | `status \| ask <request.json> \| calibrate [--use director] [--min 0.85] [--record] \| calls [--last 20]` — v2.2 judge: plugin status (key source, never the key), one request through the plugin, fixture calibration page → plugin → TypeSafe, the chat's judge call ring. Needs `npm run plugin:install` + `enableServerPlugins: true` |
 | `so-live-suite.mts` | `run [--min 0.9] [--filter <substr>] [--record]` — real-model delta accuracy over `test/fixtures/extractor*` triples; exact-match on `{q,v}` |
+| `so-memory-misses.mts` | v3.0 66, offline: `extract <server.log>` / `extract-report <report>` rebuild suite run dirs of raw answers; `classify <dir>...` places every facts/intents miss (a-absent, b-tier, b-matcher, c-parser, c-guard, d-scope, e-fixture) |
+| `so-memory-eval.mts` | v3.0 66 memory eval set (private, so-sessions `evidence/memory-eval/`): `pool`, `pool-secrets`, `label` (Sol), `ingest`, `sample`, `score-recorded`, `score-answers <dir>` |
 | `st-search.mts` | ST host source search, `--context-exports`, `--event-types`, `--endpoints` |
 
 ## Stage B1 runners (v2.7 39)
