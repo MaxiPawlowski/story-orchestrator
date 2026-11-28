@@ -234,6 +234,15 @@ export function windowReadAt(session: Pick<RecordedSession, 'history' | 'reads' 
   return Math.min(next?.startedAt ?? Infinity, commit === Infinity ? from + 1 : commit - 1);
 }
 
+/**
+ * 66 instrument fix: the moment just before any recorded read saw the window's first message (the store then holds nothing
+ * written from the window), never later than `endAt`, the stage 0-2 read time.
+ */
+export function windowStartAt(session: Pick<RecordedSession, 'reads'>, window: { from: number }, endAt: number): number {
+  const first = session.reads.filter((read) => read.window.to >= window.from).reduce((low, read) => Math.min(low, read.startedAt), Infinity);
+  return Math.min(endAt, first - 1);
+}
+
 /** Scope keys a read at `state` would ask: the recorded read nearest before it (judged keys are part of the scope). */
 export function scopeKeysNear(reads: readonly RecordedRead[], point: { at?: number; to: number }): string[] | null {
   const before = reads.filter((read) => read.window.to <= point.to && (point.at === undefined || read.at <= point.at));

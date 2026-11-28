@@ -44,6 +44,13 @@ const USAGE = `Usage: node --experimental-transform-types scripts/debug/so-memor
   replay-scene-end [--endpoint url] [--sessions a,b] stage 3 S3-6: at each recorded scene end one call picks session rows to promote (ids only)
   score-scene-end <run-dir> [--perm]                end-store headline with the promotions vs without
   store-replay [--perm] [--sessions a,b]            stage 3 C4/K5: rows rewritten in store order through add + retention eviction + archive recall
+  window-context                                    66 instrument fix: labels a prompt context line states, window END inputs vs START
+  semantic-fresh --runs control=r,K4a=r [--ask]      fresh Sol truth pairs (80 durable labels not in truth.json x 2 runs), 4 packs; --ask = Sol
+  semantic-truth --from "<dir>[|arm=run,..];.."     truth rows (label x run) from the instrument audit's Sol checks -> instr-fix/truth.json
+  semantic-validate [--dry]                         semantic scorer (TypeSafe) vs that truth: dev threshold rule, held-out floor
+  semantic-score <run-dir> [--perm] [--dry]         semantic p per label (facts tier, any tier) -> instr-fix/semantic/<run>.json
+  semantic-compare <A runs> <B runs> [--scorer matcher|cross|semantic] [--threshold t] [--perm|--permA] [--exclude f]
+                                                    per-label majority, paired diff: headline, any tier, sessionPromoted
   selftest                                          product wiring check on a public fixture (no session data, no model)
   Offline except label (Sol) and replay (the endpoint you pass). No ST.`;
 
@@ -442,7 +449,7 @@ async function replayCmd() {
   const source = wireSource(named ? [sessionOf(named)] : [...new Set(set.windows.map((window) => window.session))].map(sessionOf));
   if (!source) throw new Error('no recorded read payload carries an audit prompt: no wire template (pass --template-session)');
   const { template } = source;
-  const meta = { schema: REPLAY_SCHEMA, arm: arm.id, summary: arm.summary, parse: arm.parse, endpoint, head, experiment, template: { session: source.session, params: template.params }, startedAt: new Date().toISOString(), items: windows.length, done: 0, skipped: 0, errors: [] as Array<{ item: string; error: string }> };
+  const meta = { schema: REPLAY_SCHEMA, arm: arm.id, summary: arm.summary, parse: arm.parse, endpoint, head, experiment, context: 'window-start', template: { session: source.session, params: template.params }, startedAt: new Date().toISOString(), items: windows.length, done: 0, skipped: 0, lengthCut: 0, finishes: {} as Record<string, Record<string, string>>, errors: [] as Array<{ item: string; error: string }> };
   const save = (extra: Record<string, string>) => writeFileSync(join(runDir, 'run.json'), `${JSON.stringify({ ...meta, ...extra }, null, 1)}\n`);
   console.log(experimentBanner(experiment));
   for (const window of windows) {
@@ -466,6 +473,8 @@ async function replayCmd() {
       }
       writeFileSync(answerPath, result.answer);
       meta.done += 1;
+      meta.finishes[window.item] = Object.fromEntries(result.passes.map((pass) => [pass.pass, pass.finish]));
+      if (result.passes.some((pass) => pass.finish === 'length')) meta.lengthCut += 1;
       console.log(`${window.item}: ${result.passes.length} pass(es), ${result.answer.length} chars`);
     } catch (error) {
       meta.errors.push({ item: window.item, error: error instanceof Error ? error.message : String(error) });
@@ -474,7 +483,7 @@ async function replayCmd() {
     save({ updatedAt: new Date().toISOString() });
   }
   save({ finishedAt: new Date().toISOString() });
-  console.log(JSON.stringify({ run, arm: arm.id, done: meta.done, skipped: meta.skipped, errors: meta.errors.length }, null, 2));
+  console.log(JSON.stringify({ run, arm: arm.id, done: meta.done, skipped: meta.skipped, lengthCut: meta.lengthCut, errors: meta.errors.length }, null, 2));
   console.log(experimentBanner(experiment));
   if (meta.errors.length) process.exitCode = 1;
 }
@@ -594,7 +603,9 @@ if (command === 'selftest') {
   process.exit(result.ok ? 0 : 1);
 }
 assertPrivate(DIR);
-if (command === 'pool') pool();
+const instrument = await import('./lib/memoryEvalSemanticCli.mts');
+if (instrument.INSTRUMENT_COMMANDS.includes(command)) await instrument.instrumentCmd({ root: ROOT, dir: DIR, sessionsRoot: SESSIONS, arg: argValue, flag: (flag: string) => process.argv.includes(flag), loadRecorded, journal: journalLines, assertPrivate, parser: loadParser, template: wireTemplateOf, treeId }, command);
+else if (command === 'pool') pool();
 else if (command === 'pool-secrets') poolSecrets();
 else if (command === 'label') await label();
 else if (command === 'ingest') ingest();
