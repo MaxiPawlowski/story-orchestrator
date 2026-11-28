@@ -237,3 +237,52 @@ W0 upkeep 2026-10-30 (CPU only, worktree `C:\dev\so-spill`, no GPU):
   `patterns.test.ts` P5 p95); no code change between them.
 - GPU recipe (`bench-controller/28/run-gpu.sh`) paths and flags unchanged; its first `cli.mjs stop` now waits up to
   15 s for active work, then stops anyway. Pushed `origin/v3.0-28-cache-spill`; not merged (GPU-gated, after 27).
+
+## Vast window 2026-11-28 (box 62882574, GPU window recipe on Linux)
+
+Upkeep (CPU): master `e8358e7a5` merged (`7d0c41740`, no conflicts); `npm run gates:quick` green (172.2 s); `node
+C:/dev/backups/story-orchestrator/heavy.mjs spill-28b -- npm run gates -- --jobs=1` (no `--resume`, Storybook included) all green in
+853.4 s. The run before it went red at `test` on environment only (`so-tmpguard-*` temp dir removed under the run: ENOENT in
+`ownership.guard.test.ts` mkdtemp).
+
+Where and how (deviations, read before the numbers):
+- Rented 2x3090 box (Linux), GPU 0, owner's machine untouched. so6 built on the box from this branch's patch (`48c9f08` + `git am`, 10
+  commits), so5 = the box's master-patch build. Code: `git archive` of this branch's `scripts/local`, `scripts/remote`, gpu and media
+  plugins, with `src/image/{graph,catalog}.ts` and `src/sprites/builder/recipes.ts` pre-bundled on Windows (no esbuild on the box).
+  Bench files path-rewritten from `C:\dev\so-lanes\bench-controller` to `/root/bench` (configs: same arms, same keys, Linux paths;
+  `modelCacheRoot` dropped).
+- Fast telemetry: `broker/memory-probe.py` is Windows-only (`nvml.dll`, `pdh.dll`). A box-only stand-in `linux-memory-probe.py` (NVML
+  `libnvidia-ml.so.1` + `/proc/meminfo`, same JSON lines, 100 ms) is the configs' `telemetryPython`; commit free = CommitLimit −
+  Committed_AS like `telemetry.mjs` on Linux. Without it the render benchmark refuses ("not sufficient real-job memory telemetry").
+  NVML cannot see container PIDs, so per-process GPU memory reads 0 (no shared-memory spill detection, none exists on Linux).
+- `nvidia-smi` wrapper pins `-i 0`; `taskkill` wrapper kills the process tree. ComfyUI 0.37.4 (owner's commit) supervised by the
+  controller on the same GPU, `waiIllustriousSDXL_v170`. Text loaded with the configs' `fast` profile (`--n-gpu-layers auto`, fit):
+  61/61 layers on the GPU.
+- Row B (G4) not run: the container's cgroup limit is 85 GiB while the controller reads the host's ~100 GiB available, so the owner's
+  5-9 GiB-available condition cannot be reached with a ballast (it would hit the cgroup OOM first).
+- Evidence: box `/root/bench/28/logs` copied to so-sessions `evidence/phase-c/vast-gpu-queue-2026-11-28/`.
+
+Results (floors as declared 2026-10-29, informational):
+- P1 greedy parity: so5 / so6 / so5 / so6 outputs byte-identical on both prompts: **PASS**.
+- P2 `bench-controller text` (arm `mtp2+cram4096+ramcut+keys+noerase+v4`, `corpus-rate.json`): chat TTFT p50 so6 8,828 vs so5 9,138 ms
+  (−3.4 %, **PASS** ±5 %); decode so6 42.4 vs so5 40.8 tok/s (+3.9 %, **MISS** ±3 %, so6 faster).
+- G2 spill probe (floors 6, 7): exactness 4/4 context picks + 1 full-sleep pick (never earlier than the RAM controls); every candidate
+  read back from its file (`cache spill: read … in 1.16-1.27 s` per ~1.56 GiB, then a `restore timing` line with that spill read);
+  corrupt file = cold miss (`misses` 0 → 1, file gone): **PASS**. After a kill 3 files were left and the sweep removed them (0).
+  `cacheN` reads 0 in the probe's JSON on every pick (RAM controls too), so floor 6's restore half is judged from the log lines.
+- G3 row A (L6 LS6 LS6 L6, 3 images each): with ~95 GB available nothing pushes the cache, so LS6 spilled **0 times** (as L6): both
+  arms warm share 0.846, first post-image TTFT p50 7,611 vs 7,612 ms. Floor 1 PASS (0.846), floor 2 **MISS** (ratio 1.00), floor 3
+  PASS (image → reply 0.976 of L6), floor 4 **MISS** (admitted RAM min LS6 95,391 vs L6 95,820 MiB, 429 under; commit low 18,847 ≥
+  2,048), floor 5 PASS (0 files after stop, never above the bound), floor 8 PASS (0 failed requests, `fitCorrectionMiB` 0, 0 VRAM
+  spill events), floor 9 / M5 PASS (a returning member warm after 3 of 3 images in every run).
+- Verdict on C5: **not decided on this box.** Row A without RAM pressure cannot exercise the spill (identical arms), and row B (the
+  condition C5 exists for) is not reproducible here. The mechanism itself (spill, read back, exactness, corrupt = miss, sweep) works
+  on Linux. A decision needs row B on the owner's machine (local window), or a box without a cgroup cap below host RAM.
+- C6 (`c6-aggregate.mjs`, 283 restores): restore total p50 193 ms (p95 277), `tensor_set` 96 % of main: decision **do not build C6**
+  (restore already under 300 ms).
+- C9 (`c9-profile.mjs`, 8 × 1,024 tokens): sampler 0.55 ms + logit copy 0.28 ms of a 31.7 ms step = 2.4 % (< 10 %): **no
+  backend-sampling trial**; profile overhead 0.999.
+- Regression rows (functional, box lane 89 through a GPU 1 controller on this branch's code, so6, `memberCache.spill` on, images
+  off, page bundle `4413e656` = master `src`): `v29-a02-stopped-reply` GREEN (155 s), `09/live-ram-cache.scenario.json` GREEN (362 s),
+  `so-turn-types-check --skip-image` 8/8. Image rows (p41 x2, a real page image) need the media/gpu plugins: local.
+- Box time for this plan: GPU 0 12:09-13:54Z (bench), GPU 1 lane rows ~25 min.
