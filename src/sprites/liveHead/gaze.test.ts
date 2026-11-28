@@ -178,7 +178,7 @@ describe("live head gaze keeps the iris round", () => {
     expect(FS).toContain("float inMoved = trust(q, crv(e, true, uq), crv(e, false, uq), tone.rgb) * spanWeight(e, q.x) * (1.0 - kept);");
     expect(FS).toContain("float away = irisLeaving(e, p, tone.rgb) * trust(p, top, bot, tone.rgb) * held;");
     expect(FS).toContain("c = slideBall(here, texAt(q), away, irisAt(e, q, tone.rgb) * inMoved, mix(here.rgb / max(here.a, 1e-4), shaded, min(away, 1.0)));");
-    expect(FS).toContain("return c * smoothstep(lids.x - 2.0, lids.x - 0.5, p.y)");
+    expect(FS).toContain("c *= smoothstep(lids.x - 2.0 + shut, lids.x - 0.5 + shut, p.y)");
     expect(FS).toContain("vec3 rgb = h - away * (h - fill) + toward * (m - fill);");
     expect(FS).toContain("if (w >= 1.0 || s.z < 0.5 || abs(p.x - s.x) > s.y) return w;");
     expect(FS).toContain("return max(inside, irisWeight(texAt(vec2(q.x, inward)), tone) * interior(inward, top, bot));");
