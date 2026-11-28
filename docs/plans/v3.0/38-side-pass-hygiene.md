@@ -1,7 +1,8 @@
 # v3.0 38 — Side-pass hygiene bundle
 
 **Status: PLANNED 2026-10-30** (harvest 2026-10-30, index `30-harvest-index.md`). Nothing built. Size: S each, M total.
-**Measured 2026-11-28** (cost and value of every side pass, offline): rows R1-R8 below, ranked. Nothing built.
+**Measured 2026-11-28** (cost and value of every side pass, offline): rows R1-R8 below, ranked.
+**R1-R5 built 2026-11-28** on `v3.0-38-build` (unmerged; §Build R1-R5): offline replays done, GPU rows owed. H1-H7 and R6-R8 not built.
 Small, independent items in the v2.8 69 bundle style, landed separately by gate class: privacy tests (H4, H5), checks (H6),
 parser (H1), prompt (H2), vector order (H7).
 
@@ -228,6 +229,85 @@ Expected total (A: single slot, saturated judge): R1 to R4 together take dead ti
 from 10.5 s to 3-4 s. With a healthy judge and the controller (the owner's 3090) the gain is R2 plus R3 (~4-5 s a turn) and
 R5's GPU share.
 
+## Build R1-R5 2026-11-28 (branch `v3.0-38-build`)
+
+Owner approval: 68 (2026-11-28), R3 included because the inner voice stays on. Floors are the ones in §Rows, unchanged,
+written there before any measurement below. Every row is its own install-wide switch under `sidePass.*`, on by default
+(owner rule), author-only rows on Settings → Models → Side passes (`#so-side-pass-*`), feature `side-pass-hygiene`.
+
+- **R1 lore-select wait budget** (`sidePass.loreBudget`, `LORE_PATH_BUDGET_MS` 1500, `LORE_BUSY_MEMORY_MS` 60 000):
+  `LoreSelector.askWithin` keeps one deadline per player turn (chat, player row, checkpoint, scope hash); each selection
+  waits only until that deadline, so a later member of the round (or a swipe) does not wait again. A chunk answering after
+  the deadline lands in the round's score cache (`landLate`, run-checked), which `holdRound` already shares with later
+  members. Within a minute of a `busy`/`timeout` answer a refused chunk is re-asked off the path after its cool-down, never
+  waited for; otherwise the on-path retry stays, bounded by the deadline. Switch off = the old `askAll`.
+- **R2 talk director** (`sidePass.directorSkip`, `runtime/talkDecide.ts`): one candidate with silence not allowed is the
+  rules pick (no judge, no director; a chain step only when the director would have run); a player line naming one member
+  stays the mention pick without the director; when judge and director are both needed they start together, the first
+  usable answer wins and the director's request is aborted when the judge wins. Switch off = judge, then director, in series.
+- **R3 inner beat** (`sidePass.innerWait`): `ensureFor` does not wait on an in-flight prefetch older than 3 s
+  (`INNER_STALE_PREFETCH_MS`) and never starts a second draft-time call after waiting on a young one. **Deviation: the
+  "prefetch only the talk pick" half was built, replayed offline and not adopted** (decision Claude 2026-11-28, below):
+  the boundary prefetch keeps `likelyNextSpeakers` and the existing fan-out (`lead` = 1 member, `top2` = 2).
+- **R4 side slot** (`sidePass.sideSlot`): when the reply connection is llama.cpp Text Completion on a plain llama-server
+  (`/props` `total_slots` >= 2 and no `so_broker`, which the controller gateway now adds to its `/props`), side requests on
+  a llama.cpp profile with the same URL carry `id_slot` = last slot (`stHost/sideSlot.ts` port, set by lazy
+  `runtime/sideSlotHost.ts`), and non-dry Generate payloads in the story chat carry `id_slot: 0` (`runtime/chatSlot.ts`),
+  so the chat slot keeps its KV state. The controller is untouched: its gateway already pins chat/side slots
+  (`slots.chat|side`) and the RAM member cache owns slot state, so the extension sends nothing there. Probe = the cached
+  (60 s) `servedContext` `/props` read, no new request.
+  VRAM: the runbook's plain server already runs `--parallel 4 --kv-unified` (49152 shared), so R4 costs nothing there
+  (side requests go to slot 3, the chat to slot 0). A one-slot rented server needs `--parallel 2 --kv-unified` at the same
+  `--ctx-size` (one KV pool, per-slot `n_ctx` unchanged, so `context-over-server` reads the same); the cost is the second
+  slot's compute buffer, ~0.5 GiB and +0.2 s TTFT per the 06 parallel-2 measurement. Without `--kv-unified` the per-slot
+  context halves and `--ctx-size` must double (KV doubles). `--no-slots` hides `/slots`: the R4 measurement run needs it off
+  to count chat-slot erases.
+- **R5 cadence** (`sidePass.cadence`): (a) curator in `review` with Author view off and no author decision in this chat
+  (`curatorQuiet`: no decline, no accepted/applied non-warden op) is not scheduled on scene breaks (checkpoint changes keep
+  it); lore creation in that state asks only when a name two facts share is covered by no entry or cast member
+  (`loreUncovered.ts`, skip `covered`, no call). (b) living director on a local fallback authoring route (resolved
+  `source: "fallback"` profile) pauses after 2 failed drafts per frontier (`pausedAfterRefusals`, journaled once; `due`,
+  branch and prefetch). (c) shadow polish asks at most once a player turn (`rate-limited` record otherwise).
+
+Thinking and the inner voice are untouched (owner rule). Code budgets: `livingCoordinator.ts` was at the 560 coordinator
+budget, so the journal text and the pause rule moved out (`livingProposals.proposalJournal`, `sidePassCadence`); the
+stagecraft lore deps left `wireCoordinators` (`stagecraftLore`). Main bundle 1,297,548 B (budget 1,300,000; R4's plan and
+the lore-name scan live in lazy chunks).
+
+### Offline measurements 2026-11-28 (counts only, sessions A = T2-2-p61e4, B = T1-6-2/-5/-6, plus T1-6-1)
+
+- **R1** replay of recorded lore judge latencies (per player turn, selections clustered, path wait = sum of each
+  selection's slowest chunk): healthy judge (B) **46 of 48 turns finish inside 1.5 s** -> picks identical on 0.96 of
+  turns (floor >= 0.9: **PASS**, estimate from latencies, not a full selection replay); turn wait median 0.53-0.73 s, p90
+  1.0-1.5 s, unchanged by the budget. Saturated judge (A): 0 of 104 lore calls answered, path wait median 7.9 s, p90
+  11.7 s, mean 8.8 s a turn -> capped at 1.5 s (**~7.3 s a turn off the path**; plan estimate up to ~11). T1-6-1 (4
+  contended slots) 4 of 10 turns inside. 0 turns over budget holds by construction (unit tests); forced-lost share and the
+  payload goldens with a judge that answers are **owed on the GPU row**.
+- **R2** replay of recorded talk decisions and judge-director calls: A 85 decisions (director 38, rules 23, fallback 9,
+  spotlight 7, judge 4, mention 4), 57 judge-director calls of which 52 timed out (90 s of judge wait in 30 turns), 47
+  director LLM calls; B 34 decisions, 32 by the judge, 2 by the director, 3 LLM calls. **No one-candidate pool in any of the five sessions**,
+  so the skip saves no LLM call there; the parallel start saves the judge wait in front of each LLM call (A ~47 x 1.5 s =
+  **~2.3 s a turn**; plan estimate 3-4 s). Chosen speaker vs control: the director answered in 5-11 s against the judge's
+  1.5 s timeout in every recorded case, so the first usable answer is the series answer: **1.0 on replay** (floor >= 0.9),
+  silence/hand-back unchanged. j5-group-direction x2 **owed on the GPU**.
+- **R3** replay of the prefetch pick against the next voice actually drafted, 243 prefetch boundaries in 5 sessions:
+  current pick (`likelyNextSpeakers`, top 1) hit 81 (0.33); talk-informed pick (named-and-unanswered first, no repeat
+  inside the round) 69 (0.28); named-then-current 57; the last speaker 80; current + last speaker (2 calls) 148 (0.61).
+  The talk-informed pick is worse, so it was not adopted; R3 ships only the waits. Expected effect on the R3 floors: beat
+  presence may drop slightly (no wait on a prefetch running > 3 s, no second draft-time call); the unused share is not
+  moved by this build (A 0.22 vs floor 0.10: **expected MISS**, recorded, not retuned). Both **owed on the GPU row**.
+- **R4** no offline number: TTFT median down >= 30 % on a 10-turn row, 0 chat-slot erases and byte-identical payload
+  goldens are **owed** (GPU, plain llama-server with `/slots` on).
+- **R5** unit-proven: <= 2 refused drafts per frontier on a local route (control: none on a remote route), one polish call
+  a turn, no lore-creation call without an uncovered name. Proposals-per-checkpoint under `auto` and living applied
+  proposals on the remote route are unchanged by construction (the rules only act in `review`+quiet and on `fallback`
+  routes); the replay floors are **owed** with the GPU rows.
+
+### Owed GPU rows (Vast, after the final-batch run; ask the owner before starting box servers)
+
+- j5-group-direction x2 (R2), the TTFT 10-turn model-lane row on the plain server with `/slots` on (R4, also R1 path wait),
+  replayed decisions on a fresh session of the T2 charter with `so-sidepass-cost.mts` before/after (R1-R5).
+
 ## Unresolved questions
 
 - H6 `generation-body-rewriter`: detect TavernOS by folder only, or also probe `window.fetch !== nativeFetch`? Default
@@ -237,6 +317,11 @@ R5's GPU share.
 - R4 needs `--parallel 2` on rented plain slots (Vast runbook): acceptable VRAM (~0.5 GiB) on a 32K Artemis slot?
 - Session baseline runs the curator in `review`: switch the T-charters to the product default `auto` so curator value is
   measurable?
+- R3: the talk-informed prefetch pick replayed worse (69 vs 81 of 243) and was dropped; the unused-share floor (<= 0.10)
+  then has no lever in this build. Try the 2-call `top2` arm (current pick + last speaker, 148 of 243 hits) as an owner
+  decision on GPU cost, or accept the miss?
+- R4 on the Vast plain server: the runbook's `--parallel 4 --kv-unified` already gives the slots; the measurement row needs
+  `--no-slots` dropped for one run to count chat-slot erases. OK to restart the box server for that (after the final batch)?
 
 ## Gate record
 
@@ -252,3 +337,23 @@ R5's GPU share.
   change): test 267.6 s, build, test:debug (includes `sidePassCost.test.mts`), typecheck, typecheck:test, lint,
   debug:typecheck, test:plugin, test:release all green; replay and Storybook reused green on the same tree. Not a clean
   non-resume run: owed before any merge.
+
+### Build R1-R5 2026-11-28 (branch `v3.0-38-build`, code a6c4c9cc7 + bb9895359)
+
+- `npm run gates:quick`: green 238.2 s (typecheck, typecheck:test, lint changed, jest related, defect replay cached).
+- Full gates on Vast CPU, no `--resume`: `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree
+  C:/dev/so-38-build` on bb9895359 (snapshot e0f963dd9, run 20261128T234156-eadbqw): build, test:replay, typecheck,
+  typecheck:test, lint, test:release, debug:typecheck, test (156.2 s), test-storybook:ci (303.5 s) ok on the box; build,
+  test:debug, test:plugin ok here. GREEN. The first run (a6c4c9cc7) was RED on two census guards (ownership site rows,
+  a silent catch), the plan 24 matrix row, and test:debug's so-run-header unlaned test timing out while a local lane was
+  up; all fixed or cleared in bb9895359, rerun from scratch.
+- Main bundle 1,297,548 B at the live check (budget 1,300,000).
+- Live (no-model lane 61, offline seed, images/sprites off, frozen bundle 76aea616 from this worktree; never the owner's
+  ST, GPU or controller): `sidePass` defaults all on; Settings -> Models -> Side passes shows the five switches in Author
+  view; each toggles off (stored as `{"<key>":false}`) and back (delta empty). The first check caught
+  `setGlobalSettings` dropping the new section (fixed in settingsStore). Scenarios `--sandbox` on the same bundle:
+  v28-35-living-rollback (17 steps), v28-40-living-divergence-prefetch (43), v30-51-director-choice (23),
+  v28-25-curator-constant-review (24): all ok, cleanup clean. Real-model live gate NOT run (GPU rows owed, see §Build);
+  **the real-LLM gate is not green**.
+- Offline replays: scratch scripts over the private session evidence (counts above), not committed.
+- Not merged, pushed, staged or installed.

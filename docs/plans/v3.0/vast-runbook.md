@@ -88,6 +88,10 @@ reports the served 131072). Back to local = the old URL. Image generation is unc
   default to `nproc` (llama.cpp counts the host's 64 cores, not the container's 6).
   Knobs: `CTX` (default 49152, the 3090 value), `PARALLEL`, `NMAX`, `NGL`, `FIT`, `THREADS`, `PORT`,
   `EXTRA_ARGS` (anything with `--host`/`0.0.0.0` is refused).
+  Side slot (v3.0 38 R4, `sidePass.sideSlot`, on): with these 4 unified slots the extension sends side passes with
+  `id_slot: 3` and replies with `id_slot: 0`, so a side pass never takes the chat slot's KV state; no extra VRAM (one
+  49152 pool). A one-slot server needs `PARALLEL=2` with `--kv-unified` at the same `CTX` (~0.5 GiB compute buffer, 06).
+  The controller path is untouched (its `/props` carries `so_broker`). To count chat-slot erases, run without `--no-slots`.
 - **Windows**: `so-pod.mts` (tunnel `127.0.0.1:18080+k` -> box `127.0.0.1:18080`, samples, log pull, release) and one
   lane retargeted with `st-lanes.mts pod <n> <k> --from-local`. Pick a k > 0 with no `<so-lanes>/pods/<k>` dir (0-5
   hold released RunPod evidence; the first run used **k=6, port 18086**). The lane-load rule counts lanes per pod and
