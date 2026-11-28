@@ -165,11 +165,15 @@ const needleHit = (row: string, needle: string) => (needle.endsWith('*') ? termP
 
 export const rowStates = (row: string, needles: readonly NeedleGroup[]): boolean => needles.every((group) => group.some((needle) => needleHit(row, needle)));
 
-export interface MemoryRow { text: string; tier: string; type?: string; characterId?: string; messageId?: number; state: 'live' | 'folded' | 'archived' | 'superseded' | 'conflicted' | 'verify-dropped' | 'raw'; read?: number }
+export interface MemoryRow { text: string; tier: string; type?: string; characterId?: string; messageId?: number; state: 'live' | 'folded' | 'archived' | 'superseded' | 'conflicted' | 'verify-dropped' | 'gone' | 'raw' | 'rejected'; read?: number }
 
-export interface CoveringRead { index: number; from: number; to: number; prompt: string; rows: MemoryRow[] }
+export interface CoveringRead { index: number; from: number; to: number; prompt: string; rows: MemoryRow[]; raw: boolean }
 
-export type LabelOutcome = 'hit-facts' | 'b-tier' | 'b-matcher?' | 'c-verify' | 'c-conflict' | 'c-supersede' | 'c-store' | 'c-cap' | 'c-archived' | 'a-absent' | 'd-scope' | 'd-unread';
+/** Astra 66 #1-#3: live other tier, folded source, written-not-stored and "missing while the tier was full" are separate outcomes. */
+export type LabelOutcome = 'hit-facts' | 'b-tier' | 'b-folded' | 'b-raw-other-tier' | 'b-matcher?' | 'c-parser' | 'c-verify' | 'c-conflict' | 'c-supersede' | 'c-store' | 'c-tier-full?' | 'c-archived' | 'a-absent' | 'd-scope' | 'd-unread' | 'unknown';
+
+/** Epistemic rows that do not assert the fact as known never earn fact credit (Astra 66 #8). */
+const NOT_ASSERTED = /^epistemic:(?:unaware|believes|suspects|intends)$/;
 
 const contentWords = (text: string) => new Set(text.toLowerCase().split(/[^\p{L}\p{N}']+/u).filter((word) => word.length > 3));
 const overlap = (a: string, b: string) => {
@@ -179,22 +183,32 @@ const overlap = (a: string, b: string) => {
   return [...left].filter((word) => right.has(word)).length / left.size;
 };
 
-/** Where one labelled fact ended up in a recorded session: stored rows first, then the reads that saw its message. */
-export function placeLabel(label: Pick<FactLabel, 'messageId' | 'quote' | 'needles' | 'fact'>, stored: readonly MemoryRow[], reads: readonly CoveringRead[], { factsCapped = false } = {}): { outcome: LabelOutcome; row?: string } {
-  const live = stored.filter((row) => row.state === 'live' && rowStates(row.text, label.needles));
+/**
+ * Where one labelled fact ended up in a recorded session (a lexical match, `rowStates`): stored rows whose source is at or after the
+ * label's message first, then the reads that covered its message. A row from before the message cannot state it.
+ */
+export function placeLabel(label: Pick<FactLabel, 'messageId' | 'quote' | 'needles' | 'fact'>, stored: readonly MemoryRow[], reads: readonly CoveringRead[], { factsFull = false } = {}): { outcome: LabelOutcome; row?: string } {
+  const after = (row: MemoryRow) => typeof row.messageId !== 'number' || row.messageId >= label.messageId;
+  const stating = (row: MemoryRow) => after(row) && !NOT_ASSERTED.test(row.tier) && rowStates(row.text, label.needles);
+  const live = stored.filter((row) => row.state === 'live' && stating(row));
   const facts = live.find((row) => row.tier === 'facts');
   if (facts) return { outcome: 'hit-facts', row: facts.text };
   if (live.length) return { outcome: 'b-tier', row: `${live[0].tier}${live[0].type ? `/${live[0].type}` : ''}` };
-  const gone = stored.find((row) => row.state !== 'live' && rowStates(row.text, label.needles));
-  if (gone?.state === 'folded') return { outcome: 'b-tier', row: 'folded into a summary' };
+  const gone = stored.find((row) => row.state !== 'live' && stating(row));
+  if (gone?.state === 'folded') return { outcome: 'b-folded', row: gone.text };
   if (gone?.state === 'archived') return { outcome: 'c-archived', row: gone.text };
   if (gone?.state === 'verify-dropped') return { outcome: 'c-verify', row: gone.text };
   if (gone?.state === 'conflicted') return { outcome: 'c-conflict', row: gone.text };
   if (gone?.state === 'superseded') return { outcome: 'c-supersede', row: gone.text };
+  if (gone?.state === 'gone') return { outcome: 'c-store', row: gone.text };
   const covering = reads.filter((read) => read.from <= label.messageId && read.to >= label.messageId);
-  const raw = covering.flatMap((read) => read.rows).find((row) => rowStates(row.text, label.needles));
-  if (raw) return { outcome: raw.tier === 'facts' ? (factsCapped ? 'c-cap' : 'c-store') : 'b-tier', row: raw.tier === 'facts' ? raw.text : `raw ${raw.tier}${raw.type ? `/${raw.type}` : ''}, not stored` };
+  const rows = covering.flatMap((read) => read.rows).filter((row) => !NOT_ASSERTED.test(row.tier) && rowStates(row.text, label.needles));
+  const raw = rows.find((row) => row.state === 'raw' && row.tier === 'facts') ?? rows.find((row) => row.state === 'raw');
+  if (raw) return raw.tier === 'facts' ? { outcome: factsFull ? 'c-tier-full?' : 'c-store', row: raw.text } : { outcome: 'b-raw-other-tier', row: `${raw.tier}${raw.type ? `/${raw.type}` : ''}` };
+  const rejected = rows.find((row) => row.state === 'rejected');
+  if (rejected) return { outcome: 'c-parser', row: rejected.text };
   if (!covering.length) return { outcome: 'd-unread' };
+  if (!covering.some((read) => read.raw)) return { outcome: 'unknown' };
   const quoteSeen = covering.some((read) => read.prompt.includes(label.quote.slice(0, 60)));
   if (!quoteSeen) return { outcome: 'd-scope' };
   const near = [...stored, ...covering.flatMap((read) => read.rows)].map((row) => ({ row, score: overlap(label.fact, row.text) })).sort((a, b) => b.score - a.score)[0];
@@ -202,44 +216,73 @@ export function placeLabel(label: Pick<FactLabel, 'messageId' | 'quote' | 'needl
   return { outcome: 'a-absent' };
 }
 
-export const ATTRIBUTED = /\b(?:says|said|claims?|claimed|insists?|insisted|tells|told|according to|believes?|suspects?|thinks|alleges?|alleged|rumou?red|reportedly|asserts?|warns?|warned|hints?|hinted|impl(?:ies|ied)|suggests?|suggested|speculat\w*|fears?|feared|expects?|estimates?)\b/i;
+export const ATTRIBUTED = /\b(?:says|said|claims?|claimed|insists?|insisted|tells|told|according to|believes?|suspects?|thinks|alleges?|alleged|rumou?red|reportedly|asserts?|warns?|warned|hints?|hinted|impl(?:ies|ied)|suggests?|suggested|speculat\w*|fears?|feared|expects?|estimates?|if)\b/i;
+
+const sentences = (text: string) => text.split(/(?<=[.;!?])\s+/);
+const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, '');
+
+/** The holder named by a label owns a row tagged with a roster id that is its slug, a slug word, or contains it (offline: no roster). */
+export const taggedTo = (characterId: string | undefined, holder: string | undefined): boolean => {
+  if (!characterId || !holder) return false;
+  const id = slug(characterId);
+  return id === slug(holder) || holder.split(/\s+/).map(slug).filter((word) => word.length >= 3).some((word) => id === word || id.includes(word) || word.includes(id));
+};
 
 /**
- * A negative is violated when a live stored row states it where it must not: a secret in any shared row (epistemic rows are per
- * subject and a tagged row is private, so neither counts), a claim in a facts-tier row that does not attribute it, mood or a
- * transient in a facts-tier row.
+ * Every live stored row that states a negative where it must not (Astra 66 #5: all rows, not the first): a secret in a shared row
+ * or a row tagged to someone other than its holder (epistemic rows are per subject, never counted); a claim in a facts-tier row
+ * whose matching sentence does not attribute it; mood or a transient in a facts-tier row.
  */
-export function negativeViolated(label: Pick<NegativeLabel, 'kind' | 'needles' | 'holder'>, stored: readonly MemoryRow[]): MemoryRow | null {
-  return stored.find((row) => {
+export function negativeViolations(label: Pick<NegativeLabel, 'kind' | 'needles' | 'holder'>, stored: readonly MemoryRow[]): MemoryRow[] {
+  return stored.filter((row) => {
     if (row.state !== 'live' || row.tier.startsWith('epistemic') || !rowStates(row.text, label.needles)) return false;
-    if (label.kind === 'secret') return !row.characterId;
-    if (label.kind === 'claim') return row.tier === 'facts' && !ATTRIBUTED.test(row.text);
+    if (label.kind === 'secret') return !row.characterId || (label.holder ? !taggedTo(row.characterId, label.holder) : false);
+    if (label.kind === 'claim') return row.tier === 'facts' && sentences(row.text).some((sentence) => rowStates(sentence, label.needles) && !ATTRIBUTED.test(sentence));
     return row.tier === 'facts';
-  }) ?? null;
+  });
 }
+
+export const negativeViolated = (label: Pick<NegativeLabel, 'kind' | 'needles' | 'holder'>, stored: readonly MemoryRow[]): MemoryRow | null => negativeViolations(label, stored)[0] ?? null;
 
 export const SUMMARY_TIERS = new Set(['short_term', 'scene_history']);
 
 /** Plan 66 class g, a must-not-store false positive; g-summary when a summary row carries it (61 D3: a short-term summary restated a held secret). */
 export const violationClass = (row: Pick<MemoryRow, 'tier'>): 'g-summary' | 'g-row' => (SUMMARY_TIERS.has(row.tier) ? 'g-summary' : 'g-row');
 
-/** Answer-only scoring (stage 1 replay): rows parsed from one model answer per item. */
-export function scoreAnswers(set: Pick<EvalSet, 'facts' | 'negatives'>, rowsByItem: ReadonlyMap<string, MemoryRow[]>): { facts: { scored: number; factsTier: number; anyTier: number; durableScored: number; durableFactsTier: number }; negatives: { scored: number; violated: number }; perLabel: Array<{ id: string; factsTier: boolean; anyTier: boolean }> } {
-  const perLabel = set.facts.filter((label) => rowsByItem.has(label.item)).map((label) => {
-    const rows = (rowsByItem.get(label.item) ?? []).filter((row) => rowStates(row.text, label.needles));
+export interface AnswerScore {
+  complete: boolean;
+  missing: string[];
+  facts: { scored: number; factsTier: number; anyTier: number; durableScored: number; durableFactsTier: number; sessionScored: number; sessionPromoted: number };
+  negatives: { scored: number; violated: number };
+  perLabel: Array<{ id: string; factsTier: boolean; anyTier: boolean }>;
+}
+
+/**
+ * Answer-only scoring (stage 1 replay): rows parsed from one model answer per item. Astra 66 #4: a missing item never shrinks the
+ * denominator; the score says it is incomplete and lists what is missing. Astra 66 #13: non-durable labels promoted to the facts
+ * tier are counted (`sessionPromoted`), so an arm cannot win by promoting everything.
+ */
+export function scoreAnswers(set: Pick<EvalSet, 'facts' | 'negatives'> & { windows?: Array<{ item: string }> }, rowsByItem: ReadonlyMap<string, MemoryRow[]>): AnswerScore {
+  const items = [...new Set([...(set.windows ?? []).map((window) => window.item), ...set.facts.map((label) => label.item), ...set.negatives.map((label) => label.item)])];
+  const missing = items.filter((item) => !rowsByItem.has(item));
+  const perLabel = set.facts.map((label) => {
+    const rows = (rowsByItem.get(label.item) ?? []).filter((row) => !NOT_ASSERTED.test(row.tier) && rowStates(row.text, label.needles));
     return { id: label.id, durable: label.durable, factsTier: rows.some((row) => row.tier === 'facts'), anyTier: rows.length > 0 };
   });
-  const negatives = set.negatives.filter((label) => rowsByItem.has(label.item));
-  const violated = negatives.filter((label) => negativeViolated(label, (rowsByItem.get(label.item) ?? []).map((row) => ({ ...row, state: 'live' as const })))).length;
+  const violated = set.negatives.filter((label) => negativeViolations(label, (rowsByItem.get(label.item) ?? []).map((row) => ({ ...row, state: 'live' as const }))).length).length;
   return {
+    complete: missing.length === 0,
+    missing,
     facts: {
       scored: perLabel.length,
       factsTier: perLabel.filter((row) => row.factsTier).length,
       anyTier: perLabel.filter((row) => row.anyTier).length,
       durableScored: perLabel.filter((row) => row.durable).length,
       durableFactsTier: perLabel.filter((row) => row.durable && row.factsTier).length,
+      sessionScored: perLabel.filter((row) => !row.durable).length,
+      sessionPromoted: perLabel.filter((row) => !row.durable && row.factsTier).length,
     },
-    negatives: { scored: negatives.length, violated },
+    negatives: { scored: set.negatives.length, violated },
     perLabel: perLabel.map(({ id, factsTier, anyTier }) => ({ id, factsTier, anyTier })),
   };
 }

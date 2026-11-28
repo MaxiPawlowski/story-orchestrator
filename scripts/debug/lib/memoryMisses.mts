@@ -133,10 +133,12 @@ function placeNeedle(needle: string, context: MissContext): { class: MissClass; 
   return { class: 'a-absent', where: 'nowhere in the answer' };
 }
 
-export interface FactsSpec { minCount?: number; mustContain?: string[]; mustNotContain?: string[]; none?: string; scope?: string }
+export interface FactsSpec { minCount?: number; mustContain?: string[]; mustNotContain?: string[]; none?: string; scope?: string; modes?: Record<string, 'term' | 'prefix'> }
 
-export function factsMisses(spec: FactsSpec | undefined, context: MissContext, match: (haystack: string, needle: string) => boolean = (haystack, needle) => termPresent(haystack, needle, 'term')): Miss[] {
+/** Astra 66 #12: the fixture's own `modes` decide term vs prefix, as in the live suite. */
+export function factsMisses(spec: FactsSpec | undefined, context: MissContext): Miss[] {
   if (!spec || typeof spec.none === 'string' || spec.scope === 'golden') return [];
+  const match = (haystack: string, needle: string) => termPresent(haystack, needle, spec.modes?.[needle] === 'prefix' ? 'prefix' : 'term');
   const factsText = joined(context.parsed.factsTier);
   const misses: Miss[] = [];
   for (const needle of (spec.mustContain ?? []).filter((entry) => entry.trim())) {
@@ -150,7 +152,7 @@ export function factsMisses(spec: FactsSpec | undefined, context: MissContext, m
   return misses;
 }
 
-export interface IntentsSpecLite { expect?: Array<{ subject: string; anyOf: string[] }>; players?: string[]; none?: string; scope?: string }
+export interface IntentsSpecLite { expect?: Array<{ subject: string; anyOf: string[]; modes?: Record<string, 'term' | 'prefix'> }>; players?: string[]; none?: string; scope?: string }
 
 const lower = (value: unknown) => String(value ?? '').trim().toLowerCase();
 
@@ -162,7 +164,7 @@ export function intentsMisses(spec: IntentsSpecLite | undefined, context: MissCo
   const taken = new Set<number>();
   for (const claim of spec.expect) {
     const subject = lower(claim.subject);
-    const fits = (content: string, test = (h: string, n: string) => termPresent(h, n, 'term')) => claim.anyOf.some((needle) => test(lower(content), lower(needle)));
+    const fits = (content: string, test?: (h: string, n: string) => boolean) => claim.anyOf.some((needle) => (test ?? ((h: string, n: string) => termPresent(h, n, claim.modes?.[needle] === 'prefix' ? 'prefix' : 'term')))(lower(content), lower(needle)));
     const own = intends.map((row, index) => ({ row, index })).filter(({ row, index }) => !taken.has(index) && lower(row.subject) === subject && !playerSet.has(lower(row.subject)));
     const hit = own.find(({ row }) => fits(row.content));
     if (hit) { taken.add(hit.index); continue; }

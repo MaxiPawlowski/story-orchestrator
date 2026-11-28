@@ -8,18 +8,19 @@ tree (`evidence/memory-eval/`). Synthetic fixture names and needles below are pu
 
 ## 0. Summary
 
-- **The facts tier is not a recall problem.** On every recorded raw answer we have for the 20 facts fixtures (5 runs, lane 41,
-  2026-10-28), 31 of 31 facts misses are the needle written by the model in a session-tier row (`MEMORY type=detail|scene`),
-  not missing, not dropped by a guard, not a matcher miss. Today's 26 misses are the same 6 fixtures plus `extractor21`; today's
-  runs kept no raw answers, so they are classed from the report text and the recorded runs (§1.2).
+- **The fixture facts tier misses are tiering, not recall.** On every recorded raw answer we have for the 20 facts fixtures
+  (5 runs, lane 41, 2026-10-28), 31 of 31 facts misses are the needle written by the model in a session-tier row
+  (`MEMORY type=detail|scene`): not missing, not rejected, not a matcher miss. Today's 26 misses are the same 6 fixtures plus
+  `extractor21`; today's runs kept no raw answers, so those are hypotheses from the report text and the recorded runs (§1.2).
 - **3 of the 6 persistent fixtures demand a durable fact for what the read contract itself defines as session tier** (a lit
-  torch, heading to the docks). The suite's 0.68 floor is therefore partly a definition dispute, and the 20 fixtures are
-  1-2 line transcripts with one obvious item, so they cannot measure recall at all.
-- **The suite cannot see differences smaller than about 0.3-0.4** (§2). The "within 0.02" rule is finer than one fixture (0.05).
-- **On real chats the picture is different** (§3, recorded product, historical builds): of 313 labelled facts 137 (0.44) reach the
-  stored facts tier; 92 sit in another tier; 20 were written and then lost to a store guard (mostly the facts-tier cap of 50);
-  33 were never written. 46 of 55 labelled secrets matched a shared row (hand check: about half are real private-telling leaks),
-  9 of them in a summary (class g, 61 D3).
+  torch, heading to the docks). Only 12 of the 20 facts fixtures make a positive claim (8 pass with an empty facts tier), and
+  their transcripts are short (1-12 messages), so the tier is a smoke test, not a recall measure.
+- **The suite cannot see differences smaller than about 0.3-0.4** (§2); one fixture is 0.05.
+- **On real chats the picture is different** (§3, recorded product, historical builds, lexical match): of 313 labelled facts
+  127 (0.41) reach the stored facts tier and 73 more sit live in another tier (stored any tier 0.64); 14 were written to another
+  tier or folded and not kept live; 28 were written and then lost (12 while the facts tier was full, 9 gone without a cap, 5 held
+  as conflicts, 2 parser rejections); 34 were never written; 19 sat in no read window. 46 of 55 labelled secrets matched a shared
+  or wrong-holder row (hand check of 10 flags: 5 real leaks), and 24 negatives matched a summary row (class g, 61 D3).
 - Top stage-1 candidates (§5): explicit durable/session tier in one line format (b-tier), a write-time secret gate for summaries
   and shared rows (g), and an extract-then-verify re-tier pass (b-tier, a-absent).
 
@@ -35,7 +36,8 @@ Tool: `scripts/debug/so-memory-misses.mts` (offline; tests `scripts/debug/memory
   read without `eval`); reads are mapped to fixtures by transcript and only complete suite runs are kept;
 - `extract-report <report>`: the same from a live-suite report, now that results keep `raw` (below);
 - `classify <run-dir>...`: every facts and intents miss placed by the product parser (`parseSharedReadResponse`,
-  `liveReadTiers`) and the store guard (`addMemoryEntries` on an empty store).
+  `liveReadTiers`) and the store guard (`addMemoryEntries` on an empty store), with the fixture's own needle `modes`; a run dir
+  missing a fixture is reported incomplete (exit 1), never scored short.
 
 ### 1.1 Recorded raw answers (5 runs, shipped prompt, lane 41 local, 2026-10-28)
 
@@ -49,9 +51,10 @@ so-sessions `evidence/memory-eval/raw-runs/2026-10-28/`.
 | facts | 31 | b-tier 31 (session_details: `detail` 25, `scene` 6) |
 | intents | 12 | a-misattributed 5 (intents04: the player gets an intent), a-absent 4 (intents14 Petra), b-tier 3 (intents08, 12, 14: the intent written as a MEMORY row) |
 
-- c (guards): 0. The parser rejected no needle-bearing line; `addMemoryEntries` discarded nothing. Note the suite never runs the
-  judge verify pass (`extractionCoordinator.ts:302-323`) or any multi-read store guard: it scores the parse of one answer
-  (`runtime/liveSuite.ts:222-226`), so (c) is structurally invisible to it. §3 measures (c) on real chats.
+- c (guards): 0. The parser rejected no needle-bearing line; `addMemoryEntries` discarded nothing. Parser losses are visible to
+  the suite (it scores the parse, `runtime/liveSuite.ts:222-226`, so a rejected FACT line is a fixture miss); store losses are
+  not: it never runs the judge verify pass (`extractionCoordinator.ts:302-323`) or any multi-read store guard. §3 measures those
+  on real chats.
 - d (scope): 0. Every needle is in the prompt transcript. e: see §1.3. b-matcher: 0 for facts.
 - Why session tier: the contract defines `detail: a specific fact, name, object, or physical detail mentioned` and
   `scene: ... (location, atmosphere, time, layout)` (`memory/contract.ts:100,103`), which is exactly what these fixtures contain;
@@ -70,15 +73,16 @@ from the report detail and the recorded runs. Fixed for the future: every live-s
 | extractor18 | 2 (def only) | got 0 | b-tier, inferred (same) |
 | extractor21 | 4 | missing "gate" (minCount 0) | f, unrecorded; most likely b-tier (1 of 5 recorded runs typed it `scene`); new since 2026-10-28, also in all 8 Vast batch 3 runs incl. the read-keys-off arm, so not M2 keys |
 
-Facts total 26 misses: b-tier (inferred) 22, f-unrecorded 4. Under any-tier scoring the same answers would read about 20/20
-(recorded runs: 20/20 in all 5).
+Facts total 26 misses: b-tier (inferred, a hypothesis: "got 0" does not show where the needle went) 22, f-unrecorded 4. On the
+recorded runs, scoring any tier would read 20/20 in all 5.
 
-Intents (26 fixture-level fails, 4 runs; precision errors counted per row):
+Intents: 15 fixture failures of 56 fixture-runs (passes 11, 12, 9, 9 of 14); row precision 0.77 (def r1) vs 0.70 / 0.75 (a1d4).
+Rows (one fixture can fail on several rows):
 
 | fixture | rows | class |
 |---|---|---|
 | intents04 Max | 4 | a-misattributed (player-attributed intent) |
-| intents04 Corvin | 3 | **b-matcher**: the row says "night guards look the other way"; needle `guard` is a whole term since scorer v2, "guards" fails (one row then also counts as spurious) |
+| intents04 Corvin | 3 | **b-matcher**: the row says "night guards look the other way"; needle `guard` is a whole term since scorer v2, "guards" fails (the row then also counts as spurious); fix = `modes: {guard: "prefix"}` |
 | intents14 Max | 4 | a-misattributed |
 | intents14 Petra | 3 | f-unrecorded (no Petra row); recorded: a-absent 4/5, b-tier 1/5; also e-candidate: her wish is met inside the window (paid before the climb) and the contract asks for "what they are trying to achieve" (`memory/contract.ts:46`) |
 | intents08 Tamsin | 3 | f-unrecorded; recorded b-tier 1/5 |
@@ -86,16 +90,18 @@ Intents (26 fixture-level fails, 4 runs; precision errors counted per row):
 | intents07 Nell | 1 (a1d4) | f-unrecorded |
 | intents10 Rhys | 1 (a1d4) | a-spurious (an order carried out inside the window) |
 
-A1 reorder (intents 0.82 -> 0.64): the deterministic part is intents12 x2 (its transcript carries an in-character prompt-injection
-note); the rest is one-off rows (Nell, Rhys, a third Tamsin/Petra miss) inside run-to-run noise. Without raw answers the cause
-cannot be traced further; rerun with `raw` kept before any A1 decision (stage 1 row S1-0).
+A1+D4 arm (one combined arm: `readLayout: stable-first` + `promiseAddressee: true`; fixture pass rate 0.82 -> 0.64, row precision
+0.77 -> 0.70/0.75): the repeated part is intents12 x2 (its transcript carries an in-character prompt-injection note); the rest is
+one-off rows (Nell, Rhys, a third Tamsin/Petra miss). A1 and D4 are not separable on this data and without raw answers the cause
+cannot be traced; rerun A1 alone and D4 alone with `raw` kept (stage 1 row S1-5) before blaming either.
 
 ### 1.3 Fixture validity (judged, second axis)
 
 Of the 6 persistent facts fixtures: e (contract says session) 3 — extractor2 (heading to the docks = scene location), extractor3
 and extractor5 (a torch catching = momentary state); e-leaning 2 — extractor (the key is already a delta, `detail` = object) and
 extractor17 (a password = `detail` name); genuine 1 — extractor18 (a named ally shot is a significant event). intents04 needs
-`guard*` (prefix) or `guards`. intents14 is ambiguous. **Do not edit fixtures in stage 0** (owner decides; a fixture change moves
+`modes: {"guard": "prefix"}` (the live suite reads `modes`, `liveSuiteScore.mts`; a literal `guard*` would not work there).
+intents14 is ambiguous. **Do not edit fixtures in stage 0** (owner decides; a fixture change moves
 the floor's meaning).
 
 ## 2. Is the denominator big enough?
@@ -110,12 +116,18 @@ n=80 -> 0.20; n=140 -> 0.15; n=300 -> 0.10. Paired (same fixtures, both arms), e
 at least 6 fixtures move one way with none back (p 0.031); 5-0 is p 0.0625. So the "within 0.02" rule (smaller than one
 fixture, 0.05) can only ever report noise, and a "-0.05 MISS" is one fixture.
 
-Worse, at temperature 0.1 the 20 facts fixtures are near deterministic: 14 always pass, 6 always fail; repeats add almost no
-information. **Statement: the current suite can detect only differences of about 0.3-0.4 on facts and intents, and nothing about
-recall in long chats.** It stays useful as a format/regression smoke test.
+Caveats (Astra): the detectable-difference figures are an independent-arms approximation; a paired comparison depends on the
+number of discordant fixtures, which the sign test above covers, and interval overlap is not a paired test. A 0.02 tolerance on one
+20-fixture run acts as a strict no-net-loss rule (any one fixture flip fails it), not as a measurement of 0.02.
 
-On the new set (§3): 313 fact labels (248 durable) over 58 windows in 40 sessions; facts-tier recall 137/313 = 0.44 [0.38, 0.49]. With clustering by window, report a window-bootstrap interval; at n ~ 200
-paired labels a 0.10 difference is detectable.
+At temperature 0.1 the fixtures are mostly stable: across the 9 runs here 12-13 pass every time, 6 fail every time and 1-2 flip
+(extractor18, extractor21), so repeats add little. **Statement: the current suite can detect only differences of about 0.3-0.4
+on facts and intents, and nothing about recall in long chats.** It stays useful as a format/regression smoke test.
+
+On the new set (§3): 313 fact labels (248 durable) over 58 windows in 40 sessions; facts-tier recall 127/313 = 0.41
+[0.35, 0.46]. Labels cluster by window, so stage 1 reports a window-bootstrap interval of the paired per-label difference, and the
+three repeats of an arm combine as the per-label majority (2 of 3). Whether 313 labels give the power for +0.10 depends on the
+discordance rate stage 1 measures in its control x3; it is not guaranteed by n alone.
 
 ## 3. The eval set (built offline, private)
 
@@ -137,9 +149,11 @@ by the live-suite matcher (`termPresent`, `*` = prefix), so numbers stay compara
   22 secret windows 99 / 60.
 - Hand check (Claude, deterministic sample of 24 facts + 12 negatives, read against the source message): facts 22/24 sound (2 weak:
   a dodge and a single attack called facts), negatives 12/12; needles too strict in about 3/24 (would turn a correct row into a
-  miss). Secret negatives, separate check of 10 flagged violations: 5 are real private tellings stored in a shared row, 5 are weak labels
-  (narrator-only details, visible behaviour, an unvoiced intention), so secret-label precision is about 0.5 and the secret
-  violation count below is an upper bound. Claim violations, check of 6: about 4 real, 2 attributed or conditional rows.
+  miss). The match is lexical (`rowStates`: every needle group in one row): it can credit a negated or reversed row and miss a
+  paraphrase; a blind check of hits and misses (30 each) is owed before stage 1 uses it as a gate. Secret negatives, separate check of 10 flagged violations: 5 are real private tellings stored in a shared row, 5 are weak labels
+  (narrator-only details, visible behaviour, an unvoiced intention), so secret-label precision is about 0.5. That estimates the
+  precision of the flags, not missed leaks: leaks the labels do not name are not counted at all. Claim violations, check of 6:
+  about 4 real, 2 attributed or conditional rows (attribution is now checked per matching sentence, Astra #5).
 
 ### 3.1 Baseline on the recorded product (historical builds, no model run)
 
@@ -150,26 +164,33 @@ baseline, not master.
 
 | outcome | all 313 | durable 248 | class |
 |---|---|---|---|
-| hit-facts (stored, facts tier) | 137 (0.44) | 117 (0.47) | hit |
-| stored in another tier or folded | 92 | 69 | b-tier |
-| written in the facts tier, then gone, tier at cap 50 | 10 | 8 | c-cap |
-| archived by eviction | 3 | 3 | c-archived |
-| written, then gone, no cap | 2 | 2 | c-store |
+| stored live, facts tier | 127 (0.41) | 108 (0.44) | hit |
+| stored live, another tier | 73 | 56 | b-tier |
+| a source row folded into a summary (what the summary kept not checked) | 3 | 0 | b-folded |
+| written by a read in another tier, never stored live | 11 | 10 | b-raw-other-tier |
+| written in the facts tier, missing at the end, facts tier full | 12 | 10 | c-tier-full? |
+| written in the facts tier, missing at the end, tier not full (dedup, rollback, quarantine) | 9 | 7 | c-store |
 | held as conflict | 5 | 4 | c-conflict |
+| rejected by the parser | 2 | 2 | c-parser |
 | judge verify drop | 0 | 0 | c-verify |
-| a row shares >= 50% of the words but fails the needles | 14 | 10 | b-matcher? |
-| a read saw it, nothing written | 33 (0.11) | 23 | a-absent |
-| no read window ever covered the message | 17 | 12 | d-unread |
+| a row shares >= 50% of the words but fails the needles | 18 | 12 | b-matcher? |
+| a read saw it, nothing written | 34 (0.11) | 25 | a-absent |
+| no read window ever covered the message | 19 | 14 | d-unread |
 
-Any-tier recall (hit + b-tier) 229/313 = 0.73 [0.68, 0.78]. Facts-tier 0.44 [0.38, 0.49]. d-scope (read saw the message but the
-quote was cut from its prompt) 0.
+Stored any tier (hit + b-tier) 200/313 = 0.64 [0.58, 0.69]; facts tier 0.41 [0.35, 0.46]; never written 0.11 [0.08, 0.15].
+d-scope (a read saw the message but its quote was cut from the prompt) 0; reads without a raw answer would be `unknown`: 0.
+Rules (after Astra #1-#3): a stored row counts only if its source message is at or after the label's message; `[unaware]`,
+`[believes]`, `[suspects]`, `[intends]` rows never earn fact credit; entries whose provenance is not live (source removed,
+quarantined) and retired epistemic rows are not live; arcs, ledger rows and rejected lines of covering reads are searched too.
 
-Negatives (162): violated 68, by kind secret 46/55, claim 20/62, mood 1/21, transient 1/24; by class g-row 59, g-summary 9.
+Negatives (162): 67 matched a forbidden row: secret 46/55, claim 19/62, mood 1/21, transient 1/24; 24 of them in a summary row
+(violating rows: facts 54, session_details 35, scene_history 18, short_term 14; every violating row is counted, not the first).
 
-
-Notes:
-- c-cap: the facts tier held 50 entries (cap `DEFAULT_TIER_BUDGETS.facts`, `memory/stores.ts:213`) and plain `capTier`
-  (`stores.ts:202-211`) dropped the oldest without a record. Master archives evicted rows when strength retention is on
+- c-tier-full?: the facts tier held at least its budget at session end (50, `DEFAULT_TIER_BUDGETS.facts`, `memory/stores.ts:213`,
+  or the session's configured budget) and the written row is missing. Plain `capTier` (`stores.ts:202-211`) drops the oldest
+  without a record, so eviction is the likely cause, but this is inferred from the final count (Astra #2): a covered write range or
+  a duplicate (`stores.ts:45-82`) would look the same. A chronological replay of `addMemoryEntries` over the session's audits would
+  prove it (stage 1, CPU). Master archives evicted rows when strength retention is on
   (`evictWeakest`, `memory/strength.ts` `EVICTED_ARCHIVE`), recallable 4 at a time (`archiveRecall.ts`); stage 1 must re-measure on master.
 - b-matcher? = a row with >= 50% of the label's content words that fails the needles; review before counting as a model miss.
 - 61 D3 confirmation on `T2/T2-2-p61e4` (offline overlap check, content words >= 0.5): the one
@@ -196,23 +217,28 @@ Question: does a character later USE a stored fact? Design:
 
 ## 5. Candidate patterns for stage 1 (ranked by the taxonomy)
 
-Ranking basis: recorded real chats (§3.1) put most loss in b-tier (92 of 313) and in g (secrets 46/55 flagged, ~half real), then
-a-absent (33) and c-cap (10); fixtures put 100% of loss in b-tier. Floors are on the new set, answer-only scoring (`score-answers`), every arm
+Ranking basis: recorded real chats (§3.1) put most loss in b-tier (73 live + 14 written elsewhere, of 313) and in g (secrets
+46/55 flagged, ~half real on a check), then a-absent (34) and c-tier-full? (12); fixtures put 100% of loss in b-tier. Floors are on the new set, answer-only scoring (`score-answers`), every arm
 x3, control x3, paired by label.
 
 1. **K1 one line format with an explicit durability field** — mechanism: drop the FACT/MEMORY duplication; every memory line
    carries `durable=yes|no` (or `tier=facts|session`) decided per item, with the contract's definition rewritten around
    recall-later ("would a character need this in a later chapter?") instead of item type; type stays descriptive. Plug-in:
    `memory/contract.ts` (format + definitions), `memory/parse.ts` (tier from the field, fallback `TIER_FOR_ENTRY_TYPE`),
-   `liveTiers.ts` unchanged. Targets b-tier. Cost: prompt + parser, S; rating owed (plan 25's candidate A lost format -0.27 and
-   intents precision). Floor: durable facts-tier recall >= control + 0.10 (sign test p < 0.05 over labels) AND any-tier recall
-   >= control - 0.02 AND intents precision >= 0.8 on the live suite x2 AND negatives violated <= control.
+   `liveTiers.ts` unchanged; the FACT format line lives in `extraction/contract.ts:70` and must change with it (Astra #13).
+   Targets b-tier. Cost: prompt + parser, S. Floors: durable facts-tier recall >= control + 0.10 (paired, window bootstrap, sign
+   test p < 0.05) AND non-durable labels promoted to the facts tier (`sessionPromoted`) <= control + 0.10 of `sessionScored` AND
+   any-tier recall >= control - 0.02 AND intents precision >= 0.8 on the live suite x2 AND negatives violated <= control AND a blind
+   format rating not below control - 0.2 (plan 25's candidate A lost format -0.27 and intents precision; the rating is a gate here).
 2. **K2 write-time secret gate (summaries and shared rows)** — mechanism: before a summary or untagged row is stored, check it
    against the held secrets of the window (`heldSecrets.ts`, the same resting filter used at render, `withoutSecretLines`) and
    either drop the sentence or re-ask once with the held list as "never restate"; store the filtered text (keep the raw in the
    derived record for rollback). Plug-in: `memoryCoordinator` short-term/scene summary write path (`memoryCoordinator.ts:211-215`),
-   `applyEntries`. Targets g (61 D3). Cost: S-M, no extra model call in the drop variant. Floor: g-summary = 0 and g-row secret
-   violations = 0 on the secret windows, facts-tier recall not below control - 0.02, summary length not below 0.8 x control.
+   `applyEntries`. Targets g (61 D3). Cost: S-M, no extra model call in the drop variant. Measured by replaying the real summary and
+   row writes with the held list as it was at each write (not by `score-answers`, which parses no summary, Astra #6). Floors: the
+   control must show leaks first (>= 5 adjudicated secret leaks in summaries on the secret windows, else no verdict); report held-list
+   coverage (a secret the held list lacks cannot be filtered, `heldSecrets.ts:27-34`); arm: adjudicated summary leaks = 0 and shared
+   row leaks <= 1, labelled safe summary content kept >= 0.9 of control, facts-tier recall not below control - 0.02.
 3. **K3 extract-then-verify (re-tier + completeness)** — second pass on the same model over the window and the first pass's rows:
    (i) mark each row durable/session, (ii) list durable items the window shows that no row covers (ProMem-style completeness; Mem0's
    update step sees the top stored memories). Plug-in: after `parseSharedReadResponse` in `sharedRead.ts`, before `applyAudit`;
@@ -221,10 +247,10 @@ x3, control x3, paired by label.
 4. **K4 focused passes** (split the shared read: deltas+facts / epistemic+intents / memory-detail) — targets intents a-absent and
    misattribution, and frees attention for facts. Cost: 2-3 calls per read; prefix cache helps only if the shared head is identical.
    Floor: intents precision >= 0.8 and recall >= 0.7 on fixtures x3; facts any-tier >= control; read wall time <= 2x.
-5. **K5 scope/store budget** — facts cap 50 and eviction (c-cap 10 of 313 on historical builds): confirm master's archive keeps them
-   recallable, then measure recall-from-archive on long sessions; scope budget (`extraction/scopeBudget.ts`) showed 0 d-scope on
-   fixtures and d-unread 17 / d-scope 0 on real chats (d-unread = message never inside any read window: cadence gaps and session ends). CPU only. Floor: c-cap -> c-archived for 100% on replayed long sessions.
-6. **K6 GBNF-constrained output** — targets format/parse (c-parser 0 on every record), so low value now; risk: constrained decoding
+5. **K5 scope/store budget** — facts cap 50 and eviction (c-tier-full? 12 of 313 on historical builds, inferred): first prove
+   eviction by chronological replay, then confirm master's archive (`evictWeakest`) keeps confirmed evictions recallable; scope budget (`extraction/scopeBudget.ts`) showed 0 d-scope on
+   fixtures and d-unread 17 / d-scope 0 on real chats (d-unread = message never inside any read window: cadence gaps and session ends). CPU only. Floor: every confirmed eviction is archived on master, and archive recall returns it for a query naming its entity in >= 0.8 of cases.
+6. **K6 GBNF-constrained output** — targets format/parse (c-parser 0 on the fixtures, 2 of 313 on real chats), so low value now; risk: constrained decoding
    can hurt reasoning-type tasks ("Let Me Speak Freely?", arXiv 2408.02442; counter-evidence dottxt "Say What You Mean"); llama.cpp
    refuses `json_schema` + `grammar` together on the chat endpoint (`tools/server/server-common.cpp` "Cannot use both json_schema and
    grammar"), and our memory note says a TC request with ST's grammar ignores `json_schema`. If tried: constrain only after the
@@ -249,20 +275,23 @@ Numbers are the papers' own and were not reproduced.
 ## 6. Stage 1 run plan (Vast 2x3090; not run)
 
 Setup: one Artemis 31B v1.1 llama-server per GPU (same build/flags as 2026-11-27, 32K, 1 slot, temperature as shipped), no ST.
-A new offline driver (stage 1 build, CPU first): `so-memory-eval.mts replay --arm <a> --endpoint <url>` builds the current master's
-read prompt for each eval window from the story record (private `test/sessions/adolion-stories.json` and test stories) through
-`buildFixtureRun`, posts it straight to llama-server, writes `<item>.response.txt`; `score-answers` scores. Also the 43 suite
-fixtures through the same driver (keeps `raw`).
+A new offline driver (stage 1 build, CPU first): `so-memory-eval.mts replay --arm <a> --endpoint <url>` builds a read prompt for
+each eval window and posts it straight to llama-server, writing `<item>.response.txt`; `score-answers` scores and refuses a verdict
+on an incomplete run. Astra #14: `buildFixtureRun` defaults to the start checkpoint, an empty blackboard and anchor-only canon, which
+is not the product read. The driver must rebuild the pre-window state from the recorded session (engine snapshot at the window's
+boundary, stored facts, arcs) and pass it in, and prove prompt parity on a sample of 10 windows against the recorded audit prompts
+of the same build; until it does, results are labelled an isolated-window experiment. Also the 43 suite fixtures through the same
+driver (keeps `raw`).
 
 Rows (order):
 - S1-0 control on both GPUs, x3 each (also measures GPU-to-GPU drift; must agree within the window-bootstrap CI or stop).
 - S1-1 K1 on GPU 0 / control repeat on GPU 1 (x3). S1-2 K2: CPU only (code gate on recorded + replayed summaries), no GPU row.
 - S1-3 K3 (two passes) on GPU 0, K4 (split) on GPU 1, x3.
 - S1-4 best of K1/K3/K4 + K2 combined, x3; live suite x2 with `raw` (intents/epistemic floors).
-- S1-5 A1 reorder rerun with raw kept (one arm x2) to trace intents12.
+- S1-5 A1 alone and D4 alone, live suite x2 each with raw kept, to trace intents12.
 
 Time: ~100 reads per arm-run (58 eval windows + 43 fixtures), ~15 s per read (2-6k prompt, ~300 output tokens at ~25 tok/s) ->
-~25 min per arm-run; two-pass arms ~45 min. S1-0 3 x 25 min per GPU; S1-1 3 x 25; S1-3 3 x 45; S1-4 3 x 45 + 2 x 5; S1-5 2 x 25.
+~25 min per arm-run; two-pass arms ~45 min. S1-0 3 x 25 min per GPU; S1-1 3 x 25; S1-3 3 x 45; S1-4 3 x 45 + 2 x 5; S1-5 4 x 5.
 Two GPUs in parallel: ~6 h wall, plus ~1 h bootstrap and checks: **~7 box hours, about $3 at $0.405/h.** Sol: none needed to score
 (needles); K3 precision check 30 rows by hand or one Sol call.
 
@@ -271,7 +300,48 @@ on the first run is stopped after x2. Floors are §5's, declared here before any
 
 ## 7. Review (Astra 6.2)
 
-TBD.
+Second reviewer: `opencode run -m "openai/gpt-6.2-astra#high" --agent plan` (read-only), on commit `49740a568`. Prompt, raw output
+and stderr: `C:\dev\so-lanes\reviews\2026-11-27-memory\` (`prompt.txt`, `astra-raw.txt`, `astra-stderr.txt`). Astra ran the 13
+tests (green) and one classify; it did not see the private labels. Each finding was checked against the code and records before
+it was folded in. Markers: `[A]` Astra, `[C]` Claude.
+
+1. `[A]` high, accepted: `b-tier` mixed live other-tier rows, folded sources and raw rows never stored. Split into `b-tier`,
+   `b-folded`, `b-raw-other-tier` (`memoryEval.mts` `placeLabel`); §0/§3.1 numbers recomputed (stored any tier 0.73 -> 0.64).
+2. `[A]` high, accepted: `c-cap` was inferred from the final count. Renamed `c-tier-full?`, reads the session's budget, K5 now
+   starts with a chronological replay.
+3. `[A]` high, accepted: a row from before the label's message could earn credit; non-live provenance and retired epistemic rows
+   counted as live; audits without raw answers were dropped; rejected lines, arcs and ledger rows were not searched. All fixed;
+   new outcomes `c-parser`, `unknown` (0 here).
+4. `[A]` high, accepted: missing answers shrank the denominator. `scoreAnswers` now keeps every label, reports `complete` and
+   `missing`, and the CLI exits 1 with no verdict; `classify` reports incomplete run dirs.
+5. `[A]` high, accepted: the secret check ignored `holder`, took the first match only, and cleared a claim on any attribution
+   word in the row. Now: a row tagged to someone other than the holder is a leak (`taggedTo`, offline name match, no roster),
+   every violating row and tier is reported, claims need attribution in the matching sentence. Roster-resolved recipients stay
+   a stage-1 item.
+6. `[A]` high, accepted: K2's zero-leak floor could pass without exercising the gate. K2 is now measured by replaying summary and
+   row writes with the held list at each write, needs leaks in the control first, and reports held-list coverage.
+7. `[A]` high, accepted in part: `--dir`/`--out` could point anywhere under `test/sessions`, where only some subtrees are ignored
+   (`.gitignore:55-67`). Content-bearing output is now confined to `<sessions>/evidence/` on the real path (junctions resolved,
+   case-folded, cross-drive refused). Rejected part: `so-memory-misses` writes only synthetic fixture prompts and answers (public
+   test fixtures), not campaign text.
+8. `[A]` medium, accepted: the match is lexical; `[unaware]`-type rows no longer earn credit; the doc names it lexical and owes a
+   blind check of hits and misses; the flagged-secret check is a precision estimate, not an upper bound.
+9. `[A]` medium, accepted: only 12 of 20 facts fixtures are positive claims, transcripts run to 12 messages, and the "14 always
+   pass" line was wrong. Corrected in §0 and §2; today's tier misses are labelled hypotheses.
+10. `[A]` medium, accepted: intents were 15 failures of 56, not 26; precision moved 0.77 -> 0.70/0.75; the arm was A1+D4 together.
+    Corrected; S1-5 isolates them.
+11. `[A]` medium, accepted: §2's difference figures are independent-arm approximations; paired power depends on discordance;
+    0.02 on one run is a strict no-net-loss rule. Caveats added, repeat combination predeclared (per-label majority).
+12. `[A]` medium, accepted: the taxonomy ignored fixture `modes`; and a literal `guard*` would not work in the live suite. Both
+    fixed (`modes` honoured; owner question 3 now asks for `modes`). Parser vs store losses separated in §1.1.
+13. `[A]` medium, accepted: K1 could win by promoting everything; `sessionPromoted` ceiling and a blind format gate added, and the
+    FACT line in `extraction/contract.ts:70` named.
+14. `[A]` medium, accepted: a `buildFixtureRun` prompt is not the product read. Stage 1 must rebuild the pre-window state and prove
+    prompt parity, else label results an isolated-window experiment.
+
+Count: 14 findings, 13 accepted, 1 accepted in part (#7), 0 rejected outright. Astra's verdict: keep the spike as exploratory
+evidence; fix the scorer, privacy boundary and stage-1 gates before using its numbers to pick a candidate. The scorer and boundary
+fixes are in; the stage-1 gates are rewritten above.
 
 ## Owner questions
 
@@ -279,7 +349,7 @@ TBD.
    (then K1 must move scene/detail items to facts), change their expectation to any tier, or retire them?
 2. Should the headline memory number move from the 20-fixture facts tier to the new set's durable facts-tier recall (§3), with
    the suite kept as a smoke test?
-3. intents04 needle `guard` -> `guard*` (a scorer-v2 whole-term casualty): a fixture fix, allowed?
+3. intents04: add `modes: {"guard": "prefix"}` (a scorer-v2 whole-term casualty): a fixture fix, allowed?
 4. K2 drop vs re-ask variant for secret-bearing summary sentences?
 
 ## Gate record

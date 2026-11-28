@@ -55,6 +55,7 @@ test('66: each facts miss is placed by where it was lost', () => {
   assert.equal(factsMisses(spec('torch'), context({ guardDropped: [{ text: 'the torch', reason: 'addMemoryEntries discarded (facts)' }] }))[0].class, 'c-guard');
   assert.equal(factsMisses({ mustNotContain: ['gold'] }, context({ factsTier: [{ text: 'gold coins' }] }))[0].class, 'a-spurious');
   assert.deepEqual(factsMisses({ none: 'no claim' }, context()), []);
+  assert.deepEqual(factsMisses({ mustContain: ['key'], modes: { key: 'prefix' } }, context({ factsTier: [{ text: 'Max took the keys' }] })), []);
 });
 
 test('66: intents misses separate wording, attribution, tier and absence; spurious rows are counted', () => {
@@ -62,6 +63,7 @@ test('66: intents misses separate wording, attribution, tier and absence; spurio
   const row = (subject: string, content: string, tag = 'intends') => ({ tag, subject, content });
   assert.deepEqual(intentsMisses(spec, context({ epistemic: [row('Corvin', 'wants his cut up front')] }), []), []);
   assert.equal(intentsMisses(spec, context({ epistemic: [row('Corvin', 'make sure the guards look away')] }), [])[0].class, 'b-matcher');
+  assert.deepEqual(intentsMisses({ expect: [{ subject: 'Corvin', anyOf: ['guard'], modes: { guard: 'prefix' } }] }, context({ epistemic: [row('Corvin', 'make sure the guards look away')] }), []), []);
   const misattributed = intentsMisses(spec, context({ epistemic: [row('Max', 'his cut of the bank')] }), []);
   assert.equal(misattributed[0].class, 'a-misattributed');
   assert.equal(misattributed[1].where, 'player-attributed: his cut of the bank');

@@ -1,9 +1,9 @@
 import { register } from 'node:module';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { askSol, SOL_MODEL } from './lib/e0LabelRun.mts';
-import { chooseWindows, secretWindows, SECRET_FOCUS, EVAL_SCHEMA, ingestLabels, jsonObjectOf, labelPack, negativeViolated, packsOf, violationClass, placeLabel, scoreAnswers, type CoveringRead, type EvalMessage, type EvalSet, type EvalWindow, type MemoryRow } from './lib/memoryEval.mts';
+import { chooseWindows, secretWindows, SECRET_FOCUS, EVAL_SCHEMA, ingestLabels, jsonObjectOf, labelPack, negativeViolations, packsOf, violationClass, placeLabel, scoreAnswers, type CoveringRead, type EvalMessage, type EvalSet, type EvalWindow, type MemoryRow } from './lib/memoryEval.mts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SESSIONS = resolve(process.env.SO_SESSIONS_ROOT ?? join(ROOT, 'test/sessions'));
@@ -28,8 +28,23 @@ const argValue = (name: string): string | null => {
 const readJson = (path: string) => JSON.parse(readFileSync(path, 'utf-8'));
 const DIR = resolve(argValue('--dir') ?? join(SESSIONS, 'evidence/memory-eval'));
 
+const canonical = (path: string): string => {
+  let probe = resolve(path);
+  const rest: string[] = [];
+  while (!existsSync(probe)) {
+    rest.unshift(probe.slice(dirname(probe).length + 1));
+    if (dirname(probe) === probe) break;
+    probe = dirname(probe);
+  }
+  return join(realpathSync.native(probe), ...rest).toLowerCase();
+};
+
+/** Astra 66 #7: content-bearing output goes only under the private evidence root (gitignored here), checked on the real path. */
 function assertPrivate(path: string) {
-  if (relative(SESSIONS, path).startsWith('..')) throw new Error(`${path} is outside the private so-sessions tree ${SESSIONS}`);
+  const root = canonical(join(SESSIONS, 'evidence'));
+  const target = canonical(path);
+  const inside = relative(root, target);
+  if (inside.startsWith('..') || /^[a-z]:/i.test(inside) || target === root) throw new Error(`${path} is outside the private evidence root ${join(SESSIONS, 'evidence')}`);
 }
 
 interface SessionRecord { session: string; dir: string; storyId: string | null; messages: EvalMessage[] }
@@ -135,6 +150,9 @@ async function loadParser() {
       ...parsed.facts.map((fact: { text: string; type?: string; characterId?: string }) => ({ text: fact.text, tier: 'facts', type: fact.type ?? 'fact', characterId: fact.characterId, state: 'raw' as const })),
       ...parsed.memory.map((line: { text: string; tier: string; type: string; characterId?: string }) => ({ text: line.text, tier: line.tier, type: line.type, characterId: line.characterId, state: 'raw' as const })),
       ...parsed.epistemic.map((line: { tag: string; subject: string; content: string; hiddenFrom?: string }) => ({ text: `${line.subject} ${line.content}`, tier: `epistemic:${line.tag}`, characterId: line.tag === 'hiding' ? line.subject : undefined, state: 'raw' as const })),
+      ...parsed.arcs.map((line: { kind?: string; text: string }) => ({ text: line.text, tier: 'arc', type: line.kind, state: 'raw' as const })),
+      ...parsed.ledger.map((line: { entity: string; field: string; value: string }) => ({ text: `${line.entity} ${line.field} ${line.value}`, tier: 'ledger', state: 'raw' as const })),
+      ...parsed.rejected.map((line: { line: string; reason: string }) => ({ text: line.line, tier: 'rejected', type: line.reason, state: 'rejected' as const })),
     ];
   };
 }
@@ -145,34 +163,43 @@ function storedRows(dir: string): MemoryRow[] {
   const blob = readJson(join(dir, file));
   const story = blob.stories?.[blob.selectedStoryId] ?? Object.values(blob.stories ?? {})[0];
   const memory = (story as { extras?: { memory?: Record<string, any> } })?.extras?.memory ?? {};
-  const state = (entry: Record<string, any>): MemoryRow['state'] => (entry.foldedInto === 'archive:evicted' ? 'archived' : entry.foldedInto ? 'folded' : entry.supersededBy ? 'superseded' : entry.provenance?.validity === 'conflicted' ? 'conflicted' : 'live');
+  const validity = (entry: Record<string, any>) => entry.provenance?.validity ?? 'live';
+  const state = (entry: Record<string, any>): MemoryRow['state'] => (entry.foldedInto === 'archive:evicted' ? 'archived' : entry.foldedInto ? 'folded' : entry.supersededBy ? 'superseded'
+    : validity(entry) === 'conflicted' ? 'conflicted' : validity(entry) === 'live' ? 'live' : 'gone');
   return [
     ...(memory.entries ?? []).map((entry: Record<string, any>) => ({ text: entry.text, tier: entry.tier, type: entry.type, characterId: entry.characterId, messageId: entry.messageId, state: state(entry) })),
     ...(memory.verifyDrops ?? []).map((drop: { entry: Record<string, any> }) => ({ text: drop.entry.text, tier: drop.entry.tier, type: drop.entry.type, characterId: drop.entry.characterId, messageId: drop.entry.messageId, state: 'verify-dropped' as const })),
-    ...(memory.epistemic ?? []).flatMap((entry: Record<string, any>) => (entry.content ? [{ text: `${entry.subject ?? ''} ${entry.content}`, tier: `epistemic:${entry.tag ?? ''}`, state: 'live' as const }] : [])),
+    ...(memory.epistemic ?? []).flatMap((entry: Record<string, any>) => (entry.content ? [{ text: `${entry.subject ?? ''} ${entry.content}`, tier: `epistemic:${entry.tag ?? ''}`, messageId: entry.messageId, state: entry.retiredAt || entry.supersededBy || validity(entry) !== 'live' ? 'gone' as const : 'live' as const }] : [])),
   ];
 }
+
+const factsBudget = (dir: string): number => {
+  const file = readdirSync(dir).find((name) => name.startsWith('runtime-'));
+  const blob = file ? readJson(join(dir, file)) : null;
+  const story = blob?.stories?.[blob.selectedStoryId] ?? Object.values(blob?.stories ?? {})[0];
+  return Number((story as { extras?: { memory?: { settings?: { tierBudgets?: { facts?: number } } } } })?.extras?.memory?.settings?.tierBudgets?.facts ?? 50);
+};
 
 async function scoreRecorded() {
   const set = readJson(join(DIR, 'set.json')) as EvalSet;
   const parse = await loadParser();
-  const bySession = new Map<string, { stored: MemoryRow[]; reads: CoveringRead[]; factsCapped: boolean }>();
+  const bySession = new Map<string, { stored: MemoryRow[]; reads: CoveringRead[]; factsFull: boolean }>();
   const sessionOf = (item: string) => set.windows.find((window) => window.item === item)?.session as string;
   for (const session of new Set(set.windows.map((window) => window.session))) {
     const dir = join(SESSIONS, session);
-    const reads = journalLines(dir).filter((line) => line.kind === 'audit' && typeof line.detail === 'object' && line.detail.rawResponse)
-      .map((line, index) => ({ index, from: line.detail.window.from, to: line.detail.window.to, prompt: String(line.detail.prompt ?? ''), rows: parse(line.detail.rawResponse).map((row) => ({ ...row, read: index })) }));
+    const reads = journalLines(dir).filter((line) => line.kind === 'audit' && typeof line.detail === 'object' && line.detail.window)
+      .map((line, index) => ({ index, from: line.detail.window.from, to: line.detail.window.to, prompt: String(line.detail.prompt ?? ''), raw: Boolean(line.detail.rawResponse), rows: line.detail.rawResponse ? parse(line.detail.rawResponse).map((row) => ({ ...row, read: index })) : [] }));
     const stored = storedRows(dir);
-    bySession.set(session, { stored, reads, factsCapped: stored.filter((row) => row.tier === 'facts' && row.state !== 'verify-dropped' && row.state !== 'folded' && row.state !== 'archived').length >= 50 });
+    bySession.set(session, { stored, reads, factsFull: stored.filter((row) => row.tier === 'facts' && (row.state === 'live' || row.state === 'superseded' || row.state === 'conflicted')).length >= factsBudget(dir) });
   }
   const facts = set.facts.map((label) => {
     const data = bySession.get(sessionOf(label.item));
-    return { id: label.id, durable: label.durable, kind: label.kind, ...(data ? placeLabel(label, data.stored, data.reads, { factsCapped: data.factsCapped }) : { outcome: 'd-unread' as const }) };
+    return { id: label.id, durable: label.durable, kind: label.kind, ...(data ? placeLabel(label, data.stored, data.reads, { factsFull: data.factsFull }) : { outcome: 'd-unread' as const }) };
   });
   const negatives = set.negatives.map((label) => {
     const data = bySession.get(sessionOf(label.item));
-    const hit = data ? negativeViolated(label, data.stored) : null;
-    return { id: label.id, kind: label.kind, violated: Boolean(hit), ...(hit ? { class: violationClass(hit), tier: hit.tier, row: hit.text } : {}) };
+    const hits = data ? negativeViolations(label, data.stored) : [];
+    return { id: label.id, kind: label.kind, violated: hits.length > 0, summary: hits.some((hit) => violationClass(hit) === 'g-summary'), tiers: [...new Set(hits.map((hit) => hit.tier))], rows: hits.map((hit) => hit.text) };
   });
   const tally = (rows: Array<{ outcome: string }>) => rows.reduce<Record<string, number>>((acc, row) => ({ ...acc, [row.outcome]: (acc[row.outcome] ?? 0) + 1 }), {});
   const summary = {
@@ -182,7 +209,8 @@ async function scoreRecorded() {
     negatives: negatives.length,
     violated: negatives.filter((row) => row.violated).length,
     violatedByKind: negatives.filter((row) => row.violated).reduce<Record<string, number>>((acc, row) => ({ ...acc, [row.kind]: (acc[row.kind] ?? 0) + 1 }), {}),
-    violatedByClass: negatives.filter((row) => row.violated).reduce<Record<string, number>>((acc, row) => ({ ...acc, [String(row.class)]: (acc[String(row.class)] ?? 0) + 1 }), {}),
+    violatedInSummary: negatives.filter((row) => row.summary).length,
+    violatingRowsByTier: negatives.flatMap((row) => row.tiers).reduce<Record<string, number>>((acc, tier) => ({ ...acc, [tier]: (acc[tier] ?? 0) + 1 }), {}),
   };
   const out = argValue('--out') ?? join(DIR, 'score-recorded.json');
   assertPrivate(resolve(out));
@@ -204,7 +232,11 @@ async function scoreAnswersCmd(runDir: string) {
     assertPrivate(resolve(out));
     writeFileSync(out, `${JSON.stringify({ kind: 'memory-eval-answers', run: runDir, ...scored }, null, 1)}\n`);
   }
-  console.log(JSON.stringify({ items: rows.size, facts: scored.facts, negatives: scored.negatives }, null, 2));
+  console.log(JSON.stringify({ items: rows.size, complete: scored.complete, missing: scored.missing.length, facts: scored.facts, negatives: scored.negatives }, null, 2));
+  if (!scored.complete) {
+    console.error(`INCOMPLETE: ${scored.missing.length} item(s) without an answer; no verdict`);
+    process.exitCode = 1;
+  }
 }
 
 const command = process.argv[2];

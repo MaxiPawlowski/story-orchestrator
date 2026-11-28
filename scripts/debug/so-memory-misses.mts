@@ -67,10 +67,11 @@ function extractReport(reportPath: string, out: string) {
 async function classify(dirs: string[]) {
   const product = await loadProduct();
   const misses: Array<Miss & { run: string }> = [];
+  const incomplete: Record<string, string[]> = {};
   for (const dir of dirs) {
     for (const name of fixtureNames()) {
       const responsePath = join(dir, `${name}.response.txt`);
-      if (!existsSync(responsePath)) continue;
+      if (!existsSync(responsePath)) { (incomplete[basename(dir)] ??= []).push(name); continue; }
       const expected = readJson(join(FIX_DIR, `${name}.expected.json`));
       if (!expected.facts && !expected.intents) continue;
       const transcript = readJson(join(FIX_DIR, `${name}.transcript.json`)) as Array<{ index: number; speaker: string; text: string; is_user?: boolean }>;
@@ -96,13 +97,14 @@ async function classify(dirs: string[]) {
       for (const miss of [...factsMisses(expected.facts, context), ...intentsMisses(expected.intents, context, players)]) misses.push({ ...miss, run: basename(dir) });
     }
   }
-  const report = { kind: 'memory-miss-taxonomy', runs: dirs.map((dir) => basename(dir)), summary: summarizeMisses(misses, dirs.length), misses };
+  const report = { kind: 'memory-miss-taxonomy', runs: dirs.map((dir) => basename(dir)), complete: Object.keys(incomplete).length === 0, incomplete, summary: summarizeMisses(misses, dirs.length), misses };
   const out = argValue('--out');
   if (out) {
     mkdirSync(dirname(resolve(out)), { recursive: true });
     writeFileSync(resolve(out), `${JSON.stringify(report, null, 2)}\n`);
   }
-  console.log(JSON.stringify(report.summary, null, 2));
+  console.log(JSON.stringify({ complete: report.complete, incomplete: Object.fromEntries(Object.entries(incomplete).map(([run, names]) => [run, names.length])), ...report.summary }, null, 2));
+  if (!report.complete) process.exitCode = 1;
 }
 
 const command = process.argv[2];

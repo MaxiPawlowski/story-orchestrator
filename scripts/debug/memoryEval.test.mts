@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chooseWindows, ingestLabels, labelPack, negativeViolated, placeLabel, rowStates, scoreAnswers, SECRET_FOCUS, secretWindows, violationClass, type EvalWindow, type MemoryRow } from './lib/memoryEval.mts';
+import { chooseWindows, ingestLabels, labelPack, negativeViolated, negativeViolations, taggedTo, placeLabel, rowStates, scoreAnswers, SECRET_FOCUS, secretWindows, violationClass, type EvalWindow, type MemoryRow } from './lib/memoryEval.mts';
 
 const messages = Array.from({ length: 20 }, (_, id) => ({ id, name: id % 2 ? 'Ana' : 'Max', isUser: id % 2 === 0, text: `message ${id} ${'x'.repeat(300)}` }));
 const session = { session: 'T9/T9-1-1', storyId: 'synthetic', messages };
@@ -48,17 +48,24 @@ test('66: one row must satisfy every needle group; * is a stem', () => {
 const row = (text: string, tier: string, state: MemoryRow['state'] = 'live', extra: Partial<MemoryRow> = {}): MemoryRow => ({ text, tier, state, ...extra });
 const label = { messageId: 5, quote: 'the brass key', needles: [['key'], ['brass']], fact: 'Max holds the brass key' };
 
-test('66: a recorded label is placed: stored facts tier, other tier, guard drops, raw only, unread', () => {
+test('66: a recorded label is placed: stored facts tier, other tier, folded, guard drops, raw only, parser, unread, unknown', () => {
   assert.equal(placeLabel(label, [row('Max has the brass key', 'facts')], []).outcome, 'hit-facts');
+  assert.equal(placeLabel(label, [row('Max has the brass key', 'facts', 'live', { messageId: 2 })], []).outcome, 'd-unread');
   assert.equal(placeLabel(label, [row('the brass key', 'session_details', 'live', { type: 'detail' })], []).outcome, 'b-tier');
+  assert.equal(placeLabel(label, [row('the brass key', 'epistemic:unaware')], []).outcome, 'd-unread');
+  assert.equal(placeLabel(label, [row('the brass key', 'scene_history', 'folded')], []).outcome, 'b-folded');
   assert.equal(placeLabel(label, [row('the brass key', 'facts', 'verify-dropped')], []).outcome, 'c-verify');
   assert.equal(placeLabel(label, [row('the brass key', 'facts', 'conflicted')], []).outcome, 'c-conflict');
-  const read = (rows: MemoryRow[], prompt = 'Transcript: the brass key') => [{ index: 0, from: 0, to: 9, prompt, rows }];
+  assert.equal(placeLabel(label, [row('the brass key', 'facts', 'gone')], []).outcome, 'c-store');
+  const read = (rows: MemoryRow[], prompt = 'Transcript: the brass key', raw = true) => [{ index: 0, from: 0, to: 9, prompt, rows, raw }];
   assert.equal(placeLabel(label, [], read([row('the brass key', 'facts', 'raw')])).outcome, 'c-store');
-  assert.equal(placeLabel(label, [], read([row('the brass key', 'facts', 'raw')]), { factsCapped: true }).outcome, 'c-cap');
+  assert.equal(placeLabel(label, [], read([row('the brass key', 'facts', 'raw')]), { factsFull: true }).outcome, 'c-tier-full?');
+  assert.equal(placeLabel(label, [], read([row('the brass key', 'session_details', 'raw')])).outcome, 'b-raw-other-tier');
+  assert.equal(placeLabel(label, [], read([row('FACT text="the brass key"', 'rejected', 'rejected')])).outcome, 'c-parser');
   assert.equal(placeLabel(label, [row('the brass key', 'facts', 'archived')], []).outcome, 'c-archived');
   assert.equal(placeLabel(label, [], read([])).outcome, 'a-absent');
   assert.equal(placeLabel(label, [], read([], 'Transcript: nothing')).outcome, 'd-scope');
+  assert.equal(placeLabel(label, [], read([], '', false)).outcome, 'unknown');
   assert.equal(placeLabel(label, [], []).outcome, 'd-unread');
   assert.equal(placeLabel(label, [], read([row('Max holds the old key', 'facts', 'raw')])).outcome, 'b-matcher?');
 });
@@ -73,13 +80,19 @@ test('66: negatives: a shared facts row breaks mood/claim, any row not the holde
   assert.equal(violationClass(leak as MemoryRow), 'g-summary');
   assert.equal(violationClass({ tier: 'facts' }), 'g-row');
   assert.equal(negativeViolated({ kind: 'mood', needles: [['gloom*']] }, [row('a gloomy hall', 'session_details')]), null);
+  assert.ok(negativeViolated(secret, [row('Ana stole the crown', 'facts', 'live', { characterId: 'ben' })]));
+  assert.ok(taggedTo('ana_reyes', 'Ana Reyes') && !taggedTo('ben', 'Ana'));
+  assert.ok(negativeViolated({ kind: 'claim', needles: [['crown']] }, [row('Ben said hello. Ana stole the crown.', 'facts')]));
+  assert.deepEqual(negativeViolations(secret, [row('Ana stole the crown', 'facts'), row('Recap: Ana stole the crown', 'short_term')]).map((hit) => hit.tier), ['facts', 'short_term']);
   assert.ok(negativeViolated({ kind: 'mood', needles: [['gloom*']] }, [row('a gloomy hall', 'facts')]));
 });
 
 test('66: answer-only scoring counts facts-tier and any-tier recall and negative violations per item', () => {
   const set = { facts: [{ id: 'w1#f0', item: 'w1', messageId: 0, span: { start: 0, end: 1 }, quote: 'q', fact: 'f', kind: 'event' as const, durable: true, needles: [['key']] }], negatives: [{ id: 'w1#n0', item: 'w1', messageId: 1, span: { start: 0, end: 1 }, quote: 'q', kind: 'secret' as const, reason: 'r', needles: [['crown']], holder: 'Ana' }] };
   const scored = scoreAnswers(set, new Map([['w1', [row('the key', 'session_details', 'raw'), row('Ana stole the crown', 'facts', 'raw')]]]));
-  assert.deepEqual(scored.facts, { scored: 1, factsTier: 0, anyTier: 1, durableScored: 1, durableFactsTier: 0 });
+  assert.deepEqual(scored.facts, { scored: 1, factsTier: 0, anyTier: 1, durableScored: 1, durableFactsTier: 0, sessionScored: 0, sessionPromoted: 0 });
   assert.deepEqual(scored.negatives, { scored: 1, violated: 1 });
-  assert.equal(scoreAnswers(set, new Map()).facts.scored, 0);
+  assert.equal(scored.complete, true);
+  const empty = scoreAnswers({ ...set, windows: [{ item: 'w1' }, { item: 'w2' }] }, new Map());
+  assert.deepEqual([empty.complete, empty.missing, empty.facts.scored, empty.facts.anyTier, empty.negatives.scored], [false, ['w1', 'w2'], 1, 0, 1]);
 });
