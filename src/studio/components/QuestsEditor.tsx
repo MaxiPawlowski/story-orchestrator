@@ -4,6 +4,8 @@ import { useDraftStore } from "../draft";
 import { addQuest, newQuest, removeQuest, updateQuest } from "../gameMutations";
 import GateBuilder from "./GateBuilder";
 import QuestResolutionsPanel from "./QuestResolutionsPanel";
+import QuestSituationEditor from "./QuestSituationEditor";
+import QuestPressuresEditor from "./QuestPressuresEditor";
 import { JsonField, OptionalGate, TextField, optionalText } from "./GameFields";
 import { Button } from "@components/ui/Button";
 import { IconButton } from "@components/ui/IconButton";
@@ -35,7 +37,7 @@ const QuestRow = ({ quest }: { quest: Quest }) => {
   const patch = (value: Partial<Omit<Quest, "id">>) => mutate((current) => updateQuest(current, quest.id, value));
   const name = quest.id;
   return (
-    <div data-so="quest-row" data-quest={quest.id} className="st-subpanel flex flex-col gap-2 p-2">
+    <div data-so="quest-row" data-quest={quest.id} data-so-anchor={`quest-${quest.id}`} className="st-subpanel flex flex-col gap-2 p-2">
       <div className="flex flex-wrap items-end gap-2">
         <span className="st-pill px-2 py-0.5 text-[11px]">{quest.id}</span>
         <TextField label={`${name} title`} value={quest.title} onChange={(title) => patch({ title })} />
@@ -55,6 +57,8 @@ const QuestRow = ({ quest }: { quest: Quest }) => {
       <JsonField label={`${name} reward`} hint="{set?, effects?: {world_info, cast_changes, npc_replies}, label?, visible_when?}" value={quest.reward}
         onChange={(reward) => patch({ reward: reward as QuestReward | undefined })} />
       <QuestResolutionsPanel quest={quest} />
+      <QuestSituationEditor quest={quest} />
+      <QuestPressuresEditor quest={quest} />
     </div>
   );
 };

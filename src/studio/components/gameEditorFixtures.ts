@@ -1,3 +1,4 @@
+import type { Agenda } from "@engine/lifeSchema";
 import type { StoryDraft } from "../draft";
 import { sampleStory } from "../stories/fixtures";
 
@@ -158,3 +159,43 @@ export const patternStory = (): StoryDraft => ({
     label: { text: "Two favours done for the same patron." }, pending: "One more favour would make two.",
   }],
 });
+
+export const situationStory = (): StoryDraft => {
+  const base = resolutionStory();
+  const codex = codexStory();
+  return {
+    ...base,
+    codex: codex.codex,
+    roster: [...base.roster, { id: "keeper", name: "The Keeper" }],
+    quests: (base.quests ?? []).map((quest) => ({
+      ...quest,
+      stakes: "The ferry stops running if the debt stays unpaid.",
+      stakeholders: [{ who: "guide", wants: "the debt paid before the river freezes" }],
+      pressures: [{ id: "creditors", label: "Creditors' patience", max: 4, advance: [{ when: { q: "alarm", op: "==", v: true } }], at: [{ value: 4, label: "the bailiffs arrive" }] }],
+    })),
+  };
+};
+
+export const agendaStory = (): StoryDraft => {
+  const base = sampleStory();
+  const agenda: Partial<Agenda> = {
+    id: "debt", goal: "clear the family debt", pace: "per_n_boundaries", every: 2,
+    methods: [{ id: "honest", steps: [{ text: "takes extra crossings" }], abandon_when: { q: "alarm", op: "==", v: true } }],
+    ends: [{ id: "paid", when: { q: "trust", op: ">=", v: 4 }, label: "paid in full" }],
+  };
+  return { ...base, roster: [{ ...base.roster[0], agenda: [agenda as Agenda] }, { id: "keeper", name: "The Keeper" }] };
+};
+
+export const checkDiceStory = (): StoryDraft => {
+  const base = sampleStory();
+  return {
+    ...base,
+    qualities: [...base.qualities, { key: "climbed", type: "bool", source: "code", rubric: "The climb held." },
+      { key: "climb_outcome", type: "enum", values: ["miss", "weak", "strong"], source: "code", rubric: "How the climb went." }],
+    checkpoints: base.checkpoints.map((checkpoint, index) => (index === 1 ? {
+      ...checkpoint,
+      checks: [{ id: "climb", quality: "climbed", roll: { sides: 6, target: 7, dice: 2 }, narrate: "public",
+        outcome: { quality: "climb_outcome", bands: "margin", partial_margin: 2, costs: ["the rope frays"] } }],
+    } : checkpoint)),
+  };
+};

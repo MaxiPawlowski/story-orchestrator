@@ -1,0 +1,63 @@
+{
+  "id": "so-v30-studio-fields",
+  "title": "SO-V30 Studio fields",
+  "description": "No-model fixture for the Studio editors of plans 49, 50 and 60: an invented debt with stakes, a stakeholder, a pressure, a public check with costs and a plan with two ways.",
+  "roster": [
+    {
+      "id": "arin", "name": "Arin", "role": "a guide",
+      "agenda": [
+        {
+          "id": "debt", "goal": "Repay the smuggler before the festival", "pace": "per_n_boundaries", "every": 1,
+          "methods": [
+            { "id": "sell", "steps": [{ "text": "sold her mother's ring" }], "abandon_when": { "q": "ring_stolen", "op": "==", "v": true } },
+            { "id": "borrow", "steps": [{ "text": "asked the moneylender for a loan" }] }
+          ],
+          "ends": [{ "id": "paid", "label": "Paid in full", "when": { "q": "debt_paid", "op": "==", "v": true } }]
+        }
+      ]
+    },
+    { "id": "narrator", "name": "DM Narrator", "role": "narrator" }
+  ],
+  "requirements": { "members": ["Arin", "DM Narrator"] },
+  "qualities": [
+    { "key": "asked", "type": "bool", "source": "extractor", "latching": true, "rubric": "Has Arin asked the party for help with the debt?" },
+    { "key": "taken", "type": "bool", "source": "extractor", "latching": true, "rubric": "Has the party agreed to help Arin with the debt?" },
+    { "key": "debt_paid", "type": "bool", "source": "extractor", "latching": true, "rubric": "Is Arin's debt paid?" },
+    { "key": "ring_stolen", "type": "bool", "source": "extractor", "rubric": "Was Arin's ring stolen?" },
+    { "key": "alarm", "type": "bool", "source": "extractor", "rubric": "Is the harbour watch raising the alarm right now?" },
+    { "key": "tried", "type": "bool", "source": "extractor", "rubric": "Did the player try to climb the harbour wall?" },
+    { "key": "climbed", "type": "bool", "source": "code", "rubric": "Whether the climb succeeded." },
+    { "key": "climb_degree", "type": "enum", "values": ["miss", "weak", "strong"], "source": "code", "rubric": "How well the climb went." }
+  ],
+  "checkpoints": [
+    {
+      "id": "wall", "name": "The harbour wall", "player_name": "The harbour wall", "type": "anchor", "start": true, "objective": "Get over the harbour wall.",
+      "checks": [
+        {
+          "id": "climb", "label": "Climb", "quality": "climbed", "roll": { "sides": 6, "target": 7, "dice": 2 }, "narrate": "public",
+          "when": { "q": "tried", "op": "==", "v": true },
+          "outcome": { "quality": "climb_degree", "bands": "margin", "partial_margin": 2, "costs": ["the rope frays"] }
+        }
+      ]
+    }
+  ],
+  "transitions": [],
+  "quests": [
+    {
+      "id": "debt", "title": "The smuggler's debt", "kind": "side",
+      "offered_when": { "q": "asked", "op": "==", "v": true },
+      "visible_when": { "q": "taken", "op": "==", "v": true },
+      "done_when": { "q": "debt_paid", "op": "==", "v": true },
+      "steps": [],
+      "stakes": "The ferry stops running if the debt stays unpaid.",
+      "stakeholders": [{ "who": "arin", "wants": "the debt paid before the festival" }],
+      "pressures": [
+        {
+          "id": "creditors", "label": "Creditors' patience", "max": 4,
+          "advance": [{ "when": { "q": "alarm", "op": "==", "v": true } }],
+          "at": [{ "value": 4, "label": "the bailiffs arrive" }]
+        }
+      ]
+    }
+  ]
+}

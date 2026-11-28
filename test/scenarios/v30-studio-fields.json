@@ -1,0 +1,83 @@
+{
+  "model": "none",
+  "name": "v30-studio-fields",
+  "objective": "Studio editor fields for plans 49 (quest stakes, stakeholders, pressures, thresholds), 50 (agenda priority, ways and limit, step asks, ends) and 60 (check advantage, cost lines, push cost), no model. Opens the Studio on the sandbox story, edits one field of each kind through the editors' own inputs (native value + input/change events, so React's handlers run), checks each editor shows its guide link, follows Diagnostics Go to for check-cost-names-unknown to the checkpoint's checks, saves from the toolbar and reads the library record back. Run: st-lanes.mts run <n> --bundle <dir> -- scripts/debug/so-scenario.mts run test/scenarios/v30-studio-fields.json --sandbox --group 'Group: Arin, DM Narrator'.",
+  "requires": {
+    "lane": "no-model",
+    "group": "Group: Arin, DM Narrator",
+    "members": [
+      "Arin",
+      "DM Narrator"
+    ],
+    "authorView": true,
+    "judge": "off",
+    "why": "Studio edits and the library save are deterministic; Author view opens the Studio on the playing story"
+  },
+  "steps": [
+    {
+      "eval": "for (const key of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[key]; globalThis.storyOrchestratorDebugExtractionResponse = 'SCENE_NONE'; globalThis.storyOrchestratorRuntime.setExtractionSettings({ cadence: 0 }); return { pinned: 'SCENE_NONE' };"
+    },
+    {
+      "import_story": {
+        "file": "v30-studio-fields.story.json"
+      }
+    },
+    {
+      "eval": "const snapshot = globalThis.storyOrchestratorRuntime.getSnapshot(); if (snapshot.storyId !== 'so-v30-studio-fields') throw new Error('the story did not load: ' + snapshot.storyId); return { storyId: snapshot.storyId };",
+      "log": true
+    },
+    {
+      "ui": {
+        "action": "open-studio"
+      }
+    },
+    {
+      "ui": {
+        "action": "studio-tab",
+        "label": "Game"
+      }
+    },
+    {
+      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const find = async (label) => { for (let i = 0; i < 80; i += 1) { const el = document.querySelector(`#so-studio-modal [aria-label=\"${label}\"]`); if (el) return el; await sleep(100); } throw new Error('no field ' + label); }; const set = async (label, value) => { const el = await find(label); const proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype : el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value); el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); await sleep(80); }; const draft = () => globalThis.storyOrchestratorStudioDraft.getState().draft; await set('debt stakes', 'The ferry stops running if the debt stays unpaid. SOSF-STAKES'); await set('debt stakeholder 1 wants', 'SOSF-WANTS the debt paid before the festival'); await set('debt pressure creditors max', '6'); await set('debt pressure creditors threshold 1 label', 'SOSF-THRESHOLD'); await set('Check climb at wall advantage', '1'); await set('Check climb at wall cost 1', 'SOSF-COST before the smuggler\\'s debt grows'); await set('Check climb at wall push cost', 'SOSF-PUSH the watch hears you'); const d = draft(); const q = d.quests[0]; const c = d.checkpoints[0].checks[0]; const got = { stakes: q.stakes, wants: q.stakeholders[0].wants, max: q.pressures[0].max, threshold: q.pressures[0].at[0].label, advantage: c.advantage, costs: c.outcome.costs, push: c.push_cost }; if (!/SOSF-STAKES$/.test(got.stakes) || !/^SOSF-WANTS/.test(got.wants) || got.max !== 6 || got.threshold !== 'SOSF-THRESHOLD' || got.advantage !== 1 || got.costs[0] !== 'SOSF-COST before the smuggler\\'s debt grows' || !/^SOSF-PUSH/.test(got.push)) throw new Error('draft: ' + JSON.stringify(got)); const guides = [...document.querySelectorAll('#so-studio-modal [data-so=\"field-guide\"]')].map((n) => n.getAttribute('data-topic')); for (const topic of ['situations', 'quest-pressures', 'check-dice']) if (!guides.includes(topic)) throw new Error('no guide link ' + topic + ': ' + guides.join(',')); return { ...got, guides: [...new Set(guides)] };",
+      "log": true
+    },
+    {
+      "ui": {
+        "action": "studio-tab",
+        "label": "Diagnostics"
+      }
+    },
+    {
+      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); let row = null; for (let i = 0; i < 100 && !row; i += 1) { row = [...document.querySelectorAll('#so-studio-modal [data-so=\"diagnostic\"]')].find((li) => li.querySelector('[data-so=\"repair-code\"]')?.textContent?.trim() === 'check-cost-names-unknown') ?? null; if (!row) await sleep(100); } if (!row) throw new Error('no check-cost-names-unknown row; codes: ' + [...document.querySelectorAll('#so-studio-modal [data-so=\"repair-code\"]')].map((n) => n.textContent).join(', ')); const goto = row.querySelector('[data-so=\"diagnostic-goto\"]'); if (!goto) throw new Error('no Go to on the row'); goto.click(); let on = null; let inside = false; for (let i = 0; i < 50 && !(on === 'true' && inside); i += 1) { await sleep(100); on = document.querySelector('#so-studio-tab-game')?.getAttribute('aria-selected') ?? null; inside = Boolean(document.activeElement?.closest('[data-so-anchor=\"checks-wall\"]')); } if (on !== 'true' || !inside) throw new Error('Go to: ' + JSON.stringify({ on, active: document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName })); return { gotoTab: 'game', focused: document.activeElement?.getAttribute('aria-label') ?? null };",
+      "log": true
+    },
+    {
+      "ui": {
+        "action": "studio-tab",
+        "label": "Arin"
+      }
+    },
+    {
+      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const find = async (label) => { for (let i = 0; i < 80; i += 1) { const el = document.querySelector(`#so-studio-modal [aria-label=\"${label}\"]`); if (el) return el; await sleep(100); } throw new Error('no field ' + label); }; const set = async (label, value) => { const el = await find(label); const proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype : el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value); el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); await sleep(80); }; const draft = () => globalThis.storyOrchestratorStudioDraft.getState().draft; await set('arin agenda debt priority', '5'); await set('arin agenda debt way sell limit', 'SOSF-LIMIT never sells a friend\\'s things'); await set('arin agenda debt way borrow step 1 asks', 'narrator'); await set('arin agenda debt end paid label', 'SOSF-END'); const a = draft().roster[0].agenda[0]; const got = { priority: a.priority, limit: a.methods[0].limit, asks: a.methods[1].steps[0].asks, end: a.ends[0].label, steps: 'steps' in a }; if (got.priority !== 5 || !/^SOSF-LIMIT/.test(got.limit) || got.asks !== 'narrator' || got.end !== 'SOSF-END' || got.steps) throw new Error('draft: ' + JSON.stringify(got)); const guides = [...document.querySelectorAll('#so-studio-modal [data-so=\"field-guide\"]')].map((n) => n.getAttribute('data-topic')); for (const topic of ['adaptive-agendas', 'commitments']) if (!guides.includes(topic)) throw new Error('no guide link ' + topic); return got;",
+      "log": true
+    },
+    {
+      "studio_save": {
+        "choice": "keep"
+      }
+    },
+    {
+      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); let record = null; for (let i = 0; i < 60; i += 1) { record = (SillyTavern.getContext().extensionSettings['story-orchestrator']?.stories ?? []).find((r) => r.id === 'so-v30-studio-fields') ?? null; if (record && /SOSF-STAKES/.test(JSON.stringify(record.raw))) break; await sleep(100); } if (!record) throw new Error('no library record so-v30-studio-fields'); const s = record.raw; const q = s.quests[0]; const c = s.checkpoints[0].checks[0]; const a = s.roster[0].agenda[0]; const got = { stakes: q.stakes, wants: q.stakeholders[0].wants, max: q.pressures[0].max, threshold: q.pressures[0].at[0].label, advantage: c.advantage, costs: c.outcome.costs, push: c.push_cost, priority: a.priority, limit: a.methods[0].limit, asks: a.methods[1].steps[0].asks, end: a.ends[0].label, agendaSteps: 'steps' in a, hash: record.hash }; const ok = /SOSF-STAKES$/.test(got.stakes) && /^SOSF-WANTS/.test(got.wants) && got.max === 6 && got.threshold === 'SOSF-THRESHOLD' && got.advantage === 1 && /^SOSF-COST/.test(got.costs[0]) && got.costs.length === 1 && /^SOSF-PUSH/.test(got.push) && got.priority === 5 && /^SOSF-LIMIT/.test(got.limit) && got.asks === 'narrator' && got.end === 'SOSF-END' && !got.agendaSteps; if (!ok) throw new Error('library record: ' + JSON.stringify(got)); return { ...got, playing: globalThis.storyOrchestratorRuntime.getSnapshot().storyId ?? null };",
+      "log": true
+    },
+    {
+      "ui": {
+        "action": "close-studio"
+      }
+    },
+    {
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const removed = await rt.removeStory('so-v30-studio-fields'); SillyTavern.getContext().saveSettingsDebounced(); await new Promise((r) => setTimeout(r, 2500)); const left = (SillyTavern.getContext().extensionSettings['story-orchestrator']?.stories ?? []).filter((r) => r.id === 'so-v30-studio-fields').length; if (!removed || left) throw new Error('cleanup: ' + JSON.stringify({ removed, left })); return { removed, left };",
+      "log": true
+    }
+  ]
+}

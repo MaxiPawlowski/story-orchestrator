@@ -55,6 +55,23 @@ describe("validation Go to (v3.0 29 WP-S6)", () => {
     expect(diagnosticTarget(draft, "house_rules")).toEqual({ tab: "rules" });
     expect(diagnosticTarget(draft, "unknown_root")).toBeNull();
   });
+
+  it("lands on the quest, pressure, check or plan that holds a field-level warning", () => {
+    const withFields = {
+      ...draft,
+      checkpoints: [{ ...draft.checkpoints[0], checks: [{ id: "climb", quality: "trust", roll: { sides: 6, target: 4 }, narrate: "public" as const }] }, draft.checkpoints[1]],
+      quests: [{ id: "debt", title: "Debt", kind: "side" as const, steps: [], pressures: [{ id: "creditors", max: 4, advance: [{ every: { parts: 2 } }], at: [{ value: 4 }] }] }],
+      roster: [{ id: "guide", agenda: [{ id: "pay", goal: "Pay", steps: [], pace: "per_n_boundaries" as const }] }],
+    };
+    expect(diagnosticTarget(withFields, "quests.0.resolutions.1.when")).toEqual({ tab: "game", anchor: "quest-debt-resolutions" });
+    expect(diagnosticTarget(withFields, "quests.debt.pressures.0.at.0.set")).toEqual({ tab: "game", anchor: "quest-debt-pressure-creditors" });
+    expect(diagnosticTarget(withFields, "quests.0.stakeholders.0.who")).toEqual({ tab: "game", anchor: "quest-debt-situation" });
+    expect(diagnosticTarget(withFields, "quests.0.title")).toEqual({ tab: "game", anchor: "quest-debt" });
+    expect(diagnosticTarget(withFields, "quests.7.title")).toEqual({ tab: "game" });
+    expect(diagnosticTarget(withFields, "checkpoints.0.checks.0.outcome.costs.1")).toEqual({ tab: "game", anchor: "checks-start" });
+    expect(diagnosticTarget(withFields, "transitions.0.check.push_cost")).toEqual({ tab: "game", anchor: "check-transition-0" });
+    expect(diagnosticTarget(withFields, "roster.0.agenda.0.methods.1.when")).toEqual({ tab: "roster", member: "guide", anchor: "agenda-guide-pay" });
+  });
 });
 
 describe("readable gate labels (v3.0 29 WP-S2)", () => {

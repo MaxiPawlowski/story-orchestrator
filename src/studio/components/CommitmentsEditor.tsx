@@ -6,6 +6,7 @@ import { setCommitments } from "../gameMutations";
 import { nextId } from "../mutations";
 import GateBuilder from "./GateBuilder";
 import { JsonField, OptionalGate, TextField } from "./GameFields";
+import { FieldGuide } from "./StudioFields";
 import { Button } from "@components/ui/Button";
 import { IconButton } from "@components/ui/IconButton";
 
@@ -33,7 +34,7 @@ const CommitmentRow = ({ member, commitment, list }: { member: RosterMember; com
   const kind = dueKind(commitment.due);
   const count = commitment.due ? ("boundaries" in commitment.due ? commitment.due.boundaries : commitment.due.story_day) : 12;
   return (
-    <div data-so="commitment-row" data-member={member.id} className="st-subpanel flex flex-col gap-2 p-2">
+    <div data-so="commitment-row" data-member={member.id} data-so-anchor={`commitment-${member.id}-${commitment.id}`} className="st-subpanel flex flex-col gap-2 p-2">
       <div className="flex flex-wrap items-end gap-2">
         <span className="st-pill px-2 py-0.5 text-[11px]">{commitment.id}</span>
         <TextField label={`${name} what`} value={commitment.what} onChange={(what) => patch({ what })} placeholder="repay the debt from the river" />
@@ -98,7 +99,7 @@ const CommitmentsEditor: React.FC<{ memberId?: string }> = ({ memberId }) => {
   };
   return (
     <div data-so="commitments-editor" className="st-subpanel flex flex-col gap-2 p-3">
-      <div className="text-sm font-medium">Promises to the player<HelpTooltip title={HELP} /></div>
+      <div className="text-sm font-medium">Promises to the player<HelpTooltip title={HELP} /><FieldGuide topic="commitments" /></div>
       {roster.map((member) => (
         <div key={member.id} className="flex flex-col gap-2">
           {(member.commitments ?? []).map((commitment) => <CommitmentRow key={commitment.id} member={member} commitment={commitment} list={member.commitments ?? []} />)}
