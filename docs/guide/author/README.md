@@ -27,7 +27,7 @@ Where the guide says "the reading model" it means the memory model that reads th
 
 ## Story fields
 
-Every field a story can carry: 82 topics on 8 pages, from the story as a whole down to the game layer.
+Every field a story can carry: 83 topics on 8 pages, from the story as a whole down to the game layer.
 
 - [The story as a whole](fields/story.md)
   - [Story feature policies](fields/story.md#feature-policies) (`feature-policies`)
@@ -89,6 +89,7 @@ Every field a story can carry: 82 topics on 8 pages, from the story as a whole d
   - [Branches that follow the player](fields/moving-on.md#branching) (`branching`)
   - [Living stories](fields/moving-on.md#living-director) (`living-director`)
   - [Scene test](fields/moving-on.md#scene-test) (`scene-test`)
+  - [What the world answers now](fields/moving-on.md#director-candidates) (`director-candidates`)
 - [Lore and memory](fields/lore-and-memory.md)
   - [Curator scope](fields/lore-and-memory.md#stagecraft) (`stagecraft`)
   - [Lore select](fields/lore-and-memory.md#lore-select) (`lore-select`)

@@ -16,6 +16,14 @@ export interface LivingProposalRow {
   at: string;
   branch: { why: string; prepared: boolean; convergeTo: string | null; fromName: string; toName: string } | null;
   scene?: LivingSceneRow | null;
+  choice?: LivingChoiceRow | null;
+}
+
+export interface LivingChoiceRow {
+  plannedAt: number;
+  chosen: { id: string; kind: string; text: string; score: number } | null;
+  offered: number;
+  reasons: string[];
 }
 
 export interface LivingSceneRow {

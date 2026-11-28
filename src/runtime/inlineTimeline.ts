@@ -18,6 +18,7 @@ import type { JournalRecord } from "./journal";
 import { EMPTY_REPLY_PLAYER_TEXT } from "./emptyReply";
 import { gameLayer } from "@engine/validate/gameLayer";
 import type { SceneTestRecord } from "@generation/living/sceneTest";
+import { choiceItems, type DirectorChoiceRecords } from "./inlineDirector";
 import { boundaryDigests, type BoundaryDigest } from "./boundaryDigest";
 
 export type InlineState = "live" | "pending" | "applied" | "refused";
@@ -87,6 +88,7 @@ export interface InlineSources {
   emptyReplies?: number[];
   enabled?: readonly string[];
   sceneTests?: readonly SceneTestRecord[];
+  directorChoices?: DirectorChoiceRecords;
   patternCompletions?: ReadonlyArray<{ patternId: string; boundary: number; messageId: number; label?: string; refs: ReadonlyArray<{ kind: string; id: string }> }>;
   cueReceipts?: ReadonlyArray<{ key: string; recipient: string; messageId: number; boundary: number }>;
   echoLandings?: ReadonlyArray<{ echoId: string; recipient: string; landedAt?: { boundary: number; messageId: number } }>;
@@ -476,7 +478,7 @@ export function composeInlineTimeline(sources: InlineSources): InlineView {
   const newest = sources.chatLength - 1;
   const oldest = newest - Math.max(1, sources.settings.window) + 1;
   const drafts = [
-    ...progressItems(sources), ...sceneTestItems(sources), ...patternItems(sources), ...questItems(sources), ...revealItems(sources), ...memoryItems(sources),
+    ...progressItems(sources), ...sceneTestItems(sources), ...choiceItems(sources.directorChoices), ...patternItems(sources), ...questItems(sources), ...revealItems(sources), ...memoryItems(sources),
     ...threadItems(sources), ...loreItems(sources),
     ...castItems(sources), ...cueItems(sources), ...echoItems(sources), ...pacingItems(sources, newest), ...callItems(sources, newest), ...healthItems(sources, newest),
   ];

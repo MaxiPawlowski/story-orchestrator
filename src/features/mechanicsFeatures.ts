@@ -142,4 +142,15 @@ export const MECHANICS_FEATURES: readonly Feature[] = [
     where: settingsAt("#so-authoring-living-leads", "Authoring › Prompt trials"),
     settings: ["stagecraft.livingLeads"], guideTopic: "living-director", doc: authorGuideDoc("living-director"), status: "experimental", needs: ["story", "group-chat", "memory-profile"],
   },
+  {
+    id: "director-candidates", name: "Answer the player's acts first", area: "authoring", audience: "author",
+    oneLine: "The living director writes the world's answer to what changed, chosen in code, instead of always heading to the next stop.",
+    what: "Before the living director writes a turning point, code lists up to six things the world could answer now: a consequence of a quest the player "
+      + "closed, a relationship that moved two steps or more, or room to explore or recover after a peak. Fixed weights favour a player's own act and "
+      + "penalise the kind chosen in the last three; a seeded tie-break keeps it repeatable. The director writes that answer and must name it. The choice and "
+      + "its reasons show in Author view only, never to the player. No extra model call. Not rated yet.",
+    where: settingsAt("#so-authoring-living-candidates", "Authoring › Prompt trials"),
+    settings: ["stagecraft.livingCandidates"], guideTopic: "director-candidates", doc: authorGuideDoc("director-candidates"), status: "experimental",
+    needs: ["story", "group-chat", "memory-profile"],
+  },
 ];

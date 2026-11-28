@@ -170,6 +170,7 @@
       "branchingEnabled": true,
       "prefetchEnabled": true,
       "livingLeads": true,
+      "livingCandidates": true,
       "createEnabled": true,
       "createRequireMeasured": false
     },

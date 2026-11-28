@@ -1,6 +1,6 @@
 # v3.0 51 — Consequence-aware director
 
-Status 2026-11-08: PLANNED (docs only). Depends on 48 (resolutions), 54 (the cause record); uses 49/50 when present.
+Status 2026-11-28: BUILT on branch `v3.0-51-director` (sources 1, 4, 5), not merged; real-model row and blind rating owed (§Build 2026-11-28). Was 2026-11-08: PLANNED. Depends on 48 (resolutions), 54 (the cause record); uses 49/50 when present.
 
 ## Why
 
@@ -108,3 +108,36 @@ candidate sources), but it works with sources 1, 4 and 5 alone.
 
 - Score weights are fixed code constants, not a story option.
 - No cause line in player Ask. Choices and causes stay in Author view only.
+
+## Build 2026-11-28 (sources 1, 4, 5)
+
+- `generation/living/candidates.ts` (pure): sources 1 consequence (54 record rows `resolution`/`consequence` since the last
+  other frontier's plan), 4 relationship (axis moved >= 2 steps since then, `RELATIONSHIP_MIN_STEPS`), 5 recover (relax window
+  after a peak, `pacing/arc.ts` `relaxActive`). Kinds `npc-goal` and `pressure` are reserved for 50 and 49.
+- Weights (fixed, `CANDIDATE_WEIGHTS`): player cause +3; urgency x1 (consequence 0.7, relationship 0.25 a step up to 1,
+  recover 0.2); -1.5 per same kind among the last 3 chosen; +0.5 when touching the scene test's frozen focus. Cap 6. Ties:
+  `unitDraw(chat, story, frontier, plannedAt, "director-choice")`.
+- `runtime/directorChoice.ts` calls `buildStoryRecord` + `recordLabel` itself (65 I8); record switch off = sources 4 and 5.
+  Text goes through the resting filter: a label that restates a held secret enters as "a quest ended"; a candidate naming a
+  `knownEntities`-unknown name is dropped; a frozen candidate that turned unsafe is withheld (journal line).
+- Zero candidates (65 A11): `chosen: null`, reason recorded, prompt byte-identical to the switch off.
+- Scene test (65 A11): the candidate line comes first, the scene signal after it, plus one line: the signal changes how the
+  answer arrives, never which candidate it answers. Focus feeds the score only.
+- Prompt: "What the world answers now (candidate wN): ..."; the draft must carry `"candidate"`. `checkDirectorOps` refuses
+  a missing or other id (retry once, then refused); `applyAccepted` re-checks a named id against the record.
+- Record `extras.living.choices` keyed frontier + `plannedAt`, frozen (regenerate reuses it), dropped by `plannedAt` on
+  rollback, `LivingPort.movedAfter` counts it, compaction keeps the last 3 (repeat window), sanitized on load.
+- Author only: living card line `[data-so=living-choice]`, inline level 3 "Director answers: <kind>". No player surface,
+  no Ask cause line (Decision 2026-11-27).
+- Switch `stagecraft.livingCandidates` (`#so-authoring-living-candidates`, Authoring › Prompt trials), feature row
+  `director-candidates`, guide topic `director-candidates`. Code in the lazy living chunks (coordinator, unit).
+
+## Blind rating floor (predeclared 2026-11-28, before any run)
+
+- Output-changing: director drafts on vs off (switch) on the same recorded director inputs, >= 25 frontiers from played
+  living sessions, blind Sol pairs by hash (00-overview §Owner decisions 4).
+- Floor: every rating category delta >= -0.2, flags <= control + 2, thinking closure no worse than control.
+- Plan floors kept: share of new turning points whose rated cause is a player act >= 0.5 and above the off baseline on
+  the same inputs; same-kind repeats in 3 consecutive frontiers <= 1 per session.
+- The director also runs on Sol (authoring role): the record must say the rater and the writer are the same model family
+  (65 G10). A miss is recorded, never retuned; the feature stays on (owner rule: on by default below its floor).

@@ -3,7 +3,7 @@ import type { StudioTab } from "./studioNav";
 
 export const STUDIO_TAB_GUIDE: Partial<Record<StudioTab, readonly GuideTopicId[]>> = {
   features: ["feature-policies", "codex", "codex-returns", "observations"],
-  story: ["story-basics", "briefing", "player", "requirements", "arc-template", "living-director", "scene-test", "branching"],
+  story: ["story-basics", "briefing", "player", "requirements", "arc-template", "living-director", "scene-test", "director-candidates", "branching"],
   world: ["stagecraft", "lore-select", "lore-entries", "lore-content"],
   presentation: ["presentation", "visual-packs", "story-polish", "background", "stage-transition", "backdrop"],
   rules: ["arc-bridges", "scene-read", "house-rules"],

@@ -71,7 +71,8 @@ export async function runDirector(run: DirectorRun, model: ModelCall, ask: Model
     if (plan.capped) return { status: "capped", reason: "the chapter cap for an install without chapter seals is reached" };
     const built = buildDirectorOps(run.story, run.frontierId, draft, plan);
     const scene = { signal: run.input.sceneTest, answer: { changed: draft.changed, advances: draft.advances }, threads: run.input.openThreads };
-    const checked = checkDirectorOps({ raw: run.raw, story: run.story, frontierId: run.frontierId, ops: built.ops, values: run.values, latched: run.latched, scene });
+    const candidate = run.input.choice ? { candidate: { expected: run.input.choice.id, answer: draft.candidate } } : {};
+    const checked = checkDirectorOps({ raw: run.raw, story: run.story, frontierId: run.frontierId, ops: built.ops, values: run.values, latched: run.latched, scene, ...candidate });
     const guarded = guardDraft(draft, run.guard);
     const issues = [...built.issues, ...checked.issues, ...guarded];
     if (issues.length) {
