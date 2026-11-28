@@ -171,7 +171,7 @@ Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline r
   run would repeat S1-3. Box processes killed (tmux `mem0`/`mem1`, llama-server gone, GPUs 15/208 MiB, 0 %); tunnels closed; lane
   57 stopped. Instance not stopped (coordinator's call).
 - Totals: 17 complete eval-window runs (986 windows answered, 0 errors; plus 1 killed partial), 8 live-suite runs, 1 K2 re-ask replay, 2 Sol calls.
-  Box hours 3.7 (08:10-11:53 UTC). Archived to so-sessions (see 66 §Stage 1 record).
+  Box hours 3.7 (08:10-11:53 UTC). Archived to so-sessions commit `7fa11bbec` (`evidence/memory-eval/` + lane 57 run evidence under `evidence/phase-c/memory-s1/`).
 
 ## Open
 
