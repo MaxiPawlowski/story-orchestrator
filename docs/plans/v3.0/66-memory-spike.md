@@ -772,8 +772,8 @@ waiting on the quota; the GPU rows do not depend on them and can run first.
 ## Stage 2 record
 
 2026-11-28, Vast 62882574 (2x RTX 3090), branch `v3.0-66-s2-run` (worktree `C:\dev\so-66-s2-run`), code tree = master `06ef68b6e`
-(later commits docs only). Box use from 14:24 UTC (GPU 1) and 15:54 UTC (GPU 0); local session stopped 17:17-18:28 UTC (quota), box idle
-then. Full timestamped entries: `66-memory-spike-log.md` §Stage 2 run log. Counts only; private evidence in so-sessions
+(later commits docs only). Box use GPU 1 14:24-19:25, GPU 0 15:54-19:35 UTC (~5.2 h, ~$2.1); local session stopped 17:17-18:28 UTC (quota), box idle
+then. Sol calls 4 (planned count). Full timestamped entries: `66-memory-spike-log.md` §Stage 2 run log. Counts only; private evidence in so-sessions
 `evidence/memory-eval/` (`runs/s2-*`, `s2-compare/`, `s2-format-rating/`, `s2-2-k3a-precision/`, `s2-tools/`).
 
 Setup and parity
@@ -793,11 +793,15 @@ Verdicts vs §8.3 floors
 - **R-perm: split, not a pass on a strict reading.** Headline +0.060 / +0.065 (CI > 0) on both GPUs; claims +2 on GPU 0 (met), +3 on
   GPU 1 (over by one label), same after memoryVerify.
 - **memoryVerify as claim guard (C2): FAIL.** Claims after verify K3 14 vs 3, K4 10 vs 2; drops 0 of 8 Sol-judged wrong K3 facts.
-- K2c, K2s: running at handback (see log); adjudication owed (Sol quota).
+- **K2c: FAIL.** Control 16/20 adjudicated leaks (precondition met), gated 4/20 (floor 0); held-list coverage of control leaks
+  9/16 = 0.56 (< 0.8); kept text 0.877 (< 0.9); privacy reads 382/382. Lexical hits 27 -> 9 (stage 1 re-ask: 16).
+- **K2s: FAIL.** 11/20 leak (floor 0); lexical hits 27 -> 31; kept text 1.66 (met).
+- K3a format rating (Sol): format -0.55, faithfulness -0.10, coverage +0.05, economy -0.30 (no K3a format floor).
 - S2-5 fresh sessions: not run (so-session pins orchestrator roles on DeepSeek, pay-per-token, outside the approval; past the hour budget).
   S2-7: replay mode not built, not run. C4: not built.
 
-Recommendation: adopt none on by default. K4a is the closest (recall gain large and robust, intents and format floors met) but leaks
+Recommendation: adopt none on by default. K2: the privacy read (K2c) is the best summary gate so far (16 -> 4 of 20) but
+misses zero, coverage and kept text; K2s (cited rebuild) does not help. K4a is the closest (recall gain large and robust, intents and format floors met) but leaks
 more secret labels and drops refusals; next step is a secret/refusal rule on the K4a passes, rerun x3. R-perm is one claim label from
 passing on one GPU: candidate for adoption together with a claim-attribution rule. K3a and memoryVerify-as-guard: drop.
 

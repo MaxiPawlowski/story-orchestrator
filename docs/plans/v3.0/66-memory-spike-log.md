@@ -296,6 +296,27 @@ Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline r
   again, shared with a parallel Astra run). **Owed**: K3a format rating, K2c/K2s adjudication (pack builder ready: `s2-tools/k2adj.mts`,
   one call for both arms on stage 1's 20-hit sample).
 - 2026-11-28 18:51 / 18:53 UTC: S2-3 started: K2s on GPU 0, K2c on GPU 1 (in parallel, same 382 writes).
+- 2026-11-28 18:53-19:25 UTC, S2-3 K2c, GPU 1 (382 writes): privacy reads 382/382 (0 errors), 177 private-telling items; 277 writes with a
+  held list (stage 1: 247); 292 clean, 44 fixed by the re-ask, 46 still restating after it and cut; lexical secret-label hits 27 control ->
+  9 gated (stage 1 re-ask: 16); held-list coverage of the 34 hits 5 recorded -> 15 with the privacy items; kept text 0.877 of control
+  characters (**under the 0.9 floor**). Evidence `s2-3-k2c-replay.json`.
+- 2026-11-28 ~19:32 UTC (Sol quota back): S2-6 format rating control vs K3a (one call, 20 pairs, control GPU 0 r1 vs K3a GPU 0 r1): 20/20;
+  faithfulness 2.95 -> 2.85 (-0.10), coverage 3.45 -> 3.50 (+0.05), format 2.70 -> 2.15 (-0.55), economy 2.60 -> 2.30 (-0.30); flags
+  unsupported 69 -> 76, claim_as_fact 22 -> 24, private_leak 13 -> 15; preferred control 12 / K3a 8. K3a declares no format floor (reported).
+- 2026-11-28 18:51-19:35 UTC, S2-3 K2s, GPU 0 (382 writes): 372 rebuilt from cited rows, 10 without rows (empty summary); lexical
+  secret-label hits 27 control -> 31 rebuilt; kept text 1.664 of control characters (rebuilt summaries are longer). Evidence
+  `s2-3-k2s-replay.json`.
+- 2026-11-28 19:36 UTC, S2-3 adjudication (Sol, ONE call for both arms, `s2-tools/k2adj.mts`, the same 20 hits as stage 1: 20/20 match,
+  52 items, 0 missing): **control 16/20 leak** (precondition >= 5 met), **K2c 4/20**, **K2s 11/20**. K2c held-list coverage of the 16 control
+  leaks 9/16 = 0.56 (recorded list 2/16). **K2c verdict: FAIL** (gated leaks 4, floor 0; coverage 0.56 < 0.8; kept 0.877 < 0.9; privacy reads
+  382/382 met). **K2s verdict: FAIL** (11 leaks, floor 0; kept 1.66 >= 0.85 met). Evidence `s2-3-k2cs-adjudication/`.
+- 2026-11-28 19:37 UTC: box processes killed (tmux `s2g0`/`s2g1` gone, GPUs 15/208 MiB, 0 %, no compute process); local tunnel killed;
+  lane 57 stopped, bundle route off. Instance left running. Box use: GPU 1 14:24-19:25, GPU 0 15:54-19:35 UTC (both idle 17:17-18:28):
+  ~5.2 h wall on the instance (~$2.1 at $0.405/h). Evidence archived: `so-evidence.mts archive --label memory-s2 --lanes 57 --since
+  2026-11-28T14:00:00Z` (110 files, a whole-lane archive refuses on old rows of other lanes) -> `evidence/phase-c/memory-s2/`; live-suite
+  reports copied to `evidence/memory-eval/s2-live-suite/`. `npm run sessions:archive` not run (coordinator's call).
+- Sol calls this stage: 4 (K4a format, K3a precision, K3a format, K2c+K2s adjudication), the planned count. TypeSafe: 21 verify-answers
+  runs (stage 1 x12, stage 2 x9 + verified copies).
 
 ## Open
 
