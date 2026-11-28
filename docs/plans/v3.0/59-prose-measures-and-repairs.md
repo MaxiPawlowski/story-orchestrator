@@ -237,3 +237,16 @@ Repairs come after the counts, and each repair is blind-rated before it is switc
   `settings.json.after-59d2-live`).
 - **Real-model live gate: GREEN** (both arms, live passes fire on every reply, counts down). **Blind rating: still OWED**
   (Sol, 00-overview §Owner decisions 4).
+
+### D4 count, 2026-11-28 (branch `v3.0-59-d3`), declared before measuring
+
+- Detector: `retold` family in `src/polish/measures.ts` (`PROSE_MEASURES_VERSION` 2, context family like `player-echo`,
+  left out of the D2 ranking). Per narration sentence (quotes masked for the cue, raw text for the overlap): a "you"
+  speech verb (`RETELL_CUE`: you [adverb] ask/say/tell/suggest/… , or "you <up to 8 words> and <verb>"), and the raw
+  sentence shares 3+ content words (stop words and the verbs out, 3+ letters) or one word 4-gram with the player's last
+  line. Unit fixtures: hit as narration, hit as quote + "you ask", NPC restating without "you", "you ask" on another
+  topic, no player line, a player line with no content words.
+- Corpus: the same as D1/D2 (`corpus --root C:/dev/so-lanes --root C:/dev/so-lanes-43e`), deduplicated replies.
+- **Floor (declared now, before the run):** D4's repair is built only if replies with a retold sentence are **at least
+  2% of replies that have a player line**. Below that, D4 stays a measure and the remaining effort goes to D3. The
+  count is not retuned after the run; a precision spot check (private) is recorded beside it.
