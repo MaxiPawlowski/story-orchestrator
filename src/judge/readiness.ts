@@ -55,6 +55,11 @@ export const JUDGE_FIXTURE_REVISION: Partial<Record<JudgeReadinessKey, string>> 
   loreSelect: "9711db218ed5",
   wardenLore: "f7e3fb753e56",
   directorCritic: "6cd4b56f8bb1",
+  beatSame: "f1eaf8b2f829",
+  divergence: "3d8c1d29bf13",
+  wardenVoice: "478c33f7e6b2",
+  expressions: "9b0cbca60695",
+  loreExclusive: "a491ce26d574",
 };
 
 export const MEASURED_FIXTURE_REVISION: Partial<Record<JudgeReadinessKey, string>> = {
@@ -82,6 +87,11 @@ export const MEASURED_FIXTURE_REVISION: Partial<Record<JudgeReadinessKey, string
   loreSelect: "9711db218ed5",
   wardenLore: "f7e3fb753e56",
   directorCritic: "6cd4b56f8bb1",
+  beatSame: "f1eaf8b2f829",
+  divergence: "3d8c1d29bf13",
+  wardenVoice: "478c33f7e6b2",
+  expressions: "9b0cbca60695",
+  loreExclusive: "a491ce26d574",
 };
 
 /** The `use` string each call-ring row carries, mapped to the readiness rows it measures. */
@@ -101,6 +111,7 @@ export const RING_USE_TO_READINESS: Record<string, JudgeReadinessKey[]> = {
   wardenLore: ["wardenLore"],
   divergence: ["divergence"],
   directorCritic: ["directorCritic"],
+  beatSame: ["beatSame"],
 };
 
 export type ReadinessFacts = Partial<Record<JudgeReadinessKey, JudgeReadinessFact>>;

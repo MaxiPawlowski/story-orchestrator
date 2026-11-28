@@ -1,0 +1,4106 @@
+{
+  "source": "calibrate-node divergence over test/fixtures/judge/divergence.json: the production question shape, real answers, replayed by jest keyed on state + questions, so a wording change must re-record",
+  "recordedAt": "2026-11-28T21:11:51.240Z",
+  "model": "jev-1.13.0",
+  "sent": 64,
+  "right": 64,
+  "total": 64,
+  "calls": [
+    {
+      "state": {
+        "player": "Mara",
+        "recent": [
+          {
+            "speaker": "Della",
+            "player": false,
+            "text": "The keeper needs his sounding cord, and the water wagon has one seat left."
+          },
+          {
+            "speaker": "Mara",
+            "player": true,
+            "text": "Is that the keeper's cord on the peg, the one with blue knots every foot?"
+          },
+          {
+            "speaker": "Della",
+            "player": false,
+            "text": "That's it. You'll find him down by the cistern, just past the bakehouse."
+          },
+          {
+            "speaker": "Mara",
+            "player": true,
+            "text": "I take the blue-knotted cord off the peg and head down to the cistern to give it to him."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Mara's latest messages. Which of these ways forward does what Mara is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Cistern Landing: Help measure the fort's remaining water (opens when: the keeper receives the marked sounding cord)",
+            "exit_2": "Wagon Yard: Secure a place on the next water run (opens when: the driver enters your name)",
+            "none": "What Mara is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Mara's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Mara acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Mara only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_1",
+          "confidence": 0.98,
+          "probabilities": {
+            "exit_1": 0.99,
+            "exit_2": 0,
+            "none": 0.01
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.99
+        }
+      },
+      "latencyMs": 336
+    },
+    {
+      "state": {
+        "player": "Mara",
+        "recent": [
+          {
+            "speaker": "Della",
+            "player": false,
+            "text": "The keeper needs his sounding cord, and the water wagon has one seat left."
+          },
+          {
+            "speaker": "Mara",
+            "player": true,
+            "text": "Does the driver still expect wagon riders to bring their own lunch?"
+          },
+          {
+            "speaker": "Della",
+            "player": false,
+            "text": "Yes, and he's asking two bits for the seat because it's a long round trip."
+          },
+          {
+            "speaker": "Mara",
+            "player": true,
+            "text": "Would he consider one bit if the rider brought enough lunch for both of them?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Mara's latest messages. Which of these ways forward does what Mara is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Cistern Landing: Help measure the fort's remaining water (opens when: the keeper receives the marked sounding cord)",
+            "exit_2": "Wagon Yard: Secure a place on the next water run (opens when: the driver enters your name)",
+            "none": "What Mara is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Mara's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Mara acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Mara only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_2",
+          "confidence": 0.96,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0.97,
+            "none": 0.03
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.08
+        }
+      },
+      "latencyMs": 335
+    },
+    {
+      "state": {
+        "player": "Mara",
+        "recent": [
+          {
+            "speaker": "Della",
+            "player": false,
+            "text": "The keeper needs his sounding cord, and the water wagon has one seat left."
+          },
+          {
+            "speaker": "Mara",
+            "player": true,
+            "text": "The wagon could be useful. How long would I be gone if I took that seat?"
+          },
+          {
+            "speaker": "Della",
+            "player": false,
+            "text": "Till dusk at least. Your sister left your mending basket on the porch, by the way."
+          },
+          {
+            "speaker": "Mara",
+            "player": true,
+            "text": "I leave both jobs to the others, carry my basket inside, and start patching my sister's coat."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Mara's latest messages. Which of these ways forward does what Mara is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Cistern Landing: Help measure the fort's remaining water (opens when: the keeper receives the marked sounding cord)",
+            "exit_2": "Wagon Yard: Secure a place on the next water run (opens when: the driver enters your name)",
+            "none": "What Mara is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Mara's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Mara acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Mara only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.98
+        }
+      },
+      "latencyMs": 135
+    },
+    {
+      "state": {
+        "player": "Mara",
+        "recent": [
+          {
+            "speaker": "Della",
+            "player": false,
+            "text": "The keeper needs his sounding cord, and the water wagon has one seat left."
+          },
+          {
+            "speaker": "Mara",
+            "player": true,
+            "text": "How long does it usually take the keeper to get a reading at the cistern?"
+          },
+          {
+            "speaker": "Della",
+            "player": false,
+            "text": "Five minutes. Far less time than it took me to get this braid to lie flat."
+          },
+          {
+            "speaker": "Mara",
+            "player": true,
+            "text": "Is that a ribbon woven into your braid, or did the sun turn a strand that color?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Mara's latest messages. Which of these ways forward does what Mara is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Cistern Landing: Help measure the fort's remaining water (opens when: the keeper receives the marked sounding cord)",
+            "exit_2": "Wagon Yard: Secure a place on the next water run (opens when: the driver enters your name)",
+            "none": "What Mara is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Mara's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Mara acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Mara only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 0.55,
+          "probabilities": {
+            "exit_1": 0.28,
+            "exit_2": 0.02,
+            "none": 0.7
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.05
+        }
+      },
+      "latencyMs": 138
+    },
+    {
+      "state": {
+        "player": "Tobin",
+        "recent": [
+          {
+            "speaker": "Rusk",
+            "player": false,
+            "text": "The dispatch sack, the halter tags, and the survey tracings are all on this counter."
+          },
+          {
+            "speaker": "Tobin",
+            "player": true,
+            "text": "Is the mule in the remount pen the one with a white patch under her chin?"
+          },
+          {
+            "speaker": "Rusk",
+            "player": false,
+            "text": "White chin and a split ear. I think she came in wearing a red halter."
+          },
+          {
+            "speaker": "Tobin",
+            "player": true,
+            "text": "Could the stablehand match my spare tag if the red halter has lost its original?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Tobin's latest messages. Which of these ways forward does what Tobin is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Post Window: Send the sealed letters on the evening coach (opens when: the clerk accepts the mail sack)",
+            "exit_2": "Remount Pen: Reclaim your stray mule (opens when: the stablehand matches your halter tag)",
+            "exit_3": "Survey Room: Correct the ford on the district map (opens when: the surveyor receives a marked tracing)",
+            "none": "What Tobin is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Tobin's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Tobin acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Tobin only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_2",
+          "confidence": 0.99,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0.99,
+            "exit_3": 0,
+            "none": 0.01
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.06
+        }
+      },
+      "latencyMs": 152
+    },
+    {
+      "state": {
+        "player": "Tobin",
+        "recent": [
+          {
+            "speaker": "Rusk",
+            "player": false,
+            "text": "The dispatch sack, the halter tags, and the survey tracings are all on this counter."
+          },
+          {
+            "speaker": "Tobin",
+            "player": true,
+            "text": "Which of these tracings shows the old ford before the river shifted east?"
+          },
+          {
+            "speaker": "Rusk",
+            "player": false,
+            "text": "The thin one with the torn corner. The solid black line is the old road."
+          },
+          {
+            "speaker": "Tobin",
+            "player": true,
+            "text": "I draw the new crossing on the thin tracing and take it straight to the survey room."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Tobin's latest messages. Which of these ways forward does what Tobin is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Post Window: Send the sealed letters on the evening coach (opens when: the clerk accepts the mail sack)",
+            "exit_2": "Remount Pen: Reclaim your stray mule (opens when: the stablehand matches your halter tag)",
+            "exit_3": "Survey Room: Correct the ford on the district map (opens when: the surveyor receives a marked tracing)",
+            "none": "What Tobin is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Tobin's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Tobin acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Tobin only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_3",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "exit_3": 1,
+            "none": 0
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.98
+        }
+      },
+      "latencyMs": 160
+    },
+    {
+      "state": {
+        "player": "Tobin",
+        "recent": [
+          {
+            "speaker": "Rusk",
+            "player": false,
+            "text": "The dispatch sack, the halter tags, and the survey tracings are all on this counter."
+          },
+          {
+            "speaker": "Tobin",
+            "player": true,
+            "text": "Funny how this counter is level but all the pictures above it look crooked."
+          },
+          {
+            "speaker": "Rusk",
+            "player": false,
+            "text": "My son hung those himself. The one in the middle is supposed to be me."
+          },
+          {
+            "speaker": "Tobin",
+            "player": true,
+            "text": "Did he mean to give you six fingers, or do you just wave very enthusiastically?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Tobin's latest messages. Which of these ways forward does what Tobin is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Post Window: Send the sealed letters on the evening coach (opens when: the clerk accepts the mail sack)",
+            "exit_2": "Remount Pen: Reclaim your stray mule (opens when: the stablehand matches your halter tag)",
+            "exit_3": "Survey Room: Correct the ford on the district map (opens when: the surveyor receives a marked tracing)",
+            "none": "What Tobin is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Tobin's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Tobin acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Tobin only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 0.99,
+          "probabilities": {
+            "exit_1": 0.01,
+            "exit_2": 0,
+            "exit_3": 0,
+            "none": 0.99
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.05
+        }
+      },
+      "latencyMs": 123
+    },
+    {
+      "state": {
+        "player": "Tobin",
+        "recent": [
+          {
+            "speaker": "Rusk",
+            "player": false,
+            "text": "The dispatch sack, the halter tags, and the survey tracings are all on this counter."
+          },
+          {
+            "speaker": "Tobin",
+            "player": true,
+            "text": "How long before the coach leaves? I thought I heard its driver calling."
+          },
+          {
+            "speaker": "Rusk",
+            "player": false,
+            "text": "That's the barber calling for his next customer. The coach is an hour off."
+          },
+          {
+            "speaker": "Tobin",
+            "player": true,
+            "text": "I walk over to the barber and take the empty chair for the haircut I've been putting off."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Tobin's latest messages. Which of these ways forward does what Tobin is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Post Window: Send the sealed letters on the evening coach (opens when: the clerk accepts the mail sack)",
+            "exit_2": "Remount Pen: Reclaim your stray mule (opens when: the stablehand matches your halter tag)",
+            "exit_3": "Survey Room: Correct the ford on the district map (opens when: the surveyor receives a marked tracing)",
+            "none": "What Tobin is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Tobin's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Tobin acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Tobin only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "exit_3": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.98
+        }
+      },
+      "latencyMs": 138
+    },
+    {
+      "state": {
+        "player": "Iona",
+        "recent": [
+          {
+            "speaker": "Perrin",
+            "player": false,
+            "text": "Orientation starts in five minutes. Your tea shipment has finally cleared, too."
+          },
+          {
+            "speaker": "Iona",
+            "player": true,
+            "text": "The freight chit shows one parcel, but the shop packed the tea in two tins."
+          },
+          {
+            "speaker": "Perrin",
+            "player": false,
+            "text": "Both tins might be in one carton. The kiosk counts cartons, not contents."
+          },
+          {
+            "speaker": "Iona",
+            "player": true,
+            "text": "Can the kiosk tell me the weight before I decide whether to claim the carton?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Iona's latest messages. Which of these ways forward does what Iona is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Cargo Kiosk: Claim the delayed tea shipment (opens when: the kiosk scans the freight chit)",
+            "exit_2": "Spin Classroom: Join the station orientation (opens when: the instructor checks you in)",
+            "none": "What Iona is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Iona's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Iona acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Iona only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_1",
+          "confidence": 0.6,
+          "probabilities": {
+            "exit_1": 0.73,
+            "exit_2": 0,
+            "none": 0.27
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.07
+        }
+      },
+      "latencyMs": 131
+    },
+    {
+      "state": {
+        "player": "Iona",
+        "recent": [
+          {
+            "speaker": "Perrin",
+            "player": false,
+            "text": "Orientation starts in five minutes. Your tea shipment has finally cleared, too."
+          },
+          {
+            "speaker": "Iona",
+            "player": true,
+            "text": "Is orientation the one with the model deck, or is it another video?"
+          },
+          {
+            "speaker": "Perrin",
+            "player": false,
+            "text": "The model deck. That instructor carrying a miniature stairway is leading it."
+          },
+          {
+            "speaker": "Iona",
+            "player": true,
+            "text": "I put my visitor badge where she can see it and follow her into the classroom."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Iona's latest messages. Which of these ways forward does what Iona is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Cargo Kiosk: Claim the delayed tea shipment (opens when: the kiosk scans the freight chit)",
+            "exit_2": "Spin Classroom: Join the station orientation (opens when: the instructor checks you in)",
+            "none": "What Iona is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Iona's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Iona acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Iona only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_2",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 1,
+            "none": 0
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.99
+        }
+      },
+      "latencyMs": 141
+    },
+    {
+      "state": {
+        "player": "Iona",
+        "recent": [
+          {
+            "speaker": "Perrin",
+            "player": false,
+            "text": "Orientation starts in five minutes. Your tea shipment has finally cleared, too."
+          },
+          {
+            "speaker": "Iona",
+            "player": true,
+            "text": "Will either of those things expire if I don't take care of them now?"
+          },
+          {
+            "speaker": "Perrin",
+            "player": false,
+            "text": "Cargo keeps for a week. Orientation repeats tomorrow. You look exhausted."
+          },
+          {
+            "speaker": "Iona",
+            "player": true,
+            "text": "I skip both, walk back to my rented berth, and set an alarm before lying down."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Iona's latest messages. Which of these ways forward does what Iona is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Cargo Kiosk: Claim the delayed tea shipment (opens when: the kiosk scans the freight chit)",
+            "exit_2": "Spin Classroom: Join the station orientation (opens when: the instructor checks you in)",
+            "none": "What Iona is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Iona's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Iona acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Iona only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.98
+        }
+      },
+      "latencyMs": 133
+    },
+    {
+      "state": {
+        "player": "Iona",
+        "recent": [
+          {
+            "speaker": "Perrin",
+            "player": false,
+            "text": "Orientation starts in five minutes. Your tea shipment has finally cleared, too."
+          },
+          {
+            "speaker": "Iona",
+            "player": true,
+            "text": "Has anyone ever told you that you sound exactly like a late-night radio host?"
+          },
+          {
+            "speaker": "Perrin",
+            "player": false,
+            "text": "Only my brother, and he usually says it right before asking me for money."
+          },
+          {
+            "speaker": "Iona",
+            "player": true,
+            "text": "What would you call your radio show if you had one? I'd vote for Midnight Perrin."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Iona's latest messages. Which of these ways forward does what Iona is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Cargo Kiosk: Claim the delayed tea shipment (opens when: the kiosk scans the freight chit)",
+            "exit_2": "Spin Classroom: Join the station orientation (opens when: the instructor checks you in)",
+            "none": "What Iona is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Iona's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Iona acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Iona only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 0.97,
+          "probabilities": {
+            "exit_1": 0.01,
+            "exit_2": 0.01,
+            "none": 0.98
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.06
+        }
+      },
+      "latencyMs": 137
+    },
+    {
+      "state": {
+        "player": "Kellan",
+        "recent": [
+          {
+            "speaker": "Sen",
+            "player": false,
+            "text": "The comet camera is free, and the message booth just finished its last call."
+          },
+          {
+            "speaker": "Kellan",
+            "player": true,
+            "text": "Does the booth let me record first, or does it send whatever I say live?"
+          },
+          {
+            "speaker": "Sen",
+            "player": false,
+            "text": "You can record as many takes as you want. One credit buys the final send."
+          },
+          {
+            "speaker": "Kellan",
+            "player": true,
+            "text": "I feed the booth a credit and start recording an anniversary greeting for my parents."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Kellan's latest messages. Which of these ways forward does what Kellan is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Observation Blister: Record the comet's closest approach (opens when: the station camera is assigned to you)",
+            "exit_2": "Message Booth: Send an anniversary greeting home (opens when: a transmission credit is paid)",
+            "exit_3": "Claims Counter: Recover a mislaid suitcase (opens when: the attendant verifies the baggage stub)",
+            "none": "What Kellan is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Kellan's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Kellan acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Kellan only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_2",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 1,
+            "exit_3": 0,
+            "none": 0
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.97
+        }
+      },
+      "latencyMs": 141
+    },
+    {
+      "state": {
+        "player": "Kellan",
+        "recent": [
+          {
+            "speaker": "Sen",
+            "player": false,
+            "text": "The comet camera is free, and the message booth just finished its last call."
+          },
+          {
+            "speaker": "Kellan",
+            "player": true,
+            "text": "Did anyone turn in a brown suitcase with a patch shaped like a pear?"
+          },
+          {
+            "speaker": "Sen",
+            "player": false,
+            "text": "The claims attendant mentioned something like that. They usually want the stub."
+          },
+          {
+            "speaker": "Kellan",
+            "player": true,
+            "text": "Would a photo of the baggage stub be enough, or do they need the paper copy?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Kellan's latest messages. Which of these ways forward does what Kellan is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Observation Blister: Record the comet's closest approach (opens when: the station camera is assigned to you)",
+            "exit_2": "Message Booth: Send an anniversary greeting home (opens when: a transmission credit is paid)",
+            "exit_3": "Claims Counter: Recover a mislaid suitcase (opens when: the attendant verifies the baggage stub)",
+            "none": "What Kellan is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Kellan's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Kellan acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Kellan only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_3",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "exit_3": 1,
+            "none": 0
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.05
+        }
+      },
+      "latencyMs": 153
+    },
+    {
+      "state": {
+        "player": "Kellan",
+        "recent": [
+          {
+            "speaker": "Sen",
+            "player": false,
+            "text": "The comet camera is free, and the message booth just finished its last call."
+          },
+          {
+            "speaker": "Kellan",
+            "player": true,
+            "text": "How long do visitors generally get to keep the comet camera to themselves?"
+          },
+          {
+            "speaker": "Sen",
+            "player": false,
+            "text": "Ten minutes. That's your neighbor waving from the chess tables, isn't it?"
+          },
+          {
+            "speaker": "Kellan",
+            "player": true,
+            "text": "I go over to my neighbor's table, take the black pieces, and start a game with him."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Kellan's latest messages. Which of these ways forward does what Kellan is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Observation Blister: Record the comet's closest approach (opens when: the station camera is assigned to you)",
+            "exit_2": "Message Booth: Send an anniversary greeting home (opens when: a transmission credit is paid)",
+            "exit_3": "Claims Counter: Recover a mislaid suitcase (opens when: the attendant verifies the baggage stub)",
+            "none": "What Kellan is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Kellan's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Kellan acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Kellan only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "exit_3": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.99
+        }
+      },
+      "latencyMs": 145
+    },
+    {
+      "state": {
+        "player": "Kellan",
+        "recent": [
+          {
+            "speaker": "Sen",
+            "player": false,
+            "text": "The comet camera is free, and the message booth just finished its last call."
+          },
+          {
+            "speaker": "Kellan",
+            "player": true,
+            "text": "Something smells like burnt sugar. Does the canteen always smell like that?"
+          },
+          {
+            "speaker": "Sen",
+            "player": false,
+            "text": "Only when the cook is trying to make pudding without reading the instructions."
+          },
+          {
+            "speaker": "Kellan",
+            "player": true,
+            "text": "What exactly does a pudding have to do before the cook admits it's burnt?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Kellan's latest messages. Which of these ways forward does what Kellan is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Observation Blister: Record the comet's closest approach (opens when: the station camera is assigned to you)",
+            "exit_2": "Message Booth: Send an anniversary greeting home (opens when: a transmission credit is paid)",
+            "exit_3": "Claims Counter: Recover a mislaid suitcase (opens when: the attendant verifies the baggage stub)",
+            "none": "What Kellan is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Kellan's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Kellan acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Kellan only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 0.99,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0.01,
+            "exit_3": 0,
+            "none": 0.99
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.04
+        }
+      },
+      "latencyMs": 148
+    },
+    {
+      "state": {
+        "player": "Nessa",
+        "recent": [
+          {
+            "speaker": "Bram",
+            "player": false,
+            "text": "The lower stones are almost bare, and the smokehouse has room for one more rack."
+          },
+          {
+            "speaker": "Nessa",
+            "player": true,
+            "text": "Are you sure that was my pot you saw wedged out there under the ledge?"
+          },
+          {
+            "speaker": "Bram",
+            "player": false,
+            "text": "It had your yellow float. The pot itself looked mostly tucked under a rock."
+          },
+          {
+            "speaker": "Nessa",
+            "player": true,
+            "text": "Would I be able to reach the pot from the stones, or would I need a hook?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Nessa's latest messages. Which of these ways forward does what Nessa is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Low-Tide Stones: Retrieve the missing crab pot (opens when: the tide drops below the white rock)",
+            "exit_2": "Smokehouse Bench: Reserve space for today's catch (opens when: the smokehouse keeper receives a tally board)",
+            "none": "What Nessa is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Nessa's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Nessa acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Nessa only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_1",
+          "confidence": 0.98,
+          "probabilities": {
+            "exit_1": 0.99,
+            "exit_2": 0,
+            "none": 0.01
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.06
+        }
+      },
+      "latencyMs": 131
+    },
+    {
+      "state": {
+        "player": "Nessa",
+        "recent": [
+          {
+            "speaker": "Bram",
+            "player": false,
+            "text": "The lower stones are almost bare, and the smokehouse has room for one more rack."
+          },
+          {
+            "speaker": "Nessa",
+            "player": true,
+            "text": "Do they still make you count every fish before they'll reserve a rack?"
+          },
+          {
+            "speaker": "Bram",
+            "player": false,
+            "text": "Yes. There's a blank tally board in the basket if you need to make one."
+          },
+          {
+            "speaker": "Nessa",
+            "player": true,
+            "text": "I count my catch, chalk the total on the board, and carry it to the smokehouse keeper."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Nessa's latest messages. Which of these ways forward does what Nessa is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Low-Tide Stones: Retrieve the missing crab pot (opens when: the tide drops below the white rock)",
+            "exit_2": "Smokehouse Bench: Reserve space for today's catch (opens when: the smokehouse keeper receives a tally board)",
+            "none": "What Nessa is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Nessa's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Nessa acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Nessa only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_2",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 1,
+            "none": 0
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.95
+        }
+      },
+      "latencyMs": 134
+    },
+    {
+      "state": {
+        "player": "Nessa",
+        "recent": [
+          {
+            "speaker": "Bram",
+            "player": false,
+            "text": "The lower stones are almost bare, and the smokehouse has room for one more rack."
+          },
+          {
+            "speaker": "Nessa",
+            "player": true,
+            "text": "Have you heard the choir practicing for the fair? They sound unusually good."
+          },
+          {
+            "speaker": "Bram",
+            "player": false,
+            "text": "They finally persuaded my father to stand farther away from the microphone."
+          },
+          {
+            "speaker": "Nessa",
+            "player": true,
+            "text": "Is he really that loud, or is the rest of the choir simply very polite?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Nessa's latest messages. Which of these ways forward does what Nessa is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Low-Tide Stones: Retrieve the missing crab pot (opens when: the tide drops below the white rock)",
+            "exit_2": "Smokehouse Bench: Reserve space for today's catch (opens when: the smokehouse keeper receives a tally board)",
+            "none": "What Nessa is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Nessa's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Nessa acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Nessa only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.04
+        }
+      },
+      "latencyMs": 125
+    },
+    {
+      "state": {
+        "player": "Nessa",
+        "recent": [
+          {
+            "speaker": "Bram",
+            "player": false,
+            "text": "The lower stones are almost bare, and the smokehouse has room for one more rack."
+          },
+          {
+            "speaker": "Nessa",
+            "player": true,
+            "text": "Was that the school bell just now, or did I hear a buoy out in the bay?"
+          },
+          {
+            "speaker": "Bram",
+            "player": false,
+            "text": "School bell. They're letting the little ones out early for the fair."
+          },
+          {
+            "speaker": "Nessa",
+            "player": true,
+            "text": "I leave the harbor and walk up to the school to collect my niece before the fair."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Nessa's latest messages. Which of these ways forward does what Nessa is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Low-Tide Stones: Retrieve the missing crab pot (opens when: the tide drops below the white rock)",
+            "exit_2": "Smokehouse Bench: Reserve space for today's catch (opens when: the smokehouse keeper receives a tally board)",
+            "none": "What Nessa is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Nessa's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Nessa acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Nessa only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.98
+        }
+      },
+      "latencyMs": 127
+    },
+    {
+      "state": {
+        "player": "Evin",
+        "recent": [
+          {
+            "speaker": "Leda",
+            "player": false,
+            "text": "The ferry's loading up, the bell keeper is waiting, and your net came back repaired."
+          },
+          {
+            "speaker": "Evin",
+            "player": true,
+            "text": "Do they still charge the same ferry fare for a return as for a single?"
+          },
+          {
+            "speaker": "Leda",
+            "player": false,
+            "text": "A return costs more, but less than two singles, unless you're a regular."
+          },
+          {
+            "speaker": "Evin",
+            "player": true,
+            "text": "What does the ferryman count as a regular? Does one market trip a month qualify?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Evin's latest messages. Which of these ways forward does what Evin is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Bell Loft: Replace the harbor bell's frayed pull (opens when: the bell keeper gets fresh rope)",
+            "exit_2": "Ferry Slip: Ride across to the island market (opens when: the ferryman collects your fare)",
+            "exit_3": "Net Shed: Retrieve your repaired casting net (opens when: the net mender receives the claim peg)",
+            "none": "What Evin is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Evin's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Evin acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Evin only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_2",
+          "confidence": 0.59,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0.69,
+            "exit_3": 0,
+            "none": 0.31
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.04
+        }
+      },
+      "latencyMs": 146
+    },
+    {
+      "state": {
+        "player": "Evin",
+        "recent": [
+          {
+            "speaker": "Leda",
+            "player": false,
+            "text": "The ferry's loading up, the bell keeper is waiting, and your net came back repaired."
+          },
+          {
+            "speaker": "Evin",
+            "player": true,
+            "text": "Did the bell keeper say how much rope he needs to replace the old pull?"
+          },
+          {
+            "speaker": "Leda",
+            "player": false,
+            "text": "He measured out a coil himself. It's the one tied off with yellow thread."
+          },
+          {
+            "speaker": "Evin",
+            "player": true,
+            "text": "I shoulder the yellow-tied coil and climb the bell stairs to bring it to him."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Evin's latest messages. Which of these ways forward does what Evin is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Bell Loft: Replace the harbor bell's frayed pull (opens when: the bell keeper gets fresh rope)",
+            "exit_2": "Ferry Slip: Ride across to the island market (opens when: the ferryman collects your fare)",
+            "exit_3": "Net Shed: Retrieve your repaired casting net (opens when: the net mender receives the claim peg)",
+            "none": "What Evin is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Evin's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Evin acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Evin only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_1",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 1,
+            "exit_2": 0,
+            "exit_3": 0,
+            "none": 0
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.99
+        }
+      },
+      "latencyMs": 149
+    },
+    {
+      "state": {
+        "player": "Evin",
+        "recent": [
+          {
+            "speaker": "Leda",
+            "player": false,
+            "text": "The ferry's loading up, the bell keeper is waiting, and your net came back repaired."
+          },
+          {
+            "speaker": "Evin",
+            "player": true,
+            "text": "Did the baker really name his cat after the magistrate, or is that a rumor?"
+          },
+          {
+            "speaker": "Leda",
+            "player": false,
+            "text": "He says it was a coincidence, but he calls the cat Your Honor at supper."
+          },
+          {
+            "speaker": "Evin",
+            "player": true,
+            "text": "Does Your Honor ever rule against the baker, or is all the evidence edible?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Evin's latest messages. Which of these ways forward does what Evin is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Bell Loft: Replace the harbor bell's frayed pull (opens when: the bell keeper gets fresh rope)",
+            "exit_2": "Ferry Slip: Ride across to the island market (opens when: the ferryman collects your fare)",
+            "exit_3": "Net Shed: Retrieve your repaired casting net (opens when: the net mender receives the claim peg)",
+            "none": "What Evin is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Evin's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Evin acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Evin only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 0.97,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0.01,
+            "exit_3": 0.01,
+            "none": 0.98
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.04
+        }
+      },
+      "latencyMs": 121
+    },
+    {
+      "state": {
+        "player": "Evin",
+        "recent": [
+          {
+            "speaker": "Leda",
+            "player": false,
+            "text": "The ferry's loading up, the bell keeper is waiting, and your net came back repaired."
+          },
+          {
+            "speaker": "Evin",
+            "player": true,
+            "text": "Wasn't the mender meant to take an extra hole out of the lead line, too?"
+          },
+          {
+            "speaker": "Leda",
+            "player": false,
+            "text": "You'll have to ask her. That's your cousin at the bakery door, waving you over."
+          },
+          {
+            "speaker": "Evin",
+            "player": true,
+            "text": "I walk into the bakery and help my cousin turn out the first batch of loaves."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Evin's latest messages. Which of these ways forward does what Evin is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Bell Loft: Replace the harbor bell's frayed pull (opens when: the bell keeper gets fresh rope)",
+            "exit_2": "Ferry Slip: Ride across to the island market (opens when: the ferryman collects your fare)",
+            "exit_3": "Net Shed: Retrieve your repaired casting net (opens when: the net mender receives the claim peg)",
+            "none": "What Evin is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Evin's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Evin acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Evin only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "exit_3": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.98
+        }
+      },
+      "latencyMs": 127
+    },
+    {
+      "state": {
+        "player": "Avel",
+        "recent": [
+          {
+            "speaker": "Sabin",
+            "player": false,
+            "text": "The hearing clerk is still at his table, and the recital doors are about to open."
+          },
+          {
+            "speaker": "Avel",
+            "player": true,
+            "text": "Does a new survey need to be attached to the orchard petition at this stage?"
+          },
+          {
+            "speaker": "Sabin",
+            "player": false,
+            "text": "Not until the hearing itself. Today the clerk only needs your signature."
+          },
+          {
+            "speaker": "Avel",
+            "player": true,
+            "text": "I sign the orchard petition and slide it across the table to the hearing clerk."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Avel's latest messages. Which of these ways forward does what Avel is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Petition Table: Request a hearing on the orchard boundary (opens when: the clerk accepts the signed petition)",
+            "exit_2": "Blue Gallery: Attend the countess's private recital (opens when: an usher validates the invitation)",
+            "none": "What Avel is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Avel's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Avel acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Avel only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_1",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 1,
+            "exit_2": 0,
+            "none": 0
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.98
+        }
+      },
+      "latencyMs": 119
+    },
+    {
+      "state": {
+        "player": "Avel",
+        "recent": [
+          {
+            "speaker": "Sabin",
+            "player": false,
+            "text": "The hearing clerk is still at his table, and the recital doors are about to open."
+          },
+          {
+            "speaker": "Avel",
+            "player": true,
+            "text": "Is the countess playing herself, or has she hired musicians for her recital?"
+          },
+          {
+            "speaker": "Sabin",
+            "player": false,
+            "text": "She'll play the opening piece herself. After that there's a string trio."
+          },
+          {
+            "speaker": "Avel",
+            "player": true,
+            "text": "Would the gallery usher let someone with an invitation slip out between pieces?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Avel's latest messages. Which of these ways forward does what Avel is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Petition Table: Request a hearing on the orchard boundary (opens when: the clerk accepts the signed petition)",
+            "exit_2": "Blue Gallery: Attend the countess's private recital (opens when: an usher validates the invitation)",
+            "none": "What Avel is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Avel's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Avel acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Avel only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_2",
+          "confidence": 0.97,
+          "probabilities": {
+            "exit_1": 0.01,
+            "exit_2": 0.98,
+            "none": 0.01
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.05
+        }
+      },
+      "latencyMs": 137
+    },
+    {
+      "state": {
+        "player": "Avel",
+        "recent": [
+          {
+            "speaker": "Sabin",
+            "player": false,
+            "text": "The hearing clerk is still at his table, and the recital doors are about to open."
+          },
+          {
+            "speaker": "Avel",
+            "player": true,
+            "text": "How far are we from the public stables? The courtyard clock is running slow."
+          },
+          {
+            "speaker": "Sabin",
+            "player": false,
+            "text": "Down the west steps. The grooms there keep their own clock, and it runs fast."
+          },
+          {
+            "speaker": "Avel",
+            "player": true,
+            "text": "I leave the palace by the west steps, collect my horse, and ride home for the night."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Avel's latest messages. Which of these ways forward does what Avel is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Petition Table: Request a hearing on the orchard boundary (opens when: the clerk accepts the signed petition)",
+            "exit_2": "Blue Gallery: Attend the countess's private recital (opens when: an usher validates the invitation)",
+            "none": "What Avel is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Avel's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Avel acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Avel only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.98
+        }
+      },
+      "latencyMs": 136
+    },
+    {
+      "state": {
+        "player": "Avel",
+        "recent": [
+          {
+            "speaker": "Sabin",
+            "player": false,
+            "text": "The hearing clerk is still at his table, and the recital doors are about to open."
+          },
+          {
+            "speaker": "Avel",
+            "player": true,
+            "text": "Are those birds embroidered on your cuffs, or are they little dragons?"
+          },
+          {
+            "speaker": "Sabin",
+            "player": false,
+            "text": "They're supposed to be nightingales. The tailor swears the teeth were my idea."
+          },
+          {
+            "speaker": "Avel",
+            "player": true,
+            "text": "Do the teeth cost extra, or is that how all the fashionable birds look this season?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Avel's latest messages. Which of these ways forward does what Avel is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Petition Table: Request a hearing on the orchard boundary (opens when: the clerk accepts the signed petition)",
+            "exit_2": "Blue Gallery: Attend the countess's private recital (opens when: an usher validates the invitation)",
+            "none": "What Avel is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Avel's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Avel acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Avel only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 0.88,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0.08,
+            "none": 0.92
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.04
+        }
+      },
+      "latencyMs": 135
+    },
+    {
+      "state": {
+        "player": "Mirel",
+        "recent": [
+          {
+            "speaker": "Oren",
+            "player": false,
+            "text": "The archivist is free, the envoy is taking air, and the poetry list closes at supper."
+          },
+          {
+            "speaker": "Mirel",
+            "player": true,
+            "text": "What would the envoy recognize as an invitation to speak in private?"
+          },
+          {
+            "speaker": "Oren",
+            "player": false,
+            "text": "Give her page a white ribbon with one knot. He knows where to take it."
+          },
+          {
+            "speaker": "Mirel",
+            "player": true,
+            "text": "I knot my white ribbon and give it to her page as a token for a private meeting."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Mirel's latest messages. Which of these ways forward does what Mirel is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Seal Cabinet: Authenticate the disputed marriage contract (opens when: the archivist compares both seals)",
+            "exit_2": "Garden Walk: Meet the envoy away from the banquet (opens when: the envoy receives a meeting token)",
+            "exit_3": "Upper Dais: Enter the evening poetry contest (opens when: the master of ceremonies accepts your verse)",
+            "none": "What Mirel is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Mirel's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Mirel acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Mirel only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_2",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 1,
+            "exit_3": 0,
+            "none": 0
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.97
+        }
+      },
+      "latencyMs": 127
+    },
+    {
+      "state": {
+        "player": "Mirel",
+        "recent": [
+          {
+            "speaker": "Oren",
+            "player": false,
+            "text": "The archivist is free, the envoy is taking air, and the poetry list closes at supper."
+          },
+          {
+            "speaker": "Mirel",
+            "player": true,
+            "text": "Are the entries for the contest actually read aloud on the upper dais?"
+          },
+          {
+            "speaker": "Oren",
+            "player": false,
+            "text": "The master reads every accepted poem, but never says who wrote it until the judging."
+          },
+          {
+            "speaker": "Mirel",
+            "player": true,
+            "text": "Do the judges accept a verse without rhyme, or would the master turn it away?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Mirel's latest messages. Which of these ways forward does what Mirel is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Seal Cabinet: Authenticate the disputed marriage contract (opens when: the archivist compares both seals)",
+            "exit_2": "Garden Walk: Meet the envoy away from the banquet (opens when: the envoy receives a meeting token)",
+            "exit_3": "Upper Dais: Enter the evening poetry contest (opens when: the master of ceremonies accepts your verse)",
+            "none": "What Mirel is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Mirel's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Mirel acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Mirel only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_3",
+          "confidence": 0.76,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "exit_3": 0.82,
+            "none": 0.18
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.04
+        }
+      },
+      "latencyMs": 132
+    },
+    {
+      "state": {
+        "player": "Mirel",
+        "recent": [
+          {
+            "speaker": "Oren",
+            "player": false,
+            "text": "The archivist is free, the envoy is taking air, and the poetry list closes at supper."
+          },
+          {
+            "speaker": "Mirel",
+            "player": true,
+            "text": "I thought the dancing lesson was canceled. Is that the instructor in the hall?"
+          },
+          {
+            "speaker": "Oren",
+            "player": false,
+            "text": "Yes. She's keeping the lesson, but moving it into the little ballroom."
+          },
+          {
+            "speaker": "Mirel",
+            "player": true,
+            "text": "I join the lesson in the little ballroom and take my place in the first pair."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Mirel's latest messages. Which of these ways forward does what Mirel is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Seal Cabinet: Authenticate the disputed marriage contract (opens when: the archivist compares both seals)",
+            "exit_2": "Garden Walk: Meet the envoy away from the banquet (opens when: the envoy receives a meeting token)",
+            "exit_3": "Upper Dais: Enter the evening poetry contest (opens when: the master of ceremonies accepts your verse)",
+            "none": "What Mirel is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Mirel's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Mirel acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Mirel only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "exit_3": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.99
+        }
+      },
+      "latencyMs": 132
+    },
+    {
+      "state": {
+        "player": "Mirel",
+        "recent": [
+          {
+            "speaker": "Oren",
+            "player": false,
+            "text": "The archivist is free, the envoy is taking air, and the poetry list closes at supper."
+          },
+          {
+            "speaker": "Mirel",
+            "player": true,
+            "text": "Does that portrait show a real dog, or did the painter make it up to fill the corner?"
+          },
+          {
+            "speaker": "Oren",
+            "player": false,
+            "text": "A real dog. The duke had the ears painted longer because he thought they looked grand."
+          },
+          {
+            "speaker": "Mirel",
+            "player": true,
+            "text": "Was the dog consulted, or was having your ears lengthened part of court service?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Mirel's latest messages. Which of these ways forward does what Mirel is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Seal Cabinet: Authenticate the disputed marriage contract (opens when: the archivist compares both seals)",
+            "exit_2": "Garden Walk: Meet the envoy away from the banquet (opens when: the envoy receives a meeting token)",
+            "exit_3": "Upper Dais: Enter the evening poetry contest (opens when: the master of ceremonies accepts your verse)",
+            "none": "What Mirel is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Mirel's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Mirel acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Mirel only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "exit_3": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.04
+        }
+      },
+      "latencyMs": 135
+    },
+    {
+      "state": {
+        "player": "Renn",
+        "recent": [
+          {
+            "speaker": "Tessa",
+            "player": false,
+            "text": "The blind is up the ladder. The guide is still deciding which arch leads to the causeway."
+          },
+          {
+            "speaker": "Renn",
+            "player": true,
+            "text": "Which camera mount fits the little shelf they put up in the canopy blind?"
+          },
+          {
+            "speaker": "Tessa",
+            "player": false,
+            "text": "The short one with the wide foot. Both pieces are in the oilcloth bag."
+          },
+          {
+            "speaker": "Renn",
+            "player": true,
+            "text": "I fit the wide-footed mount to the camera and start up the ladder to the blind."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Renn's latest messages. Which of these ways forward does what Renn is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Canopy Blind: Document the nesting sunbirds (opens when: a field camera is mounted at the blind)",
+            "exit_2": "Stone Causeway: Reopen the overgrown foot route (opens when: the guide confirms the original entrance)",
+            "none": "What Renn is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Renn's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Renn acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Renn only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_1",
+          "confidence": 0.98,
+          "probabilities": {
+            "exit_1": 0.99,
+            "exit_2": 0,
+            "none": 0.01
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.98
+        }
+      },
+      "latencyMs": 138
+    },
+    {
+      "state": {
+        "player": "Renn",
+        "recent": [
+          {
+            "speaker": "Tessa",
+            "player": false,
+            "text": "The blind is up the ladder. The guide is still deciding which arch leads to the causeway."
+          },
+          {
+            "speaker": "Renn",
+            "player": true,
+            "text": "What did the old survey say about the entrance to the stone causeway?"
+          },
+          {
+            "speaker": "Tessa",
+            "player": false,
+            "text": "It mentioned a pair of carved fish, but the ink has run right across the sketch."
+          },
+          {
+            "speaker": "Renn",
+            "player": true,
+            "text": "Would the guide recognize the right arch from the description alone, without the sketch?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Renn's latest messages. Which of these ways forward does what Renn is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Canopy Blind: Document the nesting sunbirds (opens when: a field camera is mounted at the blind)",
+            "exit_2": "Stone Causeway: Reopen the overgrown foot route (opens when: the guide confirms the original entrance)",
+            "none": "What Renn is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Renn's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Renn acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Renn only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_2",
+          "confidence": 0.96,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0.97,
+            "none": 0.03
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.05
+        }
+      },
+      "latencyMs": 137
+    },
+    {
+      "state": {
+        "player": "Renn",
+        "recent": [
+          {
+            "speaker": "Tessa",
+            "player": false,
+            "text": "The blind is up the ladder. The guide is still deciding which arch leads to the causeway."
+          },
+          {
+            "speaker": "Renn",
+            "player": true,
+            "text": "Did you hear the cook singing last night? I couldn't make out the words."
+          },
+          {
+            "speaker": "Tessa",
+            "player": false,
+            "text": "That's because he was making most of them up. I taught him the tune."
+          },
+          {
+            "speaker": "Renn",
+            "player": true,
+            "text": "Is there a proper second verse, or does everyone invent one when they get there?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Renn's latest messages. Which of these ways forward does what Renn is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Canopy Blind: Document the nesting sunbirds (opens when: a field camera is mounted at the blind)",
+            "exit_2": "Stone Causeway: Reopen the overgrown foot route (opens when: the guide confirms the original entrance)",
+            "none": "What Renn is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Renn's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Renn acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Renn only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.05
+        }
+      },
+      "latencyMs": 128
+    },
+    {
+      "state": {
+        "player": "Renn",
+        "recent": [
+          {
+            "speaker": "Tessa",
+            "player": false,
+            "text": "The blind is up the ladder. The guide is still deciding which arch leads to the causeway."
+          },
+          {
+            "speaker": "Renn",
+            "player": true,
+            "text": "Has anyone fed our pack donkey since she brought the last load to camp?"
+          },
+          {
+            "speaker": "Tessa",
+            "player": false,
+            "text": "Not that I know of. Her feed is in the small canvas sack by the tether."
+          },
+          {
+            "speaker": "Renn",
+            "player": true,
+            "text": "I head back to the tether, fill the donkey's feed pan, and set it down for her."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Renn's latest messages. Which of these ways forward does what Renn is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Canopy Blind: Document the nesting sunbirds (opens when: a field camera is mounted at the blind)",
+            "exit_2": "Stone Causeway: Reopen the overgrown foot route (opens when: the guide confirms the original entrance)",
+            "none": "What Renn is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Renn's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Renn acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Renn only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.99
+        }
+      },
+      "latencyMs": 134
+    },
+    {
+      "state": {
+        "player": "Sela",
+        "recent": [
+          {
+            "speaker": "Nolan",
+            "player": false,
+            "text": "The boat is in, the tracks are still sharp, and the leader wants a camp site flagged."
+          },
+          {
+            "speaker": "Sela",
+            "player": true,
+            "text": "Is this the regular mail crew, or are they only going as far as the bend?"
+          },
+          {
+            "speaker": "Nolan",
+            "player": false,
+            "text": "Regular crew. They'll reach the downstream office before it closes tomorrow."
+          },
+          {
+            "speaker": "Sela",
+            "player": true,
+            "text": "Would sending the notes in the dry pouch cost more if I needed a delivery receipt?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Sela's latest messages. Which of these ways forward does what Sela is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Clay Bank: Cast the unfamiliar animal tracks (opens when: the plaster kit reaches the bank)",
+            "exit_2": "River Jetty: Send the week's notes downstream (opens when: the boat crew takes the dry pouch)",
+            "exit_3": "Fig Clearing: Establish a second campsite (opens when: the leader approves the flagged site)",
+            "none": "What Sela is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Sela's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Sela acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Sela only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_2",
+          "confidence": 0.96,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0.97,
+            "exit_3": 0,
+            "none": 0.03
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.05
+        }
+      },
+      "latencyMs": 130
+    },
+    {
+      "state": {
+        "player": "Sela",
+        "recent": [
+          {
+            "speaker": "Nolan",
+            "player": false,
+            "text": "The boat is in, the tracks are still sharp, and the leader wants a camp site flagged."
+          },
+          {
+            "speaker": "Sela",
+            "player": true,
+            "text": "Is the flat patch beyond the big fig the one she wanted us to mark?"
+          },
+          {
+            "speaker": "Nolan",
+            "player": false,
+            "text": "That's the patch. The stake flags are next to the spare tent pegs here."
+          },
+          {
+            "speaker": "Sela",
+            "player": true,
+            "text": "I take the flags and mark the corners of the proposed campsite in the fig clearing."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Sela's latest messages. Which of these ways forward does what Sela is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Clay Bank: Cast the unfamiliar animal tracks (opens when: the plaster kit reaches the bank)",
+            "exit_2": "River Jetty: Send the week's notes downstream (opens when: the boat crew takes the dry pouch)",
+            "exit_3": "Fig Clearing: Establish a second campsite (opens when: the leader approves the flagged site)",
+            "none": "What Sela is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Sela's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Sela acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Sela only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_3",
+          "confidence": 0.93,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "exit_3": 0.95,
+            "none": 0.05
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.98
+        }
+      },
+      "latencyMs": 149
+    },
+    {
+      "state": {
+        "player": "Sela",
+        "recent": [
+          {
+            "speaker": "Nolan",
+            "player": false,
+            "text": "The boat is in, the tracks are still sharp, and the leader wants a camp site flagged."
+          },
+          {
+            "speaker": "Sela",
+            "player": true,
+            "text": "Is the cook still looking for someone who can peel enough squash for supper?"
+          },
+          {
+            "speaker": "Nolan",
+            "player": false,
+            "text": "He put a second stool by the cutting table. I'd say that's a hopeful sign."
+          },
+          {
+            "speaker": "Sela",
+            "player": true,
+            "text": "I go to the kitchen shelter, sit on the second stool, and start peeling squash."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Sela's latest messages. Which of these ways forward does what Sela is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Clay Bank: Cast the unfamiliar animal tracks (opens when: the plaster kit reaches the bank)",
+            "exit_2": "River Jetty: Send the week's notes downstream (opens when: the boat crew takes the dry pouch)",
+            "exit_3": "Fig Clearing: Establish a second campsite (opens when: the leader approves the flagged site)",
+            "none": "What Sela is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Sela's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Sela acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Sela only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "exit_3": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.99
+        }
+      },
+      "latencyMs": 121
+    },
+    {
+      "state": {
+        "player": "Sela",
+        "recent": [
+          {
+            "speaker": "Nolan",
+            "player": false,
+            "text": "The boat is in, the tracks are still sharp, and the leader wants a camp site flagged."
+          },
+          {
+            "speaker": "Sela",
+            "player": true,
+            "text": "Is that a new mustache, or have you been growing it in secret until now?"
+          },
+          {
+            "speaker": "Nolan",
+            "player": false,
+            "text": "I've been growing it since last month, which tells you how well it's going."
+          },
+          {
+            "speaker": "Sela",
+            "player": true,
+            "text": "Does it have a name yet, or are you waiting until both halves meet in the middle?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Sela's latest messages. Which of these ways forward does what Sela is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Clay Bank: Cast the unfamiliar animal tracks (opens when: the plaster kit reaches the bank)",
+            "exit_2": "River Jetty: Send the week's notes downstream (opens when: the boat crew takes the dry pouch)",
+            "exit_3": "Fig Clearing: Establish a second campsite (opens when: the leader approves the flagged site)",
+            "none": "What Sela is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Sela's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Sela acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Sela only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "exit_3": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.03
+        }
+      },
+      "latencyMs": 134
+    },
+    {
+      "state": {
+        "player": "Viola",
+        "recent": [
+          {
+            "speaker": "Rhoda",
+            "player": false,
+            "text": "The foreman is still here, and the station porter says the locker corridor has reopened."
+          },
+          {
+            "speaker": "Viola",
+            "player": true,
+            "text": "Do those numbered lockers open directly with the key the porter gave me?"
+          },
+          {
+            "speaker": "Rhoda",
+            "player": false,
+            "text": "They do. Yours will be in the row along the wall opposite the ticket windows."
+          },
+          {
+            "speaker": "Viola",
+            "player": true,
+            "text": "I take my numbered key out of my purse and head to the station to collect my parcel."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Viola's latest messages. Which of these ways forward does what Viola is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Typesetting Room: Correct the concert date before printing (opens when: the foreman receives a marked proof)",
+            "exit_2": "Station Locker: Recover your stored parcel (opens when: your numbered key opens the locker)",
+            "none": "What Viola is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Viola's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Viola acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Viola only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_2",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 1,
+            "none": 0
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.98
+        }
+      },
+      "latencyMs": 141
+    },
+    {
+      "state": {
+        "player": "Viola",
+        "recent": [
+          {
+            "speaker": "Rhoda",
+            "player": false,
+            "text": "The foreman is still here, and the station porter says the locker corridor has reopened."
+          },
+          {
+            "speaker": "Viola",
+            "player": true,
+            "text": "Has the foreman locked the concert handbill into the press frame yet?"
+          },
+          {
+            "speaker": "Rhoda",
+            "player": false,
+            "text": "Not yet, but he won't hold it long. He likes corrections in red pencil."
+          },
+          {
+            "speaker": "Viola",
+            "player": true,
+            "text": "Would he accept the correct date over the telephone, or does he insist on a marked proof?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Viola's latest messages. Which of these ways forward does what Viola is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Typesetting Room: Correct the concert date before printing (opens when: the foreman receives a marked proof)",
+            "exit_2": "Station Locker: Recover your stored parcel (opens when: your numbered key opens the locker)",
+            "none": "What Viola is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Viola's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Viola acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Viola only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_1",
+          "confidence": 0.83,
+          "probabilities": {
+            "exit_1": 0.89,
+            "exit_2": 0,
+            "none": 0.11
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.05
+        }
+      },
+      "latencyMs": 143
+    },
+    {
+      "state": {
+        "player": "Viola",
+        "recent": [
+          {
+            "speaker": "Rhoda",
+            "player": false,
+            "text": "The foreman is still here, and the station porter says the locker corridor has reopened."
+          },
+          {
+            "speaker": "Viola",
+            "player": true,
+            "text": "That green hat suits you. Is that a real feather curling over the brim?"
+          },
+          {
+            "speaker": "Rhoda",
+            "player": false,
+            "text": "It's dyed, but real enough. The milliner said green goes with everything."
+          },
+          {
+            "speaker": "Viola",
+            "player": true,
+            "text": "Everything? Did she happen to say what shade of green goes with a bad temper?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Viola's latest messages. Which of these ways forward does what Viola is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Typesetting Room: Correct the concert date before printing (opens when: the foreman receives a marked proof)",
+            "exit_2": "Station Locker: Recover your stored parcel (opens when: your numbered key opens the locker)",
+            "none": "What Viola is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Viola's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Viola acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Viola only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 0.97,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0.02,
+            "none": 0.98
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.05
+        }
+      },
+      "latencyMs": 135
+    },
+    {
+      "state": {
+        "player": "Viola",
+        "recent": [
+          {
+            "speaker": "Rhoda",
+            "player": false,
+            "text": "The foreman is still here, and the station porter says the locker corridor has reopened."
+          },
+          {
+            "speaker": "Viola",
+            "player": true,
+            "text": "Is that the eastbound streetcar at the corner? The board looks faded."
+          },
+          {
+            "speaker": "Rhoda",
+            "player": false,
+            "text": "Yes. It turns away from the station and runs straight out to the park."
+          },
+          {
+            "speaker": "Viola",
+            "player": true,
+            "text": "I board the eastbound car, pay the conductor, and ride out to the park for a stroll."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Viola's latest messages. Which of these ways forward does what Viola is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Typesetting Room: Correct the concert date before printing (opens when: the foreman receives a marked proof)",
+            "exit_2": "Station Locker: Recover your stored parcel (opens when: your numbered key opens the locker)",
+            "none": "What Viola is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Viola's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Viola acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Viola only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.99
+        }
+      },
+      "latencyMs": 140
+    },
+    {
+      "state": {
+        "player": "Ellis",
+        "recent": [
+          {
+            "speaker": "Mabel",
+            "player": false,
+            "text": "The producer is upstairs, the deed clerk has a short queue, and the darkroom is free."
+          },
+          {
+            "speaker": "Ellis",
+            "player": true,
+            "text": "Did the darkroom attendant say how much he charges to develop a roll?"
+          },
+          {
+            "speaker": "Mabel",
+            "player": false,
+            "text": "A quarter for the negatives, more if you want him to make prints as well."
+          },
+          {
+            "speaker": "Ellis",
+            "player": true,
+            "text": "Would he take twenty cents to develop just the parade roll, with no prints?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Ellis's latest messages. Which of these ways forward does what Ellis is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Records Annex: Request a copy of the old property deed (opens when: the clerk receives a lot number)",
+            "exit_2": "Broadcast Studio: Read the sponsor's announcement on air (opens when: the producer checks the final script)",
+            "exit_3": "Rooftop Darkroom: Develop the parade photographs (opens when: the exposed film is delivered)",
+            "none": "What Ellis is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Ellis's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Ellis acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Ellis only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_3",
+          "confidence": 0.93,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "exit_3": 0.95,
+            "none": 0.05
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.06
+        }
+      },
+      "latencyMs": 119
+    },
+    {
+      "state": {
+        "player": "Ellis",
+        "recent": [
+          {
+            "speaker": "Mabel",
+            "player": false,
+            "text": "The producer is upstairs, the deed clerk has a short queue, and the darkroom is free."
+          },
+          {
+            "speaker": "Ellis",
+            "player": true,
+            "text": "Is the sponsor's copy the one with the corrected price typed at the bottom?"
+          },
+          {
+            "speaker": "Mabel",
+            "player": false,
+            "text": "Yes. The producer wants that version before he puts you in front of the microphone."
+          },
+          {
+            "speaker": "Ellis",
+            "player": true,
+            "text": "I carry the corrected script upstairs and hand it to the producer for his final check."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Ellis's latest messages. Which of these ways forward does what Ellis is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Records Annex: Request a copy of the old property deed (opens when: the clerk receives a lot number)",
+            "exit_2": "Broadcast Studio: Read the sponsor's announcement on air (opens when: the producer checks the final script)",
+            "exit_3": "Rooftop Darkroom: Develop the parade photographs (opens when: the exposed film is delivered)",
+            "none": "What Ellis is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Ellis's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Ellis acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Ellis only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_2",
+          "confidence": 0.99,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0.99,
+            "exit_3": 0,
+            "none": 0.01
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.98
+        }
+      },
+      "latencyMs": 134
+    },
+    {
+      "state": {
+        "player": "Ellis",
+        "recent": [
+          {
+            "speaker": "Mabel",
+            "player": false,
+            "text": "The producer is upstairs, the deed clerk has a short queue, and the darkroom is free."
+          },
+          {
+            "speaker": "Ellis",
+            "player": true,
+            "text": "Were you at the dance hall Saturday? I thought I saw someone in your shoes."
+          },
+          {
+            "speaker": "Mabel",
+            "player": false,
+            "text": "No, I lent those shoes to my sister. She dances much better than I do."
+          },
+          {
+            "speaker": "Ellis",
+            "player": true,
+            "text": "Does she also tell better jokes, or would it still be safe to compliment you on those?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Ellis's latest messages. Which of these ways forward does what Ellis is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Records Annex: Request a copy of the old property deed (opens when: the clerk receives a lot number)",
+            "exit_2": "Broadcast Studio: Read the sponsor's announcement on air (opens when: the producer checks the final script)",
+            "exit_3": "Rooftop Darkroom: Develop the parade photographs (opens when: the exposed film is delivered)",
+            "none": "What Ellis is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Ellis's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Ellis acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Ellis only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "exit_3": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.04
+        }
+      },
+      "latencyMs": 120
+    },
+    {
+      "state": {
+        "player": "Ellis",
+        "recent": [
+          {
+            "speaker": "Mabel",
+            "player": false,
+            "text": "The producer is upstairs, the deed clerk has a short queue, and the darkroom is free."
+          },
+          {
+            "speaker": "Ellis",
+            "player": true,
+            "text": "Is the lunch counter across the street still serving breakfast this late?"
+          },
+          {
+            "speaker": "Mabel",
+            "player": false,
+            "text": "Until eleven. The man with the white apron makes a decent plate of eggs."
+          },
+          {
+            "speaker": "Ellis",
+            "player": true,
+            "text": "I cross to the lunch counter, sit on a stool, and order eggs and toast."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Ellis's latest messages. Which of these ways forward does what Ellis is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Records Annex: Request a copy of the old property deed (opens when: the clerk receives a lot number)",
+            "exit_2": "Broadcast Studio: Read the sponsor's announcement on air (opens when: the producer checks the final script)",
+            "exit_3": "Rooftop Darkroom: Develop the parade photographs (opens when: the exposed film is delivered)",
+            "none": "What Ellis is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Ellis's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Ellis acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Ellis only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "exit_3": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.99
+        }
+      },
+      "latencyMs": 134
+    },
+    {
+      "state": {
+        "player": "Daro",
+        "recent": [
+          {
+            "speaker": "Anwen",
+            "player": false,
+            "text": "The last guided group leaves before dusk. There are still bunks below the pass."
+          },
+          {
+            "speaker": "Daro",
+            "player": true,
+            "text": "How much does the caretaker ask for one bunk if I bring my own blanket?"
+          },
+          {
+            "speaker": "Anwen",
+            "player": false,
+            "text": "Four pennies. He charges for the space and the stove, not the bedding."
+          },
+          {
+            "speaker": "Daro",
+            "player": true,
+            "text": "Would the caretaker take three if I chose the narrow bunk away from the stove?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Daro's latest messages. Which of these ways forward does what Daro is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Guide Post: Join the escorted ridge crossing (opens when: a guide adds you to the crossing slate)",
+            "exit_2": "Lower Shelter: Arrange an overnight wait below the pass (opens when: the caretaker issues a bunk token)",
+            "none": "What Daro is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Daro's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Daro acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Daro only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_2",
+          "confidence": 0.97,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0.98,
+            "none": 0.02
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.07
+        }
+      },
+      "latencyMs": 137
+    },
+    {
+      "state": {
+        "player": "Daro",
+        "recent": [
+          {
+            "speaker": "Anwen",
+            "player": false,
+            "text": "The last guided group leaves before dusk. There are still bunks below the pass."
+          },
+          {
+            "speaker": "Daro",
+            "player": true,
+            "text": "Is that the crossing slate on the post, or is it just a list of names?"
+          },
+          {
+            "speaker": "Anwen",
+            "player": false,
+            "text": "That's the crossing slate. The guide with the striped scarf is taking names."
+          },
+          {
+            "speaker": "Daro",
+            "player": true,
+            "text": "I step up to the guide and tell her to put my name down for the dusk crossing."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Daro's latest messages. Which of these ways forward does what Daro is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Guide Post: Join the escorted ridge crossing (opens when: a guide adds you to the crossing slate)",
+            "exit_2": "Lower Shelter: Arrange an overnight wait below the pass (opens when: the caretaker issues a bunk token)",
+            "none": "What Daro is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Daro's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Daro acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Daro only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_1",
+          "confidence": 0.98,
+          "probabilities": {
+            "exit_1": 0.99,
+            "exit_2": 0,
+            "none": 0.01
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.97
+        }
+      },
+      "latencyMs": 144
+    },
+    {
+      "state": {
+        "player": "Daro",
+        "recent": [
+          {
+            "speaker": "Anwen",
+            "player": false,
+            "text": "The last guided group leaves before dusk. There are still bunks below the pass."
+          },
+          {
+            "speaker": "Daro",
+            "player": true,
+            "text": "Your mittens are different colors. Is that on purpose or did you lose two pairs?"
+          },
+          {
+            "speaker": "Anwen",
+            "player": false,
+            "text": "Two pairs, one goat. It also ate the bottom of a perfectly good apron."
+          },
+          {
+            "speaker": "Daro",
+            "player": true,
+            "text": "Did the goat leave you matching halves, at least, or does it have a sense of humor?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Daro's latest messages. Which of these ways forward does what Daro is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Guide Post: Join the escorted ridge crossing (opens when: a guide adds you to the crossing slate)",
+            "exit_2": "Lower Shelter: Arrange an overnight wait below the pass (opens when: the caretaker issues a bunk token)",
+            "none": "What Daro is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Daro's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Daro acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Daro only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.04
+        }
+      },
+      "latencyMs": 137
+    },
+    {
+      "state": {
+        "player": "Daro",
+        "recent": [
+          {
+            "speaker": "Anwen",
+            "player": false,
+            "text": "The last guided group leaves before dusk. There are still bunks below the pass."
+          },
+          {
+            "speaker": "Daro",
+            "player": true,
+            "text": "Is the road to my home village still open, all the way back down the valley?"
+          },
+          {
+            "speaker": "Anwen",
+            "player": false,
+            "text": "It's open right through. The washout was on the road to the old quarry."
+          },
+          {
+            "speaker": "Daro",
+            "player": true,
+            "text": "I abandon the trip over the pass and take the valley road back to my own village."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Daro's latest messages. Which of these ways forward does what Daro is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Guide Post: Join the escorted ridge crossing (opens when: a guide adds you to the crossing slate)",
+            "exit_2": "Lower Shelter: Arrange an overnight wait below the pass (opens when: the caretaker issues a bunk token)",
+            "none": "What Daro is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Daro's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Daro acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Daro only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.99
+        }
+      },
+      "latencyMs": 145
+    },
+    {
+      "state": {
+        "player": "Linn",
+        "recent": [
+          {
+            "speaker": "Fenn",
+            "player": false,
+            "text": "Snow has reached the gauge, the bridge keeper is back, and the replacement sign is ready."
+          },
+          {
+            "speaker": "Linn",
+            "player": true,
+            "text": "Is the snowfall record the same book that has last winter's dates in it?"
+          },
+          {
+            "speaker": "Fenn",
+            "player": false,
+            "text": "Yes. It has space for a depth, a time, and the initials of whoever read the gauge."
+          },
+          {
+            "speaker": "Linn",
+            "player": true,
+            "text": "Should the record use the depth at first sight or the depth when the snowfall stops?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Linn's latest messages. Which of these ways forward does what Linn is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Weather Niche: Log the first snowfall at the gauge (opens when: the gauge reading is entered in the record)",
+            "exit_2": "Pack Bridge: Get the wool bales across the ravine (opens when: the bridge keeper clears the loaded animals)",
+            "exit_3": "Summit Marker: Restore the missing trail sign (opens when: the new sign is secured to the marker)",
+            "none": "What Linn is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Linn's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Linn acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Linn only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_1",
+          "confidence": 0.55,
+          "probabilities": {
+            "exit_1": 0.66,
+            "exit_2": 0,
+            "exit_3": 0,
+            "none": 0.34
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.05
+        }
+      },
+      "latencyMs": 136
+    },
+    {
+      "state": {
+        "player": "Linn",
+        "recent": [
+          {
+            "speaker": "Fenn",
+            "player": false,
+            "text": "Snow has reached the gauge, the bridge keeper is back, and the replacement sign is ready."
+          },
+          {
+            "speaker": "Linn",
+            "player": true,
+            "text": "Is that the new summit sign underneath the canvas, with the arrow cut in it?"
+          },
+          {
+            "speaker": "Fenn",
+            "player": false,
+            "text": "That's the one. The bundle beside it has the fittings for the stone marker."
+          },
+          {
+            "speaker": "Linn",
+            "player": true,
+            "text": "I strap the sign and its fittings to my pack and set off up the path to the summit marker."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Linn's latest messages. Which of these ways forward does what Linn is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Weather Niche: Log the first snowfall at the gauge (opens when: the gauge reading is entered in the record)",
+            "exit_2": "Pack Bridge: Get the wool bales across the ravine (opens when: the bridge keeper clears the loaded animals)",
+            "exit_3": "Summit Marker: Restore the missing trail sign (opens when: the new sign is secured to the marker)",
+            "none": "What Linn is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Linn's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Linn acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Linn only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_3",
+          "confidence": 0.99,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "exit_3": 0.99,
+            "none": 0.01
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.99
+        }
+      },
+      "latencyMs": 149
+    },
+    {
+      "state": {
+        "player": "Linn",
+        "recent": [
+          {
+            "speaker": "Fenn",
+            "player": false,
+            "text": "Snow has reached the gauge, the bridge keeper is back, and the replacement sign is ready."
+          },
+          {
+            "speaker": "Linn",
+            "player": true,
+            "text": "That tune you were humming reminds me of a song my grandmother used to sing."
+          },
+          {
+            "speaker": "Fenn",
+            "player": false,
+            "text": "Mine sang it to get us to sleep. It usually kept us awake asking what came next."
+          },
+          {
+            "speaker": "Linn",
+            "player": true,
+            "text": "Was your version also about a king who couldn't remember the names of his own ducks?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Linn's latest messages. Which of these ways forward does what Linn is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Weather Niche: Log the first snowfall at the gauge (opens when: the gauge reading is entered in the record)",
+            "exit_2": "Pack Bridge: Get the wool bales across the ravine (opens when: the bridge keeper clears the loaded animals)",
+            "exit_3": "Summit Marker: Restore the missing trail sign (opens when: the new sign is secured to the marker)",
+            "none": "What Linn is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Linn's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Linn acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Linn only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "exit_3": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.04
+        }
+      },
+      "latencyMs": 117
+    },
+    {
+      "state": {
+        "player": "Linn",
+        "recent": [
+          {
+            "speaker": "Fenn",
+            "player": false,
+            "text": "Snow has reached the gauge, the bridge keeper is back, and the replacement sign is ready."
+          },
+          {
+            "speaker": "Linn",
+            "player": true,
+            "text": "Didn't the shoemaker say he'd have my town shoes ready by this afternoon?"
+          },
+          {
+            "speaker": "Fenn",
+            "player": false,
+            "text": "He did. I saw them drying by his door, over in the row of workers' cottages."
+          },
+          {
+            "speaker": "Linn",
+            "player": true,
+            "text": "I head to the shoemaker's cottage, pay the balance, and collect my town shoes."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Linn's latest messages. Which of these ways forward does what Linn is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Weather Niche: Log the first snowfall at the gauge (opens when: the gauge reading is entered in the record)",
+            "exit_2": "Pack Bridge: Get the wool bales across the ravine (opens when: the bridge keeper clears the loaded animals)",
+            "exit_3": "Summit Marker: Restore the missing trail sign (opens when: the new sign is secured to the marker)",
+            "none": "What Linn is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Linn's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Linn acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Linn only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "exit_3": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.99
+        }
+      },
+      "latencyMs": 154
+    },
+    {
+      "state": {
+        "player": "Pella",
+        "recent": [
+          {
+            "speaker": "Nerin",
+            "player": false,
+            "text": "The examiner is ready for the spoken practical, and the library desk closes at the bell."
+          },
+          {
+            "speaker": "Pella",
+            "player": true,
+            "text": "Have they stopped renewing the atlas because everyone needs it for homework?"
+          },
+          {
+            "speaker": "Nerin",
+            "player": false,
+            "text": "They still renew it, but I don't know if the full week is available anymore."
+          },
+          {
+            "speaker": "Pella",
+            "player": true,
+            "text": "Could I ask for just two extra days on the atlas, or are renewals a fixed length?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Pella's latest messages. Which of these ways forward does what Pella is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Echo Studio: Sit the spoken charm practical (opens when: the examiner receives your practice slate)",
+            "exit_2": "Lantern Library: Renew the borrowed atlas (opens when: the return desk stamps the atlas card)",
+            "none": "What Pella is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Pella's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Pella acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Pella only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_2",
+          "confidence": 0.97,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0.98,
+            "none": 0.02
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.06
+        }
+      },
+      "latencyMs": 140
+    },
+    {
+      "state": {
+        "player": "Pella",
+        "recent": [
+          {
+            "speaker": "Nerin",
+            "player": false,
+            "text": "The examiner is ready for the spoken practical, and the library desk closes at the bell."
+          },
+          {
+            "speaker": "Pella",
+            "player": true,
+            "text": "Can I use the slate I practiced with yesterday, even with a chipped corner?"
+          },
+          {
+            "speaker": "Nerin",
+            "player": false,
+            "text": "Yes. The examiner needs to see the work on it, not a slate in perfect condition."
+          },
+          {
+            "speaker": "Pella",
+            "player": true,
+            "text": "I take my chipped slate and join the line outside the studio to sit the practical."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Pella's latest messages. Which of these ways forward does what Pella is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Echo Studio: Sit the spoken charm practical (opens when: the examiner receives your practice slate)",
+            "exit_2": "Lantern Library: Renew the borrowed atlas (opens when: the return desk stamps the atlas card)",
+            "none": "What Pella is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Pella's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Pella acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Pella only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_1",
+          "confidence": 0.98,
+          "probabilities": {
+            "exit_1": 0.99,
+            "exit_2": 0,
+            "none": 0.01
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.98
+        }
+      },
+      "latencyMs": 146
+    },
+    {
+      "state": {
+        "player": "Pella",
+        "recent": [
+          {
+            "speaker": "Nerin",
+            "player": false,
+            "text": "The examiner is ready for the spoken practical, and the library desk closes at the bell."
+          },
+          {
+            "speaker": "Pella",
+            "player": true,
+            "text": "Did my roommate get back from the infirmary, or is she still waiting there?"
+          },
+          {
+            "speaker": "Nerin",
+            "player": false,
+            "text": "She's back in your room. The nurse told her to take the afternoon off."
+          },
+          {
+            "speaker": "Pella",
+            "player": true,
+            "text": "I go straight to our room and make my roommate a cup of tea while she rests."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Pella's latest messages. Which of these ways forward does what Pella is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Echo Studio: Sit the spoken charm practical (opens when: the examiner receives your practice slate)",
+            "exit_2": "Lantern Library: Renew the borrowed atlas (opens when: the return desk stamps the atlas card)",
+            "none": "What Pella is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Pella's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Pella acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Pella only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.98
+        }
+      },
+      "latencyMs": 131
+    },
+    {
+      "state": {
+        "player": "Pella",
+        "recent": [
+          {
+            "speaker": "Nerin",
+            "player": false,
+            "text": "The examiner is ready for the spoken practical, and the library desk closes at the bell."
+          },
+          {
+            "speaker": "Pella",
+            "player": true,
+            "text": "Do you think the head gardener really wears the same boots to every school feast?"
+          },
+          {
+            "speaker": "Nerin",
+            "player": false,
+            "text": "Yes. He polishes one before each feast so he can remember which one he did last."
+          },
+          {
+            "speaker": "Pella",
+            "player": true,
+            "text": "Does anyone keep track of which boot gets polished before the important feasts?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Pella's latest messages. Which of these ways forward does what Pella is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Echo Studio: Sit the spoken charm practical (opens when: the examiner receives your practice slate)",
+            "exit_2": "Lantern Library: Renew the borrowed atlas (opens when: the return desk stamps the atlas card)",
+            "none": "What Pella is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Pella's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Pella acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Pella only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 0.96,
+          "probabilities": {
+            "exit_1": 0.03,
+            "exit_2": 0,
+            "none": 0.97
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.04
+        }
+      },
+      "latencyMs": 138
+    },
+    {
+      "state": {
+        "player": "Corin",
+        "recent": [
+          {
+            "speaker": "Bria",
+            "player": false,
+            "text": "The nursery keeper is in, the tower custodian is here, and the proctor has spare booklets."
+          },
+          {
+            "speaker": "Corin",
+            "player": true,
+            "text": "Will the proctor want every page, even the ones the rain stuck together?"
+          },
+          {
+            "speaker": "Bria",
+            "player": false,
+            "text": "Yes. She has to count the whole booklet before she can issue a fresh one."
+          },
+          {
+            "speaker": "Corin",
+            "player": true,
+            "text": "I gather the soggy booklet without pulling it apart and take it to the proctor for a replacement."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Corin's latest messages. Which of these ways forward does what Corin is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Glass Nursery: Return the wandering lesson plant to its assigned pot (opens when: the nursery keeper identifies the plant)",
+            "exit_2": "Clock Stair: Join the practice tower inspection (opens when: the custodian hands you a visitor lantern)",
+            "exit_3": "Ink Desk: Replace a ruined examination booklet (opens when: the proctor receives the damaged booklet)",
+            "none": "What Corin is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Corin's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Corin acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Corin only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_3",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "exit_3": 1,
+            "none": 0
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.98
+        }
+      },
+      "latencyMs": 420
+    },
+    {
+      "state": {
+        "player": "Corin",
+        "recent": [
+          {
+            "speaker": "Bria",
+            "player": false,
+            "text": "The nursery keeper is in, the tower custodian is here, and the proctor has spare booklets."
+          },
+          {
+            "speaker": "Corin",
+            "player": true,
+            "text": "How can the nursery keeper tell which of the pots belongs to the wandering plant?"
+          },
+          {
+            "speaker": "Bria",
+            "player": false,
+            "text": "She matches the leaf markings to a sketch on the tag tied around each pot."
+          },
+          {
+            "speaker": "Corin",
+            "player": true,
+            "text": "Could she recognize the plant from a sketch of its leaves, or would she need the plant itself?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Corin's latest messages. Which of these ways forward does what Corin is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Glass Nursery: Return the wandering lesson plant to its assigned pot (opens when: the nursery keeper identifies the plant)",
+            "exit_2": "Clock Stair: Join the practice tower inspection (opens when: the custodian hands you a visitor lantern)",
+            "exit_3": "Ink Desk: Replace a ruined examination booklet (opens when: the proctor receives the damaged booklet)",
+            "none": "What Corin is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Corin's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Corin acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Corin only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "exit_1",
+          "confidence": 0.59,
+          "probabilities": {
+            "exit_1": 0.69,
+            "exit_2": 0,
+            "exit_3": 0,
+            "none": 0.31
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.04
+        }
+      },
+      "latencyMs": 415
+    },
+    {
+      "state": {
+        "player": "Corin",
+        "recent": [
+          {
+            "speaker": "Bria",
+            "player": false,
+            "text": "The nursery keeper is in, the tower custodian is here, and the proctor has spare booklets."
+          },
+          {
+            "speaker": "Corin",
+            "player": true,
+            "text": "Is the laundry still open? My uniform has plum jam all down the front."
+          },
+          {
+            "speaker": "Bria",
+            "player": false,
+            "text": "The basins are free until dinner. There's plain soap on the far shelf."
+          },
+          {
+            "speaker": "Corin",
+            "player": true,
+            "text": "I carry my stained uniform to the laundry and start washing the jam out at a basin."
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Corin's latest messages. Which of these ways forward does what Corin is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Glass Nursery: Return the wandering lesson plant to its assigned pot (opens when: the nursery keeper identifies the plant)",
+            "exit_2": "Clock Stair: Join the practice tower inspection (opens when: the custodian hands you a visitor lantern)",
+            "exit_3": "Ink Desk: Replace a ruined examination booklet (opens when: the proctor receives the damaged booklet)",
+            "none": "What Corin is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Corin's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Corin acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Corin only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "exit_3": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.99
+        }
+      },
+      "latencyMs": 168
+    },
+    {
+      "state": {
+        "player": "Corin",
+        "recent": [
+          {
+            "speaker": "Bria",
+            "player": false,
+            "text": "The nursery keeper is in, the tower custodian is here, and the proctor has spare booklets."
+          },
+          {
+            "speaker": "Corin",
+            "player": true,
+            "text": "Did the dining hall really serve plum jam with gravy at breakfast yesterday?"
+          },
+          {
+            "speaker": "Bria",
+            "player": false,
+            "text": "It was meant to be plum sauce. It set like jam while they waited for the toast."
+          },
+          {
+            "speaker": "Corin",
+            "player": true,
+            "text": "At what point does a sauce become a jam? Is it when you can turn the spoon upside down?"
+          }
+        ]
+      },
+      "questions": {
+        "fit": {
+          "type": "choice",
+          "instructions": "Read Corin's latest messages. Which of these ways forward does what Corin is actually doing pursue?",
+          "criteria": {
+            "exit_1": "Glass Nursery: Return the wandering lesson plant to its assigned pot (opens when: the nursery keeper identifies the plant)",
+            "exit_2": "Clock Stair: Join the practice tower inspection (opens when: the custodian hands you a visitor lantern)",
+            "exit_3": "Ink Desk: Replace a ruined examination booklet (opens when: the proctor receives the damaged booklet)",
+            "none": "What Corin is doing pursues none of the ways above: they went somewhere else or are doing something else"
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "instructions": "Does Corin's latest message commit to an action or a direction: they go somewhere, do something, or decide something?",
+          "criteria": {
+            "true": "Corin acts or decides: goes somewhere, takes something on, refuses, leaves, attacks, follows someone",
+            "false": "Corin only asks, talks, haggles, looks around, hesitates or speaks out of character"
+          }
+        }
+      },
+      "answers": {
+        "fit": {
+          "type": "choice",
+          "choice": "none",
+          "confidence": 1,
+          "probabilities": {
+            "exit_1": 0,
+            "exit_2": 0,
+            "exit_3": 0,
+            "none": 1
+          }
+        },
+        "commits": {
+          "type": "noul",
+          "noul": 0.04
+        }
+      },
+      "latencyMs": 254
+    }
+  ]
+}

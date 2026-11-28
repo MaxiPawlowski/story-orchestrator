@@ -29,6 +29,11 @@ const FIXTURE_OF: Partial<Record<JudgeReadinessKey, string>> = {
   loreSelect: "lore",
   wardenLore: "warden-lore",
   directorCritic: "director-critic",
+  beatSame: "beat-same",
+  divergence: "divergence",
+  wardenVoice: "warden-voice",
+  expressions: "expressions",
+  loreExclusive: "lore-exclusive",
 };
 const revisionOf = (fixture: string) => createHash("sha256").update(JSON.stringify(JSON.parse(readFileSync(join(process.cwd(), "test/fixtures/judge", `${fixture}.json`), "utf8")))).digest("hex").slice(0, 12);
 
@@ -74,7 +79,7 @@ describe("judge readiness (v2.3 plan 09)", () => {
     const rows = remeasured(settings({ stallCheck: true }));
     expect(rows.find((row) => row.key === "stallCheck")).toMatchObject({ enabled: true, verdict: "measured", calibration: 1, live: "J11.23" });
     expect([...BUILT_JUDGE_USES].sort()).toEqual([...JUDGE_USE_KEYS].sort());
-    expect(JUDGE_USE_KEYS.filter((key) => JUDGE_READINESS[key].calibration === null || JUDGE_READINESS[key].measuredOn === null)).toEqual(["loreExclusive", "expressions", "wardenVoice", "divergence", "repetitionCheck"]);
+    expect(JUDGE_USE_KEYS.filter((key) => JUDGE_READINESS[key].calibration === null || JUDGE_READINESS[key].measuredOn === null)).toEqual(["repetitionCheck"]);
     expect(JUDGE_USE_KEYS.every((key) => !JUDGE_USE_COPY[key].description.startsWith("Not built") && !JUDGE_USE_COPY[key].description.startsWith("Not measured"))).toBe(true);
   });
 
@@ -89,7 +94,7 @@ describe("judge readiness (v2.3 plan 09)", () => {
     expect(remeasured(settings({ agencyCheck: true }, { model: "jev-2.0.0" })).find((row) => row.key === "agencyCheck")?.verdict).toBe("unproven");
   });
 
-  it("L5: exclusive lore selection is author-only, on by default, blocked without lore selection and unproven with it until X1/X2 run", () => {
+  it("L5: exclusive lore selection is author-only, on by default, blocked without lore selection and unproven with it (below its X1 floor, v3.0 67)", () => {
     expect(AUTHOR_JUDGE_USES.includes("loreExclusive") && defaultJudgeSettings().uses.loreExclusive === true).toBe(true);
     expect(judgeReadiness(settings({ loreExclusive: true, loreSelect: false }), JUDGE_USE_DEPENDENCIES).find((row) => row.key === "loreExclusive")).toMatchObject({ verdict: "blocked", blockedBy: "loreSelect" });
     expect(judgeReadiness(settings({ loreExclusive: true, loreSelect: true }), JUDGE_USE_DEPENDENCIES).find((row) => row.key === "loreExclusive")?.verdict).toBe("unproven");
@@ -104,7 +109,7 @@ describe("judge readiness (v2.3 plan 09)", () => {
     expect(both.find((row) => row.key === "expansionLookahead")?.verdict).toBe("measured");
     expect(judgeReadinessConcerns(both).map((row) => row.key)).toEqual([]);
     const unmeasuredOn = remeasured(settings({ ...BELOW_FLOOR_OFF, expansionLookahead: true, lookahead: true, loreExclusive: true, expressions: true }), JUDGE_USE_DEPENDENCIES);
-    expect(judgeReadinessConcerns(unmeasuredOn).map((row) => row.key)).toEqual(["loreExclusive", "expressions"]);
+    expect(judgeReadinessConcerns(unmeasuredOn).map((row) => row.key)).toEqual(["loreExclusive"]);
   });
 
   it("AS-16: every measured use names the fixture revision it was measured on, and the current revision is the fixture file's", () => {
@@ -120,7 +125,7 @@ describe("judge readiness (v2.3 plan 09)", () => {
     expect(fixtureStale("stallCheck", fact)).toEqual({ measured: "000000000000", current: JUDGE_FIXTURE_REVISION.stallCheck });
     expect(fixtureStale("stallCheck", { ...fact, fixtureRevision: undefined })).toEqual({ measured: null, current: JUDGE_FIXTURE_REVISION.stallCheck });
     expect(fixtureStale("stallCheck", { ...fact, fixtureRevision: JUDGE_FIXTURE_REVISION.stallCheck })).toBeUndefined();
-    expect(fixtureStale("loreExclusive", JUDGE_READINESS.loreExclusive)).toBeUndefined();
+    expect(fixtureStale("repetitionCheck", JUDGE_READINESS.repetitionCheck)).toBeUndefined();
     const edited = { fixtureRevisions: Object.fromEntries(Object.keys(JUDGE_FIXTURE_REVISION).map((key) => [key, "111111111111"])) };
     const rows = judgeReadiness(settings({ stallCheck: true }), {}, null, edited);
     expect(rows.find((row) => row.key === "stallCheck")).toMatchObject({ verdict: "unproven", calibration: 1, fixtureStale: { current: "111111111111" } });

@@ -1,3 +1,4 @@
+import { quantile } from "@judge/stats";
 import {
   armA, armB, armC, armD, armE, checkOrder, E0_ARMS, E0_COST_ORDER, E0_CUTOFF, E0_FLOORS, E0_MIN_QUESTIONS,
   type E0ArmId, type E0PoolQuestion, type E0Ranked, type E0Recorded,
@@ -47,12 +48,6 @@ const reciprocalRank = (order: readonly number[], gold: readonly number[]): numb
 const tiedAtCut = (scores: readonly number[]): boolean => {
   const top = scores.slice(0, E0_CUTOFF + 1);
   return top.some((score, index) => top.indexOf(score) !== index);
-};
-
-const quantile = (values: number[], q: number): number | null => {
-  if (!values.length) return null;
-  const sorted = [...values].sort((left, right) => left - right);
-  return sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)];
 };
 
 export function scoreRankings(questions: readonly E0PoolQuestion[], rankings: ReadonlyMap<string, E0Ranked>): E0ArmMetrics {

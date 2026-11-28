@@ -122,6 +122,11 @@ export const DIVERGENCE_STREAK = 2;
 export const DIVERGENCE_COMMIT_P = 0.5;
 export const DIVERGENCE_TIMEOUT_MS = 4000;
 
+export const BEAT_SAME_P = 0.85;
+export const BEAT_SAME_TIMEOUT_MS = 3000;
+export const BEAT_SAME_TEXT_CHARS = 600;
+export const BEAT_SAME_THRESHOLDS: readonly number[] = [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95];
+
 export const CRITIC_CONTRADICTS_MAX = 0.3;
 export const CRITIC_ADVANCES_MIN = 0.5;
 export const CRITIC_NEW_CHARACTER_MAX = 0.5;

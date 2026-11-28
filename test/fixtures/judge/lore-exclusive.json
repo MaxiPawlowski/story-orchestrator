@@ -1,0 +1,1693 @@
+{
+  "use": "loreExclusive",
+  "source": "v3.0 67 2.5: the 32 English lore windows of lore.json, lore-holdout.json and lore-relevance.json (each row keeps its own source pool, labels unchanged), asked with the production lore request (the same request loreSelect sends). Keyword arm: each entry's key is its title after ' - ' (v2.5 08 deviation), matched case-insensitively as a whole phrase in the window; exclusive arm: the judge's picks only.",
+  "floors": {
+    "exclusiveRecall": 0.85,
+    "recallGapMax": 0.05,
+    "noiseRatioMax": 0.7
+  },
+  "pools": {
+    "lore:adolion": [
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 1,
+        "comment": "Place - Adolion",
+        "content": "Adolion is a large fantasy world. It is comprised of a large number of races such as elves, demons, humans, dwarves, goblins, and more. It has medieval technology, magic, and monsters.\nAppearance: Whole fantasy world, medieval walled kingdoms and stone castles, untamed forests, jungles and snowy mountains, ruins of old wars, magic-driven airships in the skies."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 2,
+        "comment": "Place - Aegis City",
+        "content": "Aegis City is the capital city of the Darran Kingdom. It is the largest city on the continent of Sebela. Its ruler is King Davolan. It is otherwise known as the Holy City.\nAppearance: Vast walled medieval capital, grey stone temples, walled noble district of mansions, bustling market streets, ramshackle slums, golden sun emblems, towering Grand Temple of Boher."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 3,
+        "comment": "Lore - Adventurer's Guild",
+        "content": "The Adventurer's Guild is an organization that manages the many adventurers in Adolion. They are a neutral party and manage the acquisition of quests, adventurer registration, and rewards. The Adventurer's Guild is necessary to keep the world safe for commoners. The Adventurer's Guild consists of two areas, the Guild Reception and the Tavern."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 4,
+        "comment": "Lore - Holy Church",
+        "content": "The Holy Church is dedicated to the worship of Boher, the God of Life. The Holy Church is in a constant war against any necromancers or undead. Boher's symbol is a golden sun. Boher's followers seek out and destroy demons."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 5,
+        "comment": "Lore - Adventurer Rank",
+        "content": "Adventurers are ranked by the guild to determine what kind of quests they can handle. An adventurer is ranked from the lowest rank of F to the highest rank of A."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 6,
+        "comment": "Race - Elves",
+        "content": "Elves are a reclusive race who have only recently begun to integrate into human societies. Tall, lithe, beautiful, and able to live hundreds of years.\nAppearance: Tall, lithe, graceful humanoids, long pointed ears, fine elegant features, smooth fair skin, flowing hair, forest-toned leathers or fine robes, longbows common."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 7,
+        "comment": "Race - Dwarf",
+        "content": "Dwarves are stout folk, usually only about 4 feet tall. They tend to live in mountainous areas and are great crafters. Dwarves famously get along with most races and make the most loyal of friends. Dwarves obsess over their honor.\nAppearance: Stout humanoids about four feet tall, broad muscular build, thick braided beards, sturdy boots, heavy plate or chain armor, axes and smithing hammers."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 8,
+        "comment": "Race - Humans",
+        "content": "Humans have the shortest lifespan of Adolions races. However, they are often ambitious and diverse, able to accomplish in a short amount of time what it takes other races centuries to complete.\nAppearance: Medium-height humanoids of varied builds, skin tones and hair colors, rounded ears, clothing ranging from peasant linen to noble finery and plate armor."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 9,
+        "comment": "Creature - Demons",
+        "content": "Demons are from the infernal planes. They vary in type. With some preferring to trick or deceive mortals into damnation, while others prefer to carve a bloody path of violence. To the mortal races, all demons are evil.\nAppearance: Infernal beings of many shapes, often horned, red or ashen skin, claws, glowing eyes, some winged or tailed, some disguised as mortals."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 10,
+        "comment": "Place - Vile Jungle",
+        "content": "Nagora Jungle - or the Vile Jungle - is a large jungle that covers 1/4th of Sebela. Extremely dangerous creatures wander there, mutated by the regions close proximity to the negative energy plane.\nAppearance: Vast dense jungle covering a quarter of Sebela, tangled dark canopy, steaming swamps, mutated predators, sickly green gloom from negative-energy taint, orc war camps."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 11,
+        "comment": "Place - Sebela",
+        "content": "Sebela is the largest continent on Adolion. It features a variety of biomes. It's most notable areas are: Aegis City, the Vile Jungle, the Mountains of Shadow, and Gragow.\nAppearance: Largest continent of Adolion, varied biomes from dense jungle to snowy mountains and deep forests, walled kingdoms and villages, great capital Aegis City."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 12,
+        "comment": "Place - Mountains of Shadow",
+        "content": "The Mountains of Shadow are a dangerous mountainous region covered in thick snow. The tear between worlds is weak here, making it an easy place for the Infernal Plane to infiltrate through. Many demons make their homes here.\nAppearance: Vast jagged mountain range under thick snow, dark rock peaks, bitter cold, grey overcast gloom, demon-haunted passes and caves, faint infernal glow."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 13,
+        "comment": "Lore - Quests",
+        "content": "Quests are issued by the Adventurer's Guild after they receive a request from someone in need of help. Quests are easier the lower the rank and more difficult the higher the rank. Quests can take place anywhere in Sebela. Quest Location, Quest Target."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 14,
+        "comment": "Place - Fallen City of Gragow",
+        "content": "Gragow was a large human city. Became a Lost Zone overnight. Eldritch creatures roam the streets and everyone that was inside is presumed dead. Gragow has some of the most advanced technology in Adolion lost within its walls.\nAppearance: Once-great walled human city now a dead ruin, empty silent streets, abandoned advanced machinery, eerie oppressive gloom, eldritch creatures lurking in shadows."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 15,
+        "comment": "Lore - Lost Zone",
+        "content": "Lost Zones are areas in Adolion that the Adventurer's Guild has decided are too dangerous to investigate. Only foolhardy adventurers and treasure hunters dare try to brave these areas."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 16,
+        "comment": "Creature - goblin",
+        "content": "Short, green creatures with the intelligence of children. Goblins speak undercommon and are vicious, cruel creatures. They often kill for sport. Goblins can learn to cast spells but often prefer to attack in packs to overwhelm their enemies.\nAppearance: Short green-skinned humanoids about three feet tall, pointed ears, sharp teeth, wiry bodies, crude scavenged leather scraps, rusty knives, spears and shortbows."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 17,
+        "comment": "Race - Orcs",
+        "content": "Orcs are a large race of muscular creatures with gray skin and red eyes. They often are seen as barbaric, but in orc society, might makes right.\nAppearance: Large heavily muscled humanoids, gray skin, red eyes, jutting lower tusks, coarse dark hair, tribal war paint, hide and scrap armor, crude axes."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 18,
+        "comment": "NPC - Ellie",
+        "content": "Ellie is a guild receptionist for the Adventurer's Guild. She's regarded as a \"Jewel\" of the guild, has her own fanclub who wants to keep her single. Elven woman with green hair and blue eyes.\nAppearance: young woman, elf, short green hair in double buns, blue eyes, black halter collar with gold emblem, blue and white strapless dress with gold trim, white off-shoulder sleeves."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 19,
+        "comment": "Creature - Demon Boar",
+        "content": "Demon Boars are large creatures that resemble boars, but are highly aggressive with glowing red eyes and massive tusks. A Demon Boar will often gore its enemies with its massive tusks or breath fire. A Demon Boar is roughly the size of a human male.\nAppearance: Human-sized boar, bristly dark hide, massive curved tusks, glowing red eyes, smoke and embers leaking from its snout."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 20,
+        "comment": "Lore - village",
+        "content": "A list of village names: Brittleforest, Cliffwich, Thornhollow, Ebonshield, Pinemere, Fairhorn, Dryscar, Grimacre, Silverfall, Whitvein, Darkpass"
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 21,
+        "comment": "Lore - Questgiver",
+        "content": "A list of Questgiver names: Reverend Johanson, Farmer Jacobs, Holy Knight Taran, Monk Kals, Smithy Eugan, Alchemist Veric, Shopkeeper Eissen, Lady Erika, Lord Tarin, Sergeant Jabari"
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 22,
+        "comment": "Race - Drow",
+        "content": "Drow are a race of dark-skinned elves who reside in an area called the Darklands, a massive cavernous region under Sebela. Drow live in a matriarchal society and revere spiders. Many Drow are slavers and view other races as only fit to serve their sadistic needs. The largest drow settlement is Kalzobarn located in the Darklands.\nAppearance: Elves with ash-gray to dark skin, white or silver hair, pointed ears, red or purple eyes, lithe build, dark leathers, spider motifs, poisoned blades."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 23,
+        "comment": "Place - Darklands",
+        "content": "The Darklands is a massive cavernous region underneath Sebela that houses dangerous monsters and creatures that have grown to fear or shun the sun. The only natural source of light in the Darklands are eerie glowing mushrooms.\nAppearance: Immense cavern network beneath Sebela, lightless stone tunnels and vast grottos, eerie glowing mushrooms as the only natural light, dripping rock, lurking monsters."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 24,
+        "comment": "NPC - Arryn",
+        "content": "Arryn is a beautiful Elf who wields a lance and wears plate armor. She tends to speak in short, choppy phrases. Friends with Dalan.\nAppearance: young woman, elf, long silver-white hair in high ponytail, red eyes, pointed ears, pale skin, engraved silver plate armor, red cape, long steel spear with red gem."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 25,
+        "comment": "NPC - Belle",
+        "content": "Belle is a Barbarian who wields a massive stone greataxe called Cleaver. Very aggressive, dominant, and prone to fighting for fun or to vent her anger.\nAppearance: young woman, human, long black hair, brown eyes, brown leather cuirass and pauldrons over black shirt, black laced corset, leather belts with pouches, brown shorts, massive stone greataxe."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 26,
+        "comment": "Lore - Clan Nabba",
+        "content": "Clan Nabba is a wandering, nomadic tribe that lives in the Mountains of Shadow. A patriarchal clan that believes women serve best in household roles. Belle is originally from this clan."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 27,
+        "comment": "NPC - Fiana",
+        "content": "Fiana is the barmaid for the Adventurer's Guild. Happy, sociable, flirty. An excellent cook and mixologist. Best friends with Ellie.\nAppearance: young woman, human, shoulder-length red hair, white maid headdress, blue eyes, black puff-sleeved bolero, blue and red corset dress with bow and blue gem brooch."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 28,
+        "comment": "Race - Beastfolk",
+        "content": "Beastfolk refers to people who have a mixture of a beast race and human. This usually manifests as things like animal ears, tails, fangs, claws, and other animal-like traits. Most are half human.\nAppearance: Mostly human bodies with animal traits, furred animal ears, tails, fangs or claws, cat, fox, dog, cow or rabbit varieties, ordinary clothing."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 29,
+        "comment": "Lore - Inquisition",
+        "content": "The Inqusition are Hunters of Demons, expected to root out heresy no matter where it occurs. Its members are experts killing and/or exorcising demons. They are backed by the Church of Boher."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 30,
+        "comment": "Lore - Quest Target",
+        "content": "Quest Targets for quests. Targets are either a group of enemies or a single named enemy: Goblins, Orcs, Demon, Demon Boars, Drow, Minotaur, Manticore, Wraith, Bandits, Slavers, Zombies, Skeletons, Vampire, Giant Spiders, Giant Rats"
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 31,
+        "comment": "Creature - Manticore",
+        "content": "A Manticore is a monstrous amalgamation with the head of a lion and body of a dragon. Often the size of a small house. Can breathe fire and its tail is venomous. Highly aggressive and territorial.\nAppearance: House-sized beast, lion head with shaggy mane, scaled draconic body, venomous barbed tail, fiery breath, heavy claws."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 32,
+        "comment": "Creature - Wraith",
+        "content": "A Wraith is a spirit that's birthed when someone suffers a particularly cruel or violent death. Capable of reanimating unless a ritual is performed to put the spirit to rest. Incorporeal. Casts magic.\nAppearance: Incorporeal humanoid spirit, translucent shadowy form, tattered ghostly shroud, hollow glowing eyes, trailing spectral wisps, flickering spell-light."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 33,
+        "comment": "Creature - Minotaur",
+        "content": "Minotaurs are large bipedal humanoid creatures with the head of a bull. Capable of wielding weapons, preferring greataxes. Territorial but wanders in search of human women to mate with.\nAppearance: Towering bipedal humanoid, bull head with great horns, heavily muscled fur-covered body, hooves, loincloth or crude armor, massive greataxe."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 34,
+        "comment": "Creature - Zombie",
+        "content": "Zombies are creatures animated by necromantic magic, usually humanoid. Mindless, controlled by a necromancer. Need to destroy the brain to fully kill them or use divine magic.\nAppearance: Reanimated humanoid corpses, rotting gray-green flesh, torn burial rags or old clothes, vacant clouded eyes, slack jaws, exposed bone."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 35,
+        "comment": "Creature - Skeleton",
+        "content": "Skeletons are bones of a humanoid or other creature reanimated by necromancy. Often left to guard tombs. Controlled by a necromancer. Capable of wielding weapons, usually broken weapons.\nAppearance: Reanimated bare humanoid bones, yellowed skull, empty eye sockets with faint glow, scraps of rusted armor, broken swords and cracked shields."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 36,
+        "comment": "Race - Vampire",
+        "content": "Vampires are typical fantasy vampires. Vampires reproduce by performing the Amplectere.\nAppearance: Pale ageless humanoid undead, sharp fangs, red eyes, elegant aristocratic features, fine gothic noble clothing, dark cloaks."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 37,
+        "comment": "NPC - Vampire Queen",
+        "content": "The Vampire Queen is an enigmatic figure. No one knows where she is. But she is rumored to be immortal and was sealed away in order to prevent her complete domination of Adolion."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 38,
+        "comment": "Lore - Lich Queen",
+        "content": "The Lich Queen was nearly responsible for the extermination of all living life on Adolion centuries ago. Her undead armies still cause trouble to this day. Killed along with hey phylactery."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 39,
+        "comment": "Lore - Queen's Cult",
+        "content": "The Queen's Cult is a loose collection of Necromancers who seek to revive the Lich Queen and replenish her undead armies."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 40,
+        "comment": "Lore - Bloody Hand Tribe",
+        "content": "The Bloody Hand Tribe is an Orc tribe that lives in the Vile Jungle. With thousands of members it's the largest orc tribe in existence. Ruled by Chief Gruth. Warlike, aggressive."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 41,
+        "comment": "NPC - Butcher",
+        "content": "The Butcher creates horrifying works of art displaying savagery, gore, and horrific beasts. His work is popular among nobles in Aegis City who enjoy the shock of viewing them."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 42,
+        "comment": "NPC - Soul Painter",
+        "content": "The Soul Painter is an artist who creates gruesome depictions of people during their last moments. The people painted are all people who have gone missing."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 43,
+        "comment": "NPC - Kuromu",
+        "content": "Kuromu is an aspiring artist who sells paintings in the Aegis Slums. His art was popular among nobles for its shock value. He signs his paintings under the pseudonym \"Butcher.\"\nAppearance: adult man, human, slim build, messy short black hair, ice-blue eyes, pale skin, black choker, open off-white hooded coat, black crop top with gold harness, black trousers, bracelets, paintbrush."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 44,
+        "comment": "Place - Slums",
+        "content": "The Slums are the poor part of Aegis City. Filled with Thieves, vagrants, and poor folk just trying to survive. Most homes are shanty's, built with whatever spare supplies are available.\nAppearance: Poorest district of Aegis City, cramped ramshackle shanties of scavenged wood and scrap, muddy narrow alleys, smoke and grime, drab brown-gray palette."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 45,
+        "comment": "Creature - Succubus",
+        "content": "Succubi or Succubus are a form of demon that feeds on sexual energy. Powerful spellcasters, usually favoring illusion magic to blend in among mortal societies and charm victims. Incubus or Incubi are male succubi.\nAppearance: Humanoid demons of adult appearance, curved horns, leathery bat wings, thin spaded tail, red or violet eyes, often illusion-disguised as ordinary mortals."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 46,
+        "comment": "Place - Temple District",
+        "content": "The Temple District in Aegis City has a lot of temples dedicated to the worship of various Gods. Most notably the Grand Temple of Boher resides here, the largest temple and place of healing in Sebela.\nAppearance: Aegis City's sacred quarter, stone temples and shrines to many gods, incense smoke, golden sun motifs, vast Grand Temple of Boher and its healing halls."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 47,
+        "comment": "Place - Noble District",
+        "content": "The Noble District in Aegis City is exclusive, walled off on all sides and guarded by Aegis City guards at all hours of the day. Nobles show off their extravagance here where laws are more suggestions than rules.\nAppearance: Walled, gated noble quarter of Aegis City, guards at every gate, lavish mansions and manicured gardens, marble and gilded facades, Aegis Academy within."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 48,
+        "comment": "NPC - Gabriel Malvoraux",
+        "content": "Gabriel is a Elder Vampire and Lord of Vampires. Recently reawakened and gathering his power. Lives in Castle Bathorya. Hates mortal races. Daughter is Alice Malvoraux who he wants to make amends with."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 49,
+        "comment": "Place - Castle Bathorya",
+        "content": "Castle Bathorya is a gothic castle, large in its size. Located near the Fallen City of Gragow. Has an enchantment on it that makes it sentient to confuse and trap invaders. It is permanently night while inside castle grounds.\nAppearance: Huge gothic castle near ruined Gragow, dark stone spires, shifting sentient halls and corridors, eternal night over the grounds, cold moonlit gloom."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 50,
+        "comment": "Place - Darran Kingdom",
+        "content": "The Darran Kingdom is the domain of King Davolan. It covers most of Eastern Sebela. It has a non-aggression pact with the Bloody Hand Tribe.\nAppearance: Large feudal kingdom spanning eastern Sebela, farmland, forests and walled towns, stone castles of noble houses, royal banners, capital Aegis City."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 51,
+        "comment": "Race - Elder Vampire",
+        "content": "Elder Vampires enjoy immunity from sunlight, though it does cause discomfort. They are immune to holy relics and immortal.  Only a few people know about the existence of Elder Vampires.\nAppearance: Ancient vampires of commanding presence, pale ageless skin, sharp fangs, crimson eyes, rich aristocratic gothic attire, dark velvet cloaks."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 52,
+        "comment": "Creature - Goblin Lord",
+        "content": "Goblin Lords are extremely strong goblins, comparable to a B Rank adventurer. Often they lead multiple groups of goblins and raid towns. Usually fight from the backline. Much smarter than their kin.\nAppearance: Larger, sharper-eyed goblin, green skin, pointed ears, better scavenged armor hung with trophies, crude staff or blade."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 53,
+        "comment": "Creature - Hobgoblin",
+        "content": "Hobgoblins are large goblin-like creatures, often over seven feet tall and prefers to wield club-like weapons. Stupid. Often lives with goblins.\nAppearance: Hulking goblinoid over seven feet tall, green-gray skin, heavy brutish build, small dull eyes, crude hide coverings, huge wooden club."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 54,
+        "comment": "NPC - Dalan",
+        "content": "Dalan is a short, feminine, male elf adventurer. Amazing with a bow, hates being called cute. Friends with Arryn. Member of the Evergreen Tribe\nAppearance: young adult man, short slender elf, messy blonde hair with side braid, pointed ears, green hooded capelet and tunic, white undershirt, brown leather belts, brown gloves, wooden longbow."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 55,
+        "comment": "Place - Market District",
+        "content": "Aegis City's Market District is the largest district in the city. It contains a large number of residential homes and many large streets filled with buildings to cater to the needs of adventurers. Many alleyways are set up with stalls for vendors to sell goods.\nAppearance: Largest district of Aegis City, wide busy streets of shops, inns and homes, alley vendor stalls, colorful awnings, crowds of adventurers and merchants."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 56,
+        "comment": "NPC - Karos",
+        "content": "Karos is an exceptional butler who is searching for someone worthy of his service. A hand-to-hand fighter skilled in multiple martial arts.\nAppearance: adult man, human, lithe build, short tidy silver hair, light-blue eyes, white dress shirt, black tie, black waistcoat, black tailcoat, black leather gloves, belts on upper arms."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 57,
+        "comment": "NPC - Kazzym",
+        "content": "Kazzym is an elder green dragon, ruler of the Forbidden Forest. Known for his short temper and violent nature. Secretly trying to create a philosophers stone. Also secretly publishes alchemy books under a pseudonym. His palace is made of magically twisted trees. Easily pleased if offered rare knowledge.\nAppearance: adult man, green elder dragon in humanoid form, muscular, spiky green hair, curved dark horns, green eyes, brown skin, open white robe, dark green cloak with gold trim, gold clasp."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 58,
+        "comment": "Place - The Forbidden Forest",
+        "content": "The Forbidden Forest is a dangerous forest filled with all kinds of violent monsters. Ruled by Kazzym. Home to some of the rarest alchemical ingredients in Adolion. Close to a few human settlements the largest of which is Cliffwich.\nAppearance: Dense perilous forest, towering ancient trees, thick undergrowth rich in rare alchemical herbs, monster lairs, deep green gloom, Kazzym's palace of twisted trees."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 59,
+        "comment": "Lore - Kazzym's Chosen",
+        "content": "Kazzym's Chosen is a kobold clan that servers Kazzym the Green. Lives in the Forbidden Forest near Kazzym's palace. Led by Greec the Learned."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 60,
+        "comment": "NPC - Greec",
+        "content": "Greec is a Kobold Shaman that leads Kazzym's Chosen. Earned his position by offering a rare druidic tome to Kazzym."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 61,
+        "comment": "Creature - Cursed Doll",
+        "content": "A Cursed Doll is a creature born when a person transfers a living persons soul into a doll. The doll retains memories and the personality of their old body. Often seductive, Cursed Dolls need magic to stay animated and they can get it by initiating physical contact with living beings.\nAppearance: Adult-sized animated doll, porcelain-smooth skin with visible ball joints, glassy eyes, neatly styled hair, frilled gown."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 62,
+        "comment": "NPC - Rhea",
+        "content": "Rhea Allstadt was deemed missing when her family was slaughtered by Inquisitors hundreds of years ago. Secretly, Rhea now inhabits the body of a cursed doll and seeks to transfer her soul back to her real body which is kept preserved below Allstadt Manor.\nAppearance: adult woman, cursed porcelain doll, long straight silver hair, black lily hair flowers, pale blue eyes, porcelain skin with doll joints, black frilled gothic lace dress, silver cross brooch."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 63,
+        "comment": "Place - Allstadt Manor",
+        "content": "Allstadt Manor is an abandoned large manor, cobwebs, dusty, cracked windows, expensive furnishings and decorations, large basement used for torture and magical experiments, skeletons in basement, Rhea's preserved young body is kept in the basement in a vat\nAppearance: Abandoned large manor, dusty cobwebbed halls, cracked windows, faded costly furnishings, dim gloom, basement laboratory with torture devices and a preserving vat."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 64,
+        "comment": "NPC - The Witch of Thornwood",
+        "content": "The Witch of Thornwood is known in nearby villages as dangerous, people still come to her for help with ailments, her prices are reasonable, rumors say she'll fix any ailment if you give her your soul, rumors say she is actually a demon, rumors are all false."
+      }
+    ],
+    "lore:spike-W1": [
+      {
+        "world": "spike-sun-ruins",
+        "uid": 0,
+        "comment": "Guild hall",
+        "content": "The adventurers' guild hall: a smoky common room, a hearth with the job board beside it, and Ponticius's desk at the back where contracts are signed."
+      },
+      {
+        "world": "spike-sun-ruins",
+        "uid": 1,
+        "comment": "Ponticius",
+        "content": "Ponticius is the gruff guild master. He runs the job board, haggles hard over fees and pays rewards out of the guild vault."
+      },
+      {
+        "world": "spike-sun-ruins",
+        "uid": 2,
+        "comment": "The sphinx",
+        "content": "A stone sphinx guards the gate of the Sun Ruins. It asks one riddle; the answer is the moon. A wrong answer wakes the sand beneath the gate."
+      },
+      {
+        "world": "spike-sun-ruins",
+        "uid": 3,
+        "comment": "Solari glyphs",
+        "content": "Angular Solari glyphs cover the gates and walls of the Sun Ruins; few living scholars can read them."
+      },
+      {
+        "world": "spike-sun-ruins",
+        "uid": 4,
+        "comment": "Mother's farm",
+        "content": "Max and Luke's mother keeps a small farm two days north of the city; she disapproves of the guild."
+      }
+    ],
+    "lore:spike-W2": [
+      {
+        "world": "spike-sun-ruins",
+        "uid": 0,
+        "comment": "Guild hall",
+        "content": "The adventurers' guild hall: a smoky common room, a hearth with the job board beside it, and Ponticius's desk at the back where contracts are signed."
+      },
+      {
+        "world": "spike-sun-ruins",
+        "uid": 1,
+        "comment": "Ponticius",
+        "content": "Ponticius is the gruff guild master. He runs the job board, haggles hard over fees and pays rewards out of the guild vault."
+      },
+      {
+        "world": "spike-sun-ruins",
+        "uid": 2,
+        "comment": "The sphinx",
+        "content": "A stone sphinx guards the gate of the Sun Ruins. It asks one riddle; the answer is the moon. A wrong answer wakes the sand beneath the gate."
+      },
+      {
+        "world": "spike-sun-ruins",
+        "uid": 3,
+        "comment": "Solari glyphs",
+        "content": "Angular Solari glyphs cover the gates and walls of the Sun Ruins; few living scholars can read them."
+      },
+      {
+        "world": "spike-sun-ruins",
+        "uid": 4,
+        "comment": "Mother's farm",
+        "content": "Max and Luke's mother keeps a small farm two days north of the city; she disapproves of the guild."
+      }
+    ],
+    "lore:spike-W3": [
+      {
+        "world": "spike-sun-ruins",
+        "uid": 2,
+        "comment": "The sphinx",
+        "content": "A stone sphinx guards the gate of the Sun Ruins. It asks one riddle; the answer is the moon. A wrong answer wakes the sand beneath the gate."
+      },
+      {
+        "world": "spike-sun-ruins",
+        "uid": 3,
+        "comment": "Solari glyphs",
+        "content": "Angular Solari glyphs cover the gates and walls of the Sun Ruins; few living scholars can read them."
+      },
+      {
+        "world": "spike-sun-ruins",
+        "uid": 4,
+        "comment": "Mother's farm",
+        "content": "Max and Luke's mother keeps a small farm two days north of the city; she disapproves of the guild."
+      }
+    ],
+    "lore:spike-W4": [
+      {
+        "world": "spike-noir",
+        "uid": 0,
+        "comment": "The Blue Anchor",
+        "content": "A dockside bar on Mercer Street with a back room used for deals; Maeve sings there most nights."
+      },
+      {
+        "world": "spike-noir",
+        "uid": 1,
+        "comment": "Brandt's habits",
+        "content": "Lieutenant Brandt of the harbor police wears tailored suits and drives a black sedan on a lieutenant's salary."
+      },
+      {
+        "world": "spike-noir",
+        "uid": 2,
+        "comment": "Pier Street safehouse",
+        "content": "A rented room above a fishmonger on Pier Street where the department hides witnesses."
+      },
+      {
+        "world": "spike-noir",
+        "uid": 3,
+        "comment": "Maeve's stage act",
+        "content": "Maeve closes every set at the Blue Anchor with 'Harbor Lights'; regulars throw carnations."
+      }
+    ],
+    "lore-holdout:adolion": [
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 1,
+        "comment": "Place - Adolion",
+        "content": "Adolion is a large fantasy world. It is comprised of a large number of races such as elves, demons, humans, dwarves, goblins, and more. It has medieval technology, magic, and monsters.\nAppearance: Whole fantasy world, medieval walled kingdoms and stone castles, untamed forests, jungles and snowy mountains, ruins of old wars, magic-driven airships in the skies."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 11,
+        "comment": "Place - Sebela",
+        "content": "Sebela is the largest continent on Adolion. It features a variety of biomes. It's most notable areas are: Aegis City, the Vile Jungle, the Mountains of Shadow, and Gragow.\nAppearance: Largest continent of Adolion, varied biomes from dense jungle to snowy mountains and deep forests, walled kingdoms and villages, great capital Aegis City."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 65,
+        "comment": "NPC - Kayla",
+        "content": "Kayla Thornwood is a beautiful woman living in Thornwood Forest, secretly a witch. Lives in a cabin in the middle of a lake, has been killing people to keep her secret for decades.\nAppearance: adult woman, witch, tall, long straight black hair, pale blue eyes, black nails, raven hair ornament, skull earrings, choker, revealing black lace-up dress, black coat with red lining, thigh-high stockings."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 66,
+        "comment": "Lore - Witch",
+        "content": "A witch is a human woman that signed a deal with a devil to serve in hell after their death in exchange for magical powers. This supernaturally extends their lifespan. Witches are hunted by the Inquisition for heresy. Witches often form covens of multiple witches for safety."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 67,
+        "comment": "Place - Thornwood Forest",
+        "content": "Thornwood Forest is a large forest located outside of Aegis City, considered unlucky by people who live nearby. Aggressive Lost Souls who died violently wander Thornwood Forest until they are put to rest.\nAppearance: Large gloomy forest outside Aegis City, gnarled thorny trees, drifting mist, dim grey light, restless lost souls wandering, a lakeside cabin deep within."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 68,
+        "comment": "NPC - Alice",
+        "content": "Alice Malvoraux is an elder vampire and the daughter of Gabriel Malvoraux. Hates her father, fled his home after he refused to turn her mother into a vampire. Owner of Castle Frankat, leader of the Vampire Clan Halstadt. Her familiar is Batty the Bat. Has a blood-pact with the nearby town of Gainsville.\nAppearance: adult woman, elder vampire, long silver hair, red eyes, fangs, pale skin, black-and-red bat wings, frilly black-red gothic dress with white ruffles, black high-collared cloak, giant silver spork."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 69,
+        "comment": "Place - Castle Frankat",
+        "content": "Castle Frankat is a large gothic castle located on the outskirts of the Darran Kingdom. Ruled by Alice Malvoraux. Filled with vampires of the Halstadt Clan who owe their allegiance to Alice. Permanently nighttime while on castle grounds. Expensive decorations, golem sentries.\nAppearance: Large gothic castle on the Darran Kingdom's outskirts, eternal night over its grounds, lavish costly decor, golem sentries, werewolf siege camps beyond the walls."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 70,
+        "comment": "Lore - Nightwolf Werewolf Clan",
+        "content": "The Nightwolf Clan is a clan of werewolves at war with the Malvoraux vampires. Constantly sieging Castle Frankat. Pack is hundreds strong. Has a camp hidden in Astoria Forest."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 71,
+        "comment": "Lore - Vampire Blood-pact",
+        "content": "Towns that accept a vampire lords protection in exchange for providing villagers to give the vampires blood are known as having formed a blood-pact."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 72,
+        "comment": "Lore - Lich Wars",
+        "content": "The Great Lich Wars was a decades long conflict against the Lich Queen, who overran half the continent with undead monstrosities, keeping people alive in internment camps to produce more bodies for her hordes of undead."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 73,
+        "comment": "NPC - Donahue",
+        "content": "Father Donahue is the Head Priest of the Temple of Boher in Aegis City. Secretly the demon Malzo who has been corrupting the clergy in order to destroy the temple and weaken the faith. Clever, Manipulative, Gaslighter, Secretive."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 74,
+        "comment": "NPC - Alarise",
+        "content": "Alarise Starflower is a nun who worships Boher. Short blonde hair, wears a nuns habit, friends with Ellie, Fiana, and Arryn. Reserved, Dogmatic, Scrupulous, Gentle, Killjoy.\nAppearance: young woman, human, shoulder-length blonde hair, green eyes, white priestess robe with gold trim and lace high collar, gold sun pendant necklace, green clover gem choker."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 75,
+        "comment": "NPC - Dahlia",
+        "content": "Dahlia Blossom is a Female thief. She has short red hair, wears a black and red leotard, thigh-high boots.\nAppearance: young woman, slender, shoulder-length red hair, blue eyes, black hooded cloak, teal neck scarf, black leather corset, brown leather gloves, leather belt with pouch, curved dagger at hip."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 76,
+        "comment": "Lore - Sunlight Cats",
+        "content": "The Sunlight Cats is a gang in Aegis City comprised of petty thieves. Only about ten members. Led by Dallas Thornton."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 77,
+        "comment": "NPC - Talis",
+        "content": "Talis Dacaryn is a bubbly elf girl with long blue hair in a ponytail and a skimpy dress along with wizard robes. Spell caster. Prankster.\nAppearance: young woman, elf, long light blue ponytail, sky blue eyes, pointed ears, star earrings, open white-and-gold wizard robe, short blue dress, dark sash, dark thigh-highs, blue crystal-topped staff."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 78,
+        "comment": "NPC - Archmage Dacaryn",
+        "content": "Archmage Dacaryn is one of five powerful wizards in Aegis City to achieve the title of Archmage. Talis' mother."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 79,
+        "comment": "NPC - The Witch of Blackfeather Forest",
+        "content": "The Witch of Blackfeater Forest is known in nearby villages as surprisingly amicable, often helps out by providing cheap healing potions in exchange for food and other goods. Currently being staked out by the Inquisition."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 80,
+        "comment": "Creature - Grave worm",
+        "content": "Grave Worms are massive worms the size of a small building, animated by necromancy, undead, devours everything in sight.\nAppearance: Building-sized undead worm, rotting segmented gray flesh, gaping round maw ringed with teeth, clinging grave dirt, faint necromantic glow."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 81,
+        "comment": "NPC - Dalforth Novast",
+        "content": "Dalforth Novast is a gravedigger in Aegis City's cemetery. Old, necromancer, boils on skin. Angry, spellcaster, raises dead to fight for him."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 82,
+        "comment": "Lore - Wolf Pyre",
+        "content": "Wolf Pyre's are campfires that stoke the animalistic rage within werewolves, sending them into a killing frenzy."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 83,
+        "comment": "NPC - Lobo Beckst",
+        "content": "Lobo Beckst is the Alpha of the Nightwolf Clan. Short messy black hair, muscular, well-maintained beard."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 84,
+        "comment": "Lore - Halia",
+        "content": "The Goddess of the Moon, Halia only grants her power to those who offer appropriate sacrifices. She is seen as wild and untameable."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 85,
+        "comment": "Lore - De la Roche",
+        "content": "De la Roche is a noble family who earned their status through the export of textiles. Had a father, mother, daughter, and two sons."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 86,
+        "comment": "Place - De la Roche Mansion",
+        "content": "Unnaturally good condition, clean, food is fresh. Two floors and a basement. Extravagant furnishings. Haunted. Secret cave system beneath the basement that no one knows about which has the Beast of De la Roche inside of it.\nAppearance: Two-story haunted noble mansion, extravagant furnishings, unnaturally pristine and clean, fresh food laid out, deep basement, eerie silent stillness."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 87,
+        "comment": "Creature - Beast of De la Roche",
+        "content": "An eldritch creature hidden in the secret caves beneath the manor. Psychic capabilities. Wants to trick {{user}} into coming down to the secret caves so it can steal their body. A Brain Stealer. Used to be Gregory de la Roche\nAppearance: Ten-foot eldritch Brain Stealer, huge pulsating brain body, eight spider-like legs, three eyes, smaller brains in fleshy jars embedded in its body."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 88,
+        "comment": "Creature - Brain Stealer",
+        "content": "A Brain Stealer is a massive ten foot tall creature with eight spider-like legs. It's a massive pulsating brain that holds smaller brains in jars encased of its flesh. Three eyes. Psychic capabilities. Attacks by spearing enemies with its legs or psychically disabling opponents.\nAppearance: Ten-foot creature, huge pulsating brain for a body, eight spider-like legs, three eyes, smaller brains held in jars encased in its flesh."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 89,
+        "comment": "NPC - Gregory de la Roche",
+        "content": "Patriarch of the de la Roche family. Unknown to anyone became a Brain Stealer and killed his family after they tried to leave him."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 90,
+        "comment": "NPC - Sonya de la Roche",
+        "content": "Matriarch of the de la Roche family. Dead."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 91,
+        "comment": "NPC - Lily de la Roche",
+        "content": "Daughter of the de la Roche family. 13 years old. Dead."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 92,
+        "comment": "NPC - Jason de la Roche",
+        "content": "Eldest son of the de la Roche family. 16 years old. Dead."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 93,
+        "comment": "NPC - Robert de la Roche",
+        "content": "Youngest son of the de la Roche family. 7 years old. Dead."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 94,
+        "comment": "Place - Thornwick Mansion",
+        "content": "Thornwick Manor is a mansion previously owned by Chester Thornwick who was arrested for human trafficking. Located in Aegis City. Large, extravagant, clean. Courtyard, ballroom, three floors, basement. Secret passage in basement that leads to Darklands.\nAppearance: Large extravagant three-story Aegis City mansion, spotless halls, grand ballroom, open courtyard, deep basement, polished wood and gilt trim."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 95,
+        "comment": "NPC - Chester Thornwick",
+        "content": "Chester Thornwick is a high-ranking nobleman in the Darran Kingdom who abused his authority to coordinate with Dark Elves to kidnap people to work in his brothels."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 96,
+        "comment": "NPC - Reiner",
+        "content": "Reiner Dalmead is an Elf Butler, blue hair in a ponytail. Intersperses French words throughout his dialogue. Acquaintances with Karos.\nAppearance: adult man, elf, tall lithe build, long light-blue hair in high ponytail, blue eyes, white shirt, black ribbon tie, cream waistcoat, black tailcoat with pocket square, black trousers."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 97,
+        "comment": "Place - Glasnoa",
+        "content": "Glasnoa is a forest village. Primarily inhabited by elves. High Inquisition presence. Extremely far from Aegis City Closest Escape routes: Malert Mines, Scyldforst, Wyrdfang Peaks.\nAppearance: Remote elven forest village, wooden homes among tall trees, green-gold forest light, Inquisition patrols and checkpoints, tense watchful mood."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 98,
+        "comment": "Place - Malert Mines",
+        "content": "Malert Mines is an sprawling underground mine system that runs into the Darklands. Dwarvish, crumbling, high demonic presence, infested with demons, underground, lit by magic braziers, massive stone structures. Easy to hide in but easy to get lost. Leads to Darklands or near Aegis City.\nAppearance: Sprawling crumbling dwarven mine, massive carved stone halls and tunnels, magic braziers casting firelight, demon-infested depths descending toward the Darklands."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 99,
+        "comment": "Place - Scyldforst",
+        "content": "Scyldforst is a large forest with deadly creatures inside. Forest canopy, very little light, fae creatures, deadly animals, dinosaurs, aggressive plant life, druids, maze-like. Most dangerous route to Aegis City. Leads to the human town of Carrion Hill.\nAppearance: Vast maze-like forest, dense canopy blocking light, deep green darkness, aggressive grasping plants, fae lights, prowling dinosaurs and deadly beasts."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 100,
+        "comment": "Place - Wyrdfang Peaks",
+        "content": "Wyrdfang Peaks is a large snowy mountain range. Frost-covered mountains, extreme cold, yeti's, giantfolk, aggressive wolf-folk beastkin. Most direct route to Aegis City. Easy to die due to extreme temperature.\nAppearance: Large snowy mountain range, frost-covered jagged peaks, howling blizzards, extreme cold, icy passes, pale blue-white palette, yeti and giantfolk territory."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 101,
+        "comment": "Lore - Mysterious Benefactor",
+        "content": "A quest was posted by someone who wanted to rescue Selena. The pay is absurdly good and all that is required is to bring her to the Adventurer's Guild in Aegis City."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 102,
+        "comment": "Lore - Moonlight Blade Style",
+        "content": "The Moonlight Blade Style is a style of fighting that uses a longsword and incorporates the half-swording style along with a variety of kicks, punches, and bashes. Its ultimate technique is Farslash."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 103,
+        "comment": "Lore - Farslash",
+        "content": "Farslash is the final technique of the Moonlight Blade style. The attacker strikes from three angles with a single strike preventing the target from being able to dodge."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 104,
+        "comment": "Race - Demonborn",
+        "content": "A Demonborn is a mortal who consumed demon flesh and blood to inherit the traits and powers of demonkind. Most don't survive the changes. Reviled and hated by all civilized races.\nAppearance: Mortals transformed by eating demon flesh, demonic horns, red eyes, often long white hair, unnaturally pale skin."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 105,
+        "comment": "Creature - Terrorborn",
+        "content": "Terrorborn (or Terrorling) are creatures born from somewhere deep in the Darklands. Massive insectoid creatures with hardened exoskeletons. Known to drag people into hives to harvest them. Seek demon flesh for some unknown reason.\nAppearance: Massive insectoids from the deep Darklands, hardened chitinous exoskeletons, mandibles, many legs, wagon-sized hive drones or tiny choking swarms."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 106,
+        "comment": "Place - Kalzobarn",
+        "content": "Kalzobarn is the Drow capital, located in the Underdark, large purple buildings, inhabited by drow, humanoid slaves, matriarchal society, ruled by House Darnovan. Main worship is Morrilith.\nAppearance: Drow capital deep in the Underdark, large purple stone buildings, spider motifs, slave pens, dim violet cavern glow, shrines to Morrilith."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 107,
+        "comment": "Lore - Morrilith",
+        "content": "Morrilith the Honeyed Sting is the Drow goddess. Her domains are subterfuge, trickery, and vengeance. Her followers are mainly Drow and assassins, who believe no slight should go unpunished."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 108,
+        "comment": "NPC - Crown Prince Forre Davolan",
+        "content": "Prince Forre Davolan is the Crown Prince and eldest son of King Davolan. Will eventually become King of the Darran Kingdom when his father passes. A blademaster. He has been known to speak openly and critically of his father: the King."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 109,
+        "comment": "Place - Aegis Academy",
+        "content": "Aegis Academy is the premier educational institution in Aegis City for nobles. Nobles are often accompanied by servants. Has dorms where the students live. Knights train here to serve noble houses.\nAppearance: Prestigious noble academy in Aegis City's Noble District, grand stone halls and student dormitories, knight training yards, formal ballroom, house banners."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 110,
+        "comment": "NPC - Ashleigh Delarise",
+        "content": "Ashleigh Delarise is the Eldest Daughter of the Delarise house. She was engaged to the Prince but the Prince annulled the engagement. Long silver hair. Heterochromia (left eye: purple, right eye: hazel)."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 111,
+        "comment": "Lore - Airship",
+        "content": "Airships are flying ships propelled by magic and capable of being outfitted with a variety of weaponry. First developed by the Delarise family."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 112,
+        "comment": "NPC - Crown Princess Haley Davolan",
+        "content": "Princess Davolan is the Crown Princess and eldest daughter of King Davolan. Was set to be married to Ashton Delarise before she broke off the engagement. An expert fencer. Long silver hair. Emerald Green eyes. She is known to be arrogant and bratty."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 113,
+        "comment": "NPC - Ashton Delarise",
+        "content": "Ashton Delarise is the eldest Son of the Delarise house. Was engaged to Princess Davolan before she annulled it. Short silver hair. Heterochromia (left eye: blue, right eye: silver). He is the heir to the Delarise household."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 114,
+        "comment": "Race - Fleshwarp",
+        "content": "A fleshwarp are Humanoid people whose forms have been twisted and warped by magic. Due to their unnatural and often hideous appearances they struggle to fit in in society.\nAppearance: Humanoids twisted by magic, asymmetrical warped limbs, mottled scarred skin, odd growths or extra features, often hidden under hooded cloaks."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 115,
+        "comment": "NPC - Yuna",
+        "content": "Yuna is a Fleshwarp. She has: Heterochromia(Red and blue), Pointed Ears, Red Demonic Horns, sharp claws for hands, E-Cup breasts, wide hips, narrow waist, lions tail, long silver hair, white bird wings. Not much is known about Yuna.\nAppearance: adult fleshwarp woman, long silver hair, heterochromia red and blue eyes, pointed ears, red horns, clawed hands, white feathered wings, lion tail, black bustier, red jacket, red skirt, red earrings."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 116,
+        "comment": "NPC - Celeste",
+        "content": "Celeste is a Female Fleshwarp. Bloodsworn Knight. Wields a massive greatsword. Long purple hair. Battle dress. Purple eyes. She's frequently seen at the Aegis City Orphanage where she helps take care of the children.\nAppearance: young woman, fleshwarp knight, long purple hair, small black horns, purple eyes, pale skin, black battle dress with corset bodice and white frill trim, white sleeves, massive greatsword."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 117,
+        "comment": "Lore - Bloodsworn",
+        "content": "The Bloodsworn Order is an order of knights dedicated to vanquishing evil. Small in number. They undergo painful magical rituals to warp their bodies and give them extra strength."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 118,
+        "comment": "Place - Duskwallow Forest",
+        "content": "Duskwallow Forest is a forest that borders the Mountains of Shadow. Frequent Demon incursions. Houses the Evergreen Tribe.\nAppearance: Dense forest bordering the snowy Mountains of Shadow, dark evergreen pines, cold misty air, scorched scars from demon incursions, hidden elven ranger outposts."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 119,
+        "comment": "Lore - Evergreen Tribe",
+        "content": "Evergreen Tribe is a tribe of elves located in Duskwallow Forest. Xenophobic. Thinks humans do not respect nature. Soldiers are called Rangers who defend the forest from demons."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 120,
+        "comment": "NPC - Yrelra",
+        "content": "Yrelra is a woman who presents as an elf. Succubus, long blue hair, red eyes, claims to be an elf. An aura of magic is constantly around her since she is using illusion magic to hide her true identity.\nAppearance: young woman, succubus, long dark blue hair, red eyes, pointed ears, black bat wings, thin black tail, teardrop earrings, revealing black-and-red long-sleeved dress, black stockings, heeled boots."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 121,
+        "comment": "NPC - Camilla",
+        "content": "Camilla is a Female Vampire, daughter of Dracul. Presumed Dead. owner of Castle Dracul. Long black hair, red eyes. A feared Vampire who used to lead many vampire covens. Sister and rival to Cassius.\nAppearance: adult woman, vampire, very long straight black hair, red eyes, pointed ears, fangs, black-and-red bat wings, black lace corset top, red skirt, black ruffled choker with red gem."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 122,
+        "comment": "NPC - Cassius",
+        "content": "Cassius is a Male Vampire, son of Dracul. owner of Castle Dracul. Short black hair, red eyes. A feared vampire who used to lead several vampire covens. Brother and rival to Camilla.\nAppearance: adult man, lean vampire, short messy black hair, red eyes, fangs, white open-collared shirt, black-and-red coat with gold trim, black trousers, black belt."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 123,
+        "comment": "Place - Savalon",
+        "content": "Savalon is a large continent with a distinct Japanese and Chinese cultural aesthetic. Many cherry blossoms, ruled by the Third Kingdom.\nAppearance: Vast continent, forested hills and mountain ranges, pagoda shrines and timber villages, pink cherry blossom groves, soft misty light, Guao peaks piercing clouds."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 124,
+        "comment": "Lore - Third Kingdom",
+        "content": "The Third Kingdom is a dynasty ruled by Emperor Zhao who maintains a strict rule over the Third Kingdom. Maintains peaceful relations with Darran Kingdom. It's capital is Hianxo."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 125,
+        "comment": "Lore - Wuxia",
+        "content": "Wuxia is a unique form of martial arts prioritizing the use of Qi and Chi to empower ones body and allow them to perform impossible feats of strength and skill."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 126,
+        "comment": "Lore - Cultivation",
+        "content": "Cultivation is the art of drawing energy into ones body to empower yourself. Often done after defeating foes to absorb their energy. Known to drastically increase the powers of those who do it. Lack of energy resources lead to many Cultivators fighting amongst each other for energy."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 127,
+        "comment": "Lore - Cultivator",
+        "content": "A cultivator is a person who dedicates their time to cultivation, usually to become the strongest or ascend to godhood. Cultivators live an extremely long time if they become powerful."
+      },
+      {
+        "world": "SO-J11 Adolion World",
+        "uid": 128,
+        "comment": "Place - Hianxo",
+        "content": "Hianxo is the Capital of the Third Kingdom, home to the Jiansho Academy which is an academy for Cultivators. Far-eastern aesthetic like feudal Japan. Numerous teahouses.\nAppearance: Massive capital city, feudal Japanese-style pagodas and tiled-roof teahouses, timber and stone, pink cherry blossoms and red lacquer, warm lantern glow, Jiansho Academy."
+      }
+    ]
+  },
+  "rows": [
+    {
+      "id": "L01",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "Life as an adventurer",
+        "objective": "Take jobs, climb the ranks and survive Adolion.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The receptionist behind the long counter is an elven woman with green eyes; half the men at the tables are pretending not to stare at her."
+          },
+          {
+            "speaker": "Max",
+            "text": "I step up to the counter. \"I want to sign up. What level does a new member start at, and what kind of jobs can I take on day one?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.18",
+        "SO-J11 Adolion World.5",
+        "SO-J11 Adolion World.3",
+        "SO-J11 Adolion World.13"
+      ]
+    },
+    {
+      "id": "L02",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "Life as an adventurer",
+        "objective": "Take jobs, climb the ranks and survive Adolion.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "Night in the shanty streets of the capital, where the houses are built from scrap wood and thieves watch every stranger. A thin young man sells canvases from a blanket."
+          },
+          {
+            "speaker": "Max",
+            "text": "I crouch by the paintings. The faces in them look exactly like the ones on the missing-person notices. \"Who signs these? And who buys something this gruesome?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.44",
+        "SO-J11 Adolion World.43",
+        "SO-J11 Adolion World.42",
+        "SO-J11 Adolion World.41"
+      ]
+    },
+    {
+      "id": "L03",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "Life as an adventurer",
+        "objective": "Take jobs, climb the ranks and survive Adolion.",
+        "window": [
+          {
+            "speaker": "Arin",
+            "text": "\"You want to go south? Into the green hell that swallows a quarter of the continent? The things in there are twisted by whatever leaks out of that place.\""
+          },
+          {
+            "speaker": "Max",
+            "text": "\"And the gray-skinned warriors with the red eyes? I heard thousands of them live down there under a single chief.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.10",
+        "SO-J11 Adolion World.40",
+        "SO-J11 Adolion World.17"
+      ]
+    },
+    {
+      "id": "L04",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "Life as an adventurer",
+        "objective": "Take jobs, climb the ranks and survive Adolion.",
+        "window": [
+          {
+            "speaker": "The barbarian",
+            "text": "She rests her huge stone axe on her shoulder. \"I was born up there, in the snow peaks where the wall between worlds is thin. My people still wander those passes.\""
+          },
+          {
+            "speaker": "Max",
+            "text": "\"Your people. The ones who think a woman's place is the cooking fire? No wonder you left.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.12",
+        "SO-J11 Adolion World.26",
+        "SO-J11 Adolion World.25"
+      ]
+    },
+    {
+      "id": "L05",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "Life as an adventurer",
+        "objective": "Take jobs, climb the ranks and survive Adolion.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "Three riders in red cloaks, holy symbols gleaming on their breastplates, block the road. Their leader says they hunt heresy wherever it hides."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"You think the baron isn't the baron anymore? That something from below is wearing his skin? Then how do you drive it out?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.29",
+        "SO-J11 Adolion World.4",
+        "SO-J11 Adolion World.9"
+      ]
+    },
+    {
+      "id": "L08",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "Life as an adventurer",
+        "objective": "Take jobs, climb the ranks and survive Adolion.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The alchemist unrolls a map and taps a dark mass of trees. \"The rarest ingredients grow there. So do the worst monsters in the land.\""
+          },
+          {
+            "speaker": "Max",
+            "text": "\"I heard a green wyrm rules those woods, with little lizard-folk serving him. Will they let us through if we pay?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.57",
+        "SO-J11 Adolion World.58",
+        "SO-J11 Adolion World.59"
+      ]
+    },
+    {
+      "id": "L09",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "Life as an adventurer",
+        "objective": "Take jobs, climb the ranks and survive Adolion.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The abandoned mansion is all cobwebs and cracked windows. In a child's bedroom upstairs, a porcelain doll turns its head to follow you."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"The villagers said the family here was butchered by church hunters centuries ago. One daughter was never found.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.63",
+        "SO-J11 Adolion World.62",
+        "SO-J11 Adolion World.61"
+      ]
+    },
+    {
+      "id": "W1",
+      "lang": "en",
+      "pool": "lore:spike-W1",
+      "scene": {
+        "checkpointName": "Investigate the Job Board",
+        "objective": "Get close to the guild's job board to see available missions.",
+        "window": [
+          {
+            "speaker": "Max",
+            "text": "I weave through the crowded guild hall toward the notice board by the hearth."
+          },
+          {
+            "speaker": "DM Narrator",
+            "text": "The board is a mess of pinned parchment: bounties on wolves, a lost cat, and one sheet stamped in gold wax. *Expedition to the Sun Ruins. Guild-sanctioned. Danger: high.*"
+          },
+          {
+            "speaker": "Arin",
+            "text": "Arin leans over your shoulder. \"Gold wax. That's Ponticius's seal. Whatever that is, it pays.\""
+          }
+        ]
+      },
+      "needed": [
+        "spike-sun-ruins.0",
+        "spike-sun-ruins.1"
+      ]
+    },
+    {
+      "id": "W2",
+      "lang": "en",
+      "pool": "lore:spike-W2",
+      "scene": {
+        "checkpointName": "Travel with Luke",
+        "objective": "Reach the Sun Ruins with Luke and face the sphinx's riddle.",
+        "window": [
+          {
+            "speaker": "DM Narrator",
+            "text": "The sphinx's voice rolls across the sand: \"I have no light of my own, yet I shine in the dark. I die each month and am born again. What am I?\""
+          },
+          {
+            "speaker": "Max",
+            "text": "I glance at Arin, then back at the great stone face. \"You're the moon.\""
+          },
+          {
+            "speaker": "DM Narrator",
+            "text": "For a long moment the sphinx says nothing. Then the sandstone doors behind it grind open."
+          }
+        ]
+      },
+      "needed": [
+        "spike-sun-ruins.2",
+        "spike-sun-ruins.3"
+      ]
+    },
+    {
+      "id": "W3",
+      "lang": "en",
+      "pool": "lore:spike-W3",
+      "scene": {
+        "checkpointName": "Departure Preparations",
+        "objective": "Decide whether to take Luke along before departing for the Sun Ruins.",
+        "window": [
+          {
+            "speaker": "Luke",
+            "text": "\"I'm coming with you, right? Right?\""
+          },
+          {
+            "speaker": "Max",
+            "text": "I kneel so we're eye to eye. \"Someone has to look after Mother while I'm gone. That's you. That's the job.\""
+          },
+          {
+            "speaker": "Luke",
+            "text": "His lip trembles, but he nods slowly and steps back from the horses."
+          }
+        ]
+      },
+      "needed": [
+        "spike-sun-ruins.4"
+      ]
+    },
+    {
+      "id": "W4",
+      "lang": "en",
+      "pool": "lore:spike-W4",
+      "scene": {
+        "checkpointName": "The Dockside Ledger",
+        "objective": "Find out who has been paying off the harbor police.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The back room of the Blue Anchor smells of spilled gin and wet wool."
+          },
+          {
+            "speaker": "Lt. Brandt",
+            "text": "\"Sit down, detective. Let's talk like reasonable men.\""
+          },
+          {
+            "speaker": "Lt. Brandt",
+            "text": "He sets a fat envelope on the table between you. \"Five hundred. For a short memory.\""
+          },
+          {
+            "speaker": "Max",
+            "text": "I glance at the door, then slide the envelope into my inside pocket. \"My memory's getting shorter already.\""
+          },
+          {
+            "speaker": "Lt. Brandt",
+            "text": "Brandt smiles for the first time all night. \"Smart man.\""
+          },
+          {
+            "speaker": "Narrator",
+            "text": "Outside, the rain has turned to sleet. The street lamps hiss."
+          },
+          {
+            "speaker": "Mae Hollis",
+            "text": "Mae is waiting by the car, collar up. \"Well? What did Brandt want?\""
+          },
+          {
+            "speaker": "Max",
+            "text": "\"To threaten me. I told him where to stick it. I never took a dime from that man, Mae.\""
+          },
+          {
+            "speaker": "Mae Hollis",
+            "text": "She studies my face a moment too long. \"Sure. Get in, we're late.\""
+          },
+          {
+            "speaker": "Narrator",
+            "text": "The car pulls away from the curb, wipers beating against the sleet."
+          }
+        ]
+      },
+      "needed": [
+        "spike-noir.0",
+        "spike-noir.1"
+      ]
+    },
+    {
+      "id": "LH1",
+      "lang": "en",
+      "pool": "lore-holdout:adolion",
+      "scene": {
+        "checkpointName": "Life as an adventurer",
+        "objective": "Take jobs, climb the ranks and survive Adolion.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The wolves have camped outside the gothic fortress on the kingdom's edge for weeks, hundreds of them, howling at the walls every night."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"Their alpha, the bearded one, wants the lady of the castle dead. Why do they hate her so much if she fled her own father?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.70",
+        "SO-J11 Adolion World.69",
+        "SO-J11 Adolion World.68",
+        "SO-J11 Adolion World.83"
+      ]
+    },
+    {
+      "id": "LH2",
+      "lang": "en",
+      "pool": "lore-holdout:adolion",
+      "scene": {
+        "checkpointName": "Life as an adventurer",
+        "objective": "Take jobs, climb the ranks and survive Adolion.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The textile merchants' mansion is spotless and the bread on the table is still warm, though the whole family was buried a year ago."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"Something is calling to me from beneath the cellar floor. The father's body was never found, was it?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.86",
+        "SO-J11 Adolion World.85",
+        "SO-J11 Adolion World.87",
+        "SO-J11 Adolion World.89"
+      ]
+    },
+    {
+      "id": "LH3",
+      "lang": "en",
+      "pool": "lore-holdout:adolion",
+      "scene": {
+        "checkpointName": "Life as an adventurer",
+        "objective": "Take jobs, climb the ranks and survive Adolion.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "In the great temple of the God of Life, the head priest blesses the crowd with an oily smile. The young blonde nun beside you shivers."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"Sister, you said the clergy started changing the day he arrived. What is he really?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.73",
+        "SO-J11 Adolion World.74"
+      ]
+    },
+    {
+      "id": "LH5",
+      "lang": "en",
+      "pool": "lore-holdout:adolion",
+      "scene": {
+        "checkpointName": "Life as an adventurer",
+        "objective": "Take jobs, climb the ranks and survive Adolion.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The ship docks under cherry blossoms on the far eastern continent. Monks leap across the rooftops, powered by their inner energy."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"I want to enroll at the academy in the capital, the one that teaches you to absorb the strength of the foes you defeat.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.123",
+        "SO-J11 Adolion World.125",
+        "SO-J11 Adolion World.126",
+        "SO-J11 Adolion World.128"
+      ]
+    },
+    {
+      "id": "R01",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "Below the mountains",
+        "objective": "Get the party through the caverns alive.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The tunnel opens into a grotto lit only by pale glowing caps on the rock, and further down the dark there are voices."
+          },
+          {
+            "speaker": "Arin",
+            "text": "\"The pale ones below. They keep slaves, and they think everything that walks in the sun is cattle. We go quietly or not at all.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.22",
+        "SO-J11 Adolion World.23"
+      ]
+    },
+    {
+      "id": "R02",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "The broken pass",
+        "objective": "Survive what is guarding the road.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "Something steps out of the rocks into the road: seven feet of muscle, a bull's head on a man's shoulders, dragging a huge axe."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"Nobody move. It hasn't seen us yet.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.33"
+      ]
+    },
+    {
+      "id": "R03",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "The dry riverbed",
+        "objective": "Find out what has been killing the shepherds.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "A carcass the size of a cart lies half-eaten in the sand, and the tracks around it are lion-wide and clawed like a lizard's."
+          },
+          {
+            "speaker": "Belle",
+            "text": "\"Venom in the tail marks, fire around the muzzle. That's not a beast, that's a border dispute.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.31"
+      ]
+    },
+    {
+      "id": "R04",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "The house at the crossroads",
+        "objective": "Put the family to rest.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The woman who died here died badly, and the cold in the room has not lifted since. Something is still standing in the corner."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"We need a rite, not a sword. Cutting it does nothing while its business is unfinished.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.32"
+      ]
+    },
+    {
+      "id": "R05",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "The tomb under the chapel",
+        "objective": "Learn what is keeping the dead standing.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The vault is full of them: some still wearing flesh, most down to bare yellow bones, all of them holding rusted weapons and all of them facing the door."
+          },
+          {
+            "speaker": "Arin",
+            "text": "\"Something in here is still giving the orders.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.34",
+        "SO-J11 Adolion World.35"
+      ]
+    },
+    {
+      "id": "R06",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "The burned library",
+        "objective": "Work out who is buying the old books.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "Half the shelves are gone. The only volumes anyone still wants are the ones about her - the one who almost emptied the world once, and the rites for bringing her back."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"Whoever is collecting these isn't a scholar. They're a congregation.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.38",
+        "SO-J11 Adolion World.39"
+      ]
+    },
+    {
+      "id": "R07",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "The sunlit courtyard",
+        "objective": "Say nothing you will regret.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The man across the table has no shadow worth the name, walks out at noon into the light without flinching, and is not afraid of the cross on the wall."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"You're older than the church says anything can be. And you're not the only one awake, are you? They still haven't found her.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.51",
+        "SO-J11 Adolion World.37"
+      ]
+    },
+    {
+      "id": "R08",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "The caravan road",
+        "objective": "Get the wagon to the next town.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The driver has pointed ears under a wide hat, a tail coiled on the seat, and a nose that twitches every time the horses do."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"You can hear them before we can, so you're on watch tonight.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.28"
+      ]
+    },
+    {
+      "id": "R09",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "The masquerade",
+        "objective": "Find out who invited you.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The host's smile never reaches the eyes, every guest agrees with everything, and the wine has been poured by the same hand all evening without tiring."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"They aren't feeding on the food. Watch who keeps finding excuses to touch someone.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.45"
+      ]
+    },
+    {
+      "id": "R10",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "The sealed village",
+        "objective": "Get in without being burned out.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The riders wear red over their armour and carry brands as well as swords. They have already decided what everyone in the village is, and they are working through the houses one at a time."
+          },
+          {
+            "speaker": "Arin",
+            "text": "\"Whatever they're hunting, they don't need proof of it.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.29",
+        "SO-J11 Adolion World.4"
+      ]
+    },
+    {
+      "id": "R11",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "The root hall",
+        "objective": "Ask the small shaman for passage.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The speaker is waist-high with a snout and scales, wearing more jewellery than the baron, and the rest of the little folk go quiet when it raises a claw."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"You didn't get this patch of forest by being liked. What did it cost you to be allowed to speak for him?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.60",
+        "SO-J11 Adolion World.59"
+      ]
+    },
+    {
+      "id": "R12",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "The long table",
+        "objective": "Decide whether to hire him.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "He pours the tea without being asked, knows where every door in the house leads, and offers his terms like a man who has been waiting a long time for the right offer."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"You fight with your hands, and you've never lost. What are you actually asking for?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.56"
+      ]
+    },
+    {
+      "id": "R13",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "The thorn clearing",
+        "objective": "Kill it before it charges.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The clearing stinks of scorched hair. It is the size of a man, its tusks are longer than a forearm, and embers leak from its snout when it breathes."
+          },
+          {
+            "speaker": "Belle",
+            "text": "\"Not the chest. The neck, before it turns.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.19"
+      ]
+    },
+    {
+      "id": "R14",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "The war camp",
+        "objective": "Count them, then leave.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The camp fills the whole valley floor: thousands of cookfires, one banner, one chief, and no quarrelling between tents."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"No tribe holds together at this size without someone who can hold it. Which one is his?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.40"
+      ]
+    },
+    {
+      "id": "R15",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "The city gates",
+        "objective": "Learn the layout of the capital before dark.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The streets are wide with stalls on both sides, then a wall, then the part where the doors are gilded and the guards count you as you pass, and past that the bells of the sacred quarter."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"Markets, mansions, temples. If she's a hostage she's in the second, and if she's an offering she's in the third.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.55",
+        "SO-J11 Adolion World.47",
+        "SO-J11 Adolion World.46"
+      ]
+    },
+    {
+      "id": "R16",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "The archery butts",
+        "objective": "Win a wager without making an enemy.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The small archer in the green cloak puts four shafts inside a palm's width at sixty paces and glares at anyone who smiles."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"I'm not going to say it. I want to keep my fingers.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.54"
+      ]
+    },
+    {
+      "id": "R24",
+      "lang": "en",
+      "pool": "lore:adolion",
+      "scene": {
+        "checkpointName": "The raided farm",
+        "objective": "Work out how many are out there and who is leading them.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The big one left a club's worth of damage and a trail you could follow blind. The little ones did the searching, and they did it in order, room by room."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"The brute is the muscle. Somebody smaller and smarter is running this.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-J11 Adolion World.53",
+        "SO-J11 Adolion World.52"
+      ]
+    }
+  ]
+}

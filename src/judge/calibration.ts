@@ -10,3 +10,4 @@ export * from "./livingCriticCalibration";
 export * from "./livingCritic";
 export * from "./wardenCalibration";
 export * from "./contradictionCalibration";
+export * from "./beatCalibration";

@@ -152,18 +152,21 @@ export const JUDGE_READINESS: Record<JudgeReadinessKey, JudgeReadinessFact> = {
       "not yet measured live (latency bar and over-steer).",
   },
   loreExclusive: {
-    calibration: null,
-    latencyP50Ms: null,
+    calibration: 0.8429,
+    latencyP50Ms: 184,
     live: null,
-    measuredOn: null,
-    recommendation: "Not measured yet: its recall and noise floors have not run live. On by default all the same (owner decision 2026-10-09).",
+    measuredOn: MEASURED_ON,
+    passed: false,
+    recommendation: "Below its X1 floor (v3.0 67, 2026-11-28, twice, 32 English lore windows offline): exclusive recall 59/70 against 0.85, within 0.05 of the " +
+      "keyword+force arm (61/70); noise 0.31-0.38 against 4.5-4.8 non-needed entries a turn (X2 passed). On by default all the same (owner decision 2026-10-09).",
   },
   expressions: {
-    calibration: null,
-    latencyP50Ms: null,
+    calibration: 0.9796,
+    latencyP50Ms: 145,
     live: null,
-    measuredOn: null,
-    recommendation: "Not measured yet: presentation only, a wrong face never touches the story. The sprite model and the local classifier take over when it is off.",
+    measuredOn: MEASURED_ON,
+    passed: true,
+    recommendation: "Presentation only. Synthetic replies twice (v3.0 67): who 74/74, face 96/98 and 98/98, p95 under 220 ms. Live check on a sprite stage owed.",
   },
   attentionCheck: {
     calibration: 1,
@@ -174,18 +177,31 @@ export const JUDGE_READINESS: Record<JudgeReadinessKey, JudgeReadinessFact> = {
     recommendation: "Synthetic fixture passed twice; browser consumer validation and private-session replay remain owed.",
   },
   divergence: {
-    calibration: null,
-    latencyP50Ms: null,
+    calibration: 1,
+    latencyP50Ms: 136,
     live: null,
-    measuredOn: null,
-    recommendation: "Not measured yet: the false-divergence rate on labelled windows is owed. On by default (owner rule 2026-10-10); the branch it starts is reviewable in Author view.",
+    measuredOn: MEASURED_ON,
+    passed: true,
+    recommendation: "Synthetic labelled windows twice (v3.0 67, shipped thresholds): no single-reading branch on 48 rows that should not branch, 16/16 off-script " +
+      "actions counted, commits and fit 64/64. Real-play false divergence (M22) still owed; the branch it starts is reviewable in Author view.",
   },
   wardenVoice: {
-    calibration: null,
-    latencyP50Ms: null,
+    calibration: 0.9,
+    latencyP50Ms: 145,
     live: null,
-    measuredOn: null,
-    recommendation: "Not measured yet; on by default (owner decision 2026-10-09). Rides the warden's call.",
+    measuredOn: MEASURED_ON,
+    passed: true,
+    recommendation: "Met the frozen 37 L6-C floors on a synthetic set twice (v3.0 67): out of character noted 16/20 and 17/20, 0/20 false notes, no fallbacks. " +
+      "L6-C's real-reply set is still owed. Rides the warden's call.",
+  },
+  beatSame: {
+    calibration: 0.9565,
+    latencyP50Ms: 137,
+    live: null,
+    measuredOn: MEASURED_ON,
+    passed: true,
+    recommendation: "Held-out same-event recall 22/23, new events wrongly held 0/55, p95 256 ms, twice (v3.0 67, threshold 0.85 chosen on dev; synthetic pairs plus " +
+      "private session pairs). Off the reply path; asked only when a feeling would step again within 8 boundaries. Live row owed.",
   },
 };
 

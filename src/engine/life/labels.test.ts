@@ -6,7 +6,7 @@ import { parseStory, parseStoryOrThrow } from "../validate";
 import { labelShownKey, relationshipKey, revealKey, type NormalizedStory, type PrimitiveValue } from "../schema";
 import { privateLifeLines, relationshipFeelings } from "./lines";
 import { holderLabelRows, labelDiscoveryUnits, labelLatches, shownLabel } from "./labels";
-import { SAME_BEAT_BOUNDARIES, axisHistory, holdSameBeat, sameBeat } from "./beats";
+import { JUDGED_BEAT_BOUNDARIES, SAME_BEAT_BOUNDARIES, SAME_EVENT_REASON, axisHistory, beatQuestions, holdSameBeat, sameBeat } from "./beats";
 
 const RAW = JSON.parse(readFileSync(join(process.cwd(), "test/fixtures/relationship-labels.story.json"), "utf8")) as Record<string, unknown>;
 const STORY = parseStoryOrThrow(RAW);
@@ -204,5 +204,42 @@ describe("v2.8 plan 51 H11a: a lingering mood moves a feeling once", () => {
     engine.enqueue({ source: "extractor", blackboardVersionSum: 0, deltas: [{ q: key, v: 1, source: "extractor", beat: "she laughs", evidenceAt: 3 }], turnRange: { from: 0, to: 3 } });
     engine.commitBoundary({ lastMessageId: 3, chatLength: 4 });
     expect(axisHistory(STORY, engine.stateLog)[key]).toEqual([{ boundary: 1, messageId: 3, from: 0, to: 1, evidence: "she laughs" }]);
+  });
+});
+
+describe("v3.0 67 2.1: the judged same-event check", () => {
+  const key = relationshipKey("mara", "player", "trust");
+  const stepped = () => {
+    const engine = run(STORY, []);
+    engine.enqueue({ source: "extractor", blackboardVersionSum: 0, deltas: [{ q: key, v: 1, source: "extractor", beat: "Mara laughs at your joke about the goat", evidenceAt: 3 }], turnRange: { from: 0, to: 3 } });
+    engine.commitBoundary({ lastMessageId: 3, chatLength: 4 });
+    return engine;
+  };
+  const later = (evidence: string, messageId = 9) => ({ delta: { q: key, v: 2, source: "extractor" as const }, evidence, messageId });
+
+  it("asks only for a stepped feeling whose last step is within the judged window and is not already the same quote", () => {
+    const engine = stepped();
+    expect(beatQuestions(STORY, engine.stateLog, [], engine.serialize().boundary, [later("She is still grinning about the goat")])).toEqual([
+      { index: 0, key, earlier: { beat: "Mara laughs at your joke about the goat", messageId: 3 }, later: { beat: "She is still grinning about the goat", messageId: 9 } },
+    ]);
+    expect(beatQuestions(STORY, engine.stateLog, [], engine.serialize().boundary, [later("Mara laughs at your joke about the goat")])).toEqual([]);
+    expect(beatQuestions(STORY, engine.stateLog, [], engine.serialize().boundary, [{ delta: { q: "saw_letter", v: true, source: "extractor" as const }, evidence: "a letter" }])).toEqual([]);
+    Array.from({ length: JUDGED_BEAT_BOUNDARIES + 1 }, (_, at) => engine.commitBoundary({ lastMessageId: 5 + at * 2, chatLength: 6 + at * 2 }));
+    expect(beatQuestions(STORY, engine.stateLog, [], engine.serialize().boundary, [later("She is still grinning about the goat")])).toEqual([]);
+  });
+
+  it("asks against a waiting step and only once per feeling in one read", () => {
+    const engine = run(STORY, []);
+    const pending = [{ source: "extractor" as const, blackboardVersionSum: 0, deltas: [{ q: key, v: 1, source: "extractor" as const, beat: "Mara hugs you at the gate", evidenceAt: 4 }], turnRange: { from: 0, to: 4 } }];
+    const asked = beatQuestions(STORY, engine.stateLog, pending, 0, [later("She clings to you"), later("Then she lets go")]);
+    expect(asked.map((entry) => [entry.index, entry.earlier.messageId])).toEqual([[0, 4]]);
+  });
+
+  it("holds a reading the judge read as the same event, with its own reason; an unjudged reading keeps the substring rule", () => {
+    const engine = stepped();
+    const judged = holdSameBeat(STORY, engine.stateLog, [], engine.serialize().boundary, [{ ...later("She is still grinning about the goat"), sameEvent: true }]);
+    expect(judged.accepted).toEqual([]);
+    expect(judged.held).toEqual([{ key, value: "2", evidence: "She is still grinning about the goat", reason: SAME_EVENT_REASON }]);
+    expect(holdSameBeat(STORY, engine.stateLog, [], engine.serialize().boundary, [later("She is still grinning about the goat")]).accepted).toHaveLength(1);
   });
 });

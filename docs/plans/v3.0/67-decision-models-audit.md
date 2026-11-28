@@ -281,6 +281,25 @@ By measured or proven gap x story effect / (calls x risk). Top 5 with mechanism;
 
 Estimated TypeSafe calls for all calibrations: ~1,700-2,100 (each set x2 runs, plus the 2.4 replay). Sol: ~6-8 calls.
 
+## 5. Build floors (declared 2026-11-28, before any judge call of the build)
+
+- 2.1 beatSame: floors as in 2.1 (held-out same-event recall >= 0.80, new events wrongly held <= 0.05, p95 <= 3000 ms). Threshold rule:
+  the grid 0.50..0.95 step 0.05 is scored on the dev rows of both halves pooled (public synthetic + private session pairs); the threshold
+  is the one with the highest dev recall among those holding <= 0.05 of dev new events, ties to the higher threshold. Held-out is read
+  once at that threshold, per run, x2.
+- 2.5 divergence (labelled synthetic windows, the shipped thresholds `DIVERGENCE_*`, no tuning): D1 a single reading that would branch
+  (choice none, p >= 0.97, commits >= 0.5) on a row not labelled off-script-committed <= 0.05; D2 off-script committed rows that count
+  toward a branch (none, p >= 0.8, commits >= 0.5) >= 0.80; D3 commits right (>= 0.5 vs label) >= 0.85; D4 fit right (choice = the
+  labelled exit or none) >= 0.80; p95 <= 4000 ms. Informational: on-script rows read none >= 0.6 (M22's count).
+- 2.5 wardenVoice: the frozen 37 L6-C floors (OOC recall >= 0.80, false-note rate <= 0.10, 0 notes proposing a rewrite or narrating the
+  player, fallbacks <= 1 in 20), applied to a synthetic set (L6-C's real-reply fixture stays blocked; recorded as a deviation), the voice
+  question asked alone as the warden builds it, x2.
+- 2.5 expressions: who right (asked rows only) >= 0.90, face right >= 0.75, p95 <= 4000 ms, x2.
+- 2.5 loreExclusive: v2.5 08 X1/X2 unchanged (exclusive recall >= 0.85 and >= keyword+force recall - 0.05; non-needed activations per turn
+  <= 0.7 x the keyword+force arm), offline over the production lore request on the English lore windows, x2. X3-X6 are code paths
+  (jest), not judge calibration.
+- A miss is recorded; the use stays on (owner rule); no floor or threshold is changed after a run.
+
 ## Unresolved questions
 
 - Price per TypeSafe call: not recorded in the rings; does the owner want a cost line before 2.4's replay (~380 calls)?

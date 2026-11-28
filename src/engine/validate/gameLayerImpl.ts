@@ -8,7 +8,7 @@ import { deriveLife } from "../life/derive";
 import { awayMembers, effectiveMood, lifeScopeKeys, lifeScopeTiers } from "../life/presence";
 import { agendaWorldInfo, landedSteps, lifeAuthorRows, lifeMoved, privateLifeLines, relationshipFeelings } from "../life/lines";
 import { labelAuthorRows, labelDiscoveryUnits, labelLatches, revealChips, unrevealedSecretLabels } from "../life/labels";
-import { axisHistory, holdSameBeat } from "../life/beats";
+import { axisHistory, beatQuestions, holdSameBeat } from "../life/beats";
 import {
   commitmentAuthorRows, commitmentDiscoveryUnits, commitmentHooks, commitmentLatches, commitmentWorldInfo, heardCommitmentRows, keptCommitments,
 } from "../life/commitments";
@@ -56,7 +56,7 @@ const LIFE = {
   readLife, addLifeQualities, checkLife,
   deriveLife: (...args: Parameters<typeof deriveLife>) => (args[0].life ? [...deriveLife(...args), ...cueDerive(args[0], args[1])] : []),
   awayMembers, lifeScopeKeys, lifeScopeTiers, privateLifeLines, agendaWorldInfo, landedSteps, lifeMoved, lifeAuthorRows,
-  relationshipFeelings, storyTimeRow, reachedLabel, labelAuthorRows, revealChips, unrevealedSecretLabels, axisHistory, holdSameBeat,
+  relationshipFeelings, storyTimeRow, reachedLabel, labelAuthorRows, revealChips, unrevealedSecretLabels, axisHistory, holdSameBeat, beatQuestions,
   commitmentAuthorRows, commitmentHooks, heardCommitmentRows, keptCommitments, effectiveMood,
   lifeWorldInfo: (story: Parameters<typeof agendaWorldInfo>[0], values: Parameters<typeof agendaWorldInfo>[1]) => [...agendaWorldInfo(story, values), ...commitmentWorldInfo(story, values)],
 };

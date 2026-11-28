@@ -8,9 +8,8 @@ import {
   type NormalizedStory, type NormalizedTransition, type TalkControl, type ValidationError,
 } from "@engine/index";
 import { type ExtractionScheduler, type ParsedDelta, type SchedulerJob, type SharedReadAudit } from "@extraction/index";
-import { applyCommitEvidence } from "@extraction/commitGuard";
-import { freshBeats, heldNote, type HeldReading } from "./heldJournal";
-import { applyRatingGrounding } from "@extraction/ratingGuard";
+import { heldNote, type HeldReading } from "./heldJournal";
+import { extractorIntake } from "./extractorIntake";
 import { readCursorSeed } from "@extraction/readCursor";
 import { clearAllMemoryInjection } from "@memory/index";
 import { getContext, profileExists, readExtensionPromptBlocks, readInjectedPromptBlocks, showTextPopup } from "@services/STAPI";
@@ -429,26 +428,10 @@ export class RuntimeManager extends SettingsDelegates {
   attachScheduler(scheduler: ExtractionScheduler | null) { this.scheduler = scheduler; }
   async retryExtraction(): Promise<boolean> { return this.scheduler?.probe("player") ?? false; }
 
-  private enqueueExtractorDeltas(acceptedDeltas: ParsedDelta[], window: { from: number; to: number }, origin: string) {
-    if (!acceptedDeltas.length) return;
-    const story = this.loaded?.story ?? null;
-    const windowMessages = () => this.view.hosts.chat.chatWindow(window.from, window.to).messages;
-    const committed = story ? applyCommitEvidence(story, acceptedDeltas, windowMessages, this.engine.serialize().blackboard.values) : { accepted: acceptedDeltas, held: [] };
-    this.journalHeld(`${committed.held.length} commitment reading(s) held: no line the player wrote in the window shows the commitment`, committed.held);
-    const guarded = story ? applyRatingGrounding(story.qualityByKey, this.engine.serialize().blackboard.values, committed.accepted,
-        (messageId) => windowMessages().find((message) => message.messageId === messageId)?.text ?? null) : committed;
-    this.journalHeld(`${guarded.held.length} rating reading(s) held: the evidence did not ground the level`, guarded.held);
-    const fresh = freshBeats(story, this.engine, guarded.accepted);
-    this.journalHeld(`${fresh.held.length} feeling reading(s) held: same beat as the last step`, fresh.held);
-    if (!fresh.accepted.length) return;
-    const { accepted, levels: tensionLevels } = this.pacing.applyExtractorTension(fresh.accepted, window.to);
-    if (!accepted.length) return;
-    const versions = this.engine.serialize().blackboard.versions;
-    const deltas = accepted.map((entry) => (typeof entry.messageId === "number" ? { ...entry.delta, evidenceAt: entry.messageId } : entry.delta));
-    this.engine.enqueue({ source: "extractor", origin, blackboardVersionSum: Object.values(versions).reduce((sum,
-        version) => sum + version, 0), turnRange: window, deltas,
-        ...(tensionLevels.length ? { tensionLevels } : {}) });
-  }
+  private readonly intake = extractorIntake({ story: () => this.loaded?.story ?? null, engine: () => this.engine, chat: () => this.view.hosts.chat,
+    held: (summary, held) => this.journalHeld(summary, held), tension: (accepted, to) => this.pacing.applyExtractorTension(accepted, to),
+    judge: () => this.judge, ownership: () => this.owner.ownership });
+  private enqueueExtractorDeltas(acceptedDeltas: ParsedDelta[], window: { from: number; to: number }, origin: string) { this.intake(acceptedDeltas, window, origin); }
 
   private journalHeld(summary: string, held: HeldReading[]) {
     if (!held.length) return;
