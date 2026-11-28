@@ -218,7 +218,7 @@ Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline r
 - 2026-11-28, S3-2: `memory.rowAudience` (on) built; 128 generated cases, 0 unauthorized appearances, 96/96 holders served;
   parity 10/10 (wire 9/9); property suites green.
 - 2026-11-28 ~19:00 UTC, S3-3: procedure committed (`e6b89684f`) before any call; set 120 (30/30 per half); dev guard run (TypeSafe,
-  23 calls). Sol labels refused (usage limit; 4 calls to 19:19 UTC, 0 answered): no verdict, S3-4 not run. Dev proxy shows no class separation.
+  23 calls). Sol refused to 19:19 UTC (4 calls), then after the reset 2 calls labelled 120/120. Threshold 0.9 from dev; held-out claim recall 2/26 = 0.077, false demotion 0/20: FAIL. S3-4 not run.
 - 2026-11-28, builds: `replay-recorded` (470 reads, pilot 104), `replay-scene-end` (245 ends, 1405 rows), `store-replay`
   (K5 PASS: 121 and 264 evictions all archived, recall@4 1.0 and 0.976). Fake-endpoint plumbing only.
 

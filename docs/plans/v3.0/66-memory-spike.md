@@ -1175,18 +1175,22 @@ labels violated by majority of 3 (K3a: single run). "Unresolved" = a `character=
   suite passes. Replay parity on this tree: 10/10 prompts, wire 9/9 (the replay applies the setting only when a session recorded it on).
 - K4a stage 2 answers through it: headline loss 0 (S3-0).
 
-### S3-3 claim guard (blocked: Sol quota)
+### S3-3 claim guard: FAIL (held-out)
 
-- Set built as declared (120 rows, dev 30/30, held-out 30/30, 37 sessions, 46 windows); question `src/judge/claimGuard.ts` (unit
-  tested, not routed). Dev TypeSafe run done: 23 calls, 60/60 answered, p50 148 ms.
-- **Sol labels not obtained**: `opencode run -m openai/gpt-6.2-sol` answered "The usage limit has been reached" (2 label calls + 2
-  diagnostic pings to 19:19 UTC, 0 answered). No fallback model (rule). So no threshold, no held-out run, **no verdict; S3-4 not run**.
-- Proxy on dev (candidate class from the label matcher, NOT the declared truth): demoted claim candidates vs durable candidates at
-  0.5: 25/30 vs 19/30; 0.7: 19 vs 17; 0.8: 12 vs 12; 0.9: 4 vs 2. The question barely separates the classes; unless Sol relabels most
-  durable candidates as claims, the dev rule (false demotion <= 0.05) puts the threshold at 0.9 or above, where claim recall is ~0.13.
-  Expect a fail; rewording is not allowed against this held-out half (procedure), so a second wording needs a new split.
-- To finish when the quota returns: `s3-tools/claimguard.mts label dev`, `label held`, `score`, threshold from dev, then
-  `guard held` and `score` (2 Sol calls, 23 TypeSafe calls).
+- Set built as declared (120 rows, dev 30/30, held-out 30/30 by candidate class, 37 sessions, 46 windows); question
+  `src/judge/claimGuard.ts` (unit tested, not routed). TypeSafe: 46 calls (23 a half), 120/120 answered, p50 148-166 ms.
+- Sol labels: the first attempts hit the opencode usage limit (4 calls to 19:19 UTC, 0 answered); after the quota reset, 2 calls
+  (one a half, `openai/gpt-6.2-sol`), 120/120 labelled. Dev: CLAIM 29, FACT 26, UNSUPPORTED 5; held-out: CLAIM 26, FACT 27,
+  UNSUPPORTED 7. Sol called 15 of the 60 "durable hit" candidates CLAIM (9 dev, 6 held) and 15 of the 60 claim candidates FACT: the
+  label matcher's classes are loose in both directions.
+- Dev, per threshold (claim recall / false demotion of Sol-FACT durable candidates): 0.5 0.966 / 0.444; 0.6 0.897 / 0.444;
+  0.7 0.828 / 0.389; 0.8 0.621 / 0.167; 0.9 0.172 / 0. Declared rule (lowest threshold with dev false demotion <= 0.05) -> **0.9**.
+- **Held-out at 0.9: claim recall 2/26 = 0.077 (floor >= 0.80), false demotion 0/20 = 0 (floor <= 0.05): FAIL.** No threshold
+  meets both on held-out either (0.5: 0.846 / 0.25; 0.7: 0.692 / 0.10; 0.8: 0.50 / 0.10). The question does not separate a
+  character's claim stated as fact from a narrated fact well enough to demote without losing durable facts.
+- Consequence: R-perm + guard and **S3-4 not run** (S3-4 needs S3-3 to pass). R-perm's claims cost stays unguarded; a second
+  wording would need a fresh held-out split (this half is spent).
+- Evidence (private): `s3-claimguard/set.json`, `sol/{dev,held}.{prompt,answer,labels}`, `guard-{dev,held}.json`, `score.json`.
 
 ### Builds (CPU, plumbed on a fake endpoint; plumbing runs deleted)
 
