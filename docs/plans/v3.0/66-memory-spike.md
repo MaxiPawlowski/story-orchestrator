@@ -1425,3 +1425,21 @@ existing Sol verdicts). Counts only here; every pair and verdict is private (so-
    A recall line *flips* when a corrected point estimate (and, for the headline, the CI lower bound) crosses its §8.3 floor on the
    other side from the record; a verdict flips only if every failing line of that arm then passes (negative-label lines are matcher
    lines and do not change here).
+
+### Semantic scorer v1: FAIL (held-out), and the v2 procedure (written before any v2 or fresh-truth output)
+
+- v1 (question as in step 2; truth 213 label x run pairs, 122 labels, dev 108 / held 105; 230 TypeSafe calls, 36 s): dev rule picked
+  0.3 (false accept 0.02 / 0). **Held-out: recall any tier 0.377, facts tier 0.343** (floor 0.85), false accept 0 / 0, arm recall gap
+  0.22 / 0.27 (> 0.20); needle matcher on the same held pairs 0.739 / 0.686. FAIL on every recall line. Cause found on reading the
+  prompts after the run: v1 told Jev that a note stating *part* of the fact does not count, while the audit's Sol question accepts a
+  partial paraphrase that asserts the core; Jev's p is near 0 for most Sol positives (43 of 125 under 0.1).
+- Lenient needle matcher on the same truth (reported only, as declared): prefix needles held recall 0.797 / 0.800, false accept
+  0.028 / 0.029; prefix + cross-row 0.870 / 0.857, false accept 0.056 / 0.029. Its held numbers have now been seen, so it cannot be
+  judged on this truth either.
+- **v2 procedure.** Jev question v2 = the audit's Sol question wording (core of the fact, partial paraphrase counts; mention-only,
+  negated, reversed, wrong person, guess = no), otherwise as v1. Dev = the 213 audit pairs (spent for v1 only); threshold rule as in
+  step 2. **Held-out = a fresh Sol set**: 80 durable labels not among the 122, seeded order (`66-instr-fix-fresh`), x {control
+  `s2-1-control-g1-r2`, K4a `s2-2-K4a-g1-r2`} = 160 pairs, shuffled by key, arm hidden, the audit's Sol prompt (plus "do not spawn
+  sub-agents"), 4 packs of 40, `openai/gpt-6.2-sol`. Floors as in step 2 for both candidates: Jev v2 (threshold from dev) and the
+  prefix + cross-row matcher (no parameter). Same truth rules (facts-tier truth = a cited line is a facts-tier row). If both pass, the
+  **cross-row matcher is the verdict scorer** (deterministic, no calls); else whichever passes; else the shipped matcher stays.
