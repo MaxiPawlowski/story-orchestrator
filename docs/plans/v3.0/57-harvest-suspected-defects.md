@@ -3,6 +3,8 @@
 Status 2026-11-15: PLANNED, docs only, not scheduled. Source: `56-harvest-2026-11-15.md` §B and §H2. CPU only, no model.
 Status 2026-11-27 (65 build order items 3, 4): B1 BUILT on `v3.0-57-n1` (reasoning + polish sites; audience `SourceRevision`
 left open, below); B3 measured, count 0, closed with nothing built. B2, B4, H2 not started. Gate record at the end.
+Status 2026-11-28: B2 (a) BUILT (on by default, rating owed), B4 fixture BUILT (both rows; fix waits for the live read), H2 BUILT
+(after the census, shared step) on `v3.0-57-58-rest`, unmerged. Gate record 2026-11-28 at the end.
 
 ## Why
 
@@ -161,3 +163,58 @@ Branch `v3.0-57-n1` (worktree `C:/dev/so-57-n1`, from master `4474e70b9`), with 
   - Lane prep and restore as in 52's N1 record (no-model re-applied, `settings.json` restored byte-identical, lane stopped).
 - B3: count 0 (above), nothing built, no live gate (plan rule).
 - Gates: `npm run gates:quick` green 288.9s. Full: `node C:/dev/backups/story-orchestrator/heavy.mjs p57n1 -- npm run gates -- --jobs=2` (no `--resume`, Storybook included) on `4dfeb1ad1`: **all green in 744.5s**, 11 steps (test:replay 148.2s, test 425.0s, test-storybook:ci 586.2s, typecheck, build, test:debug, typecheck:test, debug:typecheck, test:plugin, test:release, lint). The records were added after that run (docs only).
+
+## Gate record (2026-11-28): B2 (a), B4 fixture, H2
+
+Branch `v3.0-57-58-rest` (worktree `C:/dev/so-57-58`, from master `e8358e7a5`), with 58 H3 (record in 58). Code commits
+`38443b06b`, `021b1923e`, `25177f764`, `294c4e166`. Not merged. B1, B3 were already on master (`149a40549`); nothing redone.
+
+- B2 (a), polish targets (65 §3), on by default:
+  - Fixture first: `runtime/polishShadow.review.test.ts` "57 B2 (a)" (3): a narrator whose only repetition is "not X, but Y" in
+    the newest reply and two earlier ones; master: no ring row (`skip: "no-finding"`), red before the change.
+  - `stagecraft/repetition.ts` `constructionSpans` (same loop rule as the report: newest reply plus two of the window), each
+    distinct matched text once; `MemberRepetition.constructionSpans` (`runtime/delivery/mine.ts`). `polish/windows.ts` finding kind
+    `construction` (`PolishTargets.constructions`, matched through `phraseSpans`, so window logic is unchanged); prompt lists it under
+    "Repeated phrases to vary" as "a stock construction this character keeps using". Only shadow polish reads it: the delivery
+    note (`repeatedPhrases`) is unchanged, so no play prompt moves.
+  - Switch: polish feature control `constructions`, setting `characters.polishConstructions` (on; story policy
+    `features.polish.constructions`), copy, Features row text, guide topic `story-polish` (+ compact twin), `docs:guide`,
+    `docs:settings`, session baseline settings.
+  - Unit rows: `repetition.test.ts` (3), `prompt.test.ts` (1).
+  - Live, no-model lane 81 (seeded `--fresh --slim`, `SO_LANE_OFFLINE=1`; frozen bundle `a3a7d981` from this worktree),
+    `test/scenarios/v30-57-b2-construction-polish.json` (three `/sendas` narrator replies, planted polish answer, polish switched on in
+    memory for the run and put back in the same step): run 1 PASS
+    (`<so-lanes>/81/debug/runs/2026-11-28T12-13-39-241Z-so-scenario-run`), run 2 PASS (`...T12-15-52-993Z-so-scenario-run`); ring row
+    `construction` "not fear, but", verdict accepted, chat untouched.
+  - Red control, staged master bundle `591bd64f` (page reloaded first): step 8 FAIL, ring empty
+    (`...T12-29-42-810Z-so-scenario-run`). An earlier control run without the reload ran this branch's code and is void
+    (`...T12-27-26-277Z`).
+  - Owed: the blind rating (G1 floor: the approved bar, `00-overview.md` §Owner decisions 2026-10-26 4, ≥ 25 real prompts, no
+    category below -0.2, flags ≤ control + 2), real polish model. Not run (RM).
+- B4, fixture only (65 §2 step 22; the fix waits for the live read, step 24):
+  - `engine/life/clock.test.ts` "57 B4" (3): anchored at morning, one reply narrating a flashback and one a real skip, both with the
+    read `night`. Flashback leaves story time unchanged: `test.failing` (red today, it moves one part; flips when the fix lands).
+    Real skip steps one part a boundary and arrives: green. Both give identical time keys, 3 of 4 parts ahead: code alone cannot
+    separate them, so option (b) (ignore a read over half the cycle) would also drop the real skip (65 G2).
+  - Existing live evidence: live-suite `timewindow04` (flashback with a present-time cue) expects the present read and passed
+    (v2.9 13 C4). The B4 case, a scene told wholly in the past with no present cue, has no live-suite fixture yet.
+  - Owed: the live read (RM), which decides between (a) a read-contract flashback marker and (b).
+- H2, after the census (65 W2), shared step:
+  - Census of model-JSON consumers in `src/` (server plugins parse protocol envelopes, not model text; out of scope):
+    - through `normalizeJsonText` (`utils/json.ts`): `copilot/agent/ask.ts:106`, `copilot/agent/parse.ts:15`,
+      `copilot/characterTutorial.ts:152`, `copilot/parse.ts:30,50`, `generation/encounters.ts:75`, `generation/parse.ts:87,123`,
+      `runtime/briefingDraft.ts:71`, `generation/living/parse.ts:47` (then `repairJsonObject`);
+    - own substring parse: `image/prompt.ts:116`, `memory/e0Labels.ts:117`, `sprites/liveHead/synthesis/visionLandmarks.ts:22`;
+    - native tool-call arguments: `services/stHost/profileToolBridge.ts:21`;
+    - not model JSON (left alone): `extraction/parse.ts:89` (one value token of the line contract, trimmed), studio/user input
+      (`AgentWizard`, `GameFields`, `PosesList`, `QuestResolutionsPanel`, `io.ts`), storage and host reads.
+  - `foldJsonSpaces` (`utils/json.ts`): NBSP, U+1680, U+2000-200B, line/paragraph separators, U+202F, U+205F, U+2060, U+3000, BOM
+    outside string literals become an ASCII space; strings byte-exact (escapes tracked); text with none is the same string.
+    Applied in `normalizeJsonText` (every consumer above it) and at the four other sites; `repairJsonObject` folds too and reports
+    "decorative spaces replaced".
+  - Tests: `utils/json.test.ts` (3, new), `jsonRepair.test.ts` (7 rows), `e0Labels.test.ts` (1). Red before (9 failing).
+  - No live gate: a pure parse step (plan rule; no prompt or reply changes).
+- Gates: `npm run gates:quick` RED twice (lint max-len x2 and codeHealth S5; then a component's static STAPI import broke
+  `playerSurfaces.review.test.ts` (top-level await), made lazy), then green in 221.4 s. Full: `node C:/dev/backups/story-orchestrator/heavy.mjs so-57-58 -- npm run gates -- --jobs=1` (no `--resume`, Storybook included) on `294c4e166`: **all green in 794.6s**, 11 steps (test:replay 96.1s, test-storybook:ci 266.4s 1201 passed, test 238.2s 12285 passed 4 skipped, build, test:debug, typecheck, typecheck:test, lint, debug:typecheck, test:plugin, test:release). Two earlier full runs were RED on real defects, not flakes: run 1 on `021b1923e` test-storybook:ci (axe color-contrast on the raw `so-link-btn` outside the author console scope; 12 plays in OpenInEditor/StagecraftPanel/WorldInfoGatingGroup, plus the gating story's text matcher), fixed in `25177f764` (kit ghost Button); run 2 on `25177f764` test (errorCopy guard: a silent `.catch`), fixed in `294c4e166`. The records were added after the green run (docs only).
+- Deviations: B2's live polish answer is planted (plumbing only, per the real-LLM rule the rating stays owed). B4 adds no code by
+  design.
