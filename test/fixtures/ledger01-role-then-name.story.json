@@ -1,0 +1,48 @@
+{
+  "title": "Gate Toll",
+  "description": "v3.0 64 B1 ledger fixture (live-suite set ledger): a role-named character ('the guard') is given a name ('Maren') inside one window. One character row under the name is right; a second row under the role name is the B1 defect. Measured before any ledger-prompt line is added (64 Owner decisions: fixture first).",
+  "qualities": [
+    {
+      "key": "message_count",
+      "type": "int",
+      "source": "code",
+      "monotonic": true,
+      "rubric": "Rendered boundary count."
+    },
+    {
+      "key": "toll_paid",
+      "type": "bool",
+      "source": "extractor",
+      "latching": true,
+      "rubric": "Has the party paid the gate toll?"
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "gate",
+      "name": "The gate",
+      "objective": "Get through the north gate.",
+      "type": "anchor",
+      "start": true
+    },
+    {
+      "id": "road",
+      "name": "The road",
+      "objective": "Travel on.",
+      "type": "anchor"
+    }
+  ],
+  "transitions": [
+    {
+      "from": "gate",
+      "to": "road",
+      "priority": 1,
+      "gate": {
+        "q": "toll_paid",
+        "op": "==",
+        "v": true
+      }
+    }
+  ],
+  "roster": []
+}

@@ -1,0 +1,72 @@
+{
+  "model": "any",
+  "_note": "v3.0 60 C1 real-LLM check turn and C2 push outcome (real Artemis replies). A public 'Climb' check always lands a weak success (2d4, target 2, partial margin 100) with three authored costs and a twist cue; a public 'Force the gate' check always misses and carries a push cost. Author writes trigger each check; the player then sends the next line and the reply is generated with the outcome block in the prompt. The push line rolls again at its reply's boundary (still a miss), and the turn after it narrates the push outcome. Asserted: the blocks name the cost ('only just succeeds; cost: ...', 'pushes and still fails; cost: the gate guard wakes'), every turn gets a reply. Recorded, never asserted: whether a reply mentions the cost. The replies are kept for the blind ratings owed to Sol (60 C1 cost/twist lines, C2 outcome lines, 65 G4). Extraction is pinned to SCENE_NONE (the checks are driven by author writes). Run twice: node scripts/debug/st-lanes.mts run <n> -- scripts/debug/so-scenario.mts run test/scenarios/live-v30-60-c1-check-turn.json --sandbox --group 'Group: Arin, DM Narrator'.",
+  "requires": {
+    "lane": "model",
+    "group": "Group: Arin, DM Narrator",
+    "members": ["Arin", "DM Narrator"],
+    "judge": "off",
+    "briefingDraft": "off",
+    "innerBeat": "off",
+    "authorView": true
+  },
+  "steps": [
+    { "ext_setting": { "extension": "story-orchestrator", "key": ["settings", "image", "enabled"], "value": false } },
+    { "ext_setting": { "extension": "story-orchestrator", "key": ["settings", "sprites", "enabled"], "value": false } },
+    { "eval": "for (const key of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[key]; globalThis.storyOrchestratorDebugExtractionResponse = 'SCENE_NONE'; globalThis.storyOrchestratorRuntime.setExtractionSettings({ cadence: 0 }); const ctx = SillyTavern.getContext(); for (let id = ctx.chat.length - 1; id >= 0; id -= 1) await ctx.deleteMessage(id, undefined, false); return { cleared: ctx.chat.length === 0 };" },
+    {
+      "import_story": {
+        "id": "so-live-v30-60-c1",
+        "title": "SO-LIVE-V30-60 Check turn",
+        "description": "v3.0 60 C1/C2 real-model fixture: a garden wall that is always only just climbed, and a gate that never gives.",
+        "roster": [{ "id": "arin", "name": "Arin", "role": "a guide" }, { "id": "narrator", "name": "DM Narrator", "role": "narrator" }],
+        "qualities": [
+          { "key": "tried_climb", "type": "bool", "source": "extractor", "rubric": "Whether the player tried to climb the garden wall." },
+          { "key": "climbed", "type": "bool", "source": "code", "rubric": "Whether the climb succeeded." },
+          { "key": "climb_degree", "type": "enum", "values": ["miss", "weak", "strong"], "source": "code", "rubric": "How well the climb went." },
+          { "key": "tried_gate", "type": "bool", "source": "extractor", "rubric": "Whether the player tried to force the iron gate." },
+          { "key": "gate_open", "type": "bool", "source": "code", "rubric": "Whether the gate was forced." }
+        ],
+        "checkpoints": [{
+          "id": "garden", "name": "The walled garden", "player_name": "The walled garden", "type": "anchor", "start": true,
+          "objective": "Get into the walled garden.",
+          "checks": [
+            {
+              "id": "climb", "label": "Climb", "quality": "climbed", "roll": { "sides": 4, "dice": 2, "target": 2 }, "narrate": "public",
+              "when": { "q": "tried_climb", "op": "==", "v": true },
+              "outcome": { "quality": "climb_degree", "bands": "margin", "partial_margin": 100, "costs": ["a torn sleeve", "a loose stone falls loudly", "a scraped palm"], "twist_cue": "someone on the other side has seen you" }
+            },
+            {
+              "id": "gate", "label": "Force the gate", "quality": "gate_open", "roll": { "sides": 2, "target": 99 }, "narrate": "public",
+              "when": { "q": "tried_gate", "op": "==", "v": true },
+              "push_cost": "the gate guard wakes"
+            }
+          ]
+        }],
+        "transitions": [],
+        "requirements": { "members": ["Arin", "DM Narrator"] }
+      }
+    },
+    { "eval": "globalThis.__c1 = { turns: [] }; const capture = (label) => { const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); const chat = ctx.chat; let at = chat.length - 1; while (at >= 0 && !chat[at].is_user) at -= 1; const replies = chat.slice(at + 1).filter((m) => !m.is_user && !m.is_system).map((m) => ({ name: m.name, mes: String(m.mes ?? '') })); const row = { label, player: at >= 0 ? String(chat[at].mes ?? '') : '', block: globalThis.__c1.block ?? null, replies }; globalThis.__c1.turns.push(row); if (!replies.some((r) => r.mes.trim())) throw new Error('no reply on ' + label + ': ' + JSON.stringify(row)); return row; }; globalThis.__c1.capture = capture; return { ready: true };" },
+    { "send_generate": { "text": "I look up at the old garden wall and the iron gate beside it.", "timeoutMs": 900000, "expectReply": true } },
+    { "wait": { "schedulerIdle": true, "quietMs": 3000, "timeoutMs": 600000 } },
+    { "slash": "/cp set tried_climb true" },
+    { "wait": { "schedulerIdle": true, "quietMs": 1000, "timeoutMs": 60000 } },
+    { "log": true, "keep": true, "eval": "const rt = globalThis.storyOrchestratorRuntime; const v = rt.getEngineState().blackboard.values; const block = String(rt.game.outcomeBlock() ?? ''); globalThis.__c1.block = block; const out = { climbed: v.climbed, degree: v.climb_degree, block }; if (v.climbed !== true || v.climb_degree !== 'weak') throw new Error('the climb did not land a weak success: ' + JSON.stringify(out)); if (!/Climb: only just succeeds; cost: (a torn sleeve|a loose stone falls loudly|a scraped palm)/.test(block)) throw new Error('the block does not name a cost: ' + JSON.stringify(out)); out.twist = /with a twist: someone on the other side has seen you/.test(block); return out;" },
+    { "send_generate": { "text": "I haul myself up the wall and drop down on the far side.", "timeoutMs": 900000, "expectReply": true } },
+    { "wait": { "schedulerIdle": true, "quietMs": 3000, "timeoutMs": 600000 } },
+    { "log": true, "keep": true, "eval": "const row = globalThis.__c1.capture('climb'); const cost = (row.block.match(/cost: ([^.;,]+)/) ?? [])[1] ?? ''; const word = cost.split(' ').filter((w) => w.length > 4).pop() ?? cost; row.costNamed = row.replies.some((r) => word && r.mes.toLowerCase().includes(word.toLowerCase())); return row;" },
+    { "slash": "/cp set tried_gate true" },
+    { "wait": { "schedulerIdle": true, "quietMs": 1000, "timeoutMs": 60000 } },
+    { "log": true, "eval": "const rt = globalThis.storyOrchestratorRuntime; const v = rt.getEngineState().blackboard.values; globalThis.__c1.block = String(rt.game.outcomeBlock() ?? ''); if (v.gate_open !== false || typeof v.check_gate_rolled !== 'number') throw new Error('no gate miss: ' + JSON.stringify({ open: v.gate_open, rolled: v.check_gate_rolled })); return { open: v.gate_open, block: globalThis.__c1.block };" },
+    { "send_generate": { "text": "I throw my shoulder against the iron gate.", "timeoutMs": 900000, "expectReply": true } },
+    { "wait": { "schedulerIdle": true, "quietMs": 3000, "timeoutMs": 600000 } },
+    { "log": true, "keep": true, "eval": "return globalThis.__c1.capture('gate-miss');" },
+    { "send_generate": { "text": "I push my luck: one more try (Force the gate).", "timeoutMs": 900000, "expectReply": true } },
+    { "wait": { "schedulerIdle": true, "quietMs": 3000, "timeoutMs": 600000 } },
+    { "log": true, "keep": true, "eval": "const rt = globalThis.storyOrchestratorRuntime; const v = rt.getEngineState().blackboard.values; const block = String(rt.game.outcomeBlock() ?? ''); const out = { pushed: v.check_gate_pushed ?? null, open: v.gate_open, block }; if (typeof v.check_gate_pushed !== 'number') throw new Error('the push line did not push: ' + JSON.stringify(out)); if (!block.includes('Force the gate: pushes and still fails; cost: the gate guard wakes')) throw new Error('outcome block: ' + JSON.stringify(out)); globalThis.__c1.capture('push-line'); globalThis.__c1.block = block; return out;" },
+    { "send_generate": { "text": "I step back from the gate and look around.", "timeoutMs": 900000, "expectReply": true } },
+    { "wait": { "schedulerIdle": true, "quietMs": 3000, "timeoutMs": 600000 } },
+    { "log": true, "keep": true, "eval": "const row = globalThis.__c1.capture('push-outcome'); row.costNamed = row.replies.some((r) => /guard/i.test(r.mes)); return { turns: globalThis.__c1.turns };" }
+  ]
+}

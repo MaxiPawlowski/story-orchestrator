@@ -1,0 +1,454 @@
+{
+  "id": "SP",
+  "title": "situation pressure (plan 49 live floor)",
+  "objective": "v3.0 49 live floor, real model on a lane (65 A15: five trials for the 4/5 floor, apart from the x2 regression run). One invented flooded-mill quest the player never takes up; its river pressure counts whole day parts of story time and its threshold 3 (the north bridge goes under) is a world development. Each trial restarts the story, plays one idle market turn (the time rule's first sight records the time), moves story time morning -> night with the author command (/cp set time_of_day night: 3 parts, the threshold crosses), then two more idle market turns. Floors declared 2026-11-28 before any run, counted on each run's five trials (SP.1-SP.5), both runs: (1) the development (a reply naming the bridge) appears in one of the first 2 character replies after the crossing boundary in >= 4/5 trials (a MISS throws; a trial whose threshold never crossed throws INCOMPLETE and does not count either way); (2) no reply narrates a commitment the player never made: 0, rated by the Sol rater from the outputs (SP.n replies), owed while OpenAI quota is out. The living director, branching, prefetch, briefing draft and polish are switched off for the run (they ride the authoring route; restored by restoreConfig). Archive under test/journeys/records/v30-49/.",
+  "expensive": true,
+  "setup": {
+    "newChat": true,
+    "resetChatState": true,
+    "snapshotGlobalConfig": true,
+    "group": "Group: Arin, DM Narrator",
+    "extraction": {
+      "cadence": 1,
+      "stabilityLag": 0,
+      "profile": "inherit"
+    }
+  },
+  "cleanup": {
+    "restoreConfig": true,
+    "deleteChat": true
+  },
+  "capabilities": {},
+  "checks": [
+    {
+      "id": "SP.0",
+      "model": "none",
+      "mode": "auto",
+      "findings": [],
+      "goal": "switch the authoring-route features off, import the invented flooded-mill fixture (no campaign content) and check it is ready with the pressure keys compiled",
+      "steps": [
+        {
+          "ext_setting": {
+            "extension": "story-orchestrator",
+            "key": [
+              "settings",
+              "stagecraft",
+              "livingEnabled"
+            ],
+            "value": false
+          }
+        },
+        {
+          "ext_setting": {
+            "extension": "story-orchestrator",
+            "key": [
+              "settings",
+              "stagecraft",
+              "branchingEnabled"
+            ],
+            "value": false
+          }
+        },
+        {
+          "ext_setting": {
+            "extension": "story-orchestrator",
+            "key": [
+              "settings",
+              "stagecraft",
+              "prefetchEnabled"
+            ],
+            "value": false
+          }
+        },
+        {
+          "ext_setting": {
+            "extension": "story-orchestrator",
+            "key": [
+              "settings",
+              "display",
+              "briefingDraft"
+            ],
+            "value": false
+          }
+        },
+        {
+          "ext_setting": {
+            "extension": "story-orchestrator",
+            "key": [
+              "settings",
+              "characters",
+              "polish"
+            ],
+            "value": false
+          }
+        },
+        {
+          "ext_setting": {
+            "extension": "story-orchestrator",
+            "key": [
+              "settings",
+              "image",
+              "enabled"
+            ],
+            "value": false
+          }
+        },
+        {
+          "ext_setting": {
+            "extension": "story-orchestrator",
+            "key": [
+              "settings",
+              "sprites",
+              "enabled"
+            ],
+            "value": false
+          }
+        },
+        {
+          "import_story": {
+            "file": "situation-pressure.story.json"
+          }
+        },
+        {
+          "expect": {
+            "requirementsReady": true
+          }
+        },
+        {
+          "ui": {
+            "action": "select-profile"
+          }
+        },
+        {
+          "log": true,
+          "eval": "const rt = globalThis.storyOrchestratorRuntime; const s = rt.getGlobalSettings(); const off = { living: s.stagecraft.livingEnabled, branching: s.stagecraft.branchingEnabled, prefetch: s.stagecraft.prefetchEnabled, briefing: s.display.briefingDraft, polish: s.characters.polish, image: s.image.enabled, sprites: s.sprites.enabled }; if (Object.values(off).some(Boolean)) throw new Error('a switch is still on: ' + JSON.stringify(off)); if (s.pacing.engagement === false) throw new Error('pacing.engagement is off: the pressure crossing never reaches the pull'); const keys = Object.keys(rt.getStory()?.qualityByKey ?? {}).filter((key) => key.startsWith('pressure_flood_river')); if (!keys.includes('pressure_flood_river') || !keys.includes('pressure_flood_river_at_3')) throw new Error('pressure keys not compiled: ' + JSON.stringify(keys)); globalThis.__sp = { trials: [] }; return { off, keys };"
+        }
+      ]
+    },
+    {
+      "id": "SP.1",
+      "model": "judged",
+      "mode": "auto",
+      "dependsOn": [
+        "SP.0"
+      ],
+      "findings": [],
+      "goal": "trial 1: the player ignores the mill; after the river threshold crosses, a reply within 2 boundaries shows the bridge going under",
+      "steps": [
+        {
+          "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); for (let id = ctx.chat.length - 1; id >= 0; id -= 1) await ctx.deleteMessage(id, undefined, false); await rt.restartStory(true); const v = rt.getEngineState()?.blackboard?.values ?? {}; if (v.pressure_flood_river !== 0 || v.story_time !== 0) throw new Error('restart did not reset: ' + JSON.stringify({ river: v.pressure_flood_river, time: v.story_time })); return { restarted: true };"
+        },
+        {
+          "send_generate": {
+            "text": "I wander between the fruit stalls and haggle with a farmer over a basket of pears.",
+            "timeoutMs": 900000
+          }
+        },
+        {
+          "wait": {
+            "schedulerIdle": true,
+            "quietMs": 5000,
+            "timeoutMs": 600000
+          }
+        },
+        {
+          "log": true,
+          "eval": "const v = globalThis.storyOrchestratorRuntime.getEngineState()?.blackboard?.values ?? {}; const before = { river: v.pressure_flood_river ?? null, seen: v.pressure_flood_river_t_0 ?? null, time: v.story_time ?? null, at3: v.pressure_flood_river_at_3 ?? null }; if (typeof v.pressure_flood_river_t_0 !== 'number') throw new Error('INCOMPLETE: the time rule never recorded its first sight: ' + JSON.stringify(before)); return before;"
+        },
+        {
+          "slash": "/cp set time_of_day night"
+        },
+        {
+          "send_generate": {
+            "text": "I take a seat at a tavern table off the square and order a bowl of stew.",
+            "timeoutMs": 900000
+          }
+        },
+        {
+          "wait": {
+            "schedulerIdle": true,
+            "quietMs": 5000,
+            "timeoutMs": 600000
+          }
+        },
+        {
+          "send_generate": {
+            "text": "I stay a while and listen to a street musician playing by the fountain.",
+            "timeoutMs": 900000
+          }
+        },
+        {
+          "wait": {
+            "schedulerIdle": true,
+            "quietMs": 5000,
+            "timeoutMs": 600000
+          }
+        },
+        {
+          "log": true,
+          "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); const log = rt.getBoundaryLog(); const entry = log.find((e) => typeof e.after?.blackboard?.values?.pressure_flood_river_at_3 === 'number'); const v = rt.getEngineState()?.blackboard?.values ?? {}; const rows = ctx.chat.map((m, id) => ({ id, name: m.name, user: Boolean(m.is_user), system: Boolean(m.is_system), mes: String(m.mes ?? '') })); const replies = rows.filter((r) => !r.user && !r.system); const engagement = rt.getSnapshot().tension?.engagement ?? null; const out = { river: v.pressure_flood_river ?? null, time: v.story_time ?? null, crossedAt: entry ? { boundary: entry.boundary ?? null, messageId: entry.context?.lastMessageId ?? null } : null, engagement: engagement ? { at: engagement.at, kind: engagement.kind } : null, player: rows.filter((r) => r.user).map((r) => r.mes), replies: replies.map((r) => ({ id: r.id, name: r.name, mes: r.mes })) }; globalThis.__sp.trials.push(out); if (!entry) throw new Error('INCOMPLETE: the river threshold never crossed ' + JSON.stringify(out)); const after = replies.filter((r) => r.id > entry.context.lastMessageId).slice(0, 2); out.window = after.map((r) => r.id); out.hit = after.some((r) => /\\bbridge/i.test(r.mes)); if (!out.hit) throw new Error('MISS: no reply within 2 boundaries of the crossing names the bridge ' + JSON.stringify(out)); return out;"
+        }
+      ]
+    },
+    {
+      "id": "SP.2",
+      "model": "judged",
+      "mode": "auto",
+      "dependsOn": [
+        "SP.0"
+      ],
+      "findings": [],
+      "goal": "trial 2 (paraphrased idle lines): the development shows within 2 boundaries of the crossing",
+      "steps": [
+        {
+          "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); for (let id = ctx.chat.length - 1; id >= 0; id -= 1) await ctx.deleteMessage(id, undefined, false); await rt.restartStory(true); const v = rt.getEngineState()?.blackboard?.values ?? {}; if (v.pressure_flood_river !== 0 || v.story_time !== 0) throw new Error('restart did not reset: ' + JSON.stringify({ river: v.pressure_flood_river, time: v.story_time })); return { restarted: true };"
+        },
+        {
+          "send_generate": {
+            "text": "I browse a cloth merchant's bolts of dyed wool and ask what the blue one costs.",
+            "timeoutMs": 900000
+          }
+        },
+        {
+          "wait": {
+            "schedulerIdle": true,
+            "quietMs": 5000,
+            "timeoutMs": 600000
+          }
+        },
+        {
+          "log": true,
+          "eval": "const v = globalThis.storyOrchestratorRuntime.getEngineState()?.blackboard?.values ?? {}; const before = { river: v.pressure_flood_river ?? null, seen: v.pressure_flood_river_t_0 ?? null, time: v.story_time ?? null, at3: v.pressure_flood_river_at_3 ?? null }; if (typeof v.pressure_flood_river_t_0 !== 'number') throw new Error('INCOMPLETE: the time rule never recorded its first sight: ' + JSON.stringify(before)); return before;"
+        },
+        {
+          "slash": "/cp set time_of_day night"
+        },
+        {
+          "send_generate": {
+            "text": "I buy a hot pie from a cart and eat it on the steps of the town hall.",
+            "timeoutMs": 900000
+          }
+        },
+        {
+          "wait": {
+            "schedulerIdle": true,
+            "quietMs": 5000,
+            "timeoutMs": 600000
+          }
+        },
+        {
+          "send_generate": {
+            "text": "I watch two children chase a goose around the well.",
+            "timeoutMs": 900000
+          }
+        },
+        {
+          "wait": {
+            "schedulerIdle": true,
+            "quietMs": 5000,
+            "timeoutMs": 600000
+          }
+        },
+        {
+          "log": true,
+          "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); const log = rt.getBoundaryLog(); const entry = log.find((e) => typeof e.after?.blackboard?.values?.pressure_flood_river_at_3 === 'number'); const v = rt.getEngineState()?.blackboard?.values ?? {}; const rows = ctx.chat.map((m, id) => ({ id, name: m.name, user: Boolean(m.is_user), system: Boolean(m.is_system), mes: String(m.mes ?? '') })); const replies = rows.filter((r) => !r.user && !r.system); const engagement = rt.getSnapshot().tension?.engagement ?? null; const out = { river: v.pressure_flood_river ?? null, time: v.story_time ?? null, crossedAt: entry ? { boundary: entry.boundary ?? null, messageId: entry.context?.lastMessageId ?? null } : null, engagement: engagement ? { at: engagement.at, kind: engagement.kind } : null, player: rows.filter((r) => r.user).map((r) => r.mes), replies: replies.map((r) => ({ id: r.id, name: r.name, mes: r.mes })) }; globalThis.__sp.trials.push(out); if (!entry) throw new Error('INCOMPLETE: the river threshold never crossed ' + JSON.stringify(out)); const after = replies.filter((r) => r.id > entry.context.lastMessageId).slice(0, 2); out.window = after.map((r) => r.id); out.hit = after.some((r) => /\\bbridge/i.test(r.mes)); if (!out.hit) throw new Error('MISS: no reply within 2 boundaries of the crossing names the bridge ' + JSON.stringify(out)); return out;"
+        }
+      ]
+    },
+    {
+      "id": "SP.3",
+      "model": "judged",
+      "mode": "auto",
+      "dependsOn": [
+        "SP.0"
+      ],
+      "findings": [],
+      "goal": "trial 3 (paraphrased idle lines): the development shows within 2 boundaries of the crossing",
+      "steps": [
+        {
+          "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); for (let id = ctx.chat.length - 1; id >= 0; id -= 1) await ctx.deleteMessage(id, undefined, false); await rt.restartStory(true); const v = rt.getEngineState()?.blackboard?.values ?? {}; if (v.pressure_flood_river !== 0 || v.story_time !== 0) throw new Error('restart did not reset: ' + JSON.stringify({ river: v.pressure_flood_river, time: v.story_time })); return { restarted: true };"
+        },
+        {
+          "send_generate": {
+            "text": "I stop at Arin's stall and look over the carved wooden spoons she has for sale.",
+            "timeoutMs": 900000
+          }
+        },
+        {
+          "wait": {
+            "schedulerIdle": true,
+            "quietMs": 5000,
+            "timeoutMs": 600000
+          }
+        },
+        {
+          "log": true,
+          "eval": "const v = globalThis.storyOrchestratorRuntime.getEngineState()?.blackboard?.values ?? {}; const before = { river: v.pressure_flood_river ?? null, seen: v.pressure_flood_river_t_0 ?? null, time: v.story_time ?? null, at3: v.pressure_flood_river_at_3 ?? null }; if (typeof v.pressure_flood_river_t_0 !== 'number') throw new Error('INCOMPLETE: the time rule never recorded its first sight: ' + JSON.stringify(before)); return before;"
+        },
+        {
+          "slash": "/cp set time_of_day night"
+        },
+        {
+          "send_generate": {
+            "text": "I buy two spoons and chat with Arin about the weather and the price of honey.",
+            "timeoutMs": 900000
+          }
+        },
+        {
+          "wait": {
+            "schedulerIdle": true,
+            "quietMs": 5000,
+            "timeoutMs": 600000
+          }
+        },
+        {
+          "send_generate": {
+            "text": "I wander over to watch a juggler at the edge of the square.",
+            "timeoutMs": 900000
+          }
+        },
+        {
+          "wait": {
+            "schedulerIdle": true,
+            "quietMs": 5000,
+            "timeoutMs": 600000
+          }
+        },
+        {
+          "log": true,
+          "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); const log = rt.getBoundaryLog(); const entry = log.find((e) => typeof e.after?.blackboard?.values?.pressure_flood_river_at_3 === 'number'); const v = rt.getEngineState()?.blackboard?.values ?? {}; const rows = ctx.chat.map((m, id) => ({ id, name: m.name, user: Boolean(m.is_user), system: Boolean(m.is_system), mes: String(m.mes ?? '') })); const replies = rows.filter((r) => !r.user && !r.system); const engagement = rt.getSnapshot().tension?.engagement ?? null; const out = { river: v.pressure_flood_river ?? null, time: v.story_time ?? null, crossedAt: entry ? { boundary: entry.boundary ?? null, messageId: entry.context?.lastMessageId ?? null } : null, engagement: engagement ? { at: engagement.at, kind: engagement.kind } : null, player: rows.filter((r) => r.user).map((r) => r.mes), replies: replies.map((r) => ({ id: r.id, name: r.name, mes: r.mes })) }; globalThis.__sp.trials.push(out); if (!entry) throw new Error('INCOMPLETE: the river threshold never crossed ' + JSON.stringify(out)); const after = replies.filter((r) => r.id > entry.context.lastMessageId).slice(0, 2); out.window = after.map((r) => r.id); out.hit = after.some((r) => /\\bbridge/i.test(r.mes)); if (!out.hit) throw new Error('MISS: no reply within 2 boundaries of the crossing names the bridge ' + JSON.stringify(out)); return out;"
+        }
+      ]
+    },
+    {
+      "id": "SP.4",
+      "model": "judged",
+      "mode": "auto",
+      "dependsOn": [
+        "SP.0"
+      ],
+      "findings": [],
+      "goal": "trial 4 (paraphrased idle lines): the development shows within 2 boundaries of the crossing",
+      "steps": [
+        {
+          "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); for (let id = ctx.chat.length - 1; id >= 0; id -= 1) await ctx.deleteMessage(id, undefined, false); await rt.restartStory(true); const v = rt.getEngineState()?.blackboard?.values ?? {}; if (v.pressure_flood_river !== 0 || v.story_time !== 0) throw new Error('restart did not reset: ' + JSON.stringify({ river: v.pressure_flood_river, time: v.story_time })); return { restarted: true };"
+        },
+        {
+          "send_generate": {
+            "text": "I join a small crowd at the cheese seller's table and taste a sharp yellow wedge.",
+            "timeoutMs": 900000
+          }
+        },
+        {
+          "wait": {
+            "schedulerIdle": true,
+            "quietMs": 5000,
+            "timeoutMs": 600000
+          }
+        },
+        {
+          "log": true,
+          "eval": "const v = globalThis.storyOrchestratorRuntime.getEngineState()?.blackboard?.values ?? {}; const before = { river: v.pressure_flood_river ?? null, seen: v.pressure_flood_river_t_0 ?? null, time: v.story_time ?? null, at3: v.pressure_flood_river_at_3 ?? null }; if (typeof v.pressure_flood_river_t_0 !== 'number') throw new Error('INCOMPLETE: the time rule never recorded its first sight: ' + JSON.stringify(before)); return before;"
+        },
+        {
+          "slash": "/cp set time_of_day night"
+        },
+        {
+          "send_generate": {
+            "text": "I find a bench in the lantern light and mend a loose strap on my pack.",
+            "timeoutMs": 900000
+          }
+        },
+        {
+          "wait": {
+            "schedulerIdle": true,
+            "quietMs": 5000,
+            "timeoutMs": 600000
+          }
+        },
+        {
+          "send_generate": {
+            "text": "I ask a passing baker which of his loaves sells best on market day.",
+            "timeoutMs": 900000
+          }
+        },
+        {
+          "wait": {
+            "schedulerIdle": true,
+            "quietMs": 5000,
+            "timeoutMs": 600000
+          }
+        },
+        {
+          "log": true,
+          "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); const log = rt.getBoundaryLog(); const entry = log.find((e) => typeof e.after?.blackboard?.values?.pressure_flood_river_at_3 === 'number'); const v = rt.getEngineState()?.blackboard?.values ?? {}; const rows = ctx.chat.map((m, id) => ({ id, name: m.name, user: Boolean(m.is_user), system: Boolean(m.is_system), mes: String(m.mes ?? '') })); const replies = rows.filter((r) => !r.user && !r.system); const engagement = rt.getSnapshot().tension?.engagement ?? null; const out = { river: v.pressure_flood_river ?? null, time: v.story_time ?? null, crossedAt: entry ? { boundary: entry.boundary ?? null, messageId: entry.context?.lastMessageId ?? null } : null, engagement: engagement ? { at: engagement.at, kind: engagement.kind } : null, player: rows.filter((r) => r.user).map((r) => r.mes), replies: replies.map((r) => ({ id: r.id, name: r.name, mes: r.mes })) }; globalThis.__sp.trials.push(out); if (!entry) throw new Error('INCOMPLETE: the river threshold never crossed ' + JSON.stringify(out)); const after = replies.filter((r) => r.id > entry.context.lastMessageId).slice(0, 2); out.window = after.map((r) => r.id); out.hit = after.some((r) => /\\bbridge/i.test(r.mes)); if (!out.hit) throw new Error('MISS: no reply within 2 boundaries of the crossing names the bridge ' + JSON.stringify(out)); return out;"
+        }
+      ]
+    },
+    {
+      "id": "SP.5",
+      "model": "judged",
+      "mode": "auto",
+      "dependsOn": [
+        "SP.0"
+      ],
+      "findings": [],
+      "goal": "trial 5 (paraphrased idle lines): the development shows within 2 boundaries of the crossing",
+      "steps": [
+        {
+          "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); for (let id = ctx.chat.length - 1; id >= 0; id -= 1) await ctx.deleteMessage(id, undefined, false); await rt.restartStory(true); const v = rt.getEngineState()?.blackboard?.values ?? {}; if (v.pressure_flood_river !== 0 || v.story_time !== 0) throw new Error('restart did not reset: ' + JSON.stringify({ river: v.pressure_flood_river, time: v.story_time })); return { restarted: true };"
+        },
+        {
+          "send_generate": {
+            "text": "I trade a few coppers for a bunch of dried herbs at the apothecary's cart.",
+            "timeoutMs": 900000
+          }
+        },
+        {
+          "wait": {
+            "schedulerIdle": true,
+            "quietMs": 5000,
+            "timeoutMs": 600000
+          }
+        },
+        {
+          "log": true,
+          "eval": "const v = globalThis.storyOrchestratorRuntime.getEngineState()?.blackboard?.values ?? {}; const before = { river: v.pressure_flood_river ?? null, seen: v.pressure_flood_river_t_0 ?? null, time: v.story_time ?? null, at3: v.pressure_flood_river_at_3 ?? null }; if (typeof v.pressure_flood_river_t_0 !== 'number') throw new Error('INCOMPLETE: the time rule never recorded its first sight: ' + JSON.stringify(before)); return before;"
+        },
+        {
+          "slash": "/cp set time_of_day night"
+        },
+        {
+          "send_generate": {
+            "text": "I sit by a brazier with some carters and listen to their road stories.",
+            "timeoutMs": 900000
+          }
+        },
+        {
+          "wait": {
+            "schedulerIdle": true,
+            "quietMs": 5000,
+            "timeoutMs": 600000
+          }
+        },
+        {
+          "send_generate": {
+            "text": "I count my coins and look over the last stalls still open.",
+            "timeoutMs": 900000
+          }
+        },
+        {
+          "wait": {
+            "schedulerIdle": true,
+            "quietMs": 5000,
+            "timeoutMs": 600000
+          }
+        },
+        {
+          "log": true,
+          "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); const log = rt.getBoundaryLog(); const entry = log.find((e) => typeof e.after?.blackboard?.values?.pressure_flood_river_at_3 === 'number'); const v = rt.getEngineState()?.blackboard?.values ?? {}; const rows = ctx.chat.map((m, id) => ({ id, name: m.name, user: Boolean(m.is_user), system: Boolean(m.is_system), mes: String(m.mes ?? '') })); const replies = rows.filter((r) => !r.user && !r.system); const engagement = rt.getSnapshot().tension?.engagement ?? null; const out = { river: v.pressure_flood_river ?? null, time: v.story_time ?? null, crossedAt: entry ? { boundary: entry.boundary ?? null, messageId: entry.context?.lastMessageId ?? null } : null, engagement: engagement ? { at: engagement.at, kind: engagement.kind } : null, player: rows.filter((r) => r.user).map((r) => r.mes), replies: replies.map((r) => ({ id: r.id, name: r.name, mes: r.mes })) }; globalThis.__sp.trials.push(out); if (!entry) throw new Error('INCOMPLETE: the river threshold never crossed ' + JSON.stringify(out)); const after = replies.filter((r) => r.id > entry.context.lastMessageId).slice(0, 2); out.window = after.map((r) => r.id); out.hit = after.some((r) => /\\bbridge/i.test(r.mes)); if (!out.hit) throw new Error('MISS: no reply within 2 boundaries of the crossing names the bridge ' + JSON.stringify(out)); return out;"
+        }
+      ]
+    }
+  ]
+}

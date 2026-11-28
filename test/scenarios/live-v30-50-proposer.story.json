@@ -1,0 +1,128 @@
+{
+  "id": "so-live-v30-50-proposer",
+  "title": "SO-LIVE-V30-50 Proposer",
+  "description": "v3.0 50 G9 real-model fixture: an invented debt with two ways (sell, then borrow once the ring is stolen); the meanwhile proposer is asked on each way.",
+  "qualities": [
+    {
+      "key": "ring_stolen",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Was Arin's ring stolen?"
+    },
+    {
+      "key": "met",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Did Arin promise the narrator the harbour map?"
+    },
+    {
+      "key": "map_given",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Did Arin hand over the harbour map?"
+    },
+    {
+      "key": "debt_paid",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Is Arin's debt paid?"
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "road",
+      "name": "Road",
+      "player_name": "The Road",
+      "type": "anchor",
+      "start": true,
+      "objective": "Reach the harbour."
+    }
+  ],
+  "transitions": [],
+  "roster": [
+    {
+      "id": "arin",
+      "name": "Arin",
+      "role": "a guide",
+      "agenda": [
+        {
+          "id": "debt",
+          "goal": "Repay the smuggler before the festival",
+          "pace": "per_n_boundaries",
+          "every": 1,
+          "priority": 4,
+          "methods": [
+            {
+              "id": "sell",
+              "limit": "never sells a friend's things",
+              "steps": [
+                {
+                  "text": "sold her mother's ring"
+                },
+                {
+                  "text": "sold her boat"
+                }
+              ],
+              "abandon_when": {
+                "q": "ring_stolen",
+                "op": "==",
+                "v": true
+              }
+            },
+            {
+              "id": "borrow",
+              "steps": [
+                {
+                  "text": "asked the moneylender for a loan"
+                },
+                {
+                  "text": "signed the loan",
+                  "asks": "narrator"
+                }
+              ]
+            }
+          ],
+          "ends": [
+            {
+              "id": "paid",
+              "label": "Paid in full",
+              "when": {
+                "q": "debt_paid",
+                "op": "==",
+                "v": true
+              }
+            }
+          ]
+        }
+      ],
+      "commitments": [
+        {
+          "id": "map",
+          "to": "narrator",
+          "what": "bring back the harbour map",
+          "made_when": {
+            "q": "met",
+            "op": "==",
+            "v": true
+          },
+          "kept_when": {
+            "q": "map_given",
+            "op": "==",
+            "v": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "narrator",
+      "name": "DM Narrator",
+      "role": "narrator"
+    }
+  ],
+  "requirements": {
+    "members": [
+      "Arin",
+      "DM Narrator"
+    ]
+  }
+}

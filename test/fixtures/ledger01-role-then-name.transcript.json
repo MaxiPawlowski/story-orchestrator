@@ -1,0 +1,18 @@
+[
+  {
+    "index": 4,
+    "speaker": "Narrator",
+    "text": "A guard in a dented helmet steps out of the gatehouse and plants her spear across the road. The guard holds out a gloved hand for the toll."
+  },
+  {
+    "index": 5,
+    "speaker": "Max",
+    "is_user": true,
+    "text": "I drop three coppers into her hand and ask her name."
+  },
+  {
+    "index": 6,
+    "speaker": "Narrator",
+    "text": "The guard counts the coins and tucks them into her belt. \"Maren,\" she says, and lifts the spear aside. Maren leans on the gatepost, her left arm bound in a fresh bandage, and waves the party through."
+  }
+]

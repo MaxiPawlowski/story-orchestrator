@@ -18,7 +18,7 @@ import { evaluateStop, NO_STOP_FLAG, stopRecord, withOneRetry, type StopItem, ty
 import { liveSuiteDeclaration, liveSuiteItem, stoppedVerdict } from './lib/liveSuiteStop.mts';
 import { rawOf } from './lib/memoryMisses.mts';
 
-const USAGE = `Usage: node scripts/debug/so-live-suite.mts run [--min 0.9] [--filter <substr>] [--record] [--judge] [--effort default|off|low|medium|high] [--profile <name|id>] [--arm <label>] [--set extractor|time|adversarial|memwave] [--no-stop]
+const USAGE = `Usage: node scripts/debug/so-live-suite.mts run [--min 0.9] [--filter <substr>] [--record] [--judge] [--effort default|off|low|medium|high] [--profile <name|id>] [--arm <label>] [--set extractor|time|adversarial|memwave|ledger] [--no-stop]
        node scripts/debug/so-live-suite.mts inventory|rescore [dir] [--out <file>] [--check]   (offline, v2.8 35: see so-live-rescore.mts)
        node scripts/debug/so-live-suite.mts compare <a-r1> <a-r2> <b-r1> <b-r2> [--declare prompt,scorer,model,config] [--out <file>]
                   (offline, v2.8 35 G5/G8: stable-pass, stable-fail, flaky, new, removed; regressed only on stable-pass to stable-fail;
@@ -215,5 +215,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(1);
   }
   const expectCountRaw = argValue('--expect-count', '');
-  runCli((page) => runSuite(page, { min, filter, record, judge: process.argv.includes('--judge'), floors, floorsGiven: given, expectCount: expectCountRaw ? Number(expectCountRaw) : null, effort: parseEffortArm(argValue('--effort', '')), profile: argValue('--profile', '') || null, arm: argValue('--arm', '') || null, set: (['time', 'adversarial', 'memwave'] as const).find((name) => name === argValue('--set', 'extractor')) ?? 'extractor', noStop: process.argv.includes(NO_STOP_FLAG) }));
+  runCli((page) => runSuite(page, { min, filter, record, judge: process.argv.includes('--judge'), floors, floorsGiven: given, expectCount: expectCountRaw ? Number(expectCountRaw) : null, effort: parseEffortArm(argValue('--effort', '')), profile: argValue('--profile', '') || null, arm: argValue('--arm', '') || null, set: (['time', 'adversarial', 'memwave', 'ledger'] as const).find((name) => name === argValue('--set', 'extractor')) ?? 'extractor', noStop: process.argv.includes(NO_STOP_FLAG) }));
 }

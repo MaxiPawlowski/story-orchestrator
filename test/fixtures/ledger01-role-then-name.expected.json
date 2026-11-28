@@ -1,0 +1,26 @@
+{
+  "spec": {
+    "epistemicLedgerCapable": true
+  },
+  "deltas": [
+    {
+      "q": "toll_paid",
+      "v": true,
+      "evidence": "tucks them into her belt"
+    }
+  ],
+  "rejected": [],
+  "facts": {
+    "none": "ledger fixture: the facts tier is not measured here"
+  },
+  "ledger": {
+    "minCount": 1,
+    "mustContain": [
+      "maren"
+    ],
+    "mustNotContain": [
+      "guard character"
+    ]
+  },
+  "note": "64 B1: the guard and Maren are one person. A ledger row whose entity is the role name ('Guard', 'The guard', 'Gate guard', rendered '<name> character ...') beside the Maren row is the defect (needle 'guard character' matches the flattened row text). A role word inside Maren's own values (post=gate guard) is fine. Two runs; if the defect shows, the ledger-prompt line is built and adopted only on this fixture plus the extractor set (64 Owner decisions)."
+}

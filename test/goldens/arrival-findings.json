@@ -77,6 +77,7 @@
   "test/fixtures/image-test-cast/cast.story.json#0": [],
   "test/fixtures/j6d/session-synthetic/runtime-j6d-synthetic.json#0": [],
   "test/fixtures/j6d/shadow-crossroads.story.json#0": [],
+  "test/fixtures/ledger01-role-then-name.story.json#0": [],
   "test/fixtures/linear.story.json#0": [],
   "test/fixtures/living-hybrid.story.json#0": [],
   "test/fixtures/living-premise.story.json#0": [],
@@ -223,6 +224,10 @@
   "test/scenarios/live-v28-47-promises.story.json#0": [],
   "test/scenarios/live-v28-61b-director-secret.json#0": [],
   "test/scenarios/live-v28-meanwhile.story.json#0": [],
+  "test/scenarios/live-v30-50-methods.story.json#0": [],
+  "test/scenarios/live-v30-50-proposer.story.json#0": [],
+  "test/scenarios/live-v30-60-c1-check-turn.json#0": [],
+  "test/scenarios/live-v30-64-f1-lore-while.json#0": [],
   "test/scenarios/live-v4-turn-types-real.json#0": [],
   "test/scenarios/live-v5-foreign-blob.json#0": [],
   "test/scenarios/live-v5b-adopt-imported.json#0": [],
@@ -401,5 +406,6 @@
   "test/journeys/j8-stagecraft.story.json#0": [],
   "test/journeys/j9-fixme.story.json#0": [],
   "test/journeys/j9-wizard.story.json#0": [],
-  "test/journeys/selftest.journey.json#0": []
+  "test/journeys/selftest.journey.json#0": [],
+  "test/journeys/situation-pressure.story.json#0": []
 }

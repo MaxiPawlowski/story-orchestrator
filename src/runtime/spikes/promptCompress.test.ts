@@ -7,7 +7,7 @@ const FIXTURES = join(__dirname, "../../../test/fixtures");
 const ADDED_AFTER_RECORD = new Set(["timewindow05.transcript.json"]);
 
 const histories = (): CompressSegment[][] => readdirSync(FIXTURES)
-  .filter((name) => name.endsWith(".transcript.json") && !name.startsWith("memwave") && !ADDED_AFTER_RECORD.has(name)).sort().map((name) => {
+  .filter((name) => name.endsWith(".transcript.json") && !name.startsWith("memwave") && !name.startsWith("ledger") && !ADDED_AFTER_RECORD.has(name)).sort().map((name) => {
   const rows = JSON.parse(readFileSync(join(FIXTURES, name), "utf8")) as Array<{ index?: number; text?: string; mes?: string }>;
   return rows.map((row, index) => ({ id: `${name}:${row.index ?? index}`, text: String(row.text ?? row.mes ?? "") })).filter((segment) => segment.text.trim());
 });
