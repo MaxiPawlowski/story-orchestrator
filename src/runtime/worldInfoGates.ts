@@ -2,6 +2,7 @@ import { addGatedEntry, consequenceWorldInfo, gatedWorldInfo, loreAlongPath, rea
 import { bookKey } from "./worldInfoMatch";
 import { MIRROR_BOOK_PREFIX } from "./mirrorReaper";
 import { gameLayer } from "@engine/validate/gameLayer";
+import { loreWhileWorldInfo } from "@engine/loreWhile";
 
 export interface WorldInfoBookPlan {
   lorebook: string;
@@ -23,6 +24,10 @@ let lifetimeOn: () => boolean = () => true;
 export const setLoreLifetimeReader = (read: () => boolean) => { lifetimeOn = read; };
 
 export const loreLifetimeOn = (): boolean => lifetimeOn();
+
+let loreWhileOn: () => boolean = () => true;
+
+export const setLoreWhileReader = (read: () => boolean) => { loreWhileOn = read; };
 
 export function worldInfoPlan(story: NormalizedStory, path: string[], consequences: readonly unknown[] = [], earned: readonly unknown[] = [],
   lifetime: boolean = loreLifetimeOn()): WorldInfoBookPlan[] {
@@ -50,8 +55,10 @@ export function releasePlan(owners: unknown[], keep: unknown | null): WorldInfoB
     .filter((plan) => plan.disable.length > 0));
 }
 
-export const earnedWorldInfo = (story: NormalizedStory, values: Readonly<Record<string, unknown>>): unknown[] =>
-  (story.life ? gameLayer()?.life.lifeWorldInfo(story, values) ?? [] : []);
+export const earnedWorldInfo = (story: NormalizedStory, values: Readonly<Record<string, unknown>>): unknown[] => [
+  ...(story.life ? gameLayer()?.life.lifeWorldInfo(story, values) ?? [] : []),
+  ...(story.lore_while && loreWhileOn() ? loreWhileWorldInfo(story, values) : []),
+];
 
 export interface EarnedSwitches {
   consequences: unknown[];

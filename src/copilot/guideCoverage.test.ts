@@ -21,7 +21,7 @@ const STORY: Record<keyof Story, Covered> = {
   objective_block: "objective-agency", display: "presentation", chapters: "chapters", memory: "chapters", quests: "quests", milestones: "quests",
   widgets: "widgets", clock: "story-time", calendar: "story-time", living: "living-director", factions: "factions",
   codex: "codex", observations: "observations", outcome: "outcome", carry_from: "carry-from", rumors: "rumors", patterns: "patterns", polish: "story-polish",
-  norms: "norms", echoes: "echoes", talk_defaults: "talk-pacing", backdrop_defaults: "backdrop",
+  norms: "norms", echoes: "echoes", talk_defaults: "talk-pacing", backdrop_defaults: "backdrop", lore_while: "lore-while",
 };
 
 const CHECKPOINT: Record<keyof Checkpoint, Covered> = {

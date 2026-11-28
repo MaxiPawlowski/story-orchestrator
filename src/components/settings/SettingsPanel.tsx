@@ -240,6 +240,8 @@ const WorldPage = ({ snapshot, manager, navigate }: PageProps) => {
         read={(settings) => settings.worldInfo.preferKnown} write={(on) => setGlobalSettings({ worldInfo: { preferKnown: on } })} />}
       {snapshot.ui.authorView && <GlobalCheck id="so-wi-lore-lifetime" setting="worldInfo.loreLifetime" manager={manager}
         read={(settings) => settings.worldInfo.loreLifetime} write={(on) => setGlobalSettings({ worldInfo: { loreLifetime: on } })} />}
+      {snapshot.ui.authorView && <GlobalCheck id="so-wi-lore-while" setting="worldInfo.loreWhile" manager={manager}
+        read={(settings) => settings.worldInfo.loreWhile} write={(on) => setGlobalSettings({ worldInfo: { loreWhile: on } })} />}
       {snapshot.ui.authorView && <GlobalCheck id="so-wi-lore-state" setting="worldInfo.loreState" manager={manager}
         read={(settings) => settings.worldInfo.loreState} write={(on) => setGlobalSettings({ worldInfo: { loreState: on } })} />}
       {snapshot.ui.authorView && <GlobalCheck id="so-wi-lore-aliases" setting="worldInfo.loreAliases" manager={manager}

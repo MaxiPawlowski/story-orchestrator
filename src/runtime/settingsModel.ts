@@ -176,6 +176,7 @@ export interface WorldInfoSettings {
   holdRound: boolean;
   preferKnown: boolean;
   loreLifetime: boolean;
+  loreWhile: boolean;
   loreState: boolean;
   loreAliases: boolean;
   editorMerge: boolean;
@@ -191,7 +192,7 @@ export const clampLateLoreDepth = (value: unknown, fallback: number = DEFAULT_LA
 export const defaultWorldInfoSettings = (): WorldInfoSettings => ({
   gatingMode: "scan", normalized: {}, normalizedFrom: {}, scanMemory: true, keptGlobal: [], lateLore: true, lateLoreDepth: DEFAULT_LATE_LORE_DEPTH, lorePins: true, seededChance: true,
   budgetEvidence: true, lexicalFallback: true, lexicalPrefilter: false, lexicalTiebreak: true, holdRound: true, preferKnown: true,
-  loreLifetime: true, loreState: true, loreAliases: true, editorMerge: true,
+  loreLifetime: true, loreWhile: true, loreState: true, loreAliases: true, editorMerge: true,
 });
 
 const sanitizeProvenance = (value: unknown): Record<string, NormalizedFrom[]> => {
@@ -237,6 +238,7 @@ const sanitizeWorldInfoSettings = (value: unknown): WorldInfoSettings => {
     holdRound: value.holdRound !== false,
     preferKnown: value.preferKnown !== false,
     loreLifetime: value.loreLifetime !== false,
+    loreWhile: value.loreWhile !== false,
     loreState: value.loreState !== false,
     loreAliases: value.loreAliases !== false,
     editorMerge: value.editorMerge !== false,

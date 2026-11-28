@@ -216,6 +216,8 @@ export const SETTING_COPY_TOOLS = {
   "worldInfo.loreLifetime": copy("Lore ends with its chapter",
     "Lore a checkpoint switches on ends when the story leaves that checkpoint's chapter, or at the checkpoint the story names, unless the story marks it lasting. "
       + "Off: it stays on until a checkpoint switches it off."),
+  "worldInfo.loreWhile": copy("Lore while a gate holds",
+    "A story's lore_while rows switch lorebook entries while their gate holds and back when it stops. Off: those entries stay off, as if no gate held."),
   "worldInfo.loreState": copy("Tell the lore pick where you are",
     "Adds the place, who is on stage (with their other names), open quests and what you have met to the lore judge's question and to the word match. No extra model call."),
   "worldInfo.loreAliases": copy("Nicknames find lore",

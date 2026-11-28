@@ -73,6 +73,7 @@ const ARMS: Record<string, { renders: ShowMeContext; hidden: ShowMeContext }> = 
   "#so-wi-hold-round": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-wi-prefer-known": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-wi-lore-lifetime": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-wi-lore-while": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-wi-lore-state": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-history-notes": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-outward-narration": { renders: context(null, { authorView: true }), hidden: context(null) },

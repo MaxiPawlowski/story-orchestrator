@@ -7,6 +7,7 @@ Each section is one guide topic. The Studio's "How to write this" and the wizard
 - [Narrator guidance](#guidance)
 - [Author's note](#author-note)
 - [Beat lore](#world-info)
+- [Lore while a gate holds](#lore-while)
 - [Preset](#preset)
 - [Background](#background)
 - [Stage transition](#stage-transition)
@@ -56,6 +57,19 @@ Field: `effects.world_info`: `{ "enable": [{ "lorebook": "<book>", "comments": [
 - **Good.** `{ "disable": [{ "lorebook": "Sunken Ruins Checkpoints", "comments": ["CP ruined-gate - Scene"] }], "enable": [{ "lorebook": "Sunken Ruins Checkpoints", "comments": ["CP flooded-hall - Scene"] }] }`, with the book generated from the same source as the story so a title can never name a missing entry. A cast sheet for one act: `{ "lorebook": "Ruins", "comments": ["Cast - Guards"], "until": "cp-gate-open" }`. A truth every chapter needs: `{ "lorebook": "Ruins", "comments": ["Truth - The Pact"], "lasting": true }`.
 - **Bad.** A secret in a constant entry with no character filter, which every drafted member reads, so any character may name the traitor before the reveal. The effect only toggles entries; it has no per-member target, so make a secret narrator-only or keyed. Keeping every cast and truth entry on for the whole story with `lasting`: by the last chapter the prompt carries all of it.
 - **If wrong.** With per-chat gating (the default) these entries stay off in their files, show as off in SillyTavern's lorebook editor and stay off with the extension disabled (`world-info-rests-off`). An entry named by a misspelt title is simply not found. Require the book under `requirements.lorebooks`. An `until` that names no checkpoint never ends (`world-info-until-unknown`: "This lore never ends where you meant: no checkpoint has that id, so it stays on until a checkpoint switches it off."). Within its chapter, a scene enabled at a beat stays on until a later beat switches it off, through a whole generated stretch too, unless the expanded intermediate disables it.
+
+<a id="lore-while"></a>
+
+## Lore while a gate holds
+
+Topic `lore-while`.
+
+Field: `lore_while`: `[{ "id": "<row id>", "when": <gate>, "world_info": { "enable": [{ "lorebook": "<book>", "comments": ["<entry title>", …] }], "disable": [ … ] } }]` (`engine/loreWhileSchema.ts`, `validate/loreWhile.ts`, `engine/loreWhile.ts`), at most 40 rows.
+
+- **What it does.** Switches lorebook entries while a gate over the story's qualities holds, and back when it stops holding. The gate is checked against the current state on every lorebook scan (the same plan that replays the path's beat lore), so a storm entry is on while `storm` is true and off on the reply after it turns false. Unlike a quest consequence or a checkpoint's switch nothing latches: the entry follows the state. Because the state is what rolls back on a swipe, an edit or a deleted message, the lore rolls back with it, and a reopened chat ends where a continuous one would. The entries join the story's gated set: they rest off in their files and are switched on only in this story's own chats (per-chat gating, the default). Rows apply after the path, quest consequences and agenda steps, in the order written, so a `disable` here keeps an entry the path switched on off while its gate holds. With file gating (`worldInfo.gatingMode: "file"`) the book file is rewritten at each reply whose set of holding rows changed. Install switch: `worldInfo.loreWhile` (on), Settings → World & lore → Lore while a gate holds (Author view); off, the entries stay off as if no gate held.
+- **Good.** `{ "id": "storm", "when": { "q": "storm", "op": "==", "v": true }, "world_info": { "enable": [{ "lorebook": "Coast", "comments": ["Storm over the bay"] }] } }`: weather lore present exactly while the read says it storms. `{ "id": "masked", "when": { "q": "disguised", "op": "==", "v": true }, "world_info": { "disable": [{ "lorebook": "Coast", "comments": ["Captain's face"] }] } }`: a description hidden while the disguise holds.
+- **Bad.** Switching one entry both here and from a checkpoint: while the gate holds this row wins, and when it stops the path's switch shows again, so the entry can flip at an odd moment (`lore-while-shared-entry`: "While this gate holds it overrides what the path did to the entry, and when it stops the path's switch shows again, so the entry can flip at an odd moment."). `until` or `lasting` on a switch here (refused: the gate is the lifetime). A gate on a quality the extractor reads loosely: the entry flickers with each read; latch the quality or use a threshold.
+- **If wrong.** A gate on an unknown quality or a value the quality does not offer is refused when the story loads. An entry named by a misspelt title is simply not found.
 
 <a id="preset"></a>
 

@@ -260,6 +260,11 @@ describe("runDiagnostics", () => {
         { id: "b", title: "B", kind: "side", steps: [], resolutions: [{ id: "won", when: { q: "trust", op: ">=", v: 2 }, label: "A label far longer than the forty characters a glance allows",
           consequences: [{ id: "x", set: { mood: "angry" } }] }] },
       ] }),
+      ...runDiagnostics({
+        ...clean, checkpoints: [{ ...clean.checkpoints[0], effects: { world_info: { enable: [{ lorebook: "Book", comments: ["Shared"], lasting: true }] } } }, clean.checkpoints[1]],
+        lore_while: [{ id: "w", when: { q: "trust", op: ">=", v: 1 }, world_info: { enable: [{ lorebook: "Book", comments: ["Shared"] }], disable: [] } }],
+        requirements: { lorebooks: ["Book"], place_lore: { here: ["A", "B", "C", "D"].map((entry) => ({ book: "Book", entry })) } },
+      }),
       ...runDiagnostics({ ...clean, qualities: [...clean.qualities, { key: "flag", type: "bool", source: "extractor", rubric: "r" }], quests: [
         { id: "c", title: "C", kind: "side", steps: [], done_when: { q: "flag", op: "==", v: true } },
       ] }),

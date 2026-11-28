@@ -1,5 +1,6 @@
 import { appliedConsequences, type BoundaryLogEntry, type BoundaryResult, type NormalizedStory, type StoryEngine } from "@engine/index";
 import { gameLayer } from "@engine/validate/gameLayer";
+import { loreWhileMoved, loreWhileWorldInfo } from "@engine/loreWhile";
 import type { EarnedEffects, EffectsApplier } from "./effectsApplier";
 import { beginRun, type RunOwnership } from "./runToken";
 import { checkOutcomeBlock, checkRecordsAt, createChecks, recordChecks } from "./storyCheckDraws";
@@ -34,6 +35,10 @@ const commitmentsKept = (story: NormalizedStory, entry: BoundaryLogEntry): Earne
   ? gameLayer()?.life.keptCommitments(story, entry.before.blackboard.values, entry.after.blackboard.values) ?? [] : [])
   .flatMap(({ memberId, commitment }) => (commitment.effect ? [{ kind: "commitment" as const, id: `${memberId}:${commitment.id}`, name: commitment.id, effects: commitment.effect }] : []));
 
+const loreWhileLanded = (story: NormalizedStory, entry: BoundaryLogEntry): EarnedEffects[] =>
+  (loreWhileMoved(story, entry.before.blackboard.values, entry.after.blackboard.values)
+    ? [{ kind: "lore-while" as const, id: `lore_while@${String(entry.boundary)}`, name: "lore_while", effects: { world_info: loreWhileWorldInfo(story, entry.after.blackboard.values) } }] : []);
+
 export function createGamePort(deps: GamePortDeps) {
   const dispatch = async (story: NormalizedStory, landed: EarnedEffects[], entry: BoundaryLogEntry) => {
     const run = beginRun(deps.ownership);
@@ -63,7 +68,7 @@ export function createGamePort(deps: GamePortDeps) {
         void deps.persist();
         deps.notify();
       }
-      const landed = [...consequencesLanded(loaded.story, entry), ...agendaLanded(loaded.story, entry), ...commitmentsKept(loaded.story, entry)];
+      const landed = [...consequencesLanded(loaded.story, entry), ...agendaLanded(loaded.story, entry), ...commitmentsKept(loaded.story, entry), ...loreWhileLanded(loaded.story, entry)];
       if (landed.length) void dispatch(loaded.story, landed, entry);
     },
     outcomeBlock: (): string | null => {

@@ -233,6 +233,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | World | Keep the lore picks for a round | Lore is chosen once per message of yours and kept while the other characters reply. |  |
 | World | Prefer lore you have met | Lore about people, places and things you have not met ranks a little lower. |  |
 | World | Lore ends with its chapter | Lore a checkpoint switches on ends with its chapter, or at a checkpoint the story names, unless it is marked lasting. |  |
+| World | Lore while a gate holds | A story's lore_while rows switch lorebook entries on (or off) while a gate holds, and back when it stops. |  |
 | World | Lorebook editor keeps story writes | A save from SillyTavern's lorebook editor keeps what the story wrote to that book meanwhile. |  |
 | World | Scene state for lore | The lore pick hears where you are, who is on stage, open quests and what you have met, and nicknames find their entries. |  |
 | Images | Live close-shot head | A rigged close shot breathes, blinks, sways, gestures and talks as a reply streams. | Experimental |

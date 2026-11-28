@@ -135,3 +135,43 @@ describe("v3.0 34 S2 lore pins: the force", () => {
     expect((await pinLore(live, false))?.pinned).toEqual([]);
   });
 });
+
+describe("v3.0 64 F3 place_lore lists with time gates", () => {
+  const night = { q: "is_night", op: "==", v: true };
+  const morning = { q: "time_of_day", op: "==", v: "morning" };
+  const timed = (list: unknown[]) => groundingRaw({ requirements: { lorebooks: ["Lab World"], place_lore: { harbor: { book: "Lab World", entry: "Harbor" }, market: list } } });
+  const paths = (list: unknown[], patch: Record<string, unknown> = {}) => {
+    const parsed = parseStory({ ...timed(list), ...patch });
+    return Array.isArray(parsed) ? parsed.map((error) => error.path) : [];
+  };
+
+  test("a place takes a list of {book, entry, when?}; when reads only story time, weekday and calendar keys", () => {
+    expect(paths([{ book: "Lab World", entry: "Market" }, { book: "Lab World", entry: "Night market", when: night }])).toEqual([]);
+    expect(paths([{ book: "Lab World", entry: "Market", when: { q: "met_wren", op: "==", v: true } }])).toEqual(["requirements.place_lore.market.0.when"]);
+    expect(paths([{ book: "Lab World", entry: "Market" }, { book: "Lab World" }])).toEqual(["requirements.place_lore.market.1.entry"]);
+    expect(paths([])).toEqual(["requirements.place_lore.market"]);
+    expect(paths(Array.from({ length: 9 }, (_, at) => ({ book: "Lab World", entry: `Market ${at}` })))).toEqual(["requirements.place_lore.market"]);
+    expect(paths([{ book: "Lab World", entry: "Market", when: { q: "time_of_day", op: "==", v: "dawn" } }])).toEqual(["requirements.place_lore.market.0.when.v"]);
+    expect(paths([{ book: "Lab World", entry: "Market", when: { q: "cal_weekday", op: "==", v: "Fairday" } }],
+      { calendar: { start: { month: "Thaw", day: 1, weekday: "Moonday" }, months: [{ name: "Thaw", days: 30 }], weekdays: ["Moonday", "Fairday"] } })).toEqual([]);
+    const single = parseStory(timed([{ book: "Lab World", entry: "Market", when: night }]));
+    expect(Array.isArray(single) ? single : single.requirements?.place_lore?.market).toEqual([{ book: "Lab World", entry: "Market", when: night }]);
+  });
+
+  test("the entries whose gate holds are pinned in authored order, at most three", () => {
+    const story = groundingStory({ requirements: timed([
+      { book: "Lab World", entry: "Market" }, { book: "Lab World", entry: "Morning stalls", when: morning },
+      { book: "Lab World", entry: "Night market", when: night }, { book: "Lab World", entry: "Lamplighters", when: night }, { book: "Lab World", entry: "Watch", when: night },
+    ]).requirements });
+    expect(lorePinBindings(story, { location: "market", time_of_day: "morning", is_night: false }, new Set()).map((pin) => pin.entry)).toEqual(["Market", "Morning stalls"]);
+    expect(lorePinBindings(story, { location: "market", time_of_day: "night", is_night: true }, new Set()).map((pin) => pin.entry)).toEqual(["Market", "Night market", "Lamplighters"]);
+    expect(lorePinBindings(story, { location: "market" }, new Set()).map((pin) => pin.entry)).toEqual(["Market"]);
+  });
+
+  test("a place met this round pins its holding entries too; a single binding is unchanged", () => {
+    const story = groundingStory({ requirements: { lorebooks: ["Lab World"], place_lore: { harbor: { book: "Lab World", entry: "Harbor" },
+      crypt: [{ book: "Lab World", entry: "Crypt" }, { book: "Lab World", entry: "Crypt at night", when: night }] } } });
+    const values = { location: "harbor", [codexEntryKey("places", "harbor")]: 1, [codexEntryKey("places", "crypt")]: 2, found_crypt: true, is_night: true };
+    expect(lorePinBindings(story, values, new Set([2])).map((pin) => `${pin.entry}:${pin.reason}`)).toEqual(["Harbor:here", "Crypt:met", "Crypt at night:met"]);
+  });
+});

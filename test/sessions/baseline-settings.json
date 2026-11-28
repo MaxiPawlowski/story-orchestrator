@@ -258,6 +258,7 @@
       "holdRound": true,
       "preferKnown": true,
       "loreLifetime": true,
+      "loreWhile": true,
       "loreState": true,
       "loreAliases": true,
       "editorMerge": true
