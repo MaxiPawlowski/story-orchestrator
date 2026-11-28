@@ -67,7 +67,7 @@ export const describeSituationOp = (op: SituationAgentOp): OpDescription => ({
 
 const errorLines = (story: Story): string[] => {
   const parsed = parseStory(story);
-  return isValidationErrorList(parsed) ? parsed.map((error) => `${error.path}: ${error.message}`) : [];
+  return isValidationErrorList(parsed) ? parsed.map(({ path, message }) => [path, message].join(": ")) : [];
 };
 
 export const situationOpProblem = (draft: Story, op: SituationAgentOp): string | null => {

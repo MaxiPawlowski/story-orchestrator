@@ -11,9 +11,8 @@ import type * as PoseMutations from "../../studio/poseMutations";
 import { POSE_AGENT_KINDS, readPoseCall } from "./poseOps";
 import type * as GameMutations from "../../studio/gameMutations";
 import { GAME_AGENT_KINDS, readGameCall } from "./gameOps";
-import { CUE_EDIT_TOOLS, ECHO_EDIT_TOOLS, QUEST_SIMULATE_TOOLS } from "./cueTools";
+import { CUE_EDIT_TOOLS, ECHO_EDIT_TOOLS, QUEST_SIMULATE_TOOLS, SITUATION_EDIT_TOOLS, SITUATION_READ_TOOLS } from "./cueTools";
 import { POLISH_EDIT_TOOLS, readPolishCall } from "./polishTools";
-import { SITUATION_EDIT_TOOLS, SITUATION_READ_TOOLS } from "./situationOps";
 import { parseProposal } from "../index";
 import type { ProposalOpKind } from "../types";
 import type { AgentOnlyOp, AgentOp, AgentToolCall, AgentToolFamily } from "./types";
@@ -315,13 +314,12 @@ export const READ_TOOLS = {
   readCoverage: { family: "read", doc: "Fields this story does not use yet, and what each would add.", args: {} },
   readGuide: { family: "read", doc: "The author's guide on one topic: what the fields do, a good example, the trap.", args: { topic: req("string", "a guide topic") } },
   readRecipe: { family: "read", doc: "A step-by-step playbook for one authoring task: the tools in order, what to check after, the traps.", args: { recipe: req("string", "a recipe id") } },
-  ...SITUATION_READ_TOOLS,
   simulateReachability: { family: "simulate", doc: "Which beats the start can reach, and which lead nowhere.", args: {} },
   simulateWalk: {
     family: "simulate",
     doc: "Replay gates over a scripted run: each step sets quality values, then at most one transition fires.",
     args: { steps: req("array", "[{qualityKey: value}, …]") },
-  }, ...QUEST_SIMULATE_TOOLS,
+  }, ...QUEST_SIMULATE_TOOLS, ...SITUATION_READ_TOOLS,
   lookupCharacters: { family: "lookup", doc: "Character card names on this install.", args: { query: QUERY } },
   lookupLorebooks: { family: "lookup", doc: "Lorebook names on this install.", args: { query: QUERY } },
   lookupGroups: { family: "lookup", doc: "Group names on this install.", args: { query: QUERY } },
