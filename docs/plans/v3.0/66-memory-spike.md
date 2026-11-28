@@ -1338,6 +1338,24 @@ labels violated by majority of 3 (K3a: single run). "Unresolved" = a `character=
 - Rollback: audience is a read-time view; rollback-then-view equals the view of the replayed store (test), and every `*.property`
   suite passes. Replay parity on this tree: 10/10 prompts, wire 9/9 (the replay applies the setting only when a session recorded it on).
 - K4a stage 2 answers through it: headline loss 0 (S3-0).
+- **Live gate 2026-11-28 (Claude): GREEN x2**, `test/scenarios/v30-66-s3-row-audience.json`, no-model lane 33, frozen bundle
+  `86b26aac` (staged master dff07e757, start = end = frozen in both rows), `st-lanes.mts batch --lanes 33 --repeat 2 --strict --bundle staged`:
+  2/2 GREEN, 0 incomplete (summary `C:\dev\so-lanes\batch-2026-11-28T23-32-04-599Z.json`, rows
+  `C:\dev\so-lanes\33\debug\batch\2026-11-28T23-32-04-599Z\v30-66-s3-row-audience-run{1,2}\`). Synthetic group `SO-RA66 Mill`
+  (3 empty cards, made before the batch, removed after by `so-assets.mts remove --marker SO-RA66`); images, sprites, judge off.
+- Method: one mocked shared read (`extract` debugResponse, real parse + holder resolution + store) plants 5 rows; markers never in the
+  chat. Per view (resting, each member via `onMemberDrafted(<ST character index>)`) it reads the applied `story_orchestrator_memory_*`
+  blocks and ST's dry-run prompt (`ctx.generate` dry run, the payload-golden capture); 0 model calls (fetch tripwire).
+- Stored holders, both runs: tagged `ash` session -> `ash`, tagged `ash` fact -> `ash` (facts), tag = Bryn's card name -> `bryn`,
+  untagged -> none, tag `zed` -> `?zed`.
+- On, both runs, block and dry-run prompt agree in every cell: Ash session row and Ash fact only in Ash's drafted prompt (absent at rest,
+  Bryn, Cael); card-name row only in Bryn's; plain row at rest and in all 3 members (positive control); `?zed` row in no view.
+- Off (negative control), both runs: the Ash session row, the card-name row and the `?zed` row reach the resting prompt and every member
+  (the old hole); the Ash fact stays Ash-only (the facts-only rule); a fresh read's unknown tag is dropped (stored untagged, shared).
+  Setting restored by fixture cleanup (`rowAudience` back to the default, no stored delta).
+- Cleanup both runs: residue sweep clean, no sandbox chat left, fixture cleanup ok. Attention only: 2-3 `text-completions/props` 500s
+  per row (the dry run probing the absent backend on a no-model lane; not a generation).
+- No product defect found; scenario only.
 
 ### S3-3 claim guard: FAIL (held-out)
 
