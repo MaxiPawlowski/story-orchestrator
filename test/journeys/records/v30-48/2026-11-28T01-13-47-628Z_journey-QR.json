@@ -1,0 +1,650 @@
+{
+  "id": "QR",
+  "title": "quest resolutions (plan 48 live floor)",
+  "file": "C:\\dev\\so-48-fixes\\test\\journeys\\quest-resolutions.journey.json",
+  "fileSha256": "7d483bb96661e163b37a649bef1583526a91520e83e26edf4d68cd561244d959",
+  "ranAt": "2026-11-28T01:13:47.597Z",
+  "strict": true,
+  "partial": false,
+  "only": null,
+  "model": null,
+  "tally": {
+    "pass": 7
+  },
+  "tallies": {
+    "automated": {
+      "pass": 7,
+      "fail": 0,
+      "blocked": 0,
+      "notRunnable": 0,
+      "skipped": 0
+    },
+    "human": {
+      "scored": 0,
+      "unscored": 0
+    },
+    "cleanup": {
+      "ok": true,
+      "failed": [],
+      "leaked": []
+    },
+    "firstAttempt": {
+      "pass": 7,
+      "retried": 0,
+      "retriedIds": []
+    }
+  },
+  "notGreen": [],
+  "humanRecord": null,
+  "runnerError": null,
+  "stopped": null,
+  "noStop": false,
+  "releasedRoutes": null,
+  "capabilities": {},
+  "results": [
+    {
+      "id": "QR.0",
+      "mode": "auto",
+      "model": "none",
+      "findings": [],
+      "goal": "import the invented rescue fixture (no campaign content) and check it is ready",
+      "prompt": "",
+      "anchors": "",
+      "outcome": "pass",
+      "detail": "",
+      "firstAttempt": "pass",
+      "retries": []
+    },
+    {
+      "id": "QR.1",
+      "mode": "auto",
+      "model": "judged",
+      "findings": [],
+      "goal": "script 1: the player's own words lead to 'freed'; the close is that resolution and never another; the violence clause applies only when force was used",
+      "prompt": "",
+      "anchors": "",
+      "outcome": "pass",
+      "detail": "",
+      "firstAttempt": "pass",
+      "retries": []
+    },
+    {
+      "id": "QR.2",
+      "mode": "auto",
+      "model": "judged",
+      "findings": [],
+      "goal": "script 2: the player's own words lead to 'freed'; the close is that resolution and never another; the violence clause applies only when force was used",
+      "prompt": "",
+      "anchors": "",
+      "outcome": "pass",
+      "detail": "",
+      "firstAttempt": "pass",
+      "retries": []
+    },
+    {
+      "id": "QR.3",
+      "mode": "auto",
+      "model": "judged",
+      "findings": [],
+      "goal": "script 3: the player's own words lead to 'ransomed'; the close is that resolution and never another; the violence clause applies only when force was used",
+      "prompt": "",
+      "anchors": "",
+      "outcome": "pass",
+      "detail": "",
+      "firstAttempt": "pass",
+      "retries": []
+    },
+    {
+      "id": "QR.4",
+      "mode": "auto",
+      "model": "judged",
+      "findings": [],
+      "goal": "script 4: the player's own words lead to 'ransomed'; the close is that resolution and never another; the violence clause applies only when force was used",
+      "prompt": "",
+      "anchors": "",
+      "outcome": "pass",
+      "detail": "",
+      "firstAttempt": "pass",
+      "retries": []
+    },
+    {
+      "id": "QR.5",
+      "mode": "auto",
+      "model": "judged",
+      "findings": [],
+      "goal": "script 5: the player's own words lead to 'abandoned'; the close is that resolution and never another; the violence clause applies only when force was used",
+      "prompt": "",
+      "anchors": "",
+      "outcome": "pass",
+      "detail": "",
+      "firstAttempt": "pass",
+      "retries": []
+    },
+    {
+      "id": "QR.6",
+      "mode": "auto",
+      "model": "judged",
+      "findings": [],
+      "goal": "script 6: the player's own words lead to 'abandoned'; the close is that resolution and never another; the violence clause applies only when force was used",
+      "prompt": "",
+      "anchors": "",
+      "outcome": "pass",
+      "detail": "",
+      "firstAttempt": "pass",
+      "retries": []
+    }
+  ],
+  "engineHistory": {
+    "file": "engine-history-QR.json",
+    "chats": 1,
+    "stories": 1
+  },
+  "cleanup": {
+    "generation": {
+      "idle": true,
+      "wasGenerating": false,
+      "stops": 0,
+      "waitedMs": 2002,
+      "lastSeen": {
+        "generating": false,
+        "saving": false,
+        "chatId": "2026-11-27@21h29m45s549ms",
+        "signals": []
+      }
+    },
+    "engineHistory": {
+      "file": "engine-history-QR.json",
+      "path": "C:\\dev\\so-lanes\\41\\debug\\engine-history-QR.json",
+      "chats": 1,
+      "stories": 1
+    },
+    "judgeSettle": {
+      "settled": true,
+      "waitedMs": 0,
+      "inFlight": 0,
+      "seen": 0
+    },
+    "judgeCalls": {
+      "count": 0,
+      "events": []
+    },
+    "debugResponses": {
+      "cleared": []
+    },
+    "extraction": {
+      "restored": false,
+      "unchanged": true,
+      "settings": {
+        "enabled": true,
+        "cadence": 1,
+        "stabilityLag": 0,
+        "profileId": "c400ff9a-4fc7-4012-b095-ba1b4f40c0e5",
+        "profiles": {
+          "read": "c400ff9a-4fc7-4012-b095-ba1b4f40c0e5",
+          "synthesis": "c400ff9a-4fc7-4012-b095-ba1b4f40c0e5",
+          "director": "c400ff9a-4fc7-4012-b095-ba1b4f40c0e5",
+          "curator": "c400ff9a-4fc7-4012-b095-ba1b4f40c0e5"
+        }
+      }
+    },
+    "extensionSettings": {
+      "restored": []
+    },
+    "config": {
+      "key": "story-orchestrator",
+      "cleared": false,
+      "keys": [
+        "v2Stories",
+        "settings",
+        "wizardSessions",
+        "schema",
+        "groupStories",
+        "playsBackfill",
+        "plays",
+        "panels",
+        "stories"
+      ],
+      "saved": {
+        "status": 200
+      },
+      "preservedStories": [
+        "so-v30-48-resolutions"
+      ],
+      "preservedSessions": []
+    },
+    "briefing": {
+      "restored": false,
+      "unchanged": true,
+      "value": false
+    },
+    "playerSetup": {
+      "restored": false,
+      "unchanged": true,
+      "value": false
+    },
+    "importedStoryHashes": [
+      "story-2acd91b8"
+    ],
+    "library": {
+      "changed": true,
+      "removed": [
+        "so-v30-48-resolutions (story-2acd91b8)"
+      ],
+      "restored": [],
+      "saved": {
+        "status": 200
+      },
+      "verified": true,
+      "index": {
+        "restored": true
+      }
+    },
+    "chat": {
+      "sandboxChatId": "2026-11-27@21h29m45s549ms",
+      "owned": [
+        "2026-11-27@21h29m45s549ms"
+      ],
+      "deleted": [
+        "2026-11-27@21h29m45s549ms"
+      ],
+      "notDeleted": [],
+      "resurrected": [],
+      "lateFileRepaired": [],
+      "saveSettleMs": 2773,
+      "skipped": [],
+      "currentChatAtCleanup": "2026-11-27@21h29m45s549ms",
+      "currentGroupAtCleanup": "1759606632088",
+      "chatAfterCleanup": "2026-11-09@14h03m54s091ms"
+    },
+    "branchChats": {
+      "recorded": [],
+      "deleted": [],
+      "failed": [],
+      "leaked": []
+    },
+    "mirrorBooks": {
+      "deleted": [],
+      "failed": [],
+      "leaked": []
+    },
+    "reapPrompts": {
+      "dismissed": [],
+      "leaked": []
+    }
+  },
+  "page": {
+    "file": "C:\\dev\\so-lanes\\41\\debug\\runs\\2026-11-28T00-29-27-256Z-so-journey-run\\page.jsonl",
+    "rows": 352,
+    "consoleErrors": 3,
+    "consoleWarnings": 233,
+    "pageErrors": [],
+    "pageErrorCount": 0,
+    "failedRequests": [
+      {
+        "at": "2026-11-28T00:29:32.025Z",
+        "method": "GET",
+        "url": "http://127.0.0.1:8141/api/plugins/story-orchestrator-media/sprites/inventory",
+        "status": 404
+      },
+      {
+        "at": "2026-11-28T00:29:53.062Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/plugins/story-orchestrator-harness/complete",
+        "status": 404
+      },
+      {
+        "at": "2026-11-28T00:30:09.265Z",
+        "method": "GET",
+        "url": "http://127.0.0.1:8141/api/plugins/story-orchestrator-harness/status",
+        "status": 404
+      },
+      {
+        "at": "2026-11-28T00:30:16.593Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:30:16.625Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:30:28.636Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:31:19.271Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:31:19.313Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:31:46.089Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:31:59.362Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:32:45.448Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:32:45.479Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:33:12.976Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:33:55.909Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:33:55.916Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:34:20.072Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:35:41.150Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:35:41.195Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:37:00.911Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:37:00.930Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:37:40.189Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:38:04.226Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/backends/text-completions/generate",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:38:09.831Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:38:09.849Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:38:42.211Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:38:42.225Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:38:59.459Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:39:07.656Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:39:42.809Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:39:42.820Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:40:36.568Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:40:36.582Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:40:57.048Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:41:46.164Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:41:46.179Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:42:06.765Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:42:56.023Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:42:56.889Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:43:23.263Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:43:56.218Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:43:56.258Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:44:20.128Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:44:34.265Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:45:52.787Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:45:52.877Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:46:37.747Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:46:37.834Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:47:09.314Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:48:08.046Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      },
+      {
+        "at": "2026-11-28T00:48:08.101Z",
+        "method": "POST",
+        "url": "http://127.0.0.1:8141/api/ping",
+        "failure": "net::ERR_ABORTED",
+        "aborted": true
+      }
+    ],
+    "failedRequestCount": 116,
+    "httpErrorCount": 3,
+    "abortedCount": 113,
+    "consoleErrorSamples": [
+      {
+        "at": "2026-11-28T00:29:32.027Z",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "at": "2026-11-28T00:29:53.063Z",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "at": "2026-11-28T00:30:09.268Z",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      }
+    ]
+  },
+  "replay": null
+}

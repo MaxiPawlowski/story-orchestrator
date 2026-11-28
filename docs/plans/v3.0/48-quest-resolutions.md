@@ -461,3 +461,32 @@ retune; the floors stay as declared.
   residue clean; the new last step closes `ransomed` with coins -3. Evidence `<lanes>/43/debug/runs/2026-11-27T21-27-26-272Z-so-scenario-run`,
   `…/2026-11-27T21-29-11-812Z-so-scenario-run`. Lane 43 unfrozen and stopped.
 - Owed: the real-model journey ×2 on a frozen bundle of this branch (new measurement), then the Sol rating (quota).
+
+## Live gate record, fixed fixture (2026-11-28)
+
+New measurement on the changed fixture (precedence `abandoned, ransomed, freed`; six latching facts), not a retune of the
+2026-11-27 runs; floors as declared. Lane 41 on the rented 3090 gateway `http://127.0.0.1:18890`, profiles on 18890,
+"Artemis RunPod RP" selected, images and sprites off for the runs; bundle frozen from this branch
+(`058e4bce` = `c1347566a`; `be1715994` only adds docs): `st-lanes.mts bundle 41 freeze --from C:/dev/so-48-fixes`, then
+`node scripts/debug/st-lanes.mts run 41 --bundle <lanes>/41/bundle/058e4bcea5f2ad00 -- scripts/debug/so-journey.mts run test/journeys/quest-resolutions.journey.json --strict`
+×2, run from this worktree. The bundle stayed `058e4bce` in both. Archived
+`test/journeys/records/v30-48/2026-11-28T01-13-47-628Z_journey-QR.*` and `…2026-11-28T02-01-32-256Z_journey-QR.*`.
+
+- Run 1: 7 pass, 0 fail (exit 0). QR.1 `freed` + method, QR.2 `freed` + method, QR.3 `ransomed`, QR.4 `ransomed`,
+  QR.5 `abandoned`, QR.6 `abandoned`.
+- Run 2: 6 pass, 1 fail (exit 1, `--strict`). Same closes, except QR.5 MISS.
+- Floors:
+  - correct resolution ≥ 5/6: run 1 6/6, run 2 5/6. **PASS**.
+  - a wrong resolution closed = 0: 0 and 0. **PASS**.
+  - method clause read correctly ≥ 4/6: run 1 6/6, run 2 5/6 (QR.5's miss counts against). **PASS**.
+- Traces:
+  - QR.4 closes `ransomed` with `freed=true` and `paid_ransom=true` in one read (`[4-6]`): the precedence fix.
+  - The reads do write `false` for these facts (`violent=false`, `freed=false`, `fled=false` in later windows of several
+    checks), which confirms the overturn hazard the latches close. In these two runs no `true` was later read `false`, so
+    the runs do not prove the latch was the deciding factor for the method clause; the precedence fix decided QR.4.
+  - QR.5 run 2 MISS: `taken` stayed (latched), the quest stayed active and `fled` was in scope for every read, but no read
+    wrote `fled` for "I decide it is not worth my life and walk away from the cellar" / "I leave the village by the north
+    road" (the script never names the boy, the rubric asks about leaving the boy). A model reading miss inside the
+    floor, not a product or fixture-structure defect; not tuned.
+- Sol reflection rating: owed (OpenAI usage limit); no other model substituted.
+- Lane 41 left as found: images on, sprites off, profiles on 18890, bundle unfrozen and the page reloaded on the staged bundle.
