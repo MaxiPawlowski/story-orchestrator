@@ -1,6 +1,8 @@
 import { PARTY_LOCATION_KEY, codexEntryKey, type BoundaryLogEntry, type CodexEntry, type CodexPage, type NormalizedStory, type PrimitiveValue } from "@engine/index";
-import type { LoreBinding } from "@engine/loreBindingSchema";
+import { PLACE_LORE_PINNED_MAX, placeLoreList, type LoreBinding, type PlaceLoreBinding } from "@engine/loreBindingSchema";
 import { entryKnown } from "@engine/codex";
+import { evaluateGate } from "@engine/gates";
+import { valueReader } from "@engine/quests";
 import type { HostScannableEntry } from "@services/STAPI";
 import type { WriteResult } from "@utils/writeResult";
 import { beginRun, type RunOwnership } from "./runToken";
@@ -45,6 +47,12 @@ const codexOf = (story: NormalizedStory, page: CodexPage): CodexEntry[] => story
 const hereKnown = (story: NormalizedStory, place: string, values: Values): boolean =>
   codexOf(story, "places").filter((entry) => entry.location === place).every((entry) => entryKnown("places", entry, values));
 
+const holding = (binding: PlaceLoreBinding | undefined, values: Values): LoreBinding[] => {
+  const reader = valueReader(values as Record<string, unknown>);
+  return placeLoreList(binding).filter((entry) => !entry.when || evaluateGate(entry.when, reader)).slice(0, PLACE_LORE_PINNED_MAX)
+    .map(({ book, entry }) => ({ book, entry }));
+};
+
 export function lorePinBindings(story: NormalizedStory, values: Values, round: ReadonlySet<number>): LorePinBinding[] {
   const places = story.requirements?.place_lore ?? {};
   const people = story.requirements?.people_lore ?? {};
@@ -53,13 +61,13 @@ export function lorePinBindings(story: NormalizedStory, values: Values, round: R
     if (binding && !out.some((held) => fold(held.book) === fold(binding.book) && held.entry === binding.entry)) out.push({ ...binding, reason });
   };
   const here = values[PARTY_LOCATION_KEY];
-  if (typeof here === "string" && here && hereKnown(story, here, values)) add(places[here], "here");
+  if (typeof here === "string" && here && hereKnown(story, here, values)) holding(places[here], values).forEach((binding) => add(binding, "here"));
   const latchedThisRound = (page: CodexPage, entry: CodexEntry) => {
     const at = values[codexEntryKey(page, entry.id)];
     return typeof at === "number" && round.has(at);
   };
   for (const entry of codexOf(story, "places")) {
-    if (entry.location && latchedThisRound("places", entry)) add(places[entry.location], "met");
+    if (entry.location && latchedThisRound("places", entry)) holding(places[entry.location], values).forEach((binding) => add(binding, "met"));
   }
   for (const entry of codexOf(story, "people")) {
     if (latchedThisRound("people", entry)) add(people[entry.id], "met");

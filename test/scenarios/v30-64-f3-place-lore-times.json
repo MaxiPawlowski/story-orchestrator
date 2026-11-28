@@ -1,0 +1,44 @@
+{
+  "model": "none",
+  "name": "v30-64-f3-place-lore-times",
+  "objective": "v3.0 64 F3, no model. An owned story book holds five keyword entries whose keys never appear in chat. place_lore binds market to a list: 'Market' (always), 'Morning stalls' (time_of_day == morning), 'Night market', 'Lamplighters' and 'Watch' (each is_night == true). In the morning at the market the reply's pins force Market and Morning stalls; at night they force Market, Night market and Lamplighters (Watch is the fourth holding binding, past the cap of 3) and no longer Morning stalls (storyOrchestratorLoreEvidence forced + landed). The book file is byte-equal before and after (a pin writes no file). Extraction pinned SCENE_NONE so place and time move only through /cp set. Run: st-lanes.mts run <n> --bundle <dir> -- scripts/debug/so-scenario.mts run test/scenarios/v30-64-f3-place-lore-times.json --sandbox --group 'Group: Arin, DM Narrator'.",
+  "requires": {"lane": "no-model", "group": "Group: Arin, DM Narrator", "members": ["Arin", "DM Narrator"], "authorView": true, "judge": "off", "why": "pins run in the generate interceptor; on the offline lane the page is marked connected so a send reaches it, and the request fails at the closed port"},
+  "steps": [
+    {"ext_setting": {"extension": "story-orchestrator", "key": ["settings", "image", "enabled"], "value": false}},
+    {"ext_setting": {"extension": "story-orchestrator", "key": ["settings", "sprites", "enabled"], "value": false}},
+    {"log": true, "eval": "for (const key of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[key]; const rt = globalThis.storyOrchestratorRuntime; const s = rt.getGlobalSettings(); if (s.image.enabled || s.sprites.enabled) throw new Error('media must be off'); if (s.worldInfo.lorePins !== true) throw new Error('worldInfo.lorePins is not on'); globalThis.storyOrchestratorDebugExtractionResponse = 'SCENE_NONE'; const wi = await import('/scripts/world-info.js'); const book = 'SO-V30-64F3 Timed Lore'; if (wi.world_names.includes(book)) throw new Error('fixture book already exists'); await wi.createNewWorldInfo(book); const rows = ['Market', 'Morning stalls', 'Night market', 'Lamplighters', 'Watch']; const data = { entries: Object.fromEntries(rows.map((comment, uid) => [uid, { uid, comment, key: ['zqx64f3key' + uid], keysecondary: [], content: 'SO64F3-' + comment.toUpperCase().replace(/ /g, '-') + ': lore for the market.', position: 1, depth: 4, role: 0, order: 100 - uid, constant: false, disable: false, selective: false, selectiveLogic: 0, probability: 100, useProbability: true }])) }; await wi.saveWorldInfo(book, data, true); wi.worldInfoCache.delete(book); const disk = async () => { const ctx = SillyTavern.getContext(); const response = await fetch('/api/worldinfo/get', { method: 'POST', headers: ctx.getRequestHeaders(), body: JSON.stringify({ name: book }), cache: 'no-cache' }); if (!response.ok) throw new Error('book read failed: ' + response.status); return JSON.stringify((await response.json()).entries); }; const evidence = () => { const slot = globalThis.storyOrchestratorLoreEvidence.lastSettled(); const mine = (refs) => [...new Set((refs ?? []).filter((r) => r.world === book).map((r) => r.comment))]; const fired = (slot?.scans ?? []).filter((s) => s.loud).flatMap((s) => s.entries).filter((e) => e.world === book).map((e) => e.comment); return { type: slot?.type ?? null, loudScans: (slot?.scans ?? []).filter((s) => s.loud).length, forced: mine(slot?.forced), landed: mine(slot?.landed), fired: [...new Set(fired)] }; }; globalThis.__f3 = { book, disk, evidence, before: null }; return { book, entries: rows.length };"},
+    {"import_story": {
+      "id": "so-v30-64f3-times",
+      "title": "SO-V30-64F3 Times",
+      "description": "Scratch story for the 64 F3 live gate.",
+      "qualities": [{"key": "location", "type": "enum", "values": ["quay", "market"], "source": "extractor", "evidence_from": "world", "rubric": "Where is the party? quay: by the boats; market: the town square."}],
+      "clock": {"times": ["morning", "evening", "night"], "start_part": "morning", "night": ["night"]},
+      "checkpoints": [{"id": "start", "name": "Town", "type": "anchor", "start": true, "objective": "Find a buyer for the catch."}],
+      "transitions": [],
+      "roster": [{"id": "narrator", "name": "DM Narrator", "role": "narrator"}, {"id": "arin", "name": "Arin"}],
+      "requirements": {"members": ["DM Narrator", "Arin"], "lorebooks": ["SO-V30-64F3 Timed Lore"], "place_lore": {"market": [
+        {"book": "SO-V30-64F3 Timed Lore", "entry": "Market"},
+        {"book": "SO-V30-64F3 Timed Lore", "entry": "Morning stalls", "when": {"q": "time_of_day", "op": "==", "v": "morning"}},
+        {"book": "SO-V30-64F3 Timed Lore", "entry": "Night market", "when": {"q": "is_night", "op": "==", "v": true}},
+        {"book": "SO-V30-64F3 Timed Lore", "entry": "Lamplighters", "when": {"q": "is_night", "op": "==", "v": true}},
+        {"book": "SO-V30-64F3 Timed Lore", "entry": "Watch", "when": {"q": "is_night", "op": "==", "v": true}}
+      ]}}
+    }},
+    {"expect": {"requirementsReady": true}},
+    {"wait": {"schedulerIdle": true, "quietMs": 3000, "timeoutMs": 180000}},
+    {"eval": "globalThis.__f3.before = await globalThis.__f3.disk(); return { stored: globalThis.__f3.before.length };"},
+    {"slash": "/cp set location market"},
+    {"log": true, "keep": true, "eval": "const v = globalThis.storyOrchestratorRuntime.getEngineState()?.blackboard.values ?? {}; if (v.location !== 'market' || v.time_of_day !== 'morning' || v.is_night === true) throw new Error('setup: expected the market in the morning: ' + JSON.stringify({ location: v.location, time_of_day: v.time_of_day, is_night: v.is_night })); return { location: v.location, time_of_day: v.time_of_day, is_night: v.is_night };"},
+    {"log": true, "eval": "const st = await import('/script.js'); st.setOnlineStatus('offline lane: requests go to a closed port'); await new Promise((r) => setTimeout(r, 500)); return { online: st.online_status };"},
+    {"send_generate": {"text": "I walk between the stalls and ask Arin what sells best here."}},
+    {"wait": {"schedulerIdle": true, "quietMs": 3000, "timeoutMs": 180000}},
+    {"log": true, "keep": true, "eval": "const out = globalThis.__f3.evidence(); const want = ['Market', 'Morning stalls']; if (JSON.stringify([...out.forced].sort()) !== JSON.stringify([...want].sort())) throw new Error('morning pins: expected ' + JSON.stringify(want) + ': ' + JSON.stringify(out)); if (!want.every((c) => out.landed.includes(c))) throw new Error('morning pins did not land: ' + JSON.stringify(out)); return out;"},
+    {"slash": "/cp set time_of_day night"},
+    {"log": true, "keep": true, "eval": "const v = globalThis.storyOrchestratorRuntime.getEngineState()?.blackboard.values ?? {}; if (v.is_night !== true || v.location !== 'market') throw new Error('setup: expected the market at night: ' + JSON.stringify({ location: v.location, time_of_day: v.time_of_day, is_night: v.is_night, story_time: v.story_time })); return { location: v.location, time_of_day: v.time_of_day, is_night: v.is_night, story_time: v.story_time };"},
+    {"log": true, "eval": "const st = await import('/script.js'); st.setOnlineStatus('offline lane: requests go to a closed port'); await new Promise((r) => setTimeout(r, 500)); return { online: st.online_status };"},
+    {"send_generate": {"text": "The lamps come on and I ask Arin whether the stalls stay open."}},
+    {"wait": {"schedulerIdle": true, "quietMs": 3000, "timeoutMs": 180000}},
+    {"log": true, "keep": true, "eval": "const f3 = globalThis.__f3; const out = f3.evidence(); const want = ['Market', 'Night market', 'Lamplighters']; if (JSON.stringify([...out.forced].sort()) !== JSON.stringify([...want].sort())) throw new Error('night pins: expected ' + JSON.stringify(want) + ' (Watch past the cap, Morning stalls out of time): ' + JSON.stringify(out)); if (!want.every((c) => out.landed.includes(c))) throw new Error('night pins did not land: ' + JSON.stringify(out)); const after = await f3.disk(); out.fileUnchanged = after === f3.before; if (!out.fileUnchanged) throw new Error('the book file changed'); return out;"},
+    {"assets": {"action": "remove", "marker": "SO-V30-64F3"}}
+  ]
+}

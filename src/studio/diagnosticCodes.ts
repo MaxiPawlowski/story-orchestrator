@@ -30,6 +30,8 @@ export const DIAGNOSTIC_CODES = [
   "world-info-rests-off",
   "world-info-until-unknown",
   "lore-path-over-budget",
+  "lore-while-shared-entry",
+  "place-lore-over-cap",
   "motive-member-unknown",
   "motive-for-player",
   "chapter-missing",

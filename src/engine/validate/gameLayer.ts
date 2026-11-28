@@ -35,7 +35,7 @@ const usesTalkPacing = (json: Record<string, unknown>): boolean =>
 export const usesGameLayer = (json: Record<string, unknown>): boolean => usesTalkPacing(json) ||
   json.quests !== undefined || json.milestones !== undefined || json.widgets !== undefined || json.codex !== undefined || json.observations !== undefined || json.factions !== undefined
   || json.outcome !== undefined || json.carry_from !== undefined || listed(json.roster, "factions") || json.rumors !== undefined || json.patterns !== undefined
-  || json.norms !== undefined || json.echoes !== undefined || json.polish !== undefined
+  || json.norms !== undefined || json.echoes !== undefined || json.polish !== undefined || json.lore_while !== undefined
   || listed(json.roster, "gossip") || listed(json.roster, "polish") || json.living !== undefined || listed(json.checkpoints, "stretch") || listed(json.checkpoints, "offers")
   || json.clock !== undefined || json.poses !== undefined || listed(json.roster, "sprites") || listed(json.checkpoints, "effects") &&
     (json.checkpoints as unknown[]).some((cp) => isRecord(cp) && isRecord(cp.effects) && (cp.effects.stage !== undefined || cp.effects.time !== undefined || cp.effects.backdrop !== undefined))

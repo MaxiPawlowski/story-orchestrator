@@ -5,7 +5,7 @@ jest.mock("@services/STAPI", () => ({
 
 import { defaultGlobalSettings, sanitizeGlobalSettings } from "./settingsStore";
 
-const G42 = { budgetEvidence: true, lexicalFallback: true, lexicalPrefilter: false, lexicalTiebreak: true, holdRound: true, preferKnown: true, loreLifetime: true, loreState: true,
+const G42 = { budgetEvidence: true, lexicalFallback: true, lexicalPrefilter: false, lexicalTiebreak: true, holdRound: true, preferKnown: true, loreLifetime: true, loreWhile: true, loreState: true,
   loreAliases: true, editorMerge: true };
 
 describe("worldInfo settings (v2.5 plan 01)", () => {

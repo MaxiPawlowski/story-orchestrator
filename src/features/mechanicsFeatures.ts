@@ -85,6 +85,14 @@ export const MECHANICS_FEATURES: readonly Feature[] = [
     settings: ["worldInfo.loreLifetime"], doc: "setup/settings-reference.md", status: "shipped", needs: ["story"],
   },
   {
+    id: "lore-while", name: "Lore while a gate holds", area: "world", audience: "author",
+    oneLine: "A story's lore_while rows switch lorebook entries on (or off) while a gate holds, and back when it stops.",
+    what: "Each row names a gate over the story's qualities and the entries it switches. The scan checks the gate against the current state every reply, "
+      + "so the entry comes and goes with the state; swipes, rollbacks and reopening agree because the state does. The entries rest off in their files.",
+    where: settingsAt("#so-wi-lore-while", "World & lore › Lore while a gate holds"),
+    settings: ["worldInfo.loreWhile"], guideTopic: "lore-while", doc: authorGuideDoc("lore-while"), status: "shipped", needs: ["story"],
+  },
+  {
     id: "lore-editor-merge", name: "Lorebook editor keeps story writes", area: "world", audience: "player",
     oneLine: "A save from SillyTavern's lorebook editor keeps what the story wrote to that book meanwhile.",
     what: "SillyTavern's editor saves the whole book from the copy it shows, which could undo a lore change the story made after the editor opened it. "

@@ -4,7 +4,7 @@ export interface NameSource {
     people?: ReadonlyArray<{ member?: string; name?: string; aliases?: readonly string[] }>;
     places?: ReadonlyArray<{ name?: string; location?: string; aliases?: readonly string[] }>;
   };
-  requirements?: { place_lore?: Readonly<Record<string, { entry: string }>> };
+  requirements?: { place_lore?: Readonly<Record<string, PlaceLoreName>> };
   scene_read?: { locations?: readonly string[] };
   factions?: ReadonlyArray<{ name: string }>;
 }
@@ -36,16 +36,24 @@ const named = (name: string, aliases: readonly string[]): NameMember | null => {
   return canonical && folds.length ? { id: canonical, name: canonical, folds, tokens: foldName(canonical).split(" ").filter(Boolean) } : null;
 };
 
+type PlaceLoreName = { entry: string } | ReadonlyArray<{ entry: string; when?: unknown }>;
+
+const placeLoreName = (binding: PlaceLoreName | undefined): string => {
+  if (!binding) return "";
+  if (!Array.isArray(binding)) return (binding as { entry: string }).entry;
+  return (binding as ReadonlyArray<{ entry: string; when?: unknown }>).find((entry) => entry.when === undefined)?.entry ?? "";
+};
+
 export const entityNames = (source: NameSource): NameMember[] => {
   const lore = source.requirements?.place_lore ?? {};
   const places = (source.codex?.places ?? []).map((entry) => {
     const name = entry.name?.trim() || entry.location?.trim() || "";
-    const bound = entry.location ? lore[entry.location]?.entry ?? "" : "";
+    const bound = entry.location ? placeLoreName(lore[entry.location]) : "";
     return named(name, [entry.location ?? "", bound, ...(entry.aliases ?? [])]);
   });
   const people = (source.codex?.people ?? []).filter((entry) => !entry.member).map((entry) => named(entry.name ?? "", entry.aliases ?? []));
   const covered = new Set(places.flatMap((entry) => entry?.folds ?? []));
-  const pinned = Object.entries(lore).filter(([place]) => !covered.has(foldName(place))).map(([place, binding]) => named(place, [binding.entry]));
+  const pinned = Object.entries(lore).filter(([place]) => !covered.has(foldName(place))).map(([place, binding]) => named(place, [placeLoreName(binding)]));
   const listed = [...(source.scene_read?.locations ?? []), ...(source.factions ?? []).map((faction) => faction.name)].map((name) => named(name, []));
   const all = [...places, ...people, ...pinned, ...listed].filter((entry): entry is NameMember => entry !== null);
   return all.filter((entry, at) => all.findIndex((other) => other.name === entry.name) === at);

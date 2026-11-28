@@ -445,9 +445,8 @@ export const readRequirements = (value: unknown, path: string, issues: string[])
   if (personas.length) requirements.personas = personas;
   if (members.length) requirements.members = members;
   if (lorebooks.length) requirements.lorebooks = lorebooks;
-  for (const key of ["place_lore", "people_lore"] as const) {
-    if (isRecord(value[key])) requirements[key] = value[key] as NonNullable<StoryRequirements[typeof key]>;
-  }
+  if (isRecord(value.place_lore)) requirements.place_lore = value.place_lore as NonNullable<StoryRequirements["place_lore"]>;
+  if (isRecord(value.people_lore)) requirements.people_lore = value.people_lore as NonNullable<StoryRequirements["people_lore"]>;
   return requirements;
 };
 
