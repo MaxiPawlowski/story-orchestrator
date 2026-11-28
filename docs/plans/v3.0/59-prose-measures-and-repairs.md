@@ -305,3 +305,14 @@ Repairs come after the counts, and each repair is blind-rated before it is switc
   fault (the `send_generate` verb waits for `#send_but`, hidden on a no-model lane; then 0 requests until the stub status).
 - **Real-model live gate: NOT run, so NOT green** (no model lane in this task). Owed: real replies with D3 on/off and the
   prefix gate on a model lane's `st-payload` JSONL.
+
+## Resume point (2026-11-28, paused on quota)
+
+- Done on `v3.0-59-d3`: D4 count (0%, below the 2% floor, repair not built), D3 built (`talk.historyRepair`, on),
+  gates:quick green, no-model scenario GREEN x2, prefix gate on real requests green (flip pair declared), payload goldens identical.
+- Full `npm run gates -- --jobs=1` (heavy.mjs pid 21604) got the lock at ~17:25Z and was still running at the pause; the
+  kill was refused, so it may finish on its own: log `C:\dev\so-lanes\82\debug\p59d3\gates.log`. Next: read that log; if it
+  was cut or red, rerun `node C:/dev/backups/story-orchestrator/heavy.mjs so-59-d3 -- npm run gates -- --jobs=1` and add
+  the line to the D3 gate record.
+- Owed: D2/D3 blind ratings (Sol), D3 real-model live gate. Lane 82 stopped; detached worktree `C:\dev\so-59-d3-base`
+  (master build for the goldens) can be removed.
