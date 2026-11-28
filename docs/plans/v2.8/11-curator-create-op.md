@@ -380,6 +380,12 @@ before the run.
 - Live: lane 61 (no-model), bundle `cf058e12` frozen from the worktree, `v30-inv1-curator-guards` x2: GREEN (291 s), GREEN (63 s);
   summary `C:/dev/so-lanes/batch-2026-11-28T21-11-05-580Z.json` (debug dir, not archived). After it the card message is built with
   a join instead of a template (error-copy guard); the text is identical.
+- Gates: `npm run gates:quick` green (495.9 s) before the first commit. Full `npm run gates` on the Vast CPU box
+  (`scripts/remote/vast-gates.mjs`, test:debug and test:plugin run locally): run 1 on `227a7217c` RED (test:release: plan 24 matrix row
+  missing for `check-pending`; test: error-copy guard on the hold message template), fixed in `2eb1c5f44`; run 2 on `2eb1c5f44`
+  (`20261128T214117-sygz34`, no `--resume`) every step green (jest 12,379 passed, 30 skipped) except test-storybook:ci: 3 timeouts in
+  `HelpPanel.stories.tsx` (untouched); one rerun with `-- --resume` (`20261128T214910-k9brrj`): test-storybook:ci 1,215/1,215, gates all
+  green, local build/test:debug/test:plugin green.
 - Model-lane curator scenarios (`v24-pf-curator-same-chat`, `v24-pf-curator-switch`) rely on a real curator in auto mode; a real
   destructive rewrite there now waits for review. Owed with the next model batch.
 
