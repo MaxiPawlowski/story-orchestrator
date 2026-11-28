@@ -6,21 +6,20 @@ import {
 import { evaluateGate, gateKeys } from "../gates";
 import { questEndings, type QuestEnding } from "../quests";
 import { isRecord } from "@utils/guards";
-import { addError, asString, isPrimitive, refuse, rejectUnknownKeys } from "./common";
+import { addError, asString, refuse, rejectUnknownKeys } from "./common";
 import { readGate, validateGate, validateLiteral } from "./gates";
 import { GAME_ID_PATTERN, readLabel } from "./checks";
-import { readCheckpointEffects } from "./checkpoints";
 import { readQuestRecapFields, readRecapFields, readRecapText } from "./recap";
+import { REWARD_KEYS, readPayout } from "./payout";
+import { SITUATION_KEYS, readSituation } from "./situationRead";
 
 const QUEST_KEYS = [
   "id", "title", "kind", "visible_when", "offered_when", "done_when", "failed_when", "steps", "requires", "progress", "labels", "giver", "author_note", "reward",
-  "recap", "recap_when", "promise", "resolutions", "precedence", "hold_when_ambiguous",
+  "recap", "recap_when", "promise", "resolutions", "precedence", "hold_when_ambiguous", ...SITUATION_KEYS,
 ] as const;
 const STEP_KEYS = ["text", "done_when", "failed_when", "visible_when", "progress", "optional", "alternative_of"] as const;
-const REWARD_KEYS = ["set", "effects", "label", "visible_when"] as const;
 const CONSEQUENCE_KEYS = ["id", "when", ...REWARD_KEYS] as const;
 const RESOLUTION_KEYS = ["id", "when", "label", "recap", "from", "consequences"] as const;
-const REWARD_EFFECT_KEYS = ["world_info", "cast_changes", "npc_replies"] as const;
 const MILESTONE_KEYS = ["id", "title", "when", "secret", "recap", "recap_when"] as const;
 export const QUEST_TEXT_MAX = 160;
 export const QUEST_LABEL_SOFT_MAX = 40;
@@ -77,32 +76,6 @@ const readSteps = (value: unknown, path: string, errors: ValidationError[]): Que
   if (value === undefined) return [];
   if (!Array.isArray(value)) return refuse(errors, path, "steps are a list", []);
   return value.map((entry, index) => readStep(entry, `${path}.${index}`, errors)).filter((step): step is QuestStep => step !== null);
-};
-
-const readRewardSet = (value: unknown, path: string, errors: ValidationError[]): QuestReward["set"] => {
-  if (value === undefined) return undefined;
-  if (!isRecord(value)) return refuse(errors, path, "set is {qualityKey: value or {add}}", undefined);
-  const set: NonNullable<QuestReward["set"]> = {};
-  Object.entries(value).forEach(([key, write]) => {
-    if (isPrimitive(write)) set[key] = write;
-    else if (isRecord(write) && typeof write.add === "number" && Number.isFinite(write.add)) set[key] = { add: write.add };
-    else addError(errors, `${path}.${key}`, "a reward writes a literal or {add: number}");
-  });
-  return Object.keys(set).length ? set : undefined;
-};
-
-const readPayout = (value: Record<string, unknown>, path: string, errors: ValidationError[]): QuestReward => {
-  if (value.effects !== undefined && isRecord(value.effects)) rejectUnknownKeys(value.effects, REWARD_EFFECT_KEYS, `${path}.effects`, errors);
-  else if (value.effects !== undefined) addError(errors, `${path}.effects`, "effects is {world_info?, cast_changes?, npc_replies?}");
-  const effects = isRecord(value.effects) ? readCheckpointEffects(value.effects, `${path}.effects`, errors) : null;
-  (effects?.npc_replies ?? []).forEach((reply, index) => {
-    if (reply.trigger !== "onEnter") addError(errors, `${path}.effects.npc_replies.${index}.trigger`, "a reward's reply fires once, when the reward lands: trigger onEnter");
-  });
-  const set = readRewardSet(value.set, `${path}.set`, errors);
-  const label = readLabel(value.label, `${path}.label`, errors);
-  const visible = optionalGate(value.visible_when, `${path}.visible_when`, errors);
-  const kept = effects ? Object.fromEntries(Object.entries(effects).filter(([key]) => (REWARD_EFFECT_KEYS as readonly string[]).includes(key))) : {};
-  return { ...(set ? { set } : {}), ...(Object.keys(kept).length ? { effects: kept } : {}), ...(label ? { label } : {}), ...(visible ? { visible_when: visible } : {}) };
 };
 
 const readReward = (value: unknown, path: string, errors: ValidationError[]): QuestReward | undefined => {
@@ -222,7 +195,7 @@ const questOptions = (value: Record<string, unknown>, path: string, errors: Vali
     ...(visible ? { visible_when: visible } : {}), ...(offered ? { offered_when: offered } : {}), ...(failed ? { failed_when: failed } : {}),
     ...(requires ? { requires } : {}), ...(labels ? { labels } : {}), ...(giver ? { giver } : {}), ...(note ? { author_note: note } : {}), ...(reward ? { reward } : {}),
     ...(promise ? { promise: true } : {}), ...(resolutions ? { resolutions } : {}), ...(precedence ? { precedence } : {}),
-    ...(value.hold_when_ambiguous === true ? { hold_when_ambiguous: true } : {}),
+    ...(value.hold_when_ambiguous === true ? { hold_when_ambiguous: true } : {}), ...readSituation(value, path, errors),
   };
 };
 
@@ -343,7 +316,7 @@ const checkProgress = (progress: QuestProgress | undefined, path: string, qualit
   if (progress && type !== "int" && type !== "float") addError(errors, `${path}.progress.quality`, "progress counts a declared int or float");
 };
 
-const checkSet = (set: QuestReward["set"], at: string, qualityByKey: Record<string, Quality>, reserved: ReadonlySet<string>, strict: boolean, errors: ValidationError[]) => {
+export const checkSet = (set: QuestReward["set"], at: string, qualityByKey: Record<string, Quality>, reserved: ReadonlySet<string>, strict: boolean, errors: ValidationError[]) => {
   Object.entries(set ?? {}).forEach(([key, write]) => {
     const quality = qualityByKey[key];
     const path = `${at}.set.${key}`;

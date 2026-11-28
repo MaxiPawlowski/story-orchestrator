@@ -459,6 +459,6 @@ export const DIAGNOSTIC_GUIDE_TOPIC: Record<DiagnosticCode, GuideTopicId> = {
   ...OFFER_DIAGNOSTIC_TOPICS,
   "consequence-write-conflict": "quest-consequences",
   "quest-label-long": "quest-resolutions",
-  "quest-reads-unlatched-flag": "quest-resolutions",
+  "quest-reads-unlatched-flag": "quest-resolutions", "pressure-fails-untaken-quest": "quest-pressures",
 };
 

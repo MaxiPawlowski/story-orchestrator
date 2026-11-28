@@ -1,0 +1,115 @@
+{
+  "model": "none",
+  "_note": "v3.0 plan 49 (no-model lane): an invented flooded-mill quest with stakes, a stakeholder and two pressures. Idle replies move nothing; each false-to-true dam edge counts once, a delete takes an edge back, threshold 2 latches once with its set (town_worry +1) and posts its scripted narrator line through the earned-effects path; the river clock reaches the player only after saw_river, with no stakes, want or threshold label anywhere in the player-mode snapshot (the story library's raw records aside) or the page text (assert-player-clean); the narrator's private block carries the want and the stakes; a night passing on a transition is counted by the story-time pressure on the next reply, not twice. No model call: extraction is pinned to SCENE_NONE. Run: node scripts/debug/so-scenario.mts run test/scenarios/v30-49-pressures.json --sandbox --group 'Group: Arin, DM Narrator', twice.",
+  "requires": {
+    "lane": "no-model",
+    "group": "Group: Arin, DM Narrator",
+    "members": [
+      "Arin",
+      "DM Narrator"
+    ],
+    "judge": "off",
+    "briefingDraft": "off",
+    "innerBeat": "off",
+    "authorView": true
+  },
+  "steps": [
+    {
+      "eval": "for (const key of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[key]; globalThis.storyOrchestratorDebugExtractionResponse = 'SCENE_NONE'; const ctx = SillyTavern.getContext(); for (let id = ctx.chat.length - 1; id >= 0; id -= 1) await ctx.deleteMessage(id, undefined, false); return { cleared: ctx.chat.length === 0 };"
+    },
+    {
+      "import_story": {
+        "file": "v30-49-pressures.story.json"
+      }
+    },
+    {
+      "log": true,
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; rt.setUiSettings({ authorView: true }); rt.setExtractionSettings({ cadence: 0, stabilityLag: 0 }); const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); const until = async (test, ms, what) => { const end = Date.now() + ms; for (;;) { const value = await test(); if (value) return value; if (Date.now() > end) throw new Error('timed out after ' + ms + ' ms: ' + what); await pause(200); } }; const values = () => rt.getEngineState()?.blackboard?.values ?? {}; const settled = async () => { const ctx = SillyTavern.getContext(); await until(() => rt.getEngineState()?.lastMessageId === ctx.chat.length - 1, 10000, 'the boundary for the last row'); await pause(300); }; const write = async (deltas) => { rt.engine.enqueue({ source: 'mechanical', blackboardVersionSum: 0, deltas: Object.entries(deltas).map(([q, v]) => ({ q, v, source: 'extractor', writer: 'manual' })) }); await rt.commitBoundary(); await pause(300); }; const pressures = () => { const v = values(); return { river: v.pressure_flood_river, season: v.pressure_flood_season, t: v.pressure_flood_season_t_0, at2: v.pressure_flood_river_at_2, worry: v.town_worry }; }; globalThis.__p49 = { rt, pause, until, values, settled, write, pressures }; const keys = Object.keys(rt.getStory()?.qualityByKey ?? {}).filter((key) => key.startsWith('pressure_')); if (keys.length !== 8) throw new Error('compiled pressure keys: ' + JSON.stringify(keys)); return { keys };"
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" The miller wrings his hands at the door."
+    },
+    {
+      "log": true,
+      "eval": "const p = globalThis.__p49; await p.settled(); const now = p.pressures(); if (now.river !== 0 || now.season !== 0 || now.t !== 0) throw new Error('start: ' + JSON.stringify(now)); globalThis.__p49.idleFrom = JSON.stringify(now); return now;"
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" Rain drums on the mill roof."
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" The wheel turns slowly."
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" A dog barks in the yard."
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" Flour dust drifts in the lamplight."
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" The miller pours a cup of cider."
+    },
+    {
+      "log": true,
+      "eval": "const p = globalThis.__p49; await p.settled(); const now = JSON.stringify(p.pressures()); if (now !== p.idleFrom) throw new Error('an idle reply moved a pressure: ' + p.idleFrom + ' -> ' + now); return { idle: 5, pressures: now };"
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" Upstream, the old dam groans."
+    },
+    {
+      "log": true,
+      "eval": "const p = globalThis.__p49; await p.settled(); await p.write({ dam_damaged: true }); if (p.pressures().river !== 1) throw new Error('the dam edge did not count: ' + JSON.stringify(p.pressures())); return p.pressures();"
+    },
+    {
+      "log": true,
+      "eval": "const p = globalThis.__p49; const ctx = SillyTavern.getContext(); const id = ctx.chat.length - 1; if (!String(ctx.chat[id]?.mes ?? '').includes('old dam groans')) throw new Error('the last row is not the dam line'); await ctx.deleteMessage(id, undefined, false); await p.until(() => p.values().pressure_flood_river === 0, 15000, 'the rollback of the dam edge'); const v = p.values(); if (v.pressure_flood_river_was_0 === true) throw new Error('the rule memory survived the rollback'); return p.pressures();"
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" Upstream, the old dam groans again."
+    },
+    {
+      "log": true,
+      "eval": "const p = globalThis.__p49; await p.settled(); await p.write({ dam_damaged: true }); if (p.pressures().river !== 1) throw new Error('the dam edge after the rollback did not count: ' + JSON.stringify(p.pressures())); return p.pressures();"
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" Men shore up the dam for a while."
+    },
+    {
+      "log": true,
+      "eval": "const p = globalThis.__p49; await p.settled(); await p.write({ dam_damaged: false }); if (p.pressures().river !== 1) throw new Error('a falling gate moved the pressure'); return p.pressures();"
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" The patch on the dam bursts."
+    },
+    {
+      "log": true,
+      "eval": "const p = globalThis.__p49; await p.settled(); await p.write({ dam_damaged: true }); const now = p.pressures(); if (now.river !== 2 || typeof now.at2 !== 'number' || now.worry !== 1) throw new Error('threshold 2: ' + JSON.stringify(now)); await p.until(() => SillyTavern.getContext().chat.some((row) => String(row.mes).includes('Water spills over the lower fields.')), 15000, 'the threshold reply to post'); return { now };"
+    },
+    {
+      "log": true,
+      "eval": "const p = globalThis.__p49; const rt = p.rt; await p.settled(); rt.setUiSettings({ authorView: false }); await p.pause(800); const hidden = (rt.getSnapshot().game?.widgets ?? []).find((w) => w.id === 'river'); if (hidden) throw new Error('the river clock shows before saw_river'); await p.write({ saw_river: true }); await p.pause(500); const clock = (rt.getSnapshot().game?.widgets ?? []).find((w) => w.id === 'river'); if (!clock || clock.body?.kind !== 'clock' || clock.body.filled !== 2 || clock.body.segments !== 4 || clock.body.label !== 'The rising river') throw new Error('river clock: ' + JSON.stringify(clock)); const hits = []; const walk = (v, p) => { if (typeof v === 'string') { if (/SO49(STAKES|WANTS|CUE)/.test(v)) hits.push(p); return; } if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, p + '.' + k); }; const { library: _library, ...shown } = rt.getSnapshot(); walk(shown, 'snapshot'); if (/SO49(STAKES|WANTS|CUE)/.test(document.body.innerText)) hits.push('page text'); if (hits.length) throw new Error('a player surface carries situation text at ' + hits.slice(0, 10).join(', ')); return { clock: clock.body };"
+    },
+    {
+      "ui": {
+        "action": "assert-player-clean"
+      }
+    },
+    {
+      "log": true,
+      "eval": "const p = globalThis.__p49; p.rt.setUiSettings({ authorView: true }); await p.pause(500); const ctx = SillyTavern.getContext(); const index = ctx.characters.findIndex((c) => c.name === 'DM Narrator'); if (index < 0) throw new Error('no DM Narrator card'); p.rt.onMemberDrafted(index); await p.pause(500); const block = p.rt.getAppliedEpistemicBlock(); if (!block.includes('SO49WANTS') || !block.includes('SO49STAKES')) throw new Error('the stakeholder private block lacks the want or stakes: ' + block.slice(0, 600)); return { block: block.slice(0, 400) };"
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" Night falls over the mill."
+    },
+    {
+      "log": true,
+      "eval": "const p = globalThis.__p49; await p.settled(); await p.write({ left_mill: true }); const v = p.values(); if (p.rt.getEngineState().activeCheckpointId !== 'morning' || v.story_time !== 4) throw new Error('the night did not pass: ' + JSON.stringify({ at: p.rt.getEngineState().activeCheckpointId, time: v.story_time })); if (v.pressure_flood_season !== 0) throw new Error('the transition reply counted story time early'); return p.pressures();"
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" Morning light finds the mill still standing."
+    },
+    {
+      "log": true,
+      "eval": "const p = globalThis.__p49; await p.settled(); const now = p.pressures(); if (now.season !== 1 || now.t !== 4) throw new Error('story time: ' + JSON.stringify(now)); return now;"
+    }
+  ]
+}

@@ -146,8 +146,10 @@ export class StoryEngine {
   private readonly advanceCallbacks = new Set<(transition: NormalizedTransition) => void>();
 
   private questSwitch: () => boolean = () => true;
+  private pressureSwitch: () => boolean = () => true;
   constructor(private readonly host: EngineHost = DEFAULT_HOST) {}
   useQuestSwitch(read: () => boolean): void { this.questSwitch = read; }
+  usePressureSwitch(read: () => boolean): void { this.pressureSwitch = read; }
 
   hydrateRepair: string | null = null;
 
@@ -270,7 +272,7 @@ export class StoryEngine {
     blackboard.setWriteBoundary(this.boundary + 1, normalizedContext.lastMessageId);
     const queue = actPass(story, this.queue.drainAtBoundary(blackboard), this.boundary + 1, blackboard);
     this.refreshMechanicalQualities(appliedKeys(queue, normalizedContext.lastMessageId), this.boundary + 1);
-    this.latchPass(this.boundary + 1);
+    this.latchPass(this.boundary + 1, "first");
 
     const outgoing = story.outgoingByCheckpoint[this.activeCheckpointId] ?? [];
     const evaluated = blackboard.snapshot().values;
@@ -289,7 +291,7 @@ export class StoryEngine {
       effects = checkpoint?.effects ?? null;
       applyCardEntry(story, this.activeCheckpointId, blackboard, this.boundary + 1);
       this.entryPass(this.boundary + 1, normalizedContext.lastMessageId);
-      this.latchPass(this.boundary + 1);
+      this.latchPass(this.boundary + 1, "after-entry");
       this.advanceCallbacks.forEach((callback) => callback(fired));
     }
 
@@ -342,7 +344,7 @@ export class StoryEngine {
     this.stagedFrom = this.visitedPath.length - 1;
     applyCardEntry(story, id, this.requireBlackboard(), this.boundary + 1);
     this.entryPass(this.boundary + 1, normalizedContext.lastMessageId);
-    this.latchPass(this.boundary + 1);
+    this.latchPass(this.boundary + 1, "first");
     this.boundary += 1;
     const after = this.serialize();
     this.boundaryLog.push({ at: this.host.now(), boundary: this.boundary, before, after, fired: null, source: "manual", context: normalizedContext, queue, evaluated: null });
@@ -508,13 +510,13 @@ export class StoryEngine {
     for (const writer of writers) for (const delta of writer(story, view)) blackboard.applyDelta({ q: delta.q, v: delta.v, source: "code" });
   }
 
-  private latchPass(boundary: number): void {
+  private latchPass(boundary: number, phase: "first" | "after-entry"): void {
     const writers = gameLayer()?.latchWriters;
     if (!writers?.length) return;
     const story = this.requireStory();
     const blackboard = this.requireBlackboard();
     const [chance, enabled] = [this.host.chanceIds?.() ?? undefined, this.host.enabled?.() ?? undefined];
-    const view = { boundary, values: blackboard.entries(), visitedPath: this.visitedPath, activeCheckpointId: this.activeCheckpointId,
+    const view = { boundary, phase, pressures: this.pressureSwitch(), values: blackboard.entries(), visitedPath: this.visitedPath, activeCheckpointId: this.activeCheckpointId,
       ...(chance ? { chance } : {}), ...(enabled ? { enabled } : {}) };
     for (const writer of writers) for (const delta of writer(story, view)) blackboard.applyDelta({ q: delta.q, v: delta.v, source: "code" });
   }

@@ -13,6 +13,7 @@ import type { RunOwnership } from "./runToken";
 import { findStoryRecord, saveStoryRecord } from "./storyLibrary";
 import { getGlobalSettings } from "./settingsStore";
 import { storyRecordOn } from "./recordSwitch";
+import { pressuresOn } from "./situationSwitch";
 import { DIRECTOR_CRITIC_TIMEOUT_MS } from "@judge/policy";
 import type { LoadedStory, RuntimeExtras } from "./types";
 
@@ -106,7 +107,7 @@ export function wireLiving(wiring: LivingWiring): LivingPort {
       const extras = wiring.extras();
       return {
         log: engine.stateLog, refs: extras.recap?.refs ?? [], ledger: extras.effects?.ledger ?? [], echoes: extras.echoes ?? null, rumors: extras.rumors ?? null,
-        recordOn: storyRecordOn(wiring.view.getStory(), extras.overrides), tension: extras.tension?.history ?? [],
+        recordOn: storyRecordOn(wiring.view.getStory(), extras.overrides), tension: extras.tension?.history ?? [], pressuresOn: pressuresOn(),
       };
     },
     sceneDrawn: (record) => {

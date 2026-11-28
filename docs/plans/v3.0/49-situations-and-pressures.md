@@ -1,6 +1,6 @@
 # v3.0 49 — Situations and pressures
 
-Status 2026-11-08: PLANNED (docs only). Depends on 48. Kept separate from 48: 48 changes how a quest ends; this plan
+Status 2026-11-28: BUILT on branch `v3.0-49-situations` (quest fields + pressures), not merged; no-model scenario run, real-model journey (five trials) and Sol rating owed (§Build 2026-11-28). Was 2026-11-08: PLANNED (docs only). Depends on 48. Kept separate from 48: 48 changes how a quest ends; this plan
 adds what happens around a quest while nobody resolves it. It also takes the "world pressures" half of Astra's faction
 idea, so 53 is left with belief and trust.
 
@@ -144,3 +144,38 @@ but both touch `validate/gameLayer.ts`, so merge one after the other.
 
 - 56 C7 is not built: story time does not move from talk alone. An offered quest and a time pressure never lapse or
   advance because the player kept chatting. The "50 idle turns: 0 moves" floor stands as written; no C7 fixture.
+
+## Build 2026-11-28 (as built, scope per §Review and §Decisions)
+
+Situation fields live on the quest; no top-level `situations[]`; no optional/alternative steps (48 has them); no 56 C7.
+
+- Schema (`engine/pressureSchema.ts`, re-exported by `gameSchema.ts`): `quests[].stakes` (<= 400), `stakeholders[] {who, wants}` (<= 6, wants <= 240),
+  `discoveries[]` (`"people:<entry>.<fact>"` / `"places:<entry>.<fact>"`, <= 12), `pressures[] {id, label?, max (1-12), advance, recede?, at, visible_when?}` (<= 4 a quest).
+  A rule is `{when: gate}` or `{every: {parts|days}}`; a threshold is `{value, label?, set?, effects?}` (effects = the consequence shape: world_info, cast_changes, npc_replies onEnter).
+- Read: `validate/situationRead.ts` (called from `readQuest`); reward/consequence payout readers moved to `validate/payout.ts` (shared, no behaviour change).
+  Check: `validate/situations.ts` `checkSituations` (game layer, after factions): `who` = roster or faction id; discovery = an existing codex fact; `every` needs the clock;
+  a gate leaf on a turn-paced key (`message_count`, `messages_in_checkpoint`, `elapsed`, `player_turns_in_checkpoint`, agenda waits, mood ages) is refused (`pressure-moves-on-talk`);
+  a gate holding at start is refused; threshold `set` = code qualities only (`checkSet` strict: no clock, quest latch, standing) plus no pressure or commitment key (I6),
+  and a key a quest consequence/reward also writes is refused when either write is a literal (`pressure-write-conflict`). Authored `pressure_*` qualities are refused.
+- Compiled code keys (`addPressureQualities`, hooked into the game layer's `addRewardQualities`): `pressure_<quest>_<id>` int, `range [0,max]`, start 0;
+  `_was_<n>` bool per gate rule; `_t_<n>` int per time rule (n over advance then recede); `_at_<value>` latching int.
+- Engine (`engine/pressures.ts` `pressureLatches`, last in `GAME_LAYER.latchWriters`): runs while the quest is not closed, reads one frozen snapshot (shuffle-free),
+  gate rule counts a false->true edge, time rule counts whole periods since its last count (first sight only records the time), clamp to `[0,max]`,
+  thresholds latch the boundary they are first reached and keep it, sets aggregate like consequences (adds summed, first literal by quest/pressure/value order).
+  A6 seam: `latchPass(boundary, "first" | "after-entry")`; the view carries `phase` and `pressures` (switch); pressures skip `after-entry`; `activateCheckpoint`'s single pass is `first`.
+  Switch read through `engine.usePressureSwitch` (like `useQuestSwitch`).
+- Rollback: `ROLLBACK_DETECTORS` entry `situations` (prefix `pressure_`, only for stories with pressures).
+- Effects: threshold `world_info` joins `gatedWorldInfo` (census) and `earnedWorldInfo` (replay); `gamePort` dispatches landed thresholds with effects as earned kind `pressure`
+  (ledger origin kind `pressure`). Story update: a reached threshold whose effects changed is `quest-threshold-effects-changed-reached` (invalidating), other edits compatible.
+- N2 projections: crossings (`pressureCrossings` -> `engagementSignals.pressures` via `pressureCrossingsFrom`, label = pressure label or quest title, cue = threshold label,
+  dropped/without cue when the resting filter would change them); nearness (`pressureNearness` -> 51 `CandidateSources.pressures`, kind `pressure`, urgency = value/next threshold,
+  offered at >= 0.5, `PRESSURE_NEAR_SHARE`). Both empty with the pressures switch off.
+- Who hears it: a stakeholder's want (and the quest's stakes) reaches only that member's private block (a faction's want: its members), through `addPrivateSource`
+  (held-secret filtered), only while the quest is open; the living director gets one line per open quest (`DIRECTOR_SITUATIONS_TITLE`) through `inputs.scrub`.
+  Player: only a `clock` widget bound to `pressure_<quest>_<id>` (validation allows it without a public display; segments = max), only while `visible_when` holds.
+- Studio warning `pressure-fails-untaken-quest` (a resolution from offered whose gate reads a pressure).
+- Switches: feature rows `situations` (`featureSwitches.situations`) and `situation-pressures` (`featureSwitches.situationPressures`), both on; `runtime/situationSwitch.ts`.
+- Guide: topics `situations`, `quest-pressures` (story-guide.md, `guideTopicsQuests.ts`, Studio game tab); `npm run docs:guide`, `npm run docs:settings`; setup-path rows.
+- Decisions made while building (for the owner): pressures stop when the quest closes (they run while hidden or offered: the world moves before the player knows);
+  a stakeholder also receives the quest's stakes; threshold labels are author/prompt copy, never shown to the player; `discoveries` only validates and names facts (no new latch, no surface yet);
+  the time rule's first sight records the time without counting (adding a pressure mid-chat starts at 0); the 55 recipe still writes its pressure into `author_note`.

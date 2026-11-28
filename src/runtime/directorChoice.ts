@@ -4,11 +4,13 @@ import {
   chooseCandidate, choiceSince, type CandidateSources, type ChoiceIds, type ConsequenceSource, type DirectorChoice, type RelationshipMove,
 } from "@generation/living/candidates";
 import { buildStoryRecord, recordLabel, type StoryRecordSources } from "./storyRecord";
+import { gameLayer } from "@engine/validate/gameLayer";
 
 export interface ChoiceSources extends Pick<StoryRecordSources, "refs" | "ledger" | "echoes" | "rumors"> {
   log: readonly BoundaryLogEntry[];
   recordOn: boolean;
   tension: readonly TensionPoint[];
+  pressuresOn?: boolean;
 }
 
 export interface ChoicePlanInput {
@@ -54,6 +56,8 @@ export function candidateSources(input: ChoicePlanInput, since: number): Candida
     consequences: consequenceSources(story, sources, since, state.boundary),
     relationships: relationshipMoves(story, sources.log, state.blackboard.values, since),
     afterPeak: relaxActive(sources.tension, sources.log),
+    pressures: sources.pressuresOn === false || !story.quests?.some((quest) => quest.pressures?.length) ? []
+      : gameLayer()?.situations.pressureNearness(story, state.blackboard.values) ?? [],
   };
 }
 

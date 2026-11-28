@@ -6,6 +6,7 @@ import type { MemberCue, MemberTopic, StoryNorm, TopicTier } from "@engine/cueSc
 import type { StoryEcho } from "@engine/echoSchema";
 import type { BackdropEffect, BackdropLayerEntry } from "@engine/backdropSchema";
 import type { Checkpoint, CheckpointEffects, NpcReplyEffect, Quality, Quest, QuestConsequence, QuestResolution, QuestStep, RosterMember, Story, StoryTalkDefaults, TalkControl, Transition } from "@engine/index";
+import type { PressureThreshold, QuestPressure, QuestStakeholder } from "@engine/pressureSchema";
 import { GUIDE_TOPICS, type GuideTopicId } from "./guideTopics";
 import { PENDING_GUIDE_TOPICS, readGuide } from "./guideRead";
 
@@ -106,8 +107,13 @@ const QUEST: Record<keyof Quest, Covered> = {
   id: "quests", title: "quests", kind: { none: "always side: the main line is the checkpoint graph" }, visible_when: "quests", offered_when: "quests", done_when: "quests",
   failed_when: "quests", steps: "quests", requires: "quests", progress: "quests", labels: "quests", giver: "quests", author_note: { none: "author copy, never shown; in the quests section" },
   reward: "quests", promise: "quests", recap: "consequences", recap_when: "consequences", resolutions: "quest-resolutions", precedence: "quest-resolutions",
-  hold_when_ambiguous: "quest-resolutions",
+  hold_when_ambiguous: "quest-resolutions", stakes: "situations", stakeholders: "situations", discoveries: "situations", pressures: "quest-pressures",
 };
+const QUEST_STAKEHOLDER: Record<keyof QuestStakeholder, Covered> = { who: "situations", wants: "situations" };
+const QUEST_PRESSURE: Record<keyof QuestPressure, Covered> = {
+  id: "quest-pressures", label: "quest-pressures", max: "quest-pressures", advance: "quest-pressures", recede: "quest-pressures", at: "quest-pressures", visible_when: "quest-pressures",
+};
+const PRESSURE_THRESHOLD: Record<keyof PressureThreshold, Covered> = { value: "quest-pressures", label: "quest-pressures", set: "quest-pressures", effects: "quest-pressures" };
 const QUEST_STEP: Record<keyof QuestStep, Covered> = {
   text: { none: "the step's player line" }, done_when: "quests", failed_when: "quests", visible_when: "quests", progress: "quests", optional: "quests", alternative_of: "quests",
 };
@@ -118,7 +124,8 @@ const QUEST_CONSEQUENCE: Record<keyof QuestConsequence, Covered> = {
   id: "quest-consequences", when: "quest-consequences", set: "quest-consequences", effects: "quest-consequences", label: "quest-consequences", visible_when: "quest-consequences",
 };
 const TABLES: Array<[string, Record<string, Covered>]> = [
-  ["quests[]", QUEST], ["quests[].steps[]", QUEST_STEP], ["quests[].resolutions[]", QUEST_RESOLUTION], ["quests[].resolutions[].consequences[]", QUEST_CONSEQUENCE],
+  ["quests[]", QUEST], ["quests[].steps[]", QUEST_STEP], ["quests[].stakeholders[]", QUEST_STAKEHOLDER], ["quests[].pressures[]", QUEST_PRESSURE],
+  ["quests[].pressures[].at[]", PRESSURE_THRESHOLD], ["quests[].resolutions[]", QUEST_RESOLUTION], ["quests[].resolutions[].consequences[]", QUEST_CONSEQUENCE],
   ["checkpoints[].talk_control", TALK_CONTROL], ["talk_defaults", TALK_DEFAULTS], ["backdrop", BACKDROP], ["backdrop.layers[]", BACKDROP_LAYER], ["checkpoints[].effects.npc_replies[]", NPC_REPLY],
   ["polish", STORY_POLISH],
   ["roster[].cues[]", CUE], ["roster[].topics[]", TOPIC], ["roster[].topics[].tiers[]", TIER], ["norms[]", NORM], ["echoes[]", ECHO],

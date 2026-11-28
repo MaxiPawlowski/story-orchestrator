@@ -20,6 +20,20 @@ export const QUEST_GUIDE_TOPICS = {
       + "false then, never later. set writes declared code qualities (adds summed once, never faction standing: gate a faction move on the resolution); effects switch world_info, "
       + "cast_changes, npc_replies (onEnter). The player sees label once applied and visible_when holds. Other quests see them next boundary.",
   },
+  situations: {
+    title: "Quest situations",
+    fields: "stakes, stakeholders[], who, wants, discoveries[]",
+    text: "A quest is also a situation: stakes (author copy, at most 400 characters) says what is at stake; stakeholders [{who, wants}] name a roster id or a faction id and what "
+      + "they want there. A want reaches only that character's private notes (a faction's want, its members'), stakes go with it and to the story director, all through the "
+      + "secret filter, only while the quest is open; never a player surface. discoveries [\"people:<entry>.<fact>\" or \"places:<entry>.<fact>\"] name the codex facts that belong to it.",
+  },
+  "quest-pressures": {
+    title: "Quest pressures",
+    fields: "pressures[], id, label, max, advance, recede, every, parts, days, at, value, visible_when, pressure_<quest>_<id>",
+    text: "Int 0..max, moves while the quest is open. Rules: {when: gate} counts each time it turns true; {every: {parts|days}} counts story time (needs the clock). "
+      + "Never talk alone: gates on message_count, turns, elapsed or waits are refused. at [{value, label, set, effects}] latches once: set writes code qualities "
+      + "(no standing, quest latch, promise or pressure), effects world_info, cast_changes, npc_replies. Player sees it only on a clock widget bound to it, while visible_when holds.",
+  },
   "situation-recipes": {
     title: "Situation recipes",
     fields: "quests[], resolutions[], consequences[], author_note",

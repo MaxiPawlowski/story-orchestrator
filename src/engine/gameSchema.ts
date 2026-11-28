@@ -3,6 +3,7 @@ import type { GateNode, NpcReplyEffect, PrimitiveValue } from "./schema";
 export * from "./codexSchema";
 export * from "./observationSchema";
 export * from "./offerSchema";
+export * from "./pressureSchema";
 
 export const QUALITY_DISPLAY_AS = ["meter", "count", "word", "item", "boxes"] as const;
 export type QualityDisplayAs = (typeof QUALITY_DISPLAY_AS)[number];
@@ -108,6 +109,10 @@ export interface Quest {
   resolutions?: QuestResolution[];
   precedence?: string[];
   hold_when_ambiguous?: boolean;
+  stakes?: string;
+  stakeholders?: import("./pressureSchema").QuestStakeholder[];
+  discoveries?: string[];
+  pressures?: import("./pressureSchema").QuestPressure[];
 }
 
 export interface RecapText {

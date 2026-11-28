@@ -85,6 +85,7 @@ const effectWorldInfo = (item: unknown) => readWorldInfoEffect(isRecord(item) &&
 const questRewardWorldInfo = (story: unknown) => listOf(story, "quests").flatMap((quest) => [
   effectWorldInfo(isRecord(quest) ? quest.reward : undefined),
   ...listOf(quest, "resolutions").flatMap((resolution) => listOf(resolution, "consequences").map(effectWorldInfo)),
+  ...listOf(quest, "pressures").flatMap((pressure) => listOf(pressure, "at").map(effectWorldInfo)),
 ]);
 
 const agendaWorldInfo = (story: unknown) => (isRecord(story) && Array.isArray(story.roster) ? story.roster : [])

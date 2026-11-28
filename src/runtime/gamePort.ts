@@ -39,6 +39,13 @@ const loreWhileLanded = (story: NormalizedStory, entry: BoundaryLogEntry): Earne
   (loreWhileMoved(story, entry.before.blackboard.values, entry.after.blackboard.values)
     ? [{ kind: "lore-while" as const, id: `lore_while@${String(entry.boundary)}`, name: "lore_while", effects: { world_info: loreWhileWorldInfo(story, entry.after.blackboard.values) } }] : []);
 
+const pressuresLanded = (story: NormalizedStory, entry: BoundaryLogEntry): EarnedEffects[] => (story.quests?.some((quest) => quest.pressures?.length)
+  ? gameLayer()?.situations.landedThresholds(story, entry.before.blackboard.values, entry.after.blackboard.values) ?? [] : [])
+  .flatMap((item) => (item.threshold.effects
+    ? [{
+      kind: "pressure" as const, id: `${item.quest.id}:${item.pressure.id}:${item.threshold.value}`, name: item.pressure.label ?? item.quest.title, effects: item.threshold.effects,
+    }] : []));
+
 export function createGamePort(deps: GamePortDeps) {
   const dispatch = async (story: NormalizedStory, landed: EarnedEffects[], entry: BoundaryLogEntry) => {
     const run = beginRun(deps.ownership);
@@ -68,7 +75,8 @@ export function createGamePort(deps: GamePortDeps) {
         void deps.persist();
         deps.notify();
       }
-      const landed = [...consequencesLanded(loaded.story, entry), ...agendaLanded(loaded.story, entry), ...commitmentsKept(loaded.story, entry), ...loreWhileLanded(loaded.story, entry)];
+      const landed = [...consequencesLanded(loaded.story, entry), ...agendaLanded(loaded.story, entry), ...commitmentsKept(loaded.story, entry), ...loreWhileLanded(loaded.story, entry),
+        ...pressuresLanded(loaded.story, entry)];
       if (landed.length) void dispatch(loaded.story, landed, entry);
     },
     outcomeBlock: (): string | null => {

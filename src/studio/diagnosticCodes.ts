@@ -100,4 +100,5 @@ export const DIAGNOSTIC_CODES = [
   "consequence-write-conflict",
   "quest-label-long",
   "quest-reads-unlatched-flag",
+  "pressure-fails-untaken-quest",
 ] as const;

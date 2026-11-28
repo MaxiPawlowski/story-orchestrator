@@ -2,7 +2,7 @@ import { progressQualityForAnchor } from "./convergence";
 import { questLatchesMoved, questLatchKeys } from "./quests";
 import {
   CLOCK_MOVED_KEY, CLOCK_STORY_TIME_KEY, TIME_REACHED_PREFIX, TURN_OOC_KEY, agendaChapterKey, agendaRepeatsKey, agendaStepKey, agendaWaitKey, clockStart, isCodexKey,
-  isObservationKey, isStoryTimeKey, moodAgeKey, moodSceneKey, moodWasKey, isCommitKey, isFactionKey, isLabelKey, type NormalizedStory,
+  isObservationKey, isPressureKey, isStoryTimeKey, moodAgeKey, moodSceneKey, moodWasKey, isCommitKey, isFactionKey, isLabelKey, type NormalizedStory,
 } from "./schema";
 import { PLAYER_TURNS_KEY } from "./stretch";
 import { isCueKey, isTopicKey } from "./cueKeys";
@@ -70,6 +70,7 @@ export const ROLLBACK_DETECTORS: readonly RollbackDetector[] = [
     },
   },
   byPrefix("factions", isFactionKey, (story) => Boolean(story.factions?.length)),
+  byPrefix("situations", isPressureKey, (story) => Boolean(story.quests?.some((quest) => quest.pressures?.length))),
   byPrefix("relationship-labels", isLabelKey, lived),
   byPrefix("commitments", isCommitKey, lived),
   byPrefix("cues", isCueKey, lived),

@@ -58,6 +58,7 @@ export function releasePlan(owners: unknown[], keep: unknown | null): WorldInfoB
 export const earnedWorldInfo = (story: NormalizedStory, values: Readonly<Record<string, unknown>>): unknown[] => [
   ...(story.life ? gameLayer()?.life.lifeWorldInfo(story, values) ?? [] : []),
   ...(story.lore_while && loreWhileOn() ? loreWhileWorldInfo(story, values) : []),
+  ...(story.quests?.some((quest) => quest.pressures?.length) ? gameLayer()?.situations.pressureWorldInfo(story, values) ?? [] : []),
 ];
 
 export interface EarnedSwitches {
