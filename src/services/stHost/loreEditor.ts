@@ -1,4 +1,5 @@
 import { couldNot, wrote, type WriteResult } from "@utils/writeResult";
+import { log } from "@utils/log";
 import { importSTModule, worldInfoModule } from "./modules";
 import { findLorebook, loadScanLorebook } from "./worldInfo";
 
@@ -97,7 +98,10 @@ const jqueryOf = (element: Element): unknown => (globalThis as { jQuery?: (eleme
 let utils: Promise<{ flashHighlight?: (element: unknown) => void }> | null = null;
 
 const flash = (element: Element) => {
-  utils ??= importSTModule<{ flashHighlight?: (element: unknown) => void }>("/scripts/utils.js").catch(() => ({}));
+  utils ??= importSTModule<{ flashHighlight?: (element: unknown) => void }>("/scripts/utils.js").catch((error: unknown) => {
+    log.warn("open in editor: no highlight, utils.js did not load", error);
+    return {};
+  });
   void utils.then((loaded) => { if (typeof loaded.flashHighlight === "function") loaded.flashHighlight(jqueryOf(element)); });
 };
 
