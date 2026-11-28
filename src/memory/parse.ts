@@ -55,7 +55,18 @@ export interface MemoryLineParseResult {
   reason?: string;
 }
 
-export function parseMemoryLine(line: string): MemoryLineParseResult {
+export interface MemoryLineOptions {
+  durableField?: boolean;
+}
+
+const tierOf = (type: MemoryEntryType, durable: string | undefined, options: MemoryLineOptions): ParsedMemoryLine["tier"] => {
+  if (!options.durableField) return TIER_FOR_ENTRY_TYPE[type];
+  if (/^(yes|true)$/i.test(durable ?? "")) return "facts";
+  if (/^(no|false)$/i.test(durable ?? "")) return "session_details";
+  return TIER_FOR_ENTRY_TYPE[type];
+};
+
+export function parseMemoryLine(line: string, options: MemoryLineOptions = {}): MemoryLineParseResult {
   if (!/^MEMORY\s+/i.test(line)) return { reason: "not a memory line" };
   const tokens = parseFields(line.slice(line.indexOf(" ") + 1));
 
@@ -75,7 +86,7 @@ export function parseMemoryLine(line: string): MemoryLineParseResult {
   const evidence = tokens.get("evidence")?.trim();
   if (!evidence) return { reason: "missing evidence" };
 
-  const tier = TIER_FOR_ENTRY_TYPE[type];
+  const tier = tierOf(type, tokens.get("durable"), options);
   const minLength = tier === "facts" ? 5 : 3;
   if (text.length <= minLength) return { reason: "content too short" };
 

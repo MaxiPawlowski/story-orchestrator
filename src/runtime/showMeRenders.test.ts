@@ -85,6 +85,7 @@ const ARMS: Record<string, { renders: ShowMeContext; hidden: ShowMeContext }> = 
   "#so-read-keys": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-relation-rows": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-social-acts": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-durable-field": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-authoring-path-arc": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-authoring-stuck-ladder": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-authoring-living-leads": { renders: context(null, { authorView: true }), hidden: context(null) },

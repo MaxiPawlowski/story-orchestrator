@@ -355,6 +355,68 @@ What stage 1 still owes before box time:
    token meter offline; none of the 58 prompts is near 32K).
 4. The 43 suite fixtures through the same driver (`buildFixtureRun` already keeps `raw`), and the S1-0 control x3 on both GPUs.
 
+### 6.2 Store replay, real arms, decisions (2026-11-28, branch `v3.0-66-arms`, CPU only)
+
+**Parity: proven on the one qualifying session.** The 6.1 misses were not lost data but a wrong clock: the blob stamps every write
+with a boundary, and several reads and passes land inside one boundary. `storeClock` (`lib/memoryReplay.mts`, 66 K5) dates each
+write by the call that made it, from the journal: a shared-read row by the first audit (in its boundary or the one before) that
+quotes it; a pass row (scene summary, short term, supersession, epistemic, ledger) by the first call of that pass that answered in
+its boundary; epistemic and ledger rows first by an audit that quotes them (the shared read writes them too); dedup by the first
+audit applied in its boundary; a conflict by its `detectedAt`; a retirement by the audit that quotes the retired row. A read's
+start = its first read model call less the typed judge call before it (the scheduler takes state, asks the judge, then the model).
+`entriesBefore`/`arcsBefore`/`epistemicBefore`/`ledgerBefore` replay the store to that moment; ledger entity order also replays the
+ledger lines of every audit applied before it (a row a later rollback or cap removed leaves no stored trace). The 6.1 entity carry
+from the previous prompt is gone (not needed, and it read a prompt).
+- `parity` on `T2/T2-2-p61e4`: **10/10 sampled reads byte-exact, wire 9/9** (one sampled read has no payload); all 28 reads of the
+  session: **28/28, wire 27/27**. Replay runs on this tree now print `EXPERIMENT: product read`.
+- Caveat: one session, one build (dirty at record time). This branch changes `src/memory` (K1, off by default), so the eligibility
+  rule (no renderer change since the recorded build) now excludes the session and parity is run with `--sessions T2/T2-2-p61e4`.
+  The other 39 eval sessions are historical builds: their windows render with today's renderer from replayed state, which is the
+  product read of this build for that state, not a replay of what those builds sent. Fresh sessions on this build (Vast) widen it.
+- The parity id is the tree, not the commit: `treeId` = HEAD plus a digest of uncommitted `src/` and `scripts/debug/` changes, so a
+  dirty tree never inherits a clean tree's proof (seen live: arms run after an edit flipped to isolated-window).
+
+**Arms (all real, no stubs):**
+- `K1`: product setting `memory.durableField` (default **off**; Settings > Authoring > Prompt trials `#so-durable-field`). On, the
+  read contract replaces the facts/session type list with a recall-later rule and asks `durable=<yes|no>` on every MEMORY line;
+  the parser files `durable=yes` in the facts tier and `no` in session details, unmarked lines by type as before
+  (`memory/contract.ts` `DURABLE_RULES`, `memory/parse.ts` `MemoryLineOptions`, `parseSharedReadResponse(..., options)`, threaded
+  through `readMemoryParts` -> `readTags.durable` -> `runSharedRead`). The arm turns the flag on; scoring parses with the field.
+- `K3`: second pass `[MEMORY CHECK]` over the same transcript and the first pass's numbered FACT/MEMORY lines: `KEEP m<n>
+  durable=yes|no` per line plus FACT lines for durable items no line covers; `applyVerify` writes the decisions into the first
+  answer (a FACT judged not durable becomes a session MEMORY line) and appends the new facts; parsed with the durable field.
+- `K4`: three passes over one prompt head with a focus line before `Output:` (deltas+facts / knowledge+state / memory+arcs+scene);
+  each pass keeps only its own line kinds, so passes 2-3 reuse the whole prompt prefix.
+- `K2` (`k2-replay`): every summary write (live, superseded or later removed: 382 in 40 sessions) gated with the held list as it
+  stood at that write (store clock): clean passes; a restating summary is re-asked once with the held list (`--endpoint`), then
+  the sentences that still restate a secret are dropped (product `withoutSecrets`). `--adjudicate n`: one Sol call over a spread
+  sample of the lexical secret-label hits, judging the control summary and the gated one where the gate changed it.
+- `A1`, `D4`, `control` unchanged.
+
+K2 on the recorded writes (drop only, no model): 247 writes had a non-empty held list, 54 restate a held secret and were cut.
+Adjudication (Sol `openai/gpt-6.2-sol`, one call, 20 of 34 lexical hits, 28 items, 0 missing): **14 control summaries leak**, 5
+still leak after the drop gate. So the control shows leaks (>= 5, §5 K2 precondition met) and the drop alone is not enough; the
+re-ask is what stage 1 measures. Private: `evidence/memory-eval/k2-replay.json`, `k2-adjudication/`.
+
+Plumbing (local fake endpoint, every arm, 58/58 eval windows each, `score-answers` complete on each; runs deleted): control, A1,
+D4, K1, K3 (116 prompts), K4 (174 prompts), K2 with a fake re-ask (54 re-asked). Eval prompts average ~25k chars (~6k tokens),
+the size of the recorded reads (mean 17.1 s, median 15.4 s, p90 29.6 s on the 3090 in `T2/T2-2-p61e4`).
+
+**Box estimate (Vast 2x3090, read = 17 s, 58 eval windows + 43 suite fixtures = ~100 reads per arm-run):** control/K1/A1/D4
+~29 min per run; K3 ~42 min (verify pass ~8 s, shorter prompt); K4 ~56 min (passes 2-3 prefix-cached, ~8 s each); K2 re-asks
+~54 x 10 s = ~10 min per run. S1-0 control x3 per GPU: 1.5 h wall. Arms x3: K1 1.5 h, K3 2.1 h, K4 2.8 h, K2 0.5 h, A1/D4 live
+suite x2 each 0.3 h, S1-4 combined x3 + suite 2.4 h = ~9.6 GPU-hours, ~4.8 h wall on two GPUs. **Total ~7.5 box hours with 1 h
+bootstrap and checks (~$3 at $0.405/h).** The 43 suite fixtures still go through `so-live-suite` (an ST lane), not this driver;
+eval windows alone halve the arm times.
+
+**Decided by Claude for the owner 2026-11-28** (owner questions 1-4, delegated):
+1. Fixtures extractor, extractor2, extractor3, extractor5, extractor17: the facts expectation accepts any tier (`"tier": "any"`:
+   FACT or MEMORY rows; live scorer, jest golden check, miss taxonomy).
+2. Headline memory number = **durable facts-tier recall on the eval set** (`score-answers` prints `headline`); the 20-fixture
+   suite stays as a smoke test.
+3. intents04: `modes: {"guard": "prefix"}` on its claim.
+4. K2: re-ask once with the held list, then drop the sentence if it still restates a secret.
+
 ## 7. Review (Astra 6.2)
 
 Second reviewer: `opencode run -m "openai/gpt-6.2-astra#high" --agent plan` (read-only), on commit `49740a568`. Prompt, raw output
@@ -409,6 +471,8 @@ fixes are in; the stage-1 gates are rewritten above.
 3. intents04: add `modes: {"guard": "prefix"}` (a scorer-v2 whole-term casualty): a fixture fix, allowed?
 4. K2 drop vs re-ask variant for secret-bearing summary sentences?
 
+All four decided by Claude for the owner 2026-11-28 (delegated): see §6.2.
+
 ## Gate record
 
 2026-11-28, tree `dfce2134d` (scripts + doc).
@@ -435,3 +499,16 @@ fixes are in; the stage-1 gates are rewritten above.
 - Private evidence (uncommitted, so-sessions): `evidence/memory-eval/parity.json`, `parity-historical.json`, `k2-replay.json`.
 - Deviations: parity eligibility uses `src/extraction` + `src/memory` only (`src/engine` changed since the recorded build in
   life-label code that the read prompt does not use); new script files are LF in the working tree (git stores LF either way).
+
+2026-11-28, stage 1 arms, branch `v3.0-66-arms`, code commit `217f45950` (worktree `C:\dev\so-66-replay`).
+- Tests first: `scripts/debug/memoryReplay.test.mts` 13/13 (store clock, replay, K1-K4, K2 gate and adjudication parsing, selftest
+  through `runSharedRead` with every model arm); `liveSuiteScore`, `memoryMisses`, `memoryEval` tests extended (tier any, headline);
+  jest `src/memory/durableField.test.ts` (3) and `parse.test.ts` (durable field).
+- `npm run gates:quick`: green 191.7 s (after two red runs: session baseline, Show me targets, a plan-citing comment, settings reference).
+- `node C:/dev/backups/story-orchestrator/heavy.mjs p66a -- npm run gates -- --jobs=1` (no `--resume`, Storybook included):
+  **all green in 741.4 s**, 11 steps.
+- `parity --sessions T2/T2-2-p61e4` on `217f45950`: 10/10 prompts, wire 9/9, PROVEN; all reads 28/28, wire 27/27.
+- Model calls: Sol 1 (K2 adjudication, 28 items). No GPU, no ST, no browser. Plumbing against a local fake endpoint only.
+- Private evidence (uncommitted, so-sessions): `parity.json`, `parity-all-reads.json`, `k2-replay.json`, `k2-adjudication/`.
+- Deviations: parity runs with a named session (this branch changes `src/memory` behind an off-by-default setting, which the
+  same-renderer rule cannot tell from a default-render change); the 43 suite fixtures still run through `so-live-suite`, not the driver.

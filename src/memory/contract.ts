@@ -65,6 +65,7 @@ const knownEntitiesLine = (entities: readonly string[]) => `Known entities: ${en
 export interface MemoryTagRules {
   keys?: boolean;
   relations?: boolean;
+  durable?: boolean;
 }
 
 export const RELATION_RULES = [
@@ -89,8 +90,7 @@ export function renderLedgerContractSection(entities: string[] = [], relations =
   ].join("\n");
 }
 
-const memoryRules = (tags: MemoryTagRules = {}) => [
-  "Also extract memory notes worth keeping across turns, report scene breaks, and track story arcs.",
+const TIER_TYPE_RULES = [
   `Facts tier types (${FACT_ENTRY_TYPES.join(", ")}) — durable, cross-session:`,
   "- fact: an established truth about a character or the world.",
   "- relationship: the current state of the bond between participants.",
@@ -101,13 +101,30 @@ const memoryRules = (tags: MemoryTagRules = {}) => [
   "- revelation: something revealed or discovered in this exchange.",
   "- development: how a relationship or situation changed.",
   "- detail: a specific fact, name, object, or physical detail mentioned.",
+];
+
+export const DURABLE_FIELD = " durable=<yes|no>";
+
+export const DURABLE_RULES = [
+  `Memory types (${[...FACT_ENTRY_TYPES, ...SESSION_ENTRY_TYPES].join(", ")}) only describe the item: fact, relationship, preference, event, scene, revelation, `
+    + "development or detail.",
+  "durable decides where it is kept. Ask: would a character need this in a later chapter to act or speak correctly?",
+  "- durable=yes: it stays true or keeps mattering after this scene: who someone is, a bond or its change, a promise or debt, an injury, an owned or lost "
+    + "object, a decision, a secret learned, a place's lasting state, a plan agreed.",
+  "- durable=no: it matters only now: where someone stands, a gesture, a passing mood, the current errand or route, the atmosphere, what is in a hand this moment.",
+  "Decide durable for each line on its own; a scene, revelation, development or detail can be durable=yes, an event can be durable=no.",
+];
+
+const memoryRules = (tags: MemoryTagRules = {}) => [
+  "Also extract memory notes worth keeping across turns, report scene breaks, and track story arcs.",
+  ...(tags.durable ? DURABLE_RULES : TIER_TYPE_RULES),
   `Rate importance 1-3 (1=atmospheric/minor, 2=useful context, 3=critical/defining) and classify expiration as one of ${MEMORY_EXPIRATIONS.join("|")}.`,
   "Optionally tag involved named entities (proper nouns only) as entity=\"Name1,Name2\". Add character=\"<roster id from the Cast line>\" only when the memory is private " +
     "to that one cast member (only they saw, know or feel it); a tagged memory is shown to that member alone, so shared knowledge carries no character tag.",
   PRIVATE_MEMORY_RULE,
   CLAIM_RULE,
   "Output additional lines in this exact format:",
-  `MEMORY type=<type> importance=<1|2|3> expiration=<scene|session|permanent> [entity="Name1,Name2"] [character="<roster id>"]${tags.keys ? KEYS_FIELD : ""} `
+  `MEMORY type=<type>${tags.durable ? DURABLE_FIELD : ""} importance=<1|2|3> expiration=<scene|session|permanent> [entity="Name1,Name2"] [character="<roster id>"]${tags.keys ? KEYS_FIELD : ""} `
     + 'text="memory text" evidence="exact quote from transcript"',
   ...(tags.keys ? [KEYS_RULE] : []),
   "Then report whether a scene break occurred in this window:",

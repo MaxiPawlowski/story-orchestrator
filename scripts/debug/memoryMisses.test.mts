@@ -56,6 +56,7 @@ test('66: each facts miss is placed by where it was lost', () => {
   assert.equal(factsMisses({ mustNotContain: ['gold'] }, context({ factsTier: [{ text: 'gold coins' }] }))[0].class, 'a-spurious');
   assert.deepEqual(factsMisses({ none: 'no claim' }, context()), []);
   assert.deepEqual(factsMisses({ mustContain: ['key'], modes: { key: 'prefix' } }, context({ factsTier: [{ text: 'Max took the keys' }] })), []);
+  assert.deepEqual(factsMisses({ tier: 'any', minCount: 1, mustContain: ['torch'] }, context({ memory: [{ tier: 'session_details', type: 'detail', text: 'Bo lit the torch' }] })), []);
 });
 
 test('66: intents misses separate wording, attribution, tier and absence; spurious rows are counted', () => {

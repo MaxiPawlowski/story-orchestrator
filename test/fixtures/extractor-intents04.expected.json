@@ -17,6 +17,7 @@
     "expect": [
       {
         "subject": "Corvin",
+        "modes": { "guard": "prefix" },
         "anyOf": [
           "guard",
           "cut",

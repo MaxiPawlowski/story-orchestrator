@@ -84,6 +84,7 @@ export interface ReadTagOptions {
   keys?: boolean;
   relations?: boolean;
   acts?: boolean;
+  durable?: boolean;
 }
 
 export interface ReadCastMember {

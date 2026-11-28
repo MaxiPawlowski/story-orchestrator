@@ -4,7 +4,7 @@
 import { register } from 'node:module';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { arcsAt, carriedEntities, entitiesShown, entriesAt, epistemicAt, epistemicSettled, firedAt, ledgerAt, ownOutput, readBefore, scopeKeysNear, stateAt, type MemoryEntryJson, type ReadSettings, type RecordedRead, type RecordedSession } from './memoryReplay.mts';
+import { arcsBefore, entriesBefore, epistemicBefore, firedAt, ledgerBefore, scopeKeysNear, stateAt, storeClock, windowReadAt, type MemoryEntryJson, type ReadSettings, type RecordedRead, type RecordedSession, type StoreClock } from './memoryReplay.mts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
@@ -22,7 +22,7 @@ export interface ReadInputs {
   epistemicLedgerCapable: boolean;
   entities: string[];
   readPrompt: { readLayout?: string; promiseAddressee?: boolean };
-  readMemory: { entries: MemoryEntryJson[]; neighbours: boolean; keys: boolean; relations: boolean; acts: boolean } | null;
+  readMemory: { entries: MemoryEntryJson[]; neighbours: boolean; keys: boolean; relations: boolean; acts: boolean; durable?: boolean } | null;
   deltasOnly?: boolean;
 }
 
@@ -78,30 +78,52 @@ export async function loadProduct() {
 
   const memberNames = (story: any): string[] => story.roster.flatMap((member: { id: string }) => roster.namesForRosterId(story, member.id));
 
-  /** The held secrets as they stood at `boundary` (disclosures from rumors are not replayed). */
-  const heldAt = (session: RecordedSession, boundary: number, ownBoundary = true) => {
+  const clocks = new WeakMap<RecordedSession, StoreClock>();
+  const clockOf = (session: RecordedSession) => {
+    if (!clocks.has(session)) clocks.set(session, storeClock(session));
+    return clocks.get(session) as StoreClock;
+  };
+
+  /** The held secrets as they stood at time `t`, with intents lapsed by `boundary` (disclosures from rumors are not replayed). */
+  const heldAt = (session: RecordedSession, boundary: number, t: number = clockOf(session).boundaryAt(boundary + 1) - 1) => {
     const story = parseStory(session.story);
     if (!session.settings.memory.epistemicLedgerCapable) return [];
-    const knowledge = memory.withoutLapsedIntents(epistemicAt(session.memory.epistemic, boundary, { ownBoundary }), { boundary, derived: session.memory.derived });
+    const knowledge = memory.withoutLapsedIntents(epistemicBefore(session.memory.epistemic, clockOf(session), t), { boundary, derived: session.memory.derived });
     return memory.heldSecrets(knowledge, memberNames(story), []);
   };
 
+  const ledgerLines = new WeakMap<RecordedRead, Array<{ entity: string }>>();
+  const ledgerOf = (read: RecordedRead) => {
+    if (!ledgerLines.has(read)) ledgerLines.set(read, read.rawResponse ? parse.parseSharedReadResponse(parse.stripReasoningBlocks(read.rawResponse), { qualityByKey: {} }, {}).ledger : []);
+    return ledgerLines.get(read) as Array<{ entity: string }>;
+  };
+
   /**
-   * Every input of one shared read, rebuilt from the recorded session as it stood at `state` (engine history), the stored
-   * memory filtered to what existed at that boundary (writes, supersedes, retirements and derived removals undone).
+   * Ledger entity names in the order they reached the store before `t`: stored rows by the store clock, plus the ledger lines of every
+   * audit applied before `t` (a row a later rollback or cap removed leaves no stored trace, but its audit still names the entity).
    */
-  function rebuildInputs(session: RecordedSession, state: Record<string, any>, window: { from: number; to: number }, scopeKeys: string[] | null, { settings = session.settings, exclude, startedAt }: { settings?: ReadSettings; exclude?: (row: MemoryEntryJson) => boolean; startedAt?: number } = {}): ReadInputs {
+  const ledgerNamesBefore = (session: RecordedSession, clock: StoreClock, t: number) => [
+    ...session.reads.filter((read) => read.at < t).flatMap((read) => ledgerOf(read).map((line) => ({ entity: line.entity, at: read.at, rank: 0 }))),
+    ...ledgerBefore(session.memory.ledger, clock, t).map((row) => ({ entity: String(row.entity ?? ''), at: clock.ledgerAt(row), rank: 1 })),
+  ].sort((a, b) => a.at - b.at || a.rank - b.rank);
+
+  /**
+   * Every input of one shared read, rebuilt from the recorded session as it stood at time `t`: engine `state` from the history,
+   * the store replayed to `t` by the store clock (66 K5: each write dated by the call that made it).
+   */
+  function rebuildInputs(session: RecordedSession, state: Record<string, any>, window: { from: number; to: number }, scopeKeys: string[] | null, t: number, { settings = session.settings }: { settings?: ReadSettings } = {}): ReadInputs {
     const story = parseStory(session.story);
     const boundary = Number(state.boundary ?? 0);
-    const entries = entriesAt(session.memory, boundary, exclude);
+    const clock = clockOf(session);
+    const entries = entriesBefore(session.memory, clock, t);
     const live = entries.filter((entry) => memory.isLive(entry));
     const facts = live.filter((entry) => entry.tier === 'facts').map((entry) => ({ text: entry.text, evidence: entry.evidence ?? '', importance: entry.importance ?? 1, boundary: entry.createdAt, messageId: entry.messageId }));
     const memorySettings = settings.memory;
     const on = memorySettings.enabled !== false;
-    const arcs = memory.withoutExcludedThreads(arcsAt(session.memory.arcs, boundary), session.memory.derived.filter((record) => record.boundary <= boundary));
+    const arcs = memory.withoutExcludedThreads(arcsBefore(session.memory.arcs, clock, t), session.memory.derived.filter((record) => clock.derivedAt(record) < t));
     const flags = { neighbours: on && memorySettings.neighbourRead !== false, keys: on && memorySettings.readKeys !== false, relations: on && memorySettings.relationRows !== false, acts: memorySettings.socialActs !== false };
     const resting = () => {
-      const view = memory.sharedTierView(entries, heldAt(session, boundary, startedAt === undefined || epistemicSettled(session.calls, state as { at: number }, startedAt)), null);
+      const view = memory.sharedTierView(entries, heldAt(session, boundary, t), null);
       return view.entries.filter((entry: { id: string }) => !view.withheld.has(entry.id));
     };
     const promisesOn = Boolean(session.promises) && memorySettings.promises !== false;
@@ -116,18 +138,17 @@ export async function loadProduct() {
       openArcs: on ? memory.openArcTexts(arcs, memory.ARC_OPEN_INJECT_LIMIT) : [],
       openPromises: promisesOn ? promises.openPromiseRefs(promises.rollbackPromises(session.promises, window.to + 1), (id: string) => roster.nameForRosterId(story, id)) : null,
       epistemicLedgerCapable: on && memorySettings.epistemicLedgerCapable === true,
-      entities: memory.storyEntities(story, ledgerAt(session.memory.ledger, boundary), roster.rosterMemberName),
+      entities: memory.storyEntities(story, ledgerNamesBefore(session, clock, t), roster.rosterMemberName),
       readPrompt: { ...(settings.extraction.readLayout ? { readLayout: settings.extraction.readLayout } : {}), ...(settings.extraction.promiseAddressee === true ? { promiseAddressee: true } : {}) },
       readMemory: Object.values(flags).some(Boolean) ? { ...flags, entries: flags.neighbours ? resting() : [] } : null,
     };
   }
 
-  /** A recorded read rebuilt from the state at its start (parity): its own writes undone, its recorded judge outcome replayed. */
+  /** A recorded read rebuilt from the state at its start (parity): the store replayed to that moment, its recorded judge outcome replayed. */
   function readInputsFor(session: RecordedSession, read: RecordedRead): ReadInputs {
     const state = stateAt(session.history, { lastMessageId: read.messageId, at: read.startedAt });
-    const inputs = rebuildInputs(session, state, read.window, [...new Set([...read.scope, ...read.judged])].sort(), { exclude: ownOutput(read, Number(state.boundary), session.reads), startedAt: read.startedAt });
-    const prior = readBefore(session.reads, { at: read.at, to: read.window.to });
-    return { ...inputs, judged: read.judged, entities: carriedEntities(prior ? entitiesShown(prior.prompt) : null, inputs.entities) };
+    const inputs = rebuildInputs(session, state, read.window, [...new Set([...read.scope, ...read.judged])].sort(), read.startedAt);
+    return { ...inputs, judged: read.judged };
   }
 
   /**
@@ -137,13 +158,19 @@ export async function loadProduct() {
   function windowInputsFor(session: RecordedSession, window: { from: number; to: number }): ReadInputs {
     const lag = Math.max(0, Number(session.settings.extraction.stabilityLag ?? 1));
     const state = stateAt(session.history, { lastMessageId: window.to + lag });
-    const inputs = rebuildInputs(session, state, window, scopeKeysNear(session.reads, { to: window.to }));
-    const prior = readBefore(session.reads, { to: window.to + 1 });
-    return { ...inputs, entities: carriedEntities(prior ? entitiesShown(prior.prompt) : null, inputs.entities) };
+    return rebuildInputs(session, state, window, scopeKeysNear(session.reads, { to: window.to }), windowReadAt(session, state as { boundary: number }));
   }
 
-  const parseRows = (raw: string) => {
-    const parsed = parse.parseSharedReadResponse(parse.stripReasoningBlocks(raw), { qualityByKey: {} }, {});
+  /** The held list as text (holder, kept from, content) for a re-ask prompt: the protecting epistemic rows standing at time `t`. */
+  const heldListAt = (session: RecordedSession, boundary: number, t: number) => {
+    if (!session.settings.memory.epistemicLedgerCapable) return [];
+    const standing = memory.withoutLapsedIntents(epistemicBefore(session.memory.epistemic, clockOf(session), t), { boundary, derived: session.memory.derived });
+    return memory.activeEpistemic(standing).filter(memory.protectsSecret)
+      .map((row: { subject: string; hiddenFrom?: string; content: string }) => ({ holder: row.subject, ...(row.hiddenFrom ? { hiddenFrom: row.hiddenFrom } : {}), content: row.content }));
+  };
+
+  const parseRows = (raw: string, options: { durableField?: boolean } = {}) => {
+    const parsed = parse.parseSharedReadResponse(parse.stripReasoningBlocks(raw), { qualityByKey: {} }, {}, options);
     return [
       ...parsed.facts.map((fact: { text: string; type?: string; characterId?: string }) => ({ text: fact.text, tier: 'facts', type: fact.type ?? 'fact', characterId: fact.characterId, state: 'raw' as const })),
       ...parsed.memory.map((line: { text: string; tier: string; type: string; characterId?: string }) => ({ text: line.text, tier: line.tier, type: line.type, characterId: line.characterId, state: 'raw' as const })),
@@ -154,5 +181,5 @@ export async function loadProduct() {
     ];
   };
 
-  return { parseStory, buildRead, rebuildInputs, readInputsFor, windowInputsFor, heldAt, parseRows, withoutSecrets: memory.withoutSecrets as (text: string, secrets: unknown[], member: string[] | null) => string };
+  return { parseStory, buildRead, rebuildInputs, readInputsFor, windowInputsFor, heldAt, heldListAt, clockOf, parseRows, clean: parse.stripReasoningBlocks as (raw: string) => string, keptFrom: memory.keptFrom as (text: string, secrets: unknown[], member: string[] | null) => boolean, withoutSecrets: memory.withoutSecrets as (text: string, secrets: unknown[], member: string[] | null) => string };
 }
