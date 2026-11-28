@@ -89,6 +89,29 @@ Floors and stop rules: 66 §5 and §6, declared before any stage 1 output.
 Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline recall with CI, secret-leak count, stop-rule events.
 
 - 2026-11-28: started. Box bootstrap and parity re-check on master HEAD pending.
+- 2026-11-28 08:10 UTC, bootstrap: box restarted with the 2026-11-27 build and models on disk (nothing downloaded). One plain
+  llama-server per GPU: patched b11888 (`b11888-so`, the only build on the box, same as the 2026-11-27 `llama2` slot), Artemis
+  31B v1.1 Q4_K_M + MTP draft, `--ctx-size 32768 --parallel 1`, q8_0 KV, flash-attn, 16 threads, `CUDA_VISIBLE_DEVICES=0|1`,
+  tmux `mem0`/`mem1`, box ports 18180/18181, logs `/tmp/mem0.log`, `/tmp/mem1.log`. ~21.4 GiB used per GPU; PONG 39-41 tok/s,
+  MTP accepting. Tunnels local 18960 -> GPU 0, 18961 -> GPU 1 (replay), 18087 -> GPU 1 (live-suite lane 57, `pod 57 7`).
+  Samplers from the recorded read payload (temperature 0.1, n_predict 2048, as shipped).
+- 2026-11-28 08:12 UTC, parity on master HEAD `d809eaac5`: 10/10 prompts, wire 9/9, PROVEN (`--sessions T2/T2-2-p61e4`, one
+  session). Re-run on `5df711dc9` (docs-only ff of this branch, 09:40 UTC): 10/10, wire 9/9, PROVEN. Every run is labelled
+  `EXPERIMENT: product read`.
+- 2026-11-28 08:12-09:12 UTC, S1-0, control, GPU 0 x3 and GPU 1 x3 (58 eval windows each, 0 errors, ~20 s a read, ~20 min a
+  run). Headline (durable facts-tier recall, n=248, Wilson 95%): GPU 0 r1-r3 0.145 [0.107, 0.194], 0.133 [0.096, 0.181],
+  0.157 [0.117, 0.208]; GPU 1 r1-r3 0.129 [0.093, 0.176], 0.145 [0.107, 0.194], 0.145 [0.107, 0.194]. Any-tier per run
+  0.31-0.35 (n=313). Negatives violated 35, 35, 35 / 29, 33, 31 of 162. Majority-of-3 GPU 0 vs GPU 1: headline 0.149 vs 0.133,
+  diff +0.016, window-bootstrap 95% CI [-0.007, +0.042], discordant 6/2, sign p 0.29; any-tier 0.332 vs 0.339, diff -0.006
+  [-0.032, +0.023], 10/12. **Stop rule (control self-disagreement): not triggered**, both CIs include 0.
+  Evidence `runs/s1-0-control-g{0,1}-r{1,2,3}/`, `s1-0-compare.json`.
+- 2026-11-28 09:12-09:23 UTC, live suite control x2 (lane 57, frozen bundle `5df3a204` = this tree's build, GPU 1, 43 fixtures,
+  `--min-tier facts=0.68 --no-stop`): facts 18/20, 18/20; intents 11/14, 10/14, precision 0.91 / 0.80, recall 0.83 / 0.67,
+  playerAttributed 1 / 2; deltas 43/43, 42/43. Reports `C:\dev\so-lanes\57\debug\*so-live-suite-s1-control-r{1,2}-report.json`.
+- 2026-11-28 09:14-09:34 UTC, S1-1 K1 r1, GPU 0: headline 0.210 [0.164, 0.265]; any-tier 0.307 [0.258, 0.360]; sessionPromoted
+  1/65; negatives violated 33. vs control GPU 0 (majority of 3): headline +0.060 [-0.016, +0.126], 30/15, sign p 0.036;
+  any-tier -0.026 [-0.098, +0.025]. **Stop rule: K1 any-tier is under its floor (control - 0.02) on the first run, so K1 stops
+  after x2** (r3 not run). K3 starts on GPU 0 when K1 r2 ends.
 
 ## Open
 
