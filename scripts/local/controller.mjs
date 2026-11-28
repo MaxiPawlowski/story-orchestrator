@@ -43,13 +43,14 @@ const arbiter = createArbiter(arbiterConfig, {
             warmReleaseMs: arbiterConfig.imageWarmReleaseMs ?? 5000 });
     },
 });
-guardTextOnExit({ live: liveText, stop: async () => { await arbiter.stop(); await gateway.close(); } });
+guardTextOnExit({ live: liveText, stop: async () => { await arbiter.stop(); await gateway.memberCache?.sweepSpilled?.(null); await gateway.close(); } });
 await arbiter.start();
 const performance = createLiveSettings({ target: arbiterConfig, scheduler: () => arbiter.scheduler, backend: arbiter.backend, mode: currentMode(config),
     reload: createSettingsReload({ backend: arbiter.backend, scheduler: () => arbiter.scheduler, snapshot: () => arbiter.scheduler.snapshot({ fresh: true }), target: arbiterConfig }),
     onApplied: () => gateway.memberCache?.refit?.('settings') });
 const status = async () => {
     await gateway.memberCache?.nativeState?.().catch(() => null);
+    await gateway.memberCache?.refreshSpillUsage?.().catch(() => null);
     return controllerStatus({ config: arbiterConfig, scheduler: arbiter.scheduler.status(), imageCache: arbiter.imageCache,
     telemetry: (await arbiter.status({ fresh: true })).telemetry, controllerBuild, pid: process.pid, configFile, performance: performance.status(), promptReuse: gateway.promptReuse?.status() ?? null, memberCache: gateway.memberCache?.status() ?? null, textOrphans });
 };
@@ -59,7 +60,7 @@ const gateway = createGateway({ arbiter, config: arbiterConfig, allowOrigin: /^h
     extraGet: { '/': status, '/status': status, '/health': status, '/measurement': async () => arbiter.scheduler.lastMeasurement ?? null },
     controls: {
         stop: createControllerStop({ scheduler: arbiter.scheduler, ownedChildren: () => arbiter.ownedChildren(), comfyQueue: () => comfyGet('/queue'),
-            performance, stopArbiter: () => arbiter.stop(), close: () => gateway.close() }),
+            performance, stopArbiter: () => arbiter.stop(), close: () => gateway.close(), afterStop: async () => { await gateway.memberCache?.sweepSpilled?.(null); } }),
     } });
 await gateway.listen(config.gatewayPort, '127.0.0.1');
 console.log(`Local residency gateway listening on 127.0.0.1:${config.gatewayPort}`);
