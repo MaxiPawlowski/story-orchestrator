@@ -206,6 +206,97 @@ Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline r
   per window: headline 0.282, any tier 0.415, violated 42. Replay control: 0.13-0.16 / 0.31-0.35. Most of the gap is repetition (each
   message read ~10 times in play).
 
+- 2026-11-28 14:17 UTC, stage 2 run started (branch `v3.0-66-s2-run`, worktree `C:\dev\so-66-s2-run`, code tree = master `06ef68b6e`).
+  Box Vast 62882574: GPU 0 still held by the old GPU queue (tmux `chain0`), GPU 1 freed ~14:23 UTC.
+- 2026-11-28 14:18 UTC, S2-0 parity on `06ef68b6e` (`--sessions T2/T2-2-p61e4`): 10/10 prompts, wire 9/9, **PROVEN**; replay runs labelled
+  `EXPERIMENT: product read`.
+- 2026-11-28 14:24 UTC, S2-0 bootstrap GPU 1: same server line as stage 1 (`/root/so-llama/run-mem1.sh`: patched b11888, Artemis 31B v1.1
+  Q4_K_M + MTP draft, 32768 ctx, 1 slot, q8_0 KV, flash-attn, 16 threads), tmux `s2g1`, box port 18181, tunnel local 18961. Health ok, PONG.
+
+- 2026-11-28 14:20 UTC, C1 R-perm on stage 1 runs (CPU, `score-answers --perm` on all 17 runs; paired tool `s2-tools/s2cmp.mts`, reproduces
+  stage 1's K4 compare exactly): control rescored with the rule vs as shipped, majority of 3: GPU 0 headline 0.149 -> 0.198, **+0.048
+  [+0.023, +0.084]**, 12/0; GPU 1 0.133 -> 0.190, **+0.056 [+0.027, +0.095]**, 14/0; any tier unchanged by construction; sessionPromoted
+  +0/+0; claim labels violated (majority) 4 -> 6 (GPU 0), 3 -> 6 (GPU 1). After memoryVerify (GPU 0): +0.040 [+0.016, +0.072], claims
+  3 -> 5. With the rule on both sides: K3 vs control +0.169 [+0.100, +0.237], K4 vs control +0.097 [+0.044, +0.156] (the rule lifts the
+  control more than the multi-pass arms). Informational: the R-perm verdict is on stage 2's control (§8.3).
+- 2026-11-28 14:21 UTC, C2 memoryVerify (TypeSafe `jev-latest`, `verify-answers`, 12 stage 1 runs: control x3 per GPU, K3 x3, K4 x3; 690
+  calls, 0 errors, 7-19 lines dropped a run of 206-383). Claim labels violated, majority of 3, after verify: K3 14 vs control 3 (GPU 0),
+  K4 10 vs 2 (GPU 1): verify removes almost none of the multi-pass claim excess. Join with the 30 Sol-judged K3 added facts: the judge
+  drops **0 of 8 wrong** and 0 of 22 correct. **memoryVerify as claim guard: FAIL** (floors: claims <= control + 2 after verify; >= 6 of
+  8 wrong dropped). Headlines after verify (paired, same scoring both sides): K3 +0.210 [+0.134, +0.286], K4 +0.141 [+0.085, +0.202].
+  Evidence `runs/*-verified/`, `s2-compare/c1-*.json`, `s2-compare/c2-*.json`, `s2-tools/c2join.mts`.
+- 2026-11-28 14:25 UTC: Sol ping (`opencode run -m openai/gpt-6.2-sol`): still `The usage limit has been reached`. Sol steps owed.
+- 2026-11-28 14:28 UTC: lane 57 started, bundle frozen from `C:\dev\so-66-s2-run` (= master `06ef68b6e`, built there; the main
+  checkout's `dist/` was an older build) -> `88c535e1`; images and sprites off; profiles on local 18087.
+- 2026-11-28 14:24-15:18 UTC, S2-1 control x3, GPU 1 (58 windows each, 0 errors, 18.1-18.7 s a window): headline 31, 33, 33 of 248
+  (0.125, 0.133, 0.133); any tier 97, 103, 101 of 313; claim labels violated 1, 5, 3, secret 31, 29, 30. Majority vs stage 1 GPU 1 control:
+  headline -0.008 [-0.033, +0.013], 3/5; any tier -0.013 [-0.041, +0.010]. **Stop rule: not triggered** (agrees with itself across stages).
+  memoryVerify: 8-10 of 209-219 lines dropped a run.
+- 2026-11-28 15:19 UTC, R-perm on stage 2 control GPU 1 (CPU rescore, 66 §8.3): headline 0.125 -> 0.190, **+0.065 [+0.034, +0.102]**, 16/0,
+  sign p < 0.001; sessionPromoted +0; claim labels violated (majority) 4 -> 7 (**+3, over the +2 floor**); after memoryVerify +0.060
+  [+0.032, +0.099], claims 3 -> 6 (+3, over). GPU 0 control pending.
+- 2026-11-28 15:18-15:52 UTC, S2-2 K4a r1, GPU 1 (three passes, 31.3 s a window vs 18.1-18.7 control = 1.71x): headline 77/248 = 0.310;
+  any tier 155/313; sessionPromoted 6/65; claim labels violated 8, secret 35. vs control GPU 1 majority: headline +0.185 [+0.138, +0.240],
+  50/4; any tier +0.169 [+0.124, +0.219]. Stop rules: any tier above floor; claims +4 and secrets +4 over the control majority (stop at
+  > +5): **not stopped**, continues x3. memoryVerify: 25 of 410 lines dropped.
+- 2026-11-28 15:54 UTC, GPU 0 freed by the old queue (coordinator, 15:55Z): same server line (`run-mem0.sh`), tmux `s2g0`, box port 18180,
+  tunnel local 18960; health ok, PONG. Two-GPU parallel from here: GPU 0 control x3 then K3a x3; GPU 1 K4a r2-r3.
+- 2026-11-28 ~16:55 UTC: OpenAI quota back (coordinator). S2-6 blind format rating, control vs K4a (Sol `openai/gpt-6.2-sol`, one call, 20
+  window pairs spread over the 58, control GPU 1 r1 vs K4a GPU 1 r1, X/Y by sha256(item + salt), plan 25 rubric; `s2-tools/s2rate.mts`,
+  key in `s2-format-rating/K4a-g1/key.json`): 20/20 rated. Means control -> K4a: faithfulness 3.05 -> 2.85 (-0.20), coverage 3.15 -> 4.00
+  (+0.85), **format 2.40 -> 2.90 (+0.50)**, economy 3.05 -> 1.75 (-1.30); flags unsupported 89 -> 122, claim_as_fact 20 -> 25, private_leak
+  13 -> 19; preferred 10 / 10. K4a floor 7 (format >= control - 0.2): **met**. Economy and the flag counts are not K4a floors (reported).
+- 2026-11-28 15:54-16:51 UTC, S2-1 control x3, GPU 0 (18.4-18.9 s a window, 0 errors): headline 33, 31, 34 of 248; any tier 103, 104, 98;
+  claim labels violated 3, 6, 3, secret 28, 27, 29. Majority GPU 0 vs GPU 1: headline +0.004 [-0.012, +0.022], 4/3; any tier -0.006
+  [-0.025, +0.016]. vs stage 1 GPU 0: headline -0.020 [-0.049, +0.004]. **Stop rule: not triggered** (the stage 1 GPU offset is gone).
+- 2026-11-28 16:52 UTC, R-perm on stage 2 control GPU 0: headline +0.060 [+0.028, +0.095], 15/0; claims 3 -> 5 (+2, at the floor); after
+  memoryVerify +0.056 [+0.025, +0.090], claims 3 -> 5 (+2). sessionPromoted +0. **R-perm verdict: split** - every floor met on GPU 0;
+  on GPU 1 claims +3 (one label over +2) both shipped and verified. Not a pass on a strict reading (the floor must hold on each control x3).
+- 2026-11-28 15:18-16:55 UTC, S2-2 K4a r2, r3, GPU 1: headline 65, 71 of 248; any tier 149, 152; claims 5, 6, secrets 35, 36; 31.5 s a
+  window. **K4a x3, majority vs control GPU 1 x3** (66 §8.3):
+  1. headline 0.286 vs 0.125, **+0.161 [+0.109, +0.217]**, 45/5, sign p < 0.001: met (perm both sides +0.129 [+0.084, +0.180]; verified
+     both sides +0.153 [+0.101, +0.208]: met in every scoring);
+  2. any tier +0.169 [+0.121, +0.219]: met;
+  3. claim labels violated 6 vs 4 (+2, met); **secret labels 37 vs 31 (+6, over +2)**; verified: claims 5 vs 3 (met), secrets 35 vs 30
+     (+5, over); perm: claims 9 vs 7, secrets 37 vs 31 (over);
+  4. sessionPromoted 8/65 vs 1/65 = **+0.108 (over the +0.10 ceiling by one label)**; verified 6 vs 1 (+0.077, met);
+  5. wall 31.3-31.5 s vs 18.1-18.7 s = 1.72x: met;
+  6. live suite x3: running (S2-4); 7. format rating: met (+0.50).
+  **K4a verdict so far: FAIL** on floor 3 (secrets, every scoring) and floor 4 (shipped parse); the attribution rule cut claims from
+  stage 1 K4's +5..+9 to +2 but not secrets. memoryVerify: 25-31 of 402-412 lines dropped a run.
+- 2026-11-28 16:56 UTC: tunnel local 18087 -> box 18181 (GPU 1) for lane 57; S2-4 live suites start (K4a on x3, then control x3).
+- 2026-11-28 ~17:17 UTC: **session stop (quota)**: every local process died (driver, tunnels, lane 57 browser and server); box llama-servers
+  stayed up, idle. State at the stop: S2-2 K3a r1 complete (17:14); K3a r2 partial (8 of 58 items answered; resumed in place, the driver
+  skips answered items); S2-4 live suite K4a r1, r2 complete, r3 stopped at 26/43 (page closed; INCOMPLETE, rerun as r3); control x3 not
+  started. Resumed 18:28 UTC.
+- 2026-11-28 17:04-17:12 UTC, S2-4 live suite K4a on (lane 57, frozen `88c535e1`, GPU 1, 43 fixtures, 0 incomplete): r1 intents 12/14,
+  precision 0.857, recall 1.00, playerAttributed 2; facts 20/20, deltas 42/43, rejected 26/36, epistemic 2/3, ledger 1/2. r2 intents 11/14,
+  precision 0.80, recall 1.00, playerAttributed 2; facts 20/20, deltas 42/43, rejected 25/36, epistemic 2/3, ledger 1/2.
+- 2026-11-28 16:51-17:14 UTC, S2-2 K3a r1, GPU 0 (two passes + gate, 23.3 s a window): headline 74/248 = 0.298; any tier 114/313;
+  sessionPromoted 3/65; claim labels violated 11, secret 26. vs control GPU 0 majority: headline +0.169 [+0.116, +0.232], 49/7; any tier
+  +0.045 [+0.003, +0.083]. **Stop rule: claims +8 over the control majority (3) on run 1, above +5: K3a stops after x2** (r3 not run).
+- 2026-11-28 18:28 UTC, resume: tunnels restarted detached (local 18960 -> GPU 0, 18961 and 18087 -> GPU 1), lane 57 restarted, bundle
+  re-frozen `88c535e1`; chains detached so a session stop no longer kills them: GPU 0 `s2-tools/gpu0.sh` (K3a r2 resumed in place, then
+  K2s), GPU 1 `gpu1.sh` (live suite K4a r3 rerun as `r3b`, control x3, then K2c).
+- 2026-11-28 18:30-18:38 UTC, S2-4 live suite K4a r3b (rerun of the stopped r3): intents 12/14, precision 0.857, recall 1.00,
+  playerAttributed 2; facts 20/20, deltas 42/43, rejected 25/36, epistemic 2/3, ledger 2/2.
+- 2026-11-28 18:38-18:53 UTC, S2-4 live suite control x3 (focusedPasses off, same lane/bundle/GPU 1): intents 10/14, 9/14, 10/14,
+  precision 0.818, 0.692, 0.900, recall 0.75 each, playerAttributed 2, 3, 1; facts 18/20 x3; deltas 43/43 x3; rejected 35/36 x3; epistemic
+  2/3, ledger 2/2. **K4a floor 6: met** (intents precision mean 0.838 >= 0.8, no run below 0.7, recall 1.00 >= 0.7; facts 20 vs 18, deltas
+  42 vs 43 = control minus one fixture). Not a floor but a clear shift: the rejected tier (lines the read should refuse) falls 35/36 ->
+  25-26/36 with K4a on, every run. Reports `C:\dev\so-lanes\57\debug\*so-live-suite-s2-*-report.json`.
+- 2026-11-28 18:28-18:51 UTC, S2-2 K3a r2, GPU 0 (resumed at 8/58; 20.4 s a window): headline 80/248; any tier 119; claims 11, secrets 29.
+  r3 not run (stop rule); the r3 start that slipped through was killed at 0 items. **K3a x2 vs control GPU 0 x3** (majority = both runs):
+  headline 0.254 vs 0.129, +0.125 [+0.067, +0.195], 42/11, p < 0.001 (perm +0.065 [+0.013, +0.126]; verified +0.117 [+0.062, +0.184]);
+  any tier -0.016 [-0.048, +0.016] (**below control**); claim labels 7 vs 3 (**+4**, over +2; verified 7 vs 3); secrets 24 vs 29;
+  sessionPromoted +0. Precision of surviving added FACT lines (Sol, one call, 30 of 110 survivors over r1-r2; the gate dropped 70 of 180
+  added = 0.39): **23/30 = 0.77** (Wilson [0.59, 0.88]), **under 0.8**. **K3a verdict: FAIL** (stopped x2 on claims; any tier, claims and
+  precision floors missed).
+- 2026-11-28 18:55 UTC: S2-6 format rating control vs K3a: opencode failed (exit 1); ping: `The usage limit has been reached` (quota gone
+  again, shared with a parallel Astra run). **Owed**: K3a format rating, K2c/K2s adjudication (pack builder ready: `s2-tools/k2adj.mts`,
+  one call for both arms on stage 1's 20-hit sample).
+- 2026-11-28 18:51 / 18:53 UTC: S2-3 started: K2s on GPU 0, K2c on GPU 1 (in parallel, same 382 writes).
+
 ## Open
 
 - Stage 2 box rows (66 §8.4, ~7 box hours; Sol steps wait for the opencode quota; C4 store replay and the S2-7 replay mode not built): waiting for a GPU slot. Stage 2 decision: no arm passed every floor. Candidate: K4 as a product option behind a switch, then the live suite x3 for
