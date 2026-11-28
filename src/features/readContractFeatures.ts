@@ -22,6 +22,15 @@ export const READ_CONTRACT_FEATURES: readonly Feature[] = [
     settings: ["memory.readKeys"], doc: "player/memory.md", status: "shipped", needs: ["story"],
   },
   {
+    id: "durable-field", name: "Durable or session on every memory", area: "memory", audience: "author",
+    oneLine: "The story read marks every memory durable=yes or durable=no, and that mark decides whether it is kept with the lasting facts.",
+    what: "A MEMORY line carries durable=yes when a character would need it in a later chapter (a bond, a promise, an injury, a secret learned) and durable=no "
+      + "when it only matters now (a position, a gesture, a passing mood). The type still describes the memory; the mark picks the tier. Off by default "
+      + "until the memory spike measures it. No extra model call. Not rated yet.",
+    where: settingsAt("#so-durable-field", "Authoring › Prompt trials"),
+    settings: ["memory.durableField"], doc: "player/memory.md", status: "shipped", needs: ["story"],
+  },
+  {
     id: "relation-rows", name: "Relations with several partners", area: "memory", audience: "author",
     oneLine: "The story read can record standing relations between two named people or things, several at once.",
     what: "A [rel:Subject:relation] Object line records a relation such as ally_of, serves or owes in the state ledger. One subject can hold the same relation to "

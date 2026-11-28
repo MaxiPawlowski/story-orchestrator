@@ -133,13 +133,14 @@ function placeNeedle(needle: string, context: MissContext): { class: MissClass; 
   return { class: 'a-absent', where: 'nowhere in the answer' };
 }
 
-export interface FactsSpec { minCount?: number; mustContain?: string[]; mustNotContain?: string[]; none?: string; scope?: string; modes?: Record<string, 'term' | 'prefix'> }
+export interface FactsSpec { minCount?: number; mustContain?: string[]; mustNotContain?: string[]; none?: string; scope?: string; modes?: Record<string, 'term' | 'prefix'>; tier?: 'any' }
 
 /** Astra 66 #12: the fixture's own `modes` decide term vs prefix, as in the live suite. */
 export function factsMisses(spec: FactsSpec | undefined, context: MissContext): Miss[] {
   if (!spec || typeof spec.none === 'string' || spec.scope === 'golden') return [];
   const match = (haystack: string, needle: string) => termPresent(haystack, needle, spec.modes?.[needle] === 'prefix' ? 'prefix' : 'term');
-  const factsText = joined(context.parsed.factsTier);
+  const rows = spec.tier === 'any' ? [...context.parsed.factsTier, ...context.parsed.memory] : context.parsed.factsTier;
+  const factsText = joined(rows);
   const misses: Miss[] = [];
   for (const needle of (spec.mustContain ?? []).filter((entry) => entry.trim())) {
     if (match(factsText, needle)) continue;
@@ -148,7 +149,7 @@ export function factsMisses(spec: FactsSpec | undefined, context: MissContext): 
   for (const needle of (spec.mustNotContain ?? []).filter((entry) => entry.trim())) {
     if (match(factsText, needle)) misses.push({ fixture: context.fixture, tier: 'facts', needle: `not:${needle}`, class: 'a-spurious', where: 'forbidden needle in the facts tier' });
   }
-  if (!misses.length && (spec.minCount ?? 0) > context.parsed.factsTier.length) misses.push({ fixture: context.fixture, tier: 'facts', needle: `minCount:${spec.minCount}`, class: 'a-absent', where: `${context.parsed.factsTier.length} facts-tier row(s)` });
+  if (!misses.length && (spec.minCount ?? 0) > rows.length) misses.push({ fixture: context.fixture, tier: 'facts', needle: `minCount:${spec.minCount}`, class: 'a-absent', where: `${rows.length} ${spec.tier === 'any' ? 'memory' : 'facts-tier'} row(s)` });
   return misses;
 }
 

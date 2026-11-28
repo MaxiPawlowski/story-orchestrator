@@ -110,6 +110,7 @@
       "readKeys": true,
       "relationRows": true,
       "socialActs": true,
+      "durableField": false,
       "injectionDepths": {
         "facts": 4,
         "session_details": 3,

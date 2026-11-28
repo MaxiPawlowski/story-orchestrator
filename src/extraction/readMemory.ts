@@ -10,6 +10,7 @@ export interface ReadMemory {
   keys: boolean;
   relations: boolean;
   acts: boolean;
+  durable?: boolean;
 }
 
 export interface ReadMemoryParts {
@@ -29,6 +30,7 @@ export function readMemoryParts(memory: ReadMemory | null | undefined, window: S
   const tags: ReadTagOptions = {
     ...(full && memory.keys ? { keys: true } : {}),
     ...(full && memory.relations && options.capable ? { relations: true } : {}),
+    ...(full && memory.durable ? { durable: true } : {}),
     ...(memory.acts && scope.some((entry) => entry.key.startsWith("rel_")) ? { acts: true } : {}),
   };
   return { contract: { ...(set ? { neighbours: [set.section] } : {}), ...(Object.keys(tags).length ? { readTags: tags } : {}) }, rows: set?.rows ?? null };

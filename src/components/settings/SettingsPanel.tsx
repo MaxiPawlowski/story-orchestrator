@@ -297,6 +297,8 @@ const AuthoringPage = ({ snapshot, manager, navigate }: PageProps) => (
         read={(settings) => settings.memory.relationRows === true} write={(on) => manager.setMemorySettings({ relationRows: on })} />
       <GlobalCheck id="so-social-acts" setting="memory.socialActs" manager={manager}
         read={(settings) => settings.memory.socialActs === true} write={(on) => manager.setMemorySettings({ socialActs: on })} />
+      <GlobalCheck id="so-durable-field" setting="memory.durableField" manager={manager}
+        read={(settings) => settings.memory.durableField === true} write={(on) => manager.setMemorySettings({ durableField: on })} />
       <GlobalCheck id="so-recap-outside-window" setting="memory.recapOutsideWindow" manager={manager}
         read={(settings) => settings.memory.recapOutsideWindow === true} write={(on) => manager.setMemorySettings({ recapOutsideWindow: on })} />
       <GlobalCheck id="so-authoring-path-arc" setting="pacing.pathArc" manager={manager}

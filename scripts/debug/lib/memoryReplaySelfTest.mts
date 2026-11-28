@@ -79,10 +79,13 @@ export async function selfTest() {
   };
   const windowInputs = product.windowInputsFor(session, { from: 4, to: 5 });
   const control = await ARMS.control.run({ inputs: windowInputs, build: async (inputs) => (await product.buildRead(inputs)).prompt, call: (_pass, prompt) => complete('http://fake:1', template as never, prompt, fake) });
-  const k3 = await armOf('K3', { allowStubs: true }).run({ inputs: windowInputs, build: async (inputs) => (await product.buildRead(inputs)).prompt, call: (_pass, prompt) => complete('http://fake:1', template as never, prompt, fake) });
-  let stubRefused = false;
-  try { armOf('K1'); } catch { stubRefused = true; }
+  const context = { inputs: windowInputs, build: async (built: typeof windowInputs) => (await product.buildRead(built)).prompt, call: (_pass: string, prompt: string) => complete('http://fake:1', template as never, prompt, fake), clean: product.clean };
+  const k1 = await armOf('K1').run(context);
+  const k3 = await armOf('K3').run(context);
+  const k4 = await armOf('K4').run(context);
   const rows = product.parseRows(control.answer);
+  const durableRows = product.parseRows('MEMORY type=scene durable=yes importance=2 expiration=session text="The cellar door is now open." evidence="x"', { durableField: true });
+  const typeRows = product.parseRows('MEMORY type=scene durable=yes importance=2 expiration=session text="The cellar door is now open." evidence="x"');
   const checks = {
     rebuildExact: parity.exact,
     diverging: parity.diverging,
@@ -94,8 +97,10 @@ export async function selfTest() {
     wireWrapped: posted[0]?.url === 'http://fake:1/completion' && posted[0]?.body.prompt === wirePrompt(template as never, control.passes[0].prompt) && !('api_server' in (posted[0]?.body ?? {})),
     windowPromptHasWindow: control.passes[0].prompt.includes('[4] Max') && !control.passes[0].prompt.includes('[3] Mara'),
     answerParsed: rows.some((row) => row.tier === 'facts' && row.text.includes('brass key')),
-    k3TwoPasses: k3.passes.length === 2 && k3.passes[1].prompt.includes('K3'),
-    stubRefused,
+    k1AsksDurable: k1.passes[0].prompt.includes('durable=<yes|no>') && !control.passes[0].prompt.includes('durable=<yes|no>'),
+    durableFieldFilesFacts: durableRows[0]?.tier === 'facts' && typeRows[0]?.tier === 'session_details',
+    k3VerifyPass: k3.passes.length === 2 && k3.passes[1].prompt.startsWith('[MEMORY CHECK') && k3.passes[1].prompt.includes('[m1] FACT'),
+    k4ThreePasses: k4.passes.map((pass) => pass.pass).join(',') === 'deltas,knowledge,memory' && k4.passes.every((pass) => pass.prompt.includes('THIS PASS:')),
   };
   return { ok: Object.entries(checks).every(([key, value]) => key === 'diverging' || value === true), checks };
 }

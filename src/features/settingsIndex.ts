@@ -105,6 +105,7 @@ export const SETTING_CONTROLS: Record<string, string> = {
   "memory.readKeys": "so-read-keys",
   "memory.relationRows": "so-relation-rows",
   "memory.socialActs": "so-social-acts",
+  "memory.durableField": "so-durable-field",
   "talk.swipeContrast": "so-swipe-contrast",
   "pacing.pathArc": "so-authoring-path-arc",
   "pacing.stuckLadder": "so-authoring-stuck-ladder",
@@ -117,7 +118,7 @@ const AUTHOR_SETTINGS: ReadonlySet<string> = new Set(["worldInfo.lorePins", "wor
   "worldInfo.loreLifetime", "worldInfo.loreState", "worldInfo.loreAliases", "memory.historyNotes", "memory.outwardNarration", "talk.swipeContrast",
   "memory.mentionLedger", "memory.strengthRetention", "memory.retrievalQuery", "memory.recapOutsideWindow", "pacing.pathArc",
   "pacing.stuckLadder", "pacing.engagement", "stagecraft.livingLeads",
-  "memory.neighbourRead", "memory.readKeys", "memory.relationRows", "memory.socialActs"]);
+  "memory.neighbourRead", "memory.readKeys", "memory.relationRows", "memory.socialActs", "memory.durableField"]);
 
 const firstSentence = (text: string): string => /^(.+?[.!?])(\s|$)/.exec(text)?.[1] ?? text;
 const copyOf = (key: string): SettingCopy | undefined => (SETTING_COPY as Record<string, SettingCopy>)[key];

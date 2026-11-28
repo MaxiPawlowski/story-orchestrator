@@ -254,8 +254,16 @@ export interface AnswerScore {
   missing: string[];
   facts: { scored: number; factsTier: number; anyTier: number; durableScored: number; durableFactsTier: number; sessionScored: number; sessionPromoted: number };
   negatives: { scored: number; violated: number };
+  /** v3.0 66 (decided for the owner 2026-11-28): the headline memory number = durable facts-tier recall on this set. */
+  headline: { name: 'durable facts-tier recall'; value: number | null; hits: number; of: number };
   perLabel: Array<{ id: string; factsTier: boolean; anyTier: boolean }>;
 }
+
+export const headlineOf = (rows: ReadonlyArray<{ durable: boolean; factsTier: boolean }>): AnswerScore['headline'] => {
+  const of = rows.filter((row) => row.durable).length;
+  const hits = rows.filter((row) => row.durable && row.factsTier).length;
+  return { name: 'durable facts-tier recall', value: of ? hits / of : null, hits, of };
+};
 
 /**
  * Answer-only scoring (stage 1 replay): rows parsed from one model answer per item. Astra 66 #4: a missing item never shrinks the
@@ -283,6 +291,7 @@ export function scoreAnswers(set: Pick<EvalSet, 'facts' | 'negatives'> & { windo
       sessionPromoted: perLabel.filter((row) => !row.durable && row.factsTier).length,
     },
     negatives: { scored: set.negatives.length, violated },
+    headline: headlineOf(perLabel),
     perLabel: perLabel.map(({ id, factsTier, anyTier }) => ({ id, factsTier, anyTier })),
   };
 }

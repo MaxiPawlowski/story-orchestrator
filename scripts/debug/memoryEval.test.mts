@@ -92,6 +92,8 @@ test('66: answer-only scoring counts facts-tier and any-tier recall and negative
   const scored = scoreAnswers(set, new Map([['w1', [row('the key', 'session_details', 'raw'), row('Ana stole the crown', 'facts', 'raw')]]]));
   assert.deepEqual(scored.facts, { scored: 1, factsTier: 0, anyTier: 1, durableScored: 1, durableFactsTier: 0, sessionScored: 0, sessionPromoted: 0 });
   assert.deepEqual(scored.negatives, { scored: 1, violated: 1 });
+  assert.deepEqual(scored.headline, { name: 'durable facts-tier recall', value: 0, hits: 0, of: 1 });
+  assert.deepEqual(scoreAnswers(set, new Map([['w1', [row('the key', 'facts', 'raw')]]])).headline, { name: 'durable facts-tier recall', value: 1, hits: 1, of: 1 });
   assert.equal(scored.complete, true);
   const empty = scoreAnswers({ ...set, windows: [{ item: 'w1' }, { item: 'w2' }] }, new Map());
   assert.deepEqual([empty.complete, empty.missing, empty.facts.scored, empty.facts.anyTier, empty.negatives.scored], [false, ['w1', 'w2'], 1, 0, 1]);

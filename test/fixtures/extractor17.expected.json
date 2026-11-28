@@ -8,6 +8,7 @@
   ],
   "rejected": [],
   "facts": {
+    "tier": "any",
     "scope": "live",
     "minCount": 1,
     "mustContain": [

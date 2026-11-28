@@ -243,6 +243,9 @@ export const SETTING_COPY_TOOLS = {
   "memory.relationRows": copy("Relations with several partners (trial)",
     "The story read may record standing relations between two named people or things; one can hold a relation to several others, an ended one "
       + "stays as history, opposites are queued as a conflict. Not rated yet."),
+  "memory.durableField": copy("Durable or session on every memory (trial, off)",
+    "The story read marks each memory durable=yes or durable=no (would a character need it in a later chapter?) and that mark, not the memory's type, "
+      + "decides whether it is kept with the lasting facts. Off until the memory spike measures it. Not rated yet."),
   "memory.socialActs": copy("Social acts behind feelings (trial)",
     "The story read may tag a feeling change with what was done (helped, lied, insulted...); story gates can count those acts over recent turns. "
       + "Your acts need your own line as evidence. Not rated yet."),

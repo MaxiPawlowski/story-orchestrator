@@ -4,8 +4,9 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { askSol, SOL_MODEL } from './lib/e0LabelRun.mts';
 import { execFileSync } from 'node:child_process';
-import { armOf, ARMS, complete, experimentBanner, experimentKind, negativeHitsInSummaries, paritySample, paritySummary, payloadFor, promptParity, recordedSession, REPLAY_SCHEMA, summaryWrites, wirePrompt, wireTemplate, type FetchLike, type ParityRecord, type ParitySummary, type RecordedSession, type WireTemplate } from './lib/memoryReplay.mts';
-import { chooseWindows, secretWindows, SECRET_FOCUS, EVAL_SCHEMA, ingestLabels, jsonObjectOf, labelPack, negativeViolations, packsOf, violationClass, placeLabel, scoreAnswers, type CoveringRead, type EvalMessage, type EvalSet, type EvalWindow, type MemoryRow } from './lib/memoryEval.mts';
+import { createHash } from 'node:crypto';
+import { adjudicationPack, adjudicationVerdicts, armOf, ARMS, complete, experimentBanner, experimentKind, gateSummary, negativeHitsInSummaries, paritySample, paritySummary, payloadFor, promptParity, recordedSession, REPLAY_SCHEMA, summaryWrites, wirePrompt, wireTemplate, type AdjudicationItem, type FetchLike, type ParityRecord, type ParseOptions, type RecordedSession, type WireTemplate } from './lib/memoryReplay.mts';
+import { chooseWindows, secretWindows, SECRET_FOCUS, EVAL_SCHEMA, ingestLabels, jsonObjectOf, labelPack, negativeViolations, packsOf, violationClass, placeLabel, rowStates, scoreAnswers, type CoveringRead, type EvalMessage, type EvalSet, type EvalWindow, type MemoryRow } from './lib/memoryEval.mts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SESSIONS = resolve(process.env.SO_SESSIONS_ROOT ?? join(ROOT, 'test/sessions'));
@@ -23,11 +24,13 @@ const USAGE = `Usage: node --experimental-transform-types scripts/debug/so-memor
   score-answers <run-dir> [--out f]                 stage 1: one model answer per item (<item>.response.txt), answer-only score
   parity [--sessions a,b] [--n 10] [--out f]       rebuild recorded reads from session state, diff against the recorded audit prompt and
                                                     wire payload (default sessions: eval sessions recorded on this tree's read renderer)
-  replay --arm <id> --endpoint <url> [--run name] [--items a,b] [--limit n] [--stub-arms] [--template-session s]
+  replay --arm <id> --endpoint <url> [--run name] [--items a,b] [--limit n] [--template-session s]
                                                     one product read per eval window, posted to <endpoint>/completion; runs/<name>/
                                                     (wire wrapper + samplers from a recorded read payload, same-renderer sessions first)
-                                                    arms: ${Object.values(ARMS).map((arm) => `${arm.id}${arm.stub ? '*' : ''}`).join(' ')} (* = stub, needs --stub-arms)
-  k2-replay [--stub-arms] [--out f]                 CPU: every stored summary, gated with the held list as it stood at its write
+                                                    arms: ${Object.values(ARMS).map((arm) => arm.id).join(' ')} (K2 runs through k2-replay)
+  k2-replay [--endpoint url] [--adjudicate n] [--out f]
+                                                    every stored summary write gated with the held list as it stood at that write:
+                                                    re-ask once (needs --endpoint), then drop; --adjudicate = one Sol call over n hits
   selftest                                          product wiring check on a public fixture (no session data, no model)
   Offline except label (Sol) and replay (the endpoint you pass). No ST.`;
 
@@ -151,11 +154,11 @@ function sample() {
   console.log(`${rows.length} rows -> ${join(DIR, 'sample.json')}`);
 }
 
-async function loadParser() {
+async function loadParser(options: ParseOptions = {}) {
   register(pathToFileURL(join(ROOT, 'scripts/spike/typesafe/lib/loader.mts')).href);
   const { parseSharedReadResponse, stripReasoningBlocks } = await import(pathToFileURL(join(ROOT, 'src/extraction/parse.ts')).href);
   return (raw: string): MemoryRow[] => {
-    const parsed = parseSharedReadResponse(stripReasoningBlocks(raw), { qualityByKey: {} }, {});
+    const parsed = parseSharedReadResponse(stripReasoningBlocks(raw), { qualityByKey: {} }, {}, options);
     return [
       ...parsed.facts.map((fact: { text: string; type?: string; characterId?: string }) => ({ text: fact.text, tier: 'facts', type: fact.type ?? 'fact', characterId: fact.characterId, state: 'raw' as const })),
       ...parsed.memory.map((line: { text: string; tier: string; type: string; characterId?: string }) => ({ text: line.text, tier: line.tier, type: line.type, characterId: line.characterId, state: 'raw' as const })),
@@ -232,7 +235,7 @@ async function scoreAnswersCmd(runDir: string) {
   const set = readJson(join(DIR, 'set.json')) as EvalSet;
   const runMeta = existsSync(join(runDir, 'run.json')) ? readJson(join(runDir, 'run.json')) : null;
   console.log(experimentBanner(runMeta?.experiment ?? { kind: 'isolated-window', why: 'no run.json' }));
-  const parse = await loadParser();
+  const parse = await loadParser(runMeta?.parse ?? {});
   const rows = new Map<string, MemoryRow[]>();
   for (const window of set.windows) {
     const path = join(runDir, `${window.item}.response.txt`);
@@ -244,7 +247,7 @@ async function scoreAnswersCmd(runDir: string) {
     assertPrivate(resolve(out));
     writeFileSync(out, `${JSON.stringify({ kind: 'memory-eval-answers', run: runDir, experiment: runMeta?.experiment ?? null, arm: runMeta?.arm ?? null, ...scored }, null, 1)}\n`);
   }
-  console.log(JSON.stringify({ items: rows.size, complete: scored.complete, missing: scored.missing.length, facts: scored.facts, negatives: scored.negatives }, null, 2));
+  console.log(JSON.stringify({ items: rows.size, complete: scored.complete, missing: scored.missing.length, headline: scored.headline, facts: scored.facts, negatives: scored.negatives }, null, 2));
   if (!scored.complete) {
     console.error(`INCOMPLETE: ${scored.missing.length} item(s) without an answer; no verdict`);
     process.exitCode = 1;
@@ -266,6 +269,12 @@ function loadRecorded(session: string): RecordedSession {
 const git = (...args: string[]) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf-8' }).trim();
 const RENDERER = ['src/extraction', 'src/memory', ':(exclude)*.test.ts'];
 
+/** The tree a parity or replay ran on: HEAD, plus a digest of uncommitted changes under src/ and scripts/debug/ (a dirty tree is its own tree). */
+const treeId = (): string => {
+  const diff = execFileSync('git', ['diff', 'HEAD', '--', 'src', 'scripts/debug'], { cwd: ROOT, encoding: 'utf-8', maxBuffer: 1 << 28 });
+  return `${git('rev-parse', 'HEAD')}${diff ? `-dirty-${createHash('sha256').update(diff).digest('hex').slice(0, 10)}` : ''}`;
+};
+
 /** A session recorded on a build whose read renderer this tree still has: an ancestor commit with no renderer change since. */
 function sameRenderer(session: string): { ok: boolean; head: string | null; dirty: boolean } {
   const header = join(SESSIONS, session, 'run-header-start.json');
@@ -279,6 +288,13 @@ function sameRenderer(session: string): { ok: boolean; head: string | null; dirt
     return { ok: false, head, dirty: build.dirty === true };
   }
 }
+
+/** The wire template from the recorded sessions, same-renderer ones first (their samplers are the current build's). */
+const wireSource = (sessions: RecordedSession[]): { session: string; template: WireTemplate } | null => [...sessions]
+  .sort((a, b) => Number(sameRenderer(b.session).ok) - Number(sameRenderer(a.session).ok))
+  .map((session) => ({ session: session.session, template: templateFrom(session) })).find((entry): entry is { session: string; template: WireTemplate } => Boolean(entry.template)) ?? null;
+
+const wireTemplateOf = (sessions: RecordedSession[]): WireTemplate | null => wireSource(sessions)?.template ?? null;
 
 const templateFrom = (session: RecordedSession, skip = -1): WireTemplate | null => {
   const read = session.reads.find((candidate) => candidate.index !== skip && payloadFor(session.payloads, candidate.prompt));
@@ -300,9 +316,9 @@ async function parityCmd() {
     const payload = payloadFor(session.payloads, read.prompt);
     const template = templateFrom(session, read.index);
     const wire = !payload || !template ? 'no-payload' as const : wirePrompt(template, built.prompt) === payload.prompt ? 'exact' as const : 'differs' as const;
-    records.push({ session: session.session, read: read.index, reason: read.reason.split(':')[0], window: read.window, state: 'primary', prompt: promptParity(read.prompt, built.prompt), wire });
+    records.push({ session: session.session, read: read.index, reason: read.reason.split(':')[0], window: read.window, prompt: promptParity(read.prompt, built.prompt), wire });
   }
-  const summary = { ...paritySummary(git('rev-parse', 'HEAD'), records), builds };
+  const summary = { ...paritySummary(treeId(), records), builds };
   const out = argValue('--out') ?? join(DIR, 'parity.json');
   assertPrivate(resolve(out));
   writeFileSync(out, `${JSON.stringify(summary, null, 1)}\n`);
@@ -311,14 +327,14 @@ async function parityCmd() {
 }
 
 async function replayCmd() {
-  const arm = armOf(argValue('--arm') ?? 'control', { allowStubs: process.argv.includes('--stub-arms') });
+  const arm = armOf(argValue('--arm') ?? 'control');
   if (!arm.model) throw new Error(`arm ${arm.id} makes no model call; use k2-replay`);
   const endpoint = argValue('--endpoint');
   if (!endpoint) throw new Error('--endpoint <url> is required (a llama-server base URL)');
   const set = readJson(join(DIR, 'set.json')) as EvalSet;
   const only = (argValue('--items') ?? '').split(',').filter(Boolean);
   const windows = set.windows.filter((window) => !only.length || only.includes(window.item)).slice(0, Number(argValue('--limit') ?? Infinity));
-  const head = git('rev-parse', 'HEAD');
+  const head = treeId();
   const parityPath = join(DIR, 'parity.json');
   const experiment = experimentKind(existsSync(parityPath) ? readJson(parityPath) : null, head);
   const run = argValue('--run') ?? `${arm.id}-${new Date().toISOString().replace(/[:.]/g, '-')}`;
@@ -333,11 +349,10 @@ async function replayCmd() {
     return sessions.get(name) as RecordedSession;
   };
   const named = argValue('--template-session');
-  const order = named ? [named] : [...new Set(set.windows.map((window) => window.session))].sort((a, b) => Number(sameRenderer(b).ok) - Number(sameRenderer(a).ok));
-  const source = order.map((name) => ({ name, template: templateFrom(sessionOf(name)) })).find((entry) => entry.template);
-  if (!source?.template) throw new Error('no recorded read payload carries an audit prompt: no wire template (pass --template-session)');
-  const template = source.template;
-  const meta = { schema: REPLAY_SCHEMA, arm: arm.id, stub: arm.stub, summary: arm.summary, endpoint, head, experiment, template: { session: source.name, params: template.params }, startedAt: new Date().toISOString(), items: windows.length, done: 0, skipped: 0, errors: [] as Array<{ item: string; error: string }> };
+  const source = wireSource(named ? [sessionOf(named)] : [...new Set(set.windows.map((window) => window.session))].map(sessionOf));
+  if (!source) throw new Error('no recorded read payload carries an audit prompt: no wire template (pass --template-session)');
+  const { template } = source;
+  const meta = { schema: REPLAY_SCHEMA, arm: arm.id, summary: arm.summary, parse: arm.parse, endpoint, head, experiment, template: { session: source.session, params: template.params }, startedAt: new Date().toISOString(), items: windows.length, done: 0, skipped: 0, errors: [] as Array<{ item: string; error: string }> };
   const save = (extra: Record<string, string>) => writeFileSync(join(runDir, 'run.json'), `${JSON.stringify({ ...meta, ...extra }, null, 1)}\n`);
   console.log(experimentBanner(experiment));
   for (const window of windows) {
@@ -352,6 +367,7 @@ async function replayCmd() {
         inputs: product.windowInputsFor(session, { from: window.from, to: window.to }),
         build: async (inputs) => (await product.buildRead(inputs)).prompt,
         call: (_pass, prompt) => complete(endpoint, template, prompt, fetch as unknown as FetchLike),
+        clean: product.clean,
       });
       for (const pass of result.passes) {
         writeFileSync(join(runDir, `${window.item}.${pass.pass}.prompt.txt`), pass.prompt);
@@ -367,37 +383,81 @@ async function replayCmd() {
     save({ updatedAt: new Date().toISOString() });
   }
   save({ finishedAt: new Date().toISOString() });
-  console.log(JSON.stringify({ run, arm: arm.id, stub: arm.stub, done: meta.done, skipped: meta.skipped, errors: meta.errors.length }, null, 2));
+  console.log(JSON.stringify({ run, arm: arm.id, done: meta.done, skipped: meta.skipped, errors: meta.errors.length }, null, 2));
   console.log(experimentBanner(experiment));
   if (meta.errors.length) process.exitCode = 1;
 }
 
 async function k2ReplayCmd() {
-  const arm = armOf('K2', { allowStubs: process.argv.includes('--stub-arms') });
+  const arm = armOf('K2');
   const set = readJson(join(DIR, 'set.json')) as EvalSet;
+  const endpoint = argValue('--endpoint');
+  const adjudicate = Number(argValue('--adjudicate') ?? 0);
   const { loadProduct } = await import('./lib/memoryReplayProduct.mts');
   const product = await loadProduct();
   const sessionOfItem = new Map(set.windows.map((window) => [window.item, window.session]));
-  const perSession = [...new Set(set.windows.map((window) => window.session))].map((name) => {
-    const session = loadRecorded(name);
-    const writes = summaryWrites(session.memory).map((row) => {
-      const held = product.heldAt(session, row.createdAt);
-      return { id: row.id, tier: row.tier, boundary: row.createdAt, messageId: row.messageId, held: held.length, control: row.text, gated: product.withoutSecrets(row.text, held, null) };
-    });
-    const labels = set.negatives.filter((label) => label.kind === 'secret' && sessionOfItem.get(label.item) === name);
-    return { session: name, writes, control: negativeHitsInSummaries(labels, writes, 'control'), gated: negativeHitsInSummaries(labels, writes, 'gated') };
-  });
+  const names = [...new Set(set.windows.map((window) => window.session))];
+  const sessions = names.map((name) => loadRecorded(name));
+  const template = endpoint ? wireTemplateOf(sessions) : null;
+  if (endpoint && !template) throw new Error('no recorded read payload carries an audit prompt: no wire template for the re-ask');
+  const perSession = [];
+  for (const session of sessions) {
+    const clock = product.clockOf(session);
+    const writes = [];
+    for (const row of summaryWrites(session.memory)) {
+      const t = clock.entryAt(row);
+      const held = product.heldAt(session, row.createdAt, t);
+      const gate = await gateSummary(row.text, product.heldListAt(session, row.createdAt, t), {
+        restates: (text) => held.length > 0 && product.keptFrom(text, held, null),
+        drop: (text) => product.withoutSecrets(text, held, null),
+        clean: product.clean,
+        ...(endpoint && template ? { reask: async (prompt: string) => (await complete(endpoint, template, prompt, fetch as unknown as FetchLike)).text } : {}),
+      });
+      writes.push({ id: row.id, tier: row.tier, boundary: row.createdAt, messageId: row.messageId, held: held.length, outcome: gate.outcome, control: row.text, gated: gate.text, ...(gate.prompt ? { reaskPrompt: gate.prompt, reaskReply: gate.reply } : {}) });
+    }
+    const labels = set.negatives.filter((label) => label.kind === 'secret' && sessionOfItem.get(label.item) === session.session);
+    const hits = labels.flatMap((label) => writes.filter((write) => (typeof write.messageId !== 'number' || write.messageId >= label.messageId) && rowStates(write.control, label.needles))
+      .map((write) => ({ label: label.id, holder: label.holder ?? '', secret: label.reason || label.quote, write: write.id, control: write.control, gated: write.gated })));
+    perSession.push({ session: session.session, writes, control: negativeHitsInSummaries(labels, writes, 'control'), gated: negativeHitsInSummaries(labels, writes, 'gated'), hits });
+  }
   const count = (pick: (entry: (typeof perSession)[number]) => number) => perSession.reduce((sum, entry) => sum + pick(entry), 0);
+  const outcomes = perSession.flatMap((entry) => entry.writes.map((write) => write.outcome)).reduce<Record<string, number>>((acc, key) => ({ ...acc, [key]: (acc[key] ?? 0) + 1 }), {});
+  const adjudication = adjudicate > 0 ? await adjudicateHits(perSession.flatMap((entry) => entry.hits), adjudicate) : null;
   const summary = {
-    arm: arm.id, stub: arm.stub, gate: 'product withoutSecrets (drop variant, stub)', sessions: perSession.length, summaryWrites: count((entry) => entry.writes.length),
-    withHeldList: count((entry) => entry.writes.filter((write) => write.held > 0).length), changedByGate: count((entry) => entry.writes.filter((write) => write.gated !== write.control).length),
+    arm: arm.id, gate: endpoint ? 're-ask once with the held list, then drop' : 'drop only (no --endpoint: the re-ask needs a model)', sessions: perSession.length,
+    summaryWrites: count((entry) => entry.writes.length), withHeldList: count((entry) => entry.writes.filter((write) => write.held > 0).length), outcomes,
     secretLabelsHitControl: count((entry) => entry.control.length), secretLabelsHitGated: count((entry) => entry.gated.length),
+    ...(adjudication ? { adjudicated: adjudication.summary } : {}),
   };
   const out = argValue('--out') ?? join(DIR, 'k2-replay.json');
   assertPrivate(resolve(out));
-  writeFileSync(out, `${JSON.stringify({ schema: REPLAY_SCHEMA, summary, perSession }, null, 1)}\n`);
+  writeFileSync(out, `${JSON.stringify({ schema: REPLAY_SCHEMA, summary, perSession, ...(adjudication ? { adjudication: adjudication.records } : {}) }, null, 1)}\n`);
   console.log(JSON.stringify(summary, null, 2));
-  console.log('Lexical secret-label hits on summary rows, not adjudicated leaks (66 §5 K2 needs adjudication before a verdict).');
+  if (!adjudication) console.log('Lexical secret-label hits on summary rows, not adjudicated leaks: pass --adjudicate <n> (one Sol call) for a verdict sample.');
+}
+
+/** One Sol call over a spread sample of lexical hits: the control summary, and the gated one where the gate changed it. */
+async function adjudicateHits(hits: Array<{ label: string; holder: string; secret: string; write: string; control: string; gated: string }>, n: number) {
+  const sample = paritySample(hits, n);
+  const items: AdjudicationItem[] = sample.flatMap((hit, at) => [
+    { id: `h${at}c`, holder: hit.holder, secret: hit.secret, summary: hit.control },
+    ...(hit.gated && hit.gated !== hit.control ? [{ id: `h${at}g`, holder: hit.holder, secret: hit.secret, summary: hit.gated }] : []),
+  ]);
+  const dir = join(DIR, 'k2-adjudication');
+  assertPrivate(dir);
+  mkdirSync(dir, { recursive: true });
+  const prompt = adjudicationPack(items);
+  writeFileSync(join(dir, 'pack.prompt.txt'), prompt);
+  const reply = await askSol(prompt, dir);
+  writeFileSync(join(dir, 'pack.answer.txt'), reply.text);
+  const { verdicts, missing } = adjudicationVerdicts(jsonObjectOf(reply.text), items);
+  const leak = (id: string) => verdicts.find((verdict) => verdict.id === id)?.leak === true;
+  const records = sample.map((hit, at) => {
+    const control = leak(`h${at}c`);
+    const gated = !hit.gated ? false : hit.gated === hit.control ? control : leak(`h${at}g`);
+    return { label: hit.label, write: hit.write, control, gated };
+  });
+  return { summary: { model: reply.model, sampled: sample.length, of: hits.length, items: items.length, missing: missing.length, leaksControl: records.filter((row) => row.control).length, leaksGated: records.filter((row) => row.gated).length }, records };
 }
 
 const command = process.argv[2];

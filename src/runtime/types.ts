@@ -209,6 +209,7 @@ export interface MemoryRuntimeSettings {
   relationRows?: boolean;
   socialActs?: boolean;
   copierFilter?: boolean;
+  durableField?: boolean;
   chapters?: Partial<ChapterSettings>;
 }
 
