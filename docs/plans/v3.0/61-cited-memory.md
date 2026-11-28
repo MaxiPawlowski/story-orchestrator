@@ -208,3 +208,71 @@ E2 is several rows; a removal is accepted on stronger evidence than an addition 
   - Lane 45 restored afterwards (settings back to the fresh seed, profiles on 18888, lane stopped).
 - Gates after the probe commit: `node C:/dev/backups/story-orchestrator/heavy.mjs p61e4 -- npm run gates -- --jobs=1`
   all green in 1287.6 s on e37e59c8b, Storybook included.
+
+### E1 cited canon + 64 D2, E2a knowledge retire, 2026-11-28 (branch `v3.0-61-e1`, 977df0f78, 82c7ad344)
+
+- E1 built (`memory.citedCanon`, on): `memory/citedCanon.ts` (types, count 8 + 2 per sealed chapter, at most 16, render by
+  part, `visibleStatements`, `liveRowCheck`, `pruneCanon`, `reverseCitedCanon`), `memory/citedCanonPrompt.ts` (lazy, only
+  `canonSynthesis` imports it: numbered notes `[rN]`, oldest first, one `part | sentence [r1, r3]` line per statement; the
+  parser drops a line citing nothing or any number not listed, unlabelled cited lines, repeats, and lines past N). Each
+  statement carries its part (65 B1); `getCanonProse`/`getCanonAt` render `happened` only. Citations parse through
+  `memory/citations.ts`, which 66 K2s `citedSummary` (`scripts/debug/lib/memoryReplay.mts`) now uses too (one parser).
+- Readers (`getCanon`, `getCanonAt`, `getCanonProse`, the story-so-far block through `canonText`) keep a statement only when
+  every cited row is live (not superseded, conflicted or quarantined), present, and its text as the resting view shows it now
+  hashes to the hash stored at synthesis; then `restingLines` runs over the rendered text as before (65 I1 backstop). A
+  folded or evicted fact still counts (true history). Strict on purpose: a member who holds the secret sees an arc whose text
+  differs from the resting text, so the statement is hidden for that member too; a lifted secret hides statements citing
+  the changed arc until the next pass (the input hash changed, so it rebuilds).
+- D2: the prompt carries the previous statements still offered (every cited row supplied now, unchanged, and the text
+  passing the resting filter), renumbered, with the four content rules. The pick hash (`canonPickHash` of the stored
+  statements) joins the input hash as `basis`; the skip check uses the stored canon's own basis, so an unchanged input does
+  not rebuild (65 I3). The canon derived record keeps the replaced canon (`previousCanon`, without `sources`) and lists the
+  cited row ids as `inputs`.
+- Rollback (`memory/reverse.ts`): a cited canon whose record was built at or after the point goes back to the oldest such
+  record's `previousCanon`; then statements citing a row this rollback removed (entries, summary outputs, arcs) are dropped,
+  no model call. A prose canon keeps the old rule (stale = null).
+- Judge: `canonVerify`/`canonDraft` ask one question per statement (`verifyCanonStatements`, same request shape).
+- E2a built (`memory.removalEvidence`, on): the knowledge scene pass asks for `[retire] <n> | "words copied from the
+  scene"`; `memory/removalEvidence.ts` `readKnowledgeAnswer` retires only rows whose quote (2+ words, 8+ chars) is in a
+  message of the window, exactly or folded (`foldedFind`); others are held = kept, journalled count-only ("knowledge retire
+  held"). Deviation: "held as a conflict for the next read" is "kept; the next pass may retire it again with the scene's
+  words" (no ConflictPair: the knowledge store has no conflict queue). Off = the old bare `[retire] <n>` line.
+- Tests: `memory/citedCanon.test.ts` (12), `memory/removalEvidence.test.ts`, `runtime/secretCitedCanon.review.test.ts` (19:
+  a statement whose own words restate nothing but cite a withheld row is absent from all four readers and the story-so-far
+  block, negative control without the resting view; I1: a statement citing allowed rows that restates the secret is
+  removed by the text backstop only, shown with a control; per-member view: kept-out member loses it, the knower keeps it;
+  the previous pick in the prompt is the resting view, negative control), rollback ≡ replay property extended with cited
+  canon passes building on the previous pick (`rollbackReplay.property.test.ts`, random cuts and middle deletes, 4 seeds,
+  control that picks carry forward and a rollback restores one; removing the `previousCanon` restore fails 8 of them),
+  `runtimeManager.test.ts` E2a row (bare and invented retire held, scene quote retires; the P2 test pins the switch off as
+  control). Existing canon tests moved to cited replies or pinned to prose where they test the prose path.
+- Docs: player guide (memory upkeep switches), story guide canon paragraph, settings copy and feature rows,
+  `npm run docs:guide`, `npm run docs:settings`; `test/sessions/baseline-settings.json` names both switches.
+- Size: `runtime/types.ts` 588 -> 587 lines; `memoryCoordinator.ts` stays at 560 effective (one getter in, `enabled` folded
+  to one line); `extractionCoordinator.ts` shrank (knowledge parse moved to `readKnowledgeAnswer`). No baseline raised.
+- Gates: `npm run gates:quick` green 336.7 s. Full: not finished: paused by the coordinator (owner quota) after test:replay ok 201.6 s and test-storybook:ci ok 439.6 s, killed in `test`; no full run yet.
+- Live, no-model lane 76, frozen bundle e5258cda from this worktree (page reloaded), images/judge off, sprites off by default:
+  - `plan09-arcs.json`, `v28-40-judge-consumers.json` (cited mocks; canonVerify drops the low statement, draft accept): pass
+    x2 (`<so-lanes>/76/debug/runs/2026-11-28T16-38-40-498Z`, `...T16-42-18-425Z`; `...T16-39-43-328Z`, `...T16-43-03-198Z`),
+    cleanup leaked none.
+  - `v27-s11d-held-secret-canon.json` (cited mock with a statement restating the secret while citing an allowed row: every
+    reader, the macro resting and with the kept-out member drafted, narrative, `/story recap` drop it; negative control
+    after the secret is retired restates it): runs 1-4 FAIL at step 17 only, a stale UI check (the 29 rework moved the canon
+    prose off `#so-player-overview`, and the launcher reopened another workspace page); the step now opens Play itself and
+    checks the overview for secrecy only (82c7ad344); then pass x2 (`...T16-47-30-515Z`, `...T16-48-45-995Z`), leaked none.
+  - Lane 76 bundle off and stopped afterwards.
+- Not run (owed, final batch; floors in §Floors):
+  - E1/D2 probe: `SO_CANON_PROBE_PAYLOADS=<so-lanes>/42/debug/v29gpu2/payloads.jsonl,<so-lanes>/pod2/narr/run1-control/payloads.jsonl,<so-lanes>/pod2/narr/run2-control/payloads.jsonl SO_CANON_PROBE_SERVER=http://127.0.0.1:<artemis port> npx jest src/memory/citedCanonProbe.test.ts`
+    (9 recorded canon prompts there; add lane chats for more).
+  - E2a probe: `SO_RETIRE_PROBE_PAYLOADS=<so-lanes>/pod2/narr/run1-control/payloads.jsonl,<so-lanes>/pod2/narr/run2-control/payloads.jsonl,<so-lanes>/pod2/narr/run1-p3/payloads.jsonl SO_RETIRE_PROBE_SERVER=http://127.0.0.1:<port> SO_RETIRE_PROBE_HELD_OUT=<dir>/held.json npx jest src/memory/retireEvidenceProbe.test.ts`
+    (17 recorded knowledge prompts with existing rows), then Sol adjudication of `held.json`.
+  - Real chat: `node scripts/debug/so-session.mts start T2-2 --lane <n>` on an `adolion-fresh` lane, Artemis memory profile,
+    judge on, 30 turns, then adjudicate canon readers; the same chat with `memory.citedCanon` off for the canonVerify control.
+  - Blind Sol rating of the Memory tab history, cited vs prose, >= 25 inputs.
+- Merge note: 64 D1 (on `v3.0-57b4-64d`) touches `canonSynthesis.ts` `ask`; this branch rewrote the rest of that file.
+
+## Resume point (2026-11-28, paused for owner quota)
+
+- Done: E1 + 64 D2 and E2a built and committed on `v3.0-61-e1`; gates:quick green; no-model lane rows x2 green (lane 76 stopped).
+- Next: `node C:/dev/backups/story-orchestrator/heavy.mjs so-61-e1 -- npm run gates -- --jobs=1` (no --resume), write its line
+  into the record above; then the owed real-model rows in this record; E2b (ledger flips) after that.
