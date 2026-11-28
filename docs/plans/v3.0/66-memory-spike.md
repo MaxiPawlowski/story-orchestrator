@@ -298,6 +298,63 @@ Two GPUs in parallel: ~6 h wall, plus ~1 h bootstrap and checks: **~7 box hours,
 Stop rules: a control that disagrees with itself beyond the CI stops the batch (environment); any arm under the any-tier floor
 on the first run is stopped after x2. Floors are §5's, declared here before any arm output exists.
 
+### 6.1 Replay driver (built 2026-11-28, branch `v3.0-66-replay`, CPU only)
+
+`scripts/debug/so-memory-eval.mts` gains `parity`, `replay`, `k2-replay`, `selftest`; pure half `lib/memoryReplay.mts`, product half
+`lib/memoryReplayProduct.mts` (loads src through the typesafe loader; run with `node --experimental-transform-types`). Tests
+`scripts/debug/memoryReplay.test.mts` (12, in `test:debug`; the last spawns `selftest`).
+
+- **Prompt = the product's own code.** Every prompt comes from `runSharedRead` with a capturing model (answers `NO_DELTA`), so the
+  driver renders exactly what the read path renders; a recorded judge outcome is replayed as a fake `judgeTyped` (only the residual
+  scope matters to the prompt).
+- **State rebuild** (`readInputsFor` for a recorded read, `windowInputsFor` for an eval window): engine state from `engineHistory`
+  (the last committed state before the read's start = its first read model call minus its duration); stored memory at that boundary
+  (rows written later dropped, later supersedes undone, rows a later derived record removed put back, the read's own output dropped:
+  created at its boundary and quoted verbatim by its own answer and by no earlier finished read); arcs reopened if resolved later;
+  epistemic rows un-retired, own-boundary rows only once their epistemic pass finished before the read; held secrets and the resting
+  filter from that list; open promises by `rollbackPromises`; fired transitions from the log; entities carried from the last recorded
+  prompt's `Known entities` line plus ledger names gained since (the end-of-session ledger loses order: rolled-back and capped rows
+  leave no record); scope keys from the read (eval windows: the nearest earlier recorded read, judged keys included and asked of the
+  model, since no judge runs on the boxes); settings from the session's `effective-settings.json`.
+- **Parity** (`parity`): a deterministic spread sample of recorded reads from sessions recorded on this tree's read renderer (an
+  ancestor build with no change under `src/extraction`, `src/memory` since, tests excluded); byte compare against the audit prompt,
+  section diff on a miss (hashes and offsets only), and the wire prompt (instruct wrapper taken from ANOTHER read's payload of the same
+  session) against the recorded payload. Writes `evidence/memory-eval/parity.json`.
+- **Label**: `replay` and `score-answers` print `EXPERIMENT: isolated-window only, NOT the product read (...)` unless `parity.json` is
+  proven (10/10 prompts and every checked wire byte-exact) on this exact HEAD; `run.json` and the score file carry the label.
+- **Replay** (`replay --arm <id> --endpoint <url>`): one read per eval window posted to `<endpoint>/completion` (llama-server native),
+  wrapper and samplers from a recorded read payload (same-renderer sessions first, recorded in `run.json`); per pass
+  `<item>.<pass>.prompt.txt|response.txt`, combined answer `<item>.response.txt` (what `score-answers` reads); resumes by skipping
+  answered items; output only under `evidence/memory-eval/runs/<run>/` (`assertPrivate`).
+- **Arms**: `control` (shipped read, recorded settings), `A1` (`readLayout: stable-first` alone) and `D4` (`promiseAddressee` alone)
+  are real product options. `K1` (durability line before `Output:`), `K3` (second verify pass over the first answer + transcript),
+  `K4` (deltas-only pass + memory pass), `K2` (CPU: `k2-replay`, every stored summary write gated with the held list as it stood at
+  that write; stub gate = the product's `withoutSecrets`, drop variant) are STUBS: refused without `--stub-arms`, prompts marked
+  `STUB`. Their text is the stage-1 work.
+
+Results (counts only, private detail in `evidence/memory-eval/`):
+- Parity on `c2c8907a4` (eligible sessions: 1 of 40, `T2/T2-2-p61e4`, the only eval session on the current renderer; its build was dirty):
+  **7/10 sampled reads byte-exact**, wire 6/9 exact (1 sampled read has no payload; the 3 wire misses are the 3 prompt misses).
+  Diverging sections: neighbours 3, arcs 1, canon 1. Whole session: 18/28 reads exact. **Parity NOT proven**: replay results are an
+  isolated-window experiment. Historical sessions (other builds, informational, 10 reads): 0/10, every one diverging in the constant
+  rule sections, as expected.
+- Plumbing smoke against a local fake endpoint: every arm (control, A1, D4, K1, K3, K4) built and posted 58/58 eval windows; each
+  control prompt carries exactly its window's messages (58/58); A1 differs from control on 58/58. Smoke runs deleted.
+- `k2-replay --stub-arms`: 40 sessions, 382 summary writes, 257 with a non-empty held list at write time, 58 changed by the stub
+  gate; secret labels restated by some summary (lexical): 27 control, 15 gated. Not adjudicated leaks (§5 K2 needs adjudication).
+
+What stage 1 still owes before box time:
+1. Parity: the 3 misses are memory-at-time losses the end-of-session blob cannot undo (rows expired at scene ends or deduped without
+   a derived record, neighbour order of put-back rows). Either a chronological replay of the audits through the store
+   (`addMemoryEntries`/`capAllTiers`, the K5 replay) or a per-read record of the read inputs in the product journal. Only one eval
+   session is on the current renderer: proving parity on "a sample of 10" needs fresh sessions on this build (or relabelling the
+   other 57 windows as historical-build state rendered by today's renderer).
+2. Arm contents: K1/K3/K4 prompt text, K2 gate (drop vs re-ask, owner question 4) and its adjudication pass; K1 needs the parser
+   change (`memory/parse.ts`) to score a durable field.
+3. Eval windows are 8 messages, product cadence windows are shorter; the read budget trim (`fitReadWindow`) is not applied (no
+   token meter offline; none of the 58 prompts is near 32K).
+4. The 43 suite fixtures through the same driver (`buildFixtureRun` already keeps `raw`), and the S1-0 control x3 on both GPUs.
+
 ## 7. Review (Astra 6.2)
 
 Second reviewer: `opencode run -m "openai/gpt-6.2-astra#high" --agent plan` (read-only), on commit `49740a568`. Prompt, raw output
@@ -366,3 +423,15 @@ fixes are in; the stage-1 gates are rewritten above.
 - Deviation: today's 2026-11-27 live-suite misses could not be traced from raw answers (none were kept, and lane 41's ST log level
   dropped the response dump); they are classed as hypotheses and the suite now keeps `raw`.
 
+2026-11-28, stage 1 replay driver, branch `v3.0-66-replay`, code commit `c2c8907a4` (scripts only, worktree `C:\dev\so-66-replay`).
+- Tests first: `node --test scripts/debug/memoryReplay.test.mts` 12/12 (incl. `selftest`: byte-exact rebuild of a synthetic session
+  on a public fixture through `runSharedRead`).
+- `npm run gates:quick`: green 234.0 s (typecheck, defect replay --cached 32/32).
+- `node C:/dev/backups/story-orchestrator/heavy.mjs p66r -- npm run gates -- --jobs=1` (no `--resume`, Storybook included):
+  **all green in 1244.6 s**, 11 steps (test:replay, test-storybook:ci, test, build, test:debug, typecheck, typecheck:test, lint,
+  debug:typecheck, test:plugin, test:release).
+- `so-memory-eval.mts parity` on `c2c8907a4`: 7/10 prompts exact, wire 6/9, NOT proven (§6.1). `k2-replay --stub-arms` and a
+  fake-endpoint smoke of every model arm (58/58 windows each) ran; smoke runs deleted. No model call, no GPU, no ST, no browser.
+- Private evidence (uncommitted, so-sessions): `evidence/memory-eval/parity.json`, `parity-historical.json`, `k2-replay.json`.
+- Deviations: parity eligibility uses `src/extraction` + `src/memory` only (`src/engine` changed since the recorded build in
+  life-label code that the read prompt does not use); new script files are LF in the working tree (git stores LF either way).
