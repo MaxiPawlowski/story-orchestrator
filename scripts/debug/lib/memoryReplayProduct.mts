@@ -22,7 +22,7 @@ export interface ReadInputs {
   epistemicLedgerCapable: boolean;
   entities: string[];
   readPrompt: { readLayout?: string; promiseAddressee?: boolean };
-  readMemory: { entries: MemoryEntryJson[]; neighbours: boolean; keys: boolean; relations: boolean; acts: boolean; durable?: boolean } | null;
+  readMemory: { entries: MemoryEntryJson[]; neighbours: boolean; keys: boolean; relations: boolean; acts: boolean; durable?: boolean; focused?: boolean } | null;
   deltasOnly?: boolean;
 }
 
@@ -33,9 +33,10 @@ export type Product = Awaited<ReturnType<typeof loadProduct>>;
 export async function loadProduct() {
   register(pathToFileURL(join(ROOT, 'scripts/spike/typesafe/lib/loader.mts')).href);
   const load = (path: string) => import(pathToFileURL(join(ROOT, path)).href);
-  const [engine, chatRows, sharedRead, scope, memory, promises, roster, parse, sources] = await Promise.all([
+  const [engine, chatRows, sharedRead, scope, memory, promises, roster, parse, sources, words, evidence] = await Promise.all([
     load('src/engine/index.ts'), load('src/extraction/chatRows.ts'), load('src/extraction/sharedRead.ts'), load('src/extraction/scope.ts'),
     load('src/memory/index.ts'), load('src/memory/promises/state.ts'), load('src/runtime/roster.ts'), load('src/extraction/parse.ts'), load('src/extraction/scopeSources.ts'),
+    load('src/memory/words.ts'), load('src/extraction/evidence.ts'),
   ]);
   await Promise.all([load('src/engine/storyParser.ts').then((kit) => kit.loadStoryParser()), load('src/engine/validate/gameLayer.ts').then((kit) => kit.loadGameLayer())]);
   const storyCache = new WeakMap<object, any>();
@@ -59,6 +60,17 @@ export async function loadProduct() {
     ({ deltas: [], answered: qualities.map((quality) => quality.key).filter((key) => keys.includes(key)), model: 'replay', confidences: {} });
 
   async function buildRead(inputs: ReadInputs): Promise<BuiltRead> {
+    const { result, window } = await productRead(inputs, async () => ({ text: 'NO_DELTA', finish: 'stop' }));
+    return { prompt: result.audit.prompt, scope: result.audit.scope, window: result.audit.window, messages: window.messages.length };
+  }
+
+  /** The product read end to end with a given model (K4a parity: `memory.focusedPasses` makes its own three calls). */
+  async function runRead(inputs: ReadInputs, model: (prompt: string) => Promise<{ text: string; finish: string }>) {
+    const { result } = await productRead(inputs, model);
+    return { prompt: result.audit.prompt as string, answer: result.audit.rawResponse as string, passes: (result.audit.focusedPasses ?? []) as Array<{ pass: string; rawResponse: string }> };
+  }
+
+  async function productRead(inputs: ReadInputs, model: (prompt: string) => Promise<{ text: string; finish: string }>) {
     const story = parseStory(inputs.story);
     const window = chatRows.windowOf(inputs.chat, inputs.window.from, inputs.window.to);
     const qualities = scopeFor(story, inputs.state, inputs.scopeKeys);
@@ -70,10 +82,10 @@ export async function loadProduct() {
       ...(inputs.deltasOnly ? { deltasOnly: true } : {}),
       readMemory: inputs.readMemory,
       ...(inputs.judged?.length ? { judgeTyped: replayedJudge(inputs.judged) } : {}),
-      model: async () => ({ text: 'NO_DELTA', finish: 'stop' }),
+      model: async (prompt: string) => model(prompt),
       ask: { role: 'read', pass: 'read' },
     });
-    return { prompt: result.audit.prompt, scope: result.audit.scope, window: result.audit.window, messages: window.messages.length };
+    return { result, window };
   }
 
   const memberNames = (story: any): string[] => story.roster.flatMap((member: { id: string }) => roster.namesForRosterId(story, member.id));
@@ -181,5 +193,30 @@ export async function loadProduct() {
     ];
   };
 
-  return { parseStory, buildRead, rebuildInputs, readInputsFor, windowInputsFor, heldAt, heldListAt, clockOf, parseRows, clean: parse.stripReasoningBlocks as (raw: string) => string, keptFrom: memory.keptFrom as (text: string, secrets: unknown[], member: string[] | null) => boolean, withoutSecrets: memory.withoutSecrets as (text: string, secrets: unknown[], member: string[] | null) => string };
+  /** The chat messages a summary write drew on (the last `size` up to its message), rendered as a read transcript. */
+  const transcriptAt = (session: RecordedSession, to: number, size: number): string =>
+    chatRows.windowOf(session.chat, Math.max(0, to - size + 1), to).messages.map((message: { index: number; speaker: string; text: string }) => `[${message.index}] ${message.speaker}: ${message.text}`).join('\n');
+
+  /** Privacy-read items as held secrets: the content words left once every cast and named-person word is stripped (no knower: kept from all). */
+  const heldFromItems = (session: RecordedSession, items: ReadonlyArray<{ holder: string; hiddenFrom?: string; content: string }>) => {
+    const names = new Set([...memberNames(parseStory(session.story)), ...items.flatMap((item) => [item.holder, item.hiddenFrom ?? ''])].flatMap((name) => [...words.contentWords(name)]));
+    return items.flatMap((item, at) => {
+      const kept = new Set([...words.contentWords(item.content)].filter((word) => !names.has(word)));
+      return kept.size < words.RESTATE_MIN_SHARED_WORDS ? [] : [{ entryId: `privacy-${at}`, phrasings: [kept], knowers: new Set<string>(), onlyFrom: null }];
+    });
+  };
+
+  /**
+   * K2s input: the shared rows a summary write at time `t` may draw on: live, untagged, not a summary or epistemic row, sourced in the
+   * write's last `size` messages, with the resting filter of the held set at that write applied (withheld rows left out).
+   */
+  const restingRowsAt = (session: RecordedSession, boundary: number, t: number, to: number, size: number): string[] => {
+    const rows = entriesBefore(session.memory, clockOf(session), t).filter((entry) => memory.isLive(entry) && !entry.characterId
+      && !['short_term', 'scene_history'].includes(entry.tier) && !entry.tier.startsWith('epistemic')
+      && typeof entry.messageId === 'number' && entry.messageId > to - size && entry.messageId <= to);
+    const view = memory.sharedTierView(rows, heldAt(session, boundary, t), null);
+    return view.entries.filter((entry: { id: string }) => !view.withheld.has(entry.id)).map((entry: { text: string }) => entry.text);
+  };
+
+  return { parseStory, buildRead, runRead, transcriptAt, heldFromItems, restingRowsAt, sources: evidence.evidenceSources as (quote: string, messages: ReadonlyArray<{ messageId: number; text: string; isUser: boolean }>) => number[], rebuildInputs, readInputsFor, windowInputsFor, heldAt, heldListAt, clockOf, parseRows, clean: parse.stripReasoningBlocks as (raw: string) => string, keptFrom: memory.keptFrom as (text: string, secrets: unknown[], member: string[] | null) => boolean, withoutSecrets: memory.withoutSecrets as (text: string, secrets: unknown[], member: string[] | null) => string };
 }

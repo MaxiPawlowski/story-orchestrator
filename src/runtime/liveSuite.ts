@@ -1,5 +1,6 @@
 import { runSharedRead } from "@extraction/sharedRead";
 import { readPromptOptions } from "@extraction/sharedReadEntry";
+import { askFocused } from "@extraction/focusedRead";
 import { askText, parseSharedReadResponse, type ExtractionReply, type ModelCall, type ModelPass, type PassRole } from "@extraction/index";
 import { windowOf } from "@extraction/chatRows";
 import { buildFixtureRun, readMemoryFlags, type ExtractionFixtureSpec, type FixtureSourceRead, type ReadMemoryFlags } from "@extraction/fixtureRun";
@@ -219,7 +220,8 @@ export function registerLiveSuite(manager: RuntimeManager) {
       }
       const answered = judged?.answered ?? [];
       const { story, prompt, sources, window, neighbours } = answered.length ? buildFixtureRun({ ...hinted, excludeKeys: answered }) : first;
-      const rawResponse = await askText(model, prompt, { role: "read", pass: "read", maxTokens: 512 });
+      const fixtureAsk = { role: "read", pass: "read", maxTokens: 512 } as const;
+      const rawResponse = flags?.focused ? (await askFocused(model, prompt, fixtureAsk)).text : await askText(model, prompt, fixtureAsk);
       const parsed = parseSharedReadResponse(rawResponse, story, spec.blackboard?.values ?? {});
       const llmDeltas = parsed.deltas.filter((entry) => !answered.includes(entry.delta.q));
       const judgedParsed = judgedDeltas.map((delta) => ({ delta: { q: delta.q, v: delta.v as PrimitiveValue }, evidence: delta.evidence }));

@@ -286,6 +286,8 @@ export const defaultMemorySettings = (): MemoryRuntimeSettings => ({
   socialActs: true,
   copierFilter: true,
   durableField: false,
+  focusedPasses: false,
+  permanentFacts: false,
 });
 
 export const defaultStagecraftSettings = (): StagecraftSettings => ({
@@ -334,6 +336,8 @@ const sanitizeInnerVoice = (memory: MemoryRuntimeSettings, defaults: MemoryRunti
   memory.retrievalQuery = memory.retrievalQuery !== false;
   for (const key of ["neighbourRead", "readKeys", "relationRows", "socialActs", "copierFilter"] as const) memory[key] = memory[key] !== false;
   memory.durableField = memory.durableField === true;
+  memory.focusedPasses = memory.focusedPasses === true;
+  memory.permanentFacts = memory.permanentFacts === true;
   return memory;
 };
 

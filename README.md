@@ -189,6 +189,8 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Memory | Recap only what left the prompt | A summary of messages that are still in the prompt word for word is left out until those messages leave it. |  |
 | Memory | Read sees nearby memories | The story read sees the stored memories about who and what it is reading, and can mark a line as a repeat or a change of one. |  |
 | Memory | Lookup words on memories | The story read can give a memory up to three short lookup words, so it is found when the chat later uses one of them. |  |
+| Memory | Permanent memories with the lasting facts | A memory the story read marks expiration=permanent is kept with the lasting facts, whatever its type. |  |
+| Memory | Three focused story reads | The story read asks three times over the same prompt, each time for one kind of line, and names who said every claim. |  |
 | Memory | Durable or session on every memory | The story read marks every memory durable=yes or durable=no, and that mark decides whether it is kept with the lasting facts. |  |
 | Memory | Relations with several partners | The story read can record standing relations between two named people or things, several at once. |  |
 | Memory | Social acts behind feelings | A feeling change can carry what was done (helped, lied, insulted...), and story gates can count those acts over recent turns. |  |
