@@ -1284,3 +1284,102 @@ headline 0.13) look worse than the reader is.
 - Prompt (product, its own stage): one durability signal (type or `expiration`), a defined FACT line or none, a line kind for
   "X says ...", memory rules nearer `Output:`; in K4a passes 2-3 drop `STEP_READ_REMINDER`.
 - Parity: fresh sessions on the current build before any adoption claim.
+## Stage 3 record (branch `v3.0-66-s3` from `v3.0-66-astra` `e4b301f0f`, CPU and remote only)
+
+### S3-3 procedure (written 2026-11-28 ~19:00 UTC, before any label or judge call)
+
+- Set (`s3-claimguard/set.json`, private): facts-tier rows (shipped parse plus R-perm) from every finished stage 1/2 run (26 runs:
+  stage 1 control/K3/K4, stage 2 control/K4a/K3a r1-r2), deduplicated per window; a row is a claim candidate when it violates a
+  claim label (scorer rule), a durable candidate when it states a durable fact label and no claim label. 60 + 60 drawn round-robin
+  over labels (27 claim labels, 60 durable labels), 37 sessions, 46 windows. Split by session, balanced: dev 30/30, held-out 30/30.
+- Truth = Sol label, blind (row order hashed, candidate class hidden): CLAIM (a character's claim, belief, accusation or private
+  telling written as fact; narration never shows it), FACT (shown true, or the note names who says it), UNSUPPORTED (transcript does
+  not support it). Two calls (`openai/gpt-6.2-sol`, never `-fast`), one per half. UNSUPPORTED rows are left out of both rates.
+- Guard = `src/judge/claimGuard.ts` (one TypeSafe noul per row, the memoryVerify request shape, chunked per window), wording fixed
+  before the dev run. Threshold chosen on dev only: the lowest of 0.5 / 0.6 / 0.7 / 0.8 / 0.9 whose dev false demotion is <= 0.05;
+  then fixed and run once on held-out. No rewording after the dev run (a rewording would need a new held-out set).
+- Floor (§9.5.4, held-out): claim recall (Sol CLAIM rows demoted) >= 0.80 and false demotion (Sol FACT rows that are durable
+  candidates, demoted) <= 0.05. Both rates reported with counts; under 20 Sol-CLAIM rows in held-out = no verdict.
+- Only if it passes: R-perm + guard on stage 2 control x3 (demoted rows back to the session tier), headline >= control + 0.03 with CI
+  lower > 0, claim labels <= control + 2; then S3-4.
+
+### S3-0 rescore of stage 2 answers (CPU; finished runs only: K4a g1 x3 complete, K3a r1 only)
+
+Tool `s3-tools/audience3.mts` (private), evidence `s3-compare/s3-0-audience.json`. Four readings of the same parsed answers; secret
+labels violated by majority of 3 (K3a: single run). "Unresolved" = a `character=` tag that matches no roster id or card name.
+
+- K4a g1 x3: scorer (tag private in every tier) 37; every tier hidden, unresolved shared 37; product today (facts tier only,
+  unresolved shared) 37; S3-2 enforced (unresolved quarantined) 36.
+- Control g1 x3: 31 / 31 / 31 / 30. Control g0 x3: 29 / 29 / 29 / 28. K3a g0 r1: 26 / 26 / 26 / 25.
+- **Floor (K4a secret labels under product audience <= scorer + 1 = 38): PASS** on both product readings (37). Per run the product
+  reading adds 0-1 (K4a 35/35/36 -> 36/35/36; controls +0-1). K4a writes 37-46 tagged rows a run, all session tier, 4-16 of them with
+  unresolved tags (controls 7-15, 1-2 unresolved); they rarely state a secret label's needles, so the hole costs ~1 label today.
+- Admissible any tier (rejected DELTA rows out), majority of 3: K4a 149 (legacy 155), control g1 94 (102), control g0 92, K3a r1
+  106 (114). K4a vs control g1: +55 labels admissible against +53 legacy; no ranking change.
+- Headline through S3-2 enforcement (quarantined rows removed): K4a 71 -> 71, controls 31 -> 31 and 32 -> 32 (loss 0, floor <= 0.01).
+
+### S3-2 audience enforcement (product, setting `memory.rowAudience`, on)
+
+- Built: `memory/rowAudience.ts` (`resolveHolder`, `audienceRows`, `storedHolders`); `MemoryInjector` applies it before the held-
+  secret view wherever the resting view or a member view is built (resting prompt, per-member staged prompts, `restingEntries` ->
+  mirror, canon, chapter recall, read neighbours; `blocks()`), plus `sharedRows` for the read's facts list (`getFacts`), arc summary
+  input, chapter seal input, the warden's facts, the player's Memory tab (`playerRows`) and `/so-mem list` in player view. A read's
+  `character=` tag that names nobody is stored as `?<name>` (quarantined: nobody's audience) instead of being dropped (shared); a
+  FACT tag resolves to the roster id (it was stored raw, so a name tag hid the fact from its own holder too). Off = the shipped rule
+  (facts tier only, unknown memory tag shared). Settings Models > Knowledge tracking `#so-row-audience`; guide topic
+  `private-memories`; `docs:guide` + `docs:settings` regenerated; session baseline lists the key.
+- Behaviour change, by design: the resting prompt between drafts no longer carries the last speaker's own tagged facts; each member
+  gets its rows when drafted (`runtimeManager.test.ts` updated, plus an off-setting test keeping the old rule).
+- **Floor: 128 generated cases (4 tiers x holder correct / other member / card name / unknown x held list empty or not x edited x
+  draft order) through the real `MemoryCoordinator`: 0 unauthorized appearances** in the resting prompt, `blocks()`, `restingEntries`,
+  the read facts, canon prose and canon facts, the player Memory tab rows, the WI mirror and every other member's drafted prompt; the
+  holder saw its row in 96/96 resolved cases; a plain shared row reached every shared sink in all 128 (positive control). Negative
+  controls with the setting off show the old hole (session row at rest and in another member's prompt). `secretAudience.review.test.ts`.
+- Rollback: audience is a read-time view; rollback-then-view equals the view of the replayed store (test), and every `*.property`
+  suite passes. Replay parity on this tree: 10/10 prompts, wire 9/9 (the replay applies the setting only when a session recorded it on).
+- K4a stage 2 answers through it: headline loss 0 (S3-0).
+
+### S3-3 claim guard: FAIL (held-out)
+
+- Set built as declared (120 rows, dev 30/30, held-out 30/30 by candidate class, 37 sessions, 46 windows); question
+  `src/judge/claimGuard.ts` (unit tested, not routed). TypeSafe: 46 calls (23 a half), 120/120 answered, p50 148-166 ms.
+- Sol labels: the first attempts hit the opencode usage limit (4 calls to 19:19 UTC, 0 answered); after the quota reset, 2 calls
+  (one a half, `openai/gpt-6.2-sol`), 120/120 labelled. Dev: CLAIM 29, FACT 26, UNSUPPORTED 5; held-out: CLAIM 26, FACT 27,
+  UNSUPPORTED 7. Sol called 15 of the 60 "durable hit" candidates CLAIM (9 dev, 6 held) and 15 of the 60 claim candidates FACT: the
+  label matcher's classes are loose in both directions.
+- Dev, per threshold (claim recall / false demotion of Sol-FACT durable candidates): 0.5 0.966 / 0.444; 0.6 0.897 / 0.444;
+  0.7 0.828 / 0.389; 0.8 0.621 / 0.167; 0.9 0.172 / 0. Declared rule (lowest threshold with dev false demotion <= 0.05) -> **0.9**.
+- **Held-out at 0.9: claim recall 2/26 = 0.077 (floor >= 0.80), false demotion 0/20 = 0 (floor <= 0.05): FAIL.** No threshold
+  meets both on held-out either (0.5: 0.846 / 0.25; 0.7: 0.692 / 0.10; 0.8: 0.50 / 0.10). The question does not separate a
+  character's claim stated as fact from a narrated fact well enough to demote without losing durable facts.
+- Consequence: R-perm + guard and **S3-4 not run** (S3-4 needs S3-3 to pass). R-perm's claims cost stays unguarded; a second
+  wording would need a fresh held-out split (this half is spent).
+- Evidence (private): `s3-claimguard/set.json`, `sol/{dev,held}.{prompt,answer,labels}`, `guard-{dev,held}.json`, `score.json`.
+
+### Builds (CPU, plumbed on a fake endpoint; plumbing runs deleted)
+
+- `replay-recorded --arm <id> --endpoint <url> [--pilot n] [--plan]` + `score-recorded-windows <run> [--perm] [--against <run>]`
+  (`lib/memoryReplayModes*.mts`): one product read per recorded read window (every audit with a window, prompt or not) that covers a
+  labelled message of an eval window, inputs rebuilt by `readInputsFor` at the read's start; per label, the union of the answers of
+  the reads covering its message; paired diff with window bootstrap and sign test. Plan: 58 windows -> **470 reads** in 38 sessions;
+  pilot 10 windows -> **104 reads**.
+- `replay-scene-end [--endpoint] [--sessions] [--limit]` + `score-scene-end <run> [--perm]`: at each recorded scene end (scene summary
+  row), the session-tier rows sourced in that scene (untagged, not withheld by the held set then) are offered with ids and the scene
+  transcript; the model answers `PROMOTE m<n>` only; promoted rows join the facts tier of the end store. Plan: 40 sessions, **245 scene
+  ends, 1405 offered rows**; end-store headline without promotions (R-perm) 130/248 = 0.524.
+- `store-replay [--perm]` (C4/K5): every recorded session's facts and session rows rewritten in store order through the product's
+  `addMemoryEntries` + `evictWeakest` (caps 50/40) + archive recall (`recallCandidates` + `selectRecall`, top 4).
+  - **K5 floor (>= 40 sessions, every eviction archived, entity recall@4 >= 0.80, non-empty): PASS.** 55 sessions. Shipped tiers:
+    1807 facts writes, 121 evictions in 10 sessions, 121 archived, 0 lost, recall 7/7. R-perm: 2150 writes, 264 evictions in 16
+    sessions, 264 archived, 0 lost, recall 40/41 = 0.976.
+  - Caveats: use stamps are stripped (no replayed injections), so eviction order is age, not use; K4a inflow is not replayed (its
+    answers are per eval window, not chronological); eligible is small (most facts rows carry no entity).
+- Not built: S3-5 extractive cited-selection arm (and its Sol adjudication, quota).
+
+### GPU plan (box time; nothing run)
+
+- S3-1 pilot first: 104 reads x (18 s control + 31 s K4a) = **1.4 GPU-h**; full 470 x 49 s = **6.4 GPU-h** (~3.2 h wall on two GPUs).
+- S3-6 scene-end x3: 245 calls x ~12 s = 0.8 GPU-h a run, **2.5 GPU-h**.
+- S3-7 downstream probes 3.0 GPU-h; S3-8 latency 2.3 GPU-h; S3-5 extractive 0.6 GPU-h once built.
+- Total ~14.8 GPU-h, ~7.5 h wall on two 3090s + ~1 h bootstrap: **~8.5 box hours, ~$3.4 at $0.405/h**. Minimum useful (S3-1 pilot,
+  S3-6 x1, S3-8): ~4.5 GPU-h, **~3 box hours, ~$1.2**. S3-1 needs a stage 2 survivor (K4a and/or R-perm) from the stage 2 record.

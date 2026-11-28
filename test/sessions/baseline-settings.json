@@ -97,6 +97,7 @@
       "deferredOutOfPrompt": false,
       "historyNotes": true,
       "copierFilter": true,
+      "rowAudience": true,
       "outwardNarration": true,
       "compactionTokens": true,
       "summaryGuard": true,

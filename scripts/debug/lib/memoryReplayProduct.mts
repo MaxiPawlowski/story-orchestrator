@@ -128,14 +128,15 @@ export async function loadProduct() {
     const boundary = Number(state.boundary ?? 0);
     const clock = clockOf(session);
     const entries = entriesBefore(session.memory, clock, t);
-    const live = entries.filter((entry) => memory.isLive(entry));
-    const facts = live.filter((entry) => entry.tier === 'facts').map((entry) => ({ text: entry.text, evidence: entry.evidence ?? '', importance: entry.importance ?? 1, boundary: entry.createdAt, messageId: entry.messageId }));
     const memorySettings = settings.memory;
+    const heard = memorySettings.rowAudience === true ? memory.audienceRows(entries, null) : entries;
+    const live = heard.filter((entry) => memory.isLive(entry));
+    const facts = live.filter((entry) => entry.tier === 'facts').map((entry) => ({ text: entry.text, evidence: entry.evidence ?? '', importance: entry.importance ?? 1, boundary: entry.createdAt, messageId: entry.messageId }));
     const on = memorySettings.enabled !== false;
     const arcs = memory.withoutExcludedThreads(arcsBefore(session.memory.arcs, clock, t), session.memory.derived.filter((record) => clock.derivedAt(record) < t));
     const flags = { neighbours: on && memorySettings.neighbourRead !== false, keys: on && memorySettings.readKeys !== false, relations: on && memorySettings.relationRows !== false, acts: memorySettings.socialActs !== false };
     const resting = () => {
-      const view = memory.sharedTierView(entries, heldAt(session, boundary, t), null);
+      const view = memory.sharedTierView(heard, heldAt(session, boundary, t), null);
       return view.entries.filter((entry: { id: string }) => !view.withheld.has(entry.id));
     };
     const promisesOn = Boolean(session.promises) && memorySettings.promises !== false;

@@ -173,7 +173,7 @@ export class MemoryCoordinator {
   }
 
   getFacts(): ParsedFact[] {
-    return this.state.entries.filter((entry) => isLive(entry)).filter((entry) => entry.tier === "facts").map((entry) => ({ text: entry.text,
+    return this.injector.sharedRows(this.state.entries).filter((entry) => isLive(entry)).filter((entry) => entry.tier === "facts").map((entry) => ({ text: entry.text,
         evidence: entry.evidence, importance: entry.importance, boundary: entry.createdAt,
         messageId: entry.messageId }));
   }
@@ -300,7 +300,7 @@ export class MemoryCoordinator {
   async runArcSummaryPass(arcIds: string[]): Promise<boolean> {
     if (!this.deps.getStory() || !this.enabled || !arcIds.length) return false;
     const sceneSummaries = this.state.entries.filter((entry) => entry.tier === "scene_history").slice(-5).map((entry, index) => `Scene ${index + 1}: ${entry.text}`).join("\n");
-    const memories = highImportanceFacts(this.state.entries, 20).map((entry) => `[${entry.type}] ${entry.text}`).join("\n");
+    const memories = highImportanceFacts(this.injector.sharedRows(this.state.entries), 20).map((entry) => `[${entry.type}] ${entry.text}`).join("\n");
     // One await and one write PER ARC, which is why the guard is a handle rather than a wrapper:
     // the check belongs inside the loop, immediately before each write, not around the whole pass.
     // Without it a five-arc pass that outlives a chat switch writes the remaining four into the

@@ -54,14 +54,14 @@ describe("v2.6 plan 15 prompt audit: shared read", () => {
     expect(lines[lines.length - 1]).toBe("Output:");
   });
 
-  it("maps a MEMORY character tag written as a name to its roster id, and drops one naming nobody", async () => {
+  it("maps a MEMORY character tag written as a name to its roster id, and marks one naming nobody as unresolved", async () => {
     const result = await read([
       "MEMORY type=detail importance=2 expiration=session character=\"Arin\" text=\"Arin doubts the seal\" evidence=\"studies the seal and frowns\"",
       "MEMORY type=detail importance=2 expiration=session character=\"warden\" text=\"The pass is suspect\" evidence=\"studies the seal\"",
       "MEMORY type=detail importance=1 expiration=session character=\"Stranger\" text=\"A pass was shown\" evidence=\"I show Arin the pass\"",
       "SCENE_NONE",
     ].join("\n"));
-    expect(result.memory.map((line) => line.characterId)).toEqual(["warden", "warden", undefined]);
+    expect(result.memory.map((line) => line.characterId)).toEqual(["warden", "warden", "?Stranger"]);
   });
 
   it("keeps a deltas-only read to the DELTA grammar", async () => {

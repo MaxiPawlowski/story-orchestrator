@@ -9,6 +9,7 @@ Each section is one guide topic. The Studio's "How to write this" and the wizard
 - [Reply polish](#story-polish)
 - [Drives and motives](#drives-motives)
 - [Inner voice](#inner-voice)
+- [Private memories](#private-memories)
 - [Speaker direction](#talk-control)
 - [Pacing profiles and speech budget](#talk-pacing)
 - [Character life](#character-life)
@@ -90,6 +91,19 @@ Settings: `memory.innerBeat`, `memory.innerFanOut`, `memory.harvestReasoning`, `
 - **Good.** Drives and motives authored, so the beat has an aim; a reply model that thinks, so the carry has reasoning to read.
 - **Bad.** Counting on the carry for a character whose replies carry no reasoning, or for a narrator whose reasoning is all stage directions (it carries nothing).
 - **If wrong.** The journal says why: "Inner beat used", "Inner beat stale", "No inner beat", "Inner thought carried for …", or "No thought to carry for …" with `no-reply`, `no-reasoning` or `no-aim`. Author view only; the player never sees any of it.
+
+<a id="private-memories"></a>
+
+## Private memories
+
+Topic `private-memories`.
+
+Setting: `memory.rowAudience` (install-wide, on by default) (`memory/rowAudience.ts`, `runtime/memoryInjector.ts`).
+
+- **What it does.** A memory row the reading model tags with `character=` belongs to that one cast member: something only they saw, heard or were told. With this on, such a row reaches only that member's prompt, in every memory tier (established facts, session details, recent events, earlier scenes). It is left out of the shared prompt between drafts, the World Info mirror, the canon, chapter records, the facts the reading model is shown, the continuity warden's facts and the player's Memory tab; Author view still lists it. A tag that names nobody in the roster is kept from everyone instead of shared, and Author view shows it with a leading `?`. Off, a tagged row is private only in the established facts tier and an unknown tag is dropped, so the row is shared.
+- **Good.** Roster names the reading model can match (id or card name); a private telling in the chat ("she whispers to Bram …"), which the model then tags to the one who heard it.
+- **Bad.** A cast member renamed after the story started, so earlier tags name nobody and those rows stay hidden; expecting a tagged row to reach the player.
+- **If wrong.** A member who should know something that was tagged to someone else does not get it: check the row's tag in Author view. Rows with a `?` tag are hidden from everyone until a fresh read tags them again.
 
 <a id="talk-control"></a>
 

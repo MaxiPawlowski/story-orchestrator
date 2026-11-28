@@ -329,6 +329,16 @@ Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline r
   which the deltas pass keeps; `withFocus` puts the focus lines after the recall). The `so-memory-eval.mts parity` proof was made on the
   previous renderer: re-prove it on the merge HEAD before any stage 2 box row (the eval set's story has no clock, so the default render
   should be byte-identical; the parity run is what shows it).
+## Stage 3 run log (CPU/remote, branch `v3.0-66-s3`)
+
+- 2026-11-28 ~18:40 UTC, S3-0: K4a g1 x3 secret labels 37 (scorer) / 37 (product audience) / 36 (enforced); floor <= 38 PASS.
+  Controls 31/31/30 (g1), 29/29/28 (g0). Admissible any tier K4a 149, control g1 94. Headline loss under enforcement 0.
+- 2026-11-28, S3-2: `memory.rowAudience` (on) built; 128 generated cases, 0 unauthorized appearances, 96/96 holders served;
+  parity 10/10 (wire 9/9); property suites green.
+- 2026-11-28 ~19:00 UTC, S3-3: procedure committed (`e6b89684f`) before any call; set 120 (30/30 per half); dev guard run (TypeSafe,
+  23 calls). Sol refused to 19:19 UTC (4 calls), then after the reset 2 calls labelled 120/120. Threshold 0.9 from dev; held-out claim recall 2/26 = 0.077, false demotion 0/20: FAIL. S3-4 not run.
+- 2026-11-28, builds: `replay-recorded` (470 reads, pilot 104), `replay-scene-end` (245 ends, 1405 rows), `store-replay`
+  (K5 PASS: 121 and 264 evictions all archived, recall@4 1.0 and 0.976). Fake-endpoint plumbing only.
 
 ## Open
 

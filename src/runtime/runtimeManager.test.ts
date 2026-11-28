@@ -770,7 +770,7 @@ describe("RuntimeManager memory injection and cast", () => {
     expect(manager.getEnabledCharacterIds()).toEqual(["mara"]);
   });
 
-  it("injects shared facts and the active speaker's own facts, excluding another character's facts", async () => {
+  it("injects shared facts at rest and each character's own facts only into that character's draft (memory.rowAudience)", async () => {
     (getActiveGroup as jest.Mock).mockReturnValue({ members: ["mara.png", "kael.png"], disabled_members: [] });
     const manager = new RuntimeManager();
     await manager.importStory(JSON.stringify(castStory));
@@ -784,9 +784,33 @@ describe("RuntimeManager memory injection and cast", () => {
 
     const factsPrompt = mockExtensionPrompts.story_orchestrator_memory_facts?.value ?? "";
     expect(factsPrompt).toContain("Shared fact for everyone.");
-    expect(factsPrompt).toContain("Mara-only relationship fact.");
+    expect(factsPrompt).not.toContain("Mara-only relationship fact.");
     expect(factsPrompt).not.toContain("Kael-only relationship fact.");
     expect(mockExtensionPrompts.story_orchestrator_memory_scene_history).toBeUndefined();
+
+    manager.onMemberDrafted(0);
+    const mara = mockExtensionPrompts.story_orchestrator_memory_facts?.value ?? "";
+    expect(mara).toContain("Mara-only relationship fact.");
+    expect(mara).not.toContain("Kael-only relationship fact.");
+    manager.onMemberDrafted(1);
+    const kael = mockExtensionPrompts.story_orchestrator_memory_facts?.value ?? "";
+    expect(kael).toContain("Kael-only relationship fact.");
+    expect(kael).not.toContain("Mara-only relationship fact.");
+  });
+
+  it("with memory.rowAudience off, the resting facts keep the active speaker's own facts (the shipped facts-only rule)", async () => {
+    (getActiveGroup as jest.Mock).mockReturnValue({ members: ["mara.png", "kael.png"], disabled_members: [] });
+    const manager = new RuntimeManager();
+    await manager.importStory(JSON.stringify(castStory));
+    manager.setMemorySettings({ rowAudience: false });
+    mockContext.chat = [{ name: "Mara", mes: "Hello there.", is_user: false }];
+    await manager.applyExtractionAudit(memoryAudit(), [], [
+      { tier: "facts", type: "relationship", importance: 2, expiration: "permanent", entities: [], characterId: "mara", text: "Mara-only relationship fact.", evidence: "quote" },
+      { tier: "facts", type: "relationship", importance: 2, expiration: "permanent", entities: [], characterId: "kael", text: "Kael-only relationship fact.", evidence: "quote" },
+    ]);
+    const factsPrompt = mockExtensionPrompts.story_orchestrator_memory_facts?.value ?? "";
+    expect(factsPrompt).toContain("Mara-only relationship fact.");
+    expect(factsPrompt).not.toContain("Kael-only relationship fact.");
   });
 
   it("stops injecting a character's facts once they are disabled from the cast", async () => {
@@ -797,7 +821,9 @@ describe("RuntimeManager memory injection and cast", () => {
     await manager.applyExtractionAudit(memoryAudit(), [], [
       { tier: "facts", type: "fact", importance: 2, expiration: "permanent", entities: [], characterId: "mara", text: "Mara-only fact.", evidence: "quote" },
     ]);
+    manager.onMemberDrafted(0);
     expect(mockExtensionPrompts.story_orchestrator_memory_facts?.value).toContain("Mara-only fact.");
+    manager.clearPrivateInjection();
 
     (getActiveGroup as jest.Mock).mockReturnValue({ members: ["mara.png"], disabled_members: ["mara.png"] });
     await manager.commitBoundary();

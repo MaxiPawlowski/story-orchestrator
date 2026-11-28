@@ -32,3 +32,4 @@ export * from "./sceneSummary";
 export * from "./inject";
 export * from "./inWindow";
 export * from "./heldSecrets";
+export * from "./rowAudience";

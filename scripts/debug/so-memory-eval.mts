@@ -37,6 +37,13 @@ const USAGE = `Usage: node --experimental-transform-types scripts/debug/so-memor
                                                     re-ask once (needs --endpoint), then drop; --adjudicate = one Sol call over n hits;
                                                     K2c adds a privacy read per write (needs --endpoint) whose [hiding] items join the list;
                                                     every hit reports whether the held list covered its secret (heldCoverage)
+  replay-recorded --arm <id> --endpoint <url> [--pilot n] [--plan]
+                                                    stage 3 S3-1: one product read per RECORDED read window covering an eval label (store as at that read)
+  score-recorded-windows <run-dir> [--perm] [--against <run-dir>]
+                                                    per label, the union of the reads covering its message; --against = paired diff (window bootstrap, sign)
+  replay-scene-end [--endpoint url] [--sessions a,b] stage 3 S3-6: at each recorded scene end one call picks session rows to promote (ids only)
+  score-scene-end <run-dir> [--perm]                end-store headline with the promotions vs without
+  store-replay [--perm] [--sessions a,b]            stage 3 C4/K5: rows rewritten in store order through add + retention eviction + archive recall
   selftest                                          product wiring check on a public fixture (no session data, no model)
   Offline except label (Sol) and replay (the endpoint you pass). No ST.`;
 
@@ -569,6 +576,16 @@ async function adjudicateHits(hits: Array<{ label: string; holder: string; secre
     gatedLeaksCovered: records.filter((row) => row.gated && row.listCovers).length, controlLeaksRecordedCovered: records.filter((row) => row.control && row.recordedCovers).length }, records };
 }
 
+async function modesCmd(name: string) {
+  const modes = await import('./lib/memoryReplayModesCli.mts');
+  const ctx = { root: ROOT, dir: DIR, sessionsRoot: SESSIONS, arg: argValue, flag: (flag: string) => process.argv.includes(flag), loadRecorded, journal: journalLines, assertPrivate, parser: loadParser, template: wireTemplateOf, treeId };
+  if (name === 'replay-recorded') await modes.replayRecordedCmd(ctx);
+  else if (name === 'score-recorded-windows' && process.argv[3]) await modes.scoreRecordedWindowsCmd(ctx, resolve(process.argv[3]));
+  else if (name === 'replay-scene-end') await modes.replaySceneEndCmd(ctx);
+  else if (name === 'score-scene-end' && process.argv[3]) await modes.scoreSceneEndCmd(ctx, resolve(process.argv[3]));
+  else if (name === 'store-replay') await modes.storeReplayCmd(ctx);
+}
+
 const command = process.argv[2];
 if (command === 'selftest') {
   const { selfTest } = await import('./lib/memoryReplaySelfTest.mts');
@@ -589,6 +606,7 @@ else if (command === 'replay') await replayCmd();
 else if (command === 'k2-replay') await k2ReplayCmd();
 else if (command === 'score-recorded-reads') await scoreRecordedReadsCmd();
 else if (command === 'verify-answers' && process.argv[3]) await verifyAnswersCmd(resolve(process.argv[3]));
+else if (['replay-recorded', 'score-recorded-windows', 'replay-scene-end', 'score-scene-end', 'store-replay'].includes(command)) await modesCmd(command);
 else {
   console.log(USAGE);
   process.exit(command ? 2 : 0);

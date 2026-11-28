@@ -14,6 +14,16 @@ export const GROUNDING_FEATURES: readonly Feature[] = [
     isOn: (settings) => settings.memory.copierFilter !== false && settings.memory.epistemicLedgerCapable,
   },
   {
+    id: "row-audience", name: "Private memories stay private", area: "characters", audience: "author",
+    oneLine: "A memory tagged as one character's own reaches only that character.",
+    what: "The reading model can tag a memory as belonging to one character (something only they saw or were told). Such a row goes only into that character's "
+      + "prompt, in every memory tier, and never into the shared prompt, the World Info mirror, the canon, chapter records or the player's Memory tab. "
+      + "A tag that names nobody in the cast hides the row from everyone. Author view still lists every row.",
+    where: settingsAt("#so-row-audience", "Models › Knowledge tracking"),
+    settings: ["memory.rowAudience"], doc: authorGuideDoc("private-memories"), status: "shipped", needs: ["memory-profile", "group-chat"],
+    isOn: (settings) => settings.memory.rowAudience !== false && settings.memory.enabled !== false,
+  },
+  {
     id: "lore-pins", name: "Lore for where you are", area: "world", audience: "author",
     oneLine: "The lore entry for the current place, and for whoever was just met, is in the next reply.",
     what: "A story can bind a lorebook entry to each place and to the people on its People page. The entry for where the party is now, and for a place or person met "
