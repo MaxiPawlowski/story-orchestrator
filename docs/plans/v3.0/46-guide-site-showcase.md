@@ -472,3 +472,4 @@ S1 warp-path change 2026-11-28 (CPU only; `shaders.ts`, `geometry.ts`, `renderer
   after `.build/review-s1/june-k.png` (open 0.25 / 0.15 / 0.08 / 0). Tobin and Wren blink with drawn frames, so unchanged.
 - Tests: lid line test in `liveHead.test.ts` (lash thickness 6 -> 0 across a blink, schedule, shader pins), gaze pin
   updated, geometry reference formula updated, frame-loop golden: 1 of the recorded draws moved (a blink frame).
+- Gates: `npm run gates -- --jobs=1` (heavy lock, no resume) all green in 861.6s on eec225992. Sol re-check of the blink: owed.
