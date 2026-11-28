@@ -454,3 +454,21 @@ S2 fix 2026-11-27 (shader + CPU twin, `src/sprites/liveHead/shaders.ts`, `gaze.t
 - Visual check: June gaze captures before/after (`.build/review-s2/s2base`, `s2e`), page speaking sheet for all looks
   (`.build/review-s2/page-sheet.png`). Golden `gaze-iris.json` updated (CPU twin moved).
 - Gates: `npm run gates -- --jobs=1` (heavy lock, no resume) all green in 909.3s on 3953e57a9.
+
+S1 warp-path change 2026-11-28 (CPU only; `shaders.ts`, `geometry.ts`, `renderer.ts`):
+- Closed lid = a drawn line: the eyeball pass draws a dark line along the closing upper lid edge (`lidLine`), tapered to
+  the corners, width 6% of the opening at the centre, ink from the lid line colour above the opening (capped dark brown).
+  It fades in over blink 0.75 to 0.97 (`LID_LINE`).
+- On the same schedule the lash layer thins to zero height at the lid edge (`eyeVertexY` lash squash times
+  `1 - lidLineShown`) and fades (`1 - shown^2`), so the thick stamped lash band is gone at closure without a grey
+  half-transparent band mid-blink.
+- The S2 seam shift (ball opaque 1.5 px above the lid curve) slides back down as the line comes in, so no sclera sliver
+  shows under a closed lid.
+- Tried and dropped: re-cutting the rig layers (seeded or skin-bounded fill, 300 passes). The published demo rigs predate
+  R3; re-cutting them with current `layers.ts` adds a pale ring around open eyes (R3 skin matte on lash/low) and a
+  darker lid patch; the skin-bounded fill was more visible than the old one. Rigs left as published. The R3 matte halo
+  applies to any rig built by the product today: follow-up.
+- Captures (forced eyeOpen through a patched renderer bundle, `.build/lidcap/`): June before `.build/review-s1/june-base.png`,
+  after `.build/review-s1/june-k.png` (open 0.25 / 0.15 / 0.08 / 0). Tobin and Wren blink with drawn frames, so unchanged.
+- Tests: lid line test in `liveHead.test.ts` (lash thickness 6 -> 0 across a blink, schedule, shader pins), gaze pin
+  updated, geometry reference formula updated, frame-loop golden: 1 of the recorded draws moved (a blink frame).
