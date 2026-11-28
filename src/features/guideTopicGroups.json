@@ -118,6 +118,8 @@
    "quests",
    "quest-resolutions",
    "quest-consequences",
+   "situations",
+   "quest-pressures",
    "situation-recipes",
    "checks",
    "offers",

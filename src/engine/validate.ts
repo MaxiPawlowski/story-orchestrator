@@ -182,8 +182,9 @@ export const parseStory = (json: unknown): NormalizedStory | ValidationError[] =
   checkRecapGates({ transitions, quests: game, milestones }, qualityByKey, errors, validateGate);
   layer?.life.checkLife(life, roster, qualityByKey, errors, Boolean(chapters?.length), checkpoints, startCheckpointId);
   layer?.factions.checkFactions({ factions, roster, qualityByKey, quests: game }, errors);
+  layer?.situations.checkSituations({ quests: game, qualityByKey, roster, factions, codex, hasClock: Boolean(life?.clock) }, errors);
   layer?.rumors.checkRumors(rumorNet, { roster, qualityByKey, hasClock: Boolean(life?.clock), life }, errors);
-  const widgets = layer?.readWidgets(json.widgets, { qualityByKey, qualities, checkpointIds: new Set(Object.keys(checkpointById)), checkpoints, transitions, roster, factions }, errors);
+  const widgets = layer?.readWidgets(json.widgets, { qualityByKey, qualities, checkpointIds: new Set(Object.keys(checkpointById)), checkpoints, transitions, roster, factions, quests: game }, errors);
   layer?.codex.checkCodex(codex, { checkpointById, qualityByKey, roster }, errors);
   checkLoreBindings(options.requirements, { qualityByKey, codex }, errors);
   const loreWhile = layer?.loreWhile.checkLoreWhile(layer.loreWhile.readLoreWhile(json.lore_while, errors), qualityByKey, errors);

@@ -446,6 +446,8 @@ real-model carrier, or why none is needed.
 | quests | RP | 36-Q5-scn, S-16, storyCheckWhen jest (checkpoint check `when`, 2026-10-16) | GS1.3, GS3.1, GS6.10 (check `when`) |
 | quest-resolutions | D | questResolution jest, questResolution property test (200 seeds, shuffle + rollback), questResolutionSurfaces jest, QuestResolutionsPanel/QuestsEditor/WidgetCard stories; v30-48-resolutions (no-model lane, owed, v3.0 48) | none: no model pass; real-model journey quest-resolutions owed ×2 (v3.0 48, GPU) |
 | story-record | D | storyRecord jest (rollback equals replay, planted secret, p95), RecordSection/DrawerTabs stories (v3.0 54) | none: no model |
+| situations | D + NM | pressures.test (stakeholder/discovery validation, stakeholder and director lines), situations.review (player-clean, director lines through the resting filter, switch off), v30-49-pressures no-model x2 (private block carries the want) | v3.0 49: real-model journey situation-pressure, five trials, Sol-rated (owed) |
+| situation-pressures | D + NM | pressures.test (edge counting, story time, A6 first-pass seam, 50 idle replies 0 moves, shuffle + rollback = replay 100 seeds, detector, projections), situations.review (clock widget, crossings, nearness, WI census), v30-49-pressures no-model x2 | v3.0 49: threshold development in a reply within 2 boundaries >= 4/5 of five trials, 0 narrated commitments, Sol-rated (owed) |
 | character-life | RP + CL | 37-D1..D3 | GS1.5, GS3.3, GS2.7 |
 | meanwhile-proposals | CL | agenda proposal tests | GS2.7; M16 carried |
 | living-story | CL + RP | v28-35-living-rollback ×2 | GS2.1–GS2.4, GS3.5 |

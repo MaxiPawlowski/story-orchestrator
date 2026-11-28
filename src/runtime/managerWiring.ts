@@ -3,6 +3,7 @@ import type { ExtraGateSource, ModelCall, ParsedDelta, SchedulerJob, SharedReadA
 import { agencyRecovery, playerTurnIds } from "./agencyRecovery";
 import { setRecordSwitch } from "./recordSwitch";
 import { setAgendaSwitch } from "./agendaSwitch";
+import { pressuresOn, setSituationSwitches, situationsOn } from "./situationSwitch";
 import type { coordinatorHosts } from "./coordinatorHosts";
 import { CopilotCoordinator } from "./coordinators/copilotCoordinator";
 import { ExpansionCoordinator } from "./coordinators/expansionCoordinator";
@@ -113,6 +114,21 @@ function wireMentions(port: ManagerPort, memory: MemoryCoordinator) {
   return mentions;
 }
 
+function wireSituations(port: ManagerPort, memory: MemoryCoordinator) {
+  const features = () => resolveFeatures(getGlobalSettings(), port.loaded()?.story ?? null, port.extras().overrides);
+  setSituationSwitches({ situations: () => features().situations.enabled, pressures: () => features().situationPressures.enabled });
+  port.engine.usePressureSwitch(pressuresOn);
+  memory.injector.addPrivateSource((rosterId) => {
+    const story = port.loaded()?.story;
+    if (!story?.quests?.some((quest) => quest.stakeholders?.length) || !situationsOn()) return [];
+    return gameLayer()?.situations.stakeholderLines(story, port.view.getState()?.blackboard.values ?? {}, rosterId) ?? [];
+  });
+}
+
+const engagementSources = (port: ManagerPort, memory: MemoryCoordinator) => () => ({
+  ...port.extras(), story: port.view.getStory(), log: port.engine.stateLog, scrub: memory.injector.restingFilter(), pressuresOn: pressuresOn(),
+});
+
 function wirePatterns(port: ManagerPort, memory: MemoryCoordinator) {
   const { view, engine, lifecycle } = port;
   const on = () => port.extras().memory.settings.patterns !== false;
@@ -121,6 +137,7 @@ function wirePatterns(port: ManagerPort, memory: MemoryCoordinator) {
   engine.useAgendaSwitch(agendas);
   setAgendaSwitch(agendas);
   setRecordSwitch((story, overrides) => resolveFeatures(getGlobalSettings(), story, overrides).storyRecord.enabled);
+  wireSituations(port, memory);
   return {
     port: createPatternsPort({
       engine, loaded: port.loaded, extras: port.extras, enabled: on, persist: lifecycle.persist, notify: lifecycle.notify, refresh: () => memory.updateInjection(),
@@ -297,7 +314,7 @@ export function wireCoordinators(port: ManagerPort) {
     getTensionTarget: () => engine.activeCheckpoint?.tension_target,
     getTension: () => port.extras().tension,
     setTension: (next) => { port.extras().tension = next; },
-    getPacing: () => port.extras().pacing, ...pacingTrials(view, memory, () => ({ ...port.extras(), story: view.getStory(), log: engine.stateLog })),
+    getPacing: () => port.extras().pacing, ...pacingTrials(view, memory, engagementSources(port, memory)),
     ended: () => storyEnded(port.extras().memory.chapters ?? []),
     onHoldChange: lifecycle.notify,
   });

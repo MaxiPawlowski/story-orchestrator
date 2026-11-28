@@ -45,6 +45,8 @@ export const FEATURE_STATE: Readonly<Record<string, FeatureStateRow>> = {
   "story-patterns": master("patterns"),
   "quest-resolutions": master("questResolutions"),
   "story-record": master("storyRecord"),
+  situations: master("situations"),
+  "situation-pressures": master("situationPressures"),
   "reactive-cues": master("cues"),
   "delayed-echoes": master("echoes"),
   "adaptive-agendas": master("agendas"),

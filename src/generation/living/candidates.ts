@@ -1,6 +1,7 @@
 import { unitDraw, type ChancePart } from "@engine/chance";
 import type { PlayerSpan } from "@engine/index";
 import { namesAny } from "@pacing/focus";
+import type { PressureNearness } from "@engine/pressures";
 
 export const CANDIDATE_KINDS = ["consequence", "npc-goal", "pressure", "relationship", "recover"] as const;
 export type CandidateKind = (typeof CANDIDATE_KINDS)[number];
@@ -63,6 +64,7 @@ export interface CandidateSources {
   consequences: readonly ConsequenceSource[];
   relationships: readonly RelationshipMove[];
   afterPeak: boolean;
+  pressures?: readonly PressureNearness[];
 }
 
 export interface ChoiceIds {
@@ -99,10 +101,18 @@ const relationshipSeed = (move: RelationshipMove): CandidateSeed => ({
   cause: [], urgency: Math.min(1, Math.abs(move.steps) * CANDIDATE_URGENCY.relationshipPerStep),
 });
 
+export const PRESSURE_NEXT_TEXT = "its next turn";
+
+const pressureSeed = (near: PressureNearness, scrub: (text: string) => string): CandidateSeed => {
+  const next = near.cue && kept(near.cue, scrub) ? near.cue : PRESSURE_NEXT_TEXT;
+  return { source: `p:${near.id}`, kind: "pressure", text: `${near.label} is building toward ${next} (unresolved, nobody has stopped it)`, cause: [], urgency: Math.min(1, near.urgency) };
+};
+
 export function buildCandidates(sources: CandidateSources, unknownNames: readonly string[], scrub: (text: string) => string): CandidateSeed[] {
   const seeds = [
     ...sources.consequences.map((source) => consequenceSeed(source, scrub)),
     ...sources.relationships.filter((move) => Math.abs(move.steps) >= RELATIONSHIP_MIN_STEPS).map(relationshipSeed),
+    ...(sources.pressures ?? []).map((near) => pressureSeed(near, scrub)),
     ...(sources.afterPeak ? [{ source: "recover", kind: "recover" as const, text: RECOVER_TEXT, cause: [], urgency: CANDIDATE_URGENCY.recover }] : []),
   ];
   const seen = new Set<string>();

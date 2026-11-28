@@ -222,6 +222,8 @@ Every feature is on by default; the character stage is on in its automatic form.
 | **Story patterns** | Notices an order of events the player saw and shows the story's callback line. | No model call. | What changed should list only single changes. |
 | **Quest resolutions** | Closes a quest on the ending the story names and applies that ending's consequences once. | No model call. | You want quests to end only on done or failed. |
 | **Story record** | Lists, for the author, what happened at each reply, why, who heard and what is open. | No model call; built only in Author view. | You do not use Author view's Record tab. |
+| **Quest situations** | Tells each quest's stakeholders what they want there, and the story director what is at stake. | A line or two in a stakeholder's private notes and in the director's notes; no model call. | You are comparing replies with and without situations. |
+| **Quest pressures** | Moves a quest's pressures on authored events and story time, and applies a threshold's effects once. | No model call. | A story's pressures move at the wrong moments, or you want the world to wait for the player. |
 | **Off-stage events** | Proposes events toward the plans a story gives its characters. | One memory model call when the story moves on or a scene ends. | Characters should act only on stage. |
 | **Current character state** | Adds public character changes to replies without editing cards. | No model call. | Cards should be read exactly as written. |
 | **Lorebook curator** | Proposes changes to the lorebooks a story permits. New entries always wait for review. | Background curator calls. | A lorebook should never change during play. |

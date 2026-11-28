@@ -465,7 +465,7 @@ const POLICY_TARGETS: Record<string, [import("@engine/featurePolicy").StoryFeatu
   "witness-record": ["witness", "enabled"], rumors: ["rumors", "enabled"], "story-patterns": ["patterns", "enabled"],
   "reactive-cues": ["cues", "enabled"], "delayed-echoes": ["echoes", "enabled"], "adaptive-agendas": ["agendas", "enabled"], "threads-put-off": ["deferrals", "enabled"],
   "skip-ahead": ["skip", "enabled"], "quest-resolutions": ["questResolutions", "enabled"],
-  "story-record": ["storyRecord", "enabled"],
+  "story-record": ["storyRecord", "enabled"], situations: ["situations", "enabled"], "situation-pressures": ["situationPressures", "enabled"],
 };
 
 export const SOURCE_FEATURES: readonly Feature[] = [

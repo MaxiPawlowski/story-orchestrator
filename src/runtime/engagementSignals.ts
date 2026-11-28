@@ -3,6 +3,7 @@ import type { PlayerTurn, PressureCrossing } from "@pacing/engagement";
 import type { PromisesState } from "@memory/promises/types";
 import type { MemoryRuntimeState } from "./types";
 import { playerTurnIds } from "./agencyRecovery";
+import { gameLayer } from "@engine/validate/gameLayer";
 
 export interface EngagementSignals {
   memoryIds: number[];
@@ -16,6 +17,8 @@ export interface EngagementSources {
   promises?: PromisesState | null;
   story?: Pick<NormalizedStory, "quests"> | null;
   log?: readonly Pick<BoundaryLogEntry, "context" | "before" | "after">[];
+  pressuresOn?: boolean;
+  scrub?: (text: string) => string;
 }
 
 const ids = (rows: ReadonlyArray<{ messageId?: number }>): number[] =>
@@ -30,10 +33,21 @@ export const questResolutionMessages = (story: Pick<NormalizedStory, "quests"> |
     ? [entry.context.lastMessageId] : []));
 };
 
+const kept = (scrub: ((text: string) => string) | undefined, text: string): boolean => !scrub || scrub(text).trim() === text.trim();
+
+export const pressureCrossingsFrom = (sources: Pick<EngagementSources, "story" | "log" | "pressuresOn" | "scrub">): PressureCrossing[] => {
+  if (sources.pressuresOn === false || !sources.story?.quests?.some((quest) => quest.pressures?.length)) return [];
+  return (gameLayer()?.situations.pressureCrossings(sources.story, sources.log ?? []) ?? []).flatMap((row) => {
+    if (!kept(sources.scrub, row.label)) return [];
+    return [row.cue && !kept(sources.scrub, row.cue) ? { label: row.label, messageId: row.messageId } : row];
+  });
+};
+
 export const engagementSignalsFrom = (sources: EngagementSources): EngagementSignals => ({
   memoryIds: [...ids(sources.memory.entries), ...ids(sources.memory.ledger ?? [])],
   relationEvents: (sources.promises?.rows ?? []).flatMap((row) => [row.source.messageId, ...row.events.map((event) => event.source.messageId)]),
   resolutions: questResolutionMessages(sources.story, sources.log),
+  pressures: pressureCrossingsFrom(sources),
 });
 
 const textOf = (row: unknown): string => {

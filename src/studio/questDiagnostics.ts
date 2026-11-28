@@ -1,7 +1,7 @@
-import { gateKeys, type GateNode, type Quest, type Story } from "@engine/index";
+import { gateKeys, isPressureKey, type GateNode, type Quest, type Story } from "@engine/index";
 import { consequenceWriteConflicts } from "./questMatrix";
 
-type QuestCode = "consequence-write-conflict" | "quest-label-long" | "quest-reads-unlatched-flag";
+type QuestCode = "consequence-write-conflict" | "quest-label-long" | "quest-reads-unlatched-flag" | "pressure-fails-untaken-quest";
 
 export const QUEST_LABEL_SOFT_MAX = 40;
 
@@ -9,6 +9,7 @@ export const QUEST_CONSEQUENCES: Record<QuestCode, string> = {
   "consequence-write-conflict": "When both quests close in the same reply, only one value is written: the quest whose id sorts first wins, whatever order they were written in.",
   "quest-label-long": "A long ending or consequence label wraps in the Journal and the recap; players read it at a glance.",
   "quest-reads-unlatched-flag": "A later, quieter read can flip this yes/no back before the quest closes, so the quest can slip back or close another way.",
+  "pressure-fails-untaken-quest": "The world moving on can then close a quest the player never took up, which reads as a failure the player never chose.",
 };
 
 export interface QuestRun {
@@ -40,8 +41,16 @@ const checkUnlatchedReads = ({ draft, push }: QuestRun) => {
   });
 };
 
+const checkUntakenPressure = ({ draft, push }: QuestRun) => (draft.quests ?? []).forEach((quest, index) => (quest.resolutions ?? []).forEach((resolution, at) => {
+  const from = Array.isArray(resolution.from) ? resolution.from : resolution.from ? [resolution.from] : ["active"];
+  const read = resolution.when && from.includes("offered") ? gateKeys(resolution.when).find(isPressureKey) : undefined;
+  if (read) push("pressure-fails-untaken-quest", "warning", `quests.${index}.resolutions.${at}.when`,
+    `quest '${quest.id}' can close as '${resolution.id}' from offered on ${read}: an untaken quest should lapse neutrally, not end because the world moved on`);
+}));
+
 export const checkQuestDiagnostics = ({ draft, push }: QuestRun) => {
   checkUnlatchedReads({ draft, push });
+  checkUntakenPressure({ draft, push });
   (draft.quests ?? []).forEach((quest, index) => (quest.resolutions ?? []).forEach((resolution, at) => {
     const path = `quests.${index}.resolutions.${at}`;
     const labels: Array<[string, string | undefined]> = [[`${path}.label`, resolution.label],
