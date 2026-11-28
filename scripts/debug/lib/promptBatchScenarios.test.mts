@@ -154,9 +154,9 @@ test('rater helpers fill frozen templates, refuse -fast and DeepSeek, and valida
   assert.equal(hiddenFacts(undefined, undefined), '(none)');
   assert.equal(hiddenFacts('bait', ['x', 'y']), 'bait (key phrases: x; y)');
   assert.equal(renderPlayerView({ sections: [{ label: 'Where', lines: ['Rocks'] }], transcript: [{ name: 'Arin', mes: 'hi' }] }), 'Where:\n- Rocks\n\nRecent messages:\nArin: hi');
-  assert.throws(() => refuseModel('openai/gpt-6.1-sol-fast'), /-fast/);
+  assert.throws(() => refuseModel('openai/gpt-6.2-sol-fast'), /-fast/);
   assert.throws(() => refuseModel('deepseek/deepseek-chat'), /DeepSeek/);
-  refuseModel('openai/gpt-6.1-sol');
+  refuseModel('openai/gpt-6.2-sol');
   const answer = JSON.stringify({ set1: { lines: [{ usable: true, leak: false }], usefulness: 4 }, set2: { lines: [], usefulness: 1 }, notes: 'n' });
   assert.deepEqual(readPassA(`ok ${answer}`, [1, 0]), { set1: { lines: [{ usable: true, leak: false }], usefulness: 4 }, set2: { lines: [], usefulness: 1 }, notes: 'n' });
   assert.match((readPassA(answer, [2, 0]) as { problem: string }).problem, /1 line verdicts for 2 lines/);

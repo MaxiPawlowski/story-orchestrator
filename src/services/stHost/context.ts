@@ -1,6 +1,7 @@
 import type { SillyTavernContext } from "./hostTypes";
 import { importSTModule } from "./modules";
-import { argMacroSeam, type HostArgMacro } from "./macroEngine";
+import { argMacroSeam, plainMacroSeam, type HostArgMacro } from "./macroEngine";
+import { inertMacroHandler, inertMacroValue, templateHostOf } from "./templateGuard";
 
 export type StoryOrchestratorHostContext = SillyTavernContext;
 
@@ -57,14 +58,25 @@ export const hostMacrosAvailable = (): boolean => typeof macrosHost?.MacrosParse
 
 const argMacros = argMacroSeam(() => getContext());
 
+const newMacroEngineOn = (): boolean | null => {
+  const flag = (getContext() as unknown as { powerUserSettings?: { experimental_macro_engine?: unknown } } | undefined)?.powerUserSettings?.experimental_macro_engine;
+  return typeof flag === "boolean" ? flag : null;
+};
+
+const plainMacros = plainMacroSeam(() => macrosHost.MacrosParser, newMacroEngineOn);
+
+export const rearmHostMacros = (): number => plainMacros.rearm();
+
 export const hostArgMacrosAvailable = (): boolean => argMacros.available();
+
+const templateHost = () => templateHostOf(getContext());
 
 export const registerHostMacro = (key: string, value: HostMacroValue | HostArgMacro, description?: string): void => {
   if (typeof value === "object") {
-    argMacros.register(key, value, description);
+    argMacros.register(key, { ...value, handler: inertMacroHandler(value.handler, templateHost) }, description);
     return;
   }
-  macrosHost.MacrosParser.registerMacro(key, value, description);
+  plainMacros.register(key, inertMacroValue(value, templateHost), description);
 };
 
 export const unregisterHostMacro = (key: string): void => {
@@ -72,7 +84,7 @@ export const unregisterHostMacro = (key: string): void => {
     argMacros.unregister(key);
     return;
   }
-  macrosHost.MacrosParser.unregisterMacro(key);
+  plainMacros.unregister(key);
 };
 
 export const getPlayerName = (): string => {

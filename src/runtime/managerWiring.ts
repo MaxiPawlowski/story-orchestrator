@@ -1,6 +1,10 @@
 import type { EngineState, NormalizedStory, NormalizedTransition, StoryEngine } from "@engine/index";
 import type { ExtraGateSource, ModelCall, ParsedDelta, SchedulerJob, SharedReadAudit } from "@extraction/index";
 import { agencyRecovery, playerTurnIds } from "./agencyRecovery";
+import { setRecordSwitch } from "./recordSwitch";
+import { setAgendaSwitch } from "./agendaSwitch";
+import { pressuresOn, setSituationSwitches, situationsOn } from "./situationSwitch";
+import { setPushSwitch } from "./checkPush";
 import type { coordinatorHosts } from "./coordinatorHosts";
 import { CopilotCoordinator } from "./coordinators/copilotCoordinator";
 import { ExpansionCoordinator } from "./coordinators/expansionCoordinator";
@@ -18,6 +22,7 @@ import { loreEvidence } from "./worldInfoEvidence";
 import type { JudgeRuntime } from "./judge";
 import type { JournalRecordKind } from "./journal";
 import { requestBudgetFor } from "./requestBudget";
+import { pacingTrials } from "./stuckLeads";
 import { getGlobalSettings } from "./settingsStore";
 import { heldStoppedReply } from "./stoppedReply";
 import type { RollbackDeps } from "./rollback";
@@ -43,6 +48,7 @@ import type { EffectsApplier } from "./effectsApplier";
 import { wireLiving } from "./livingWiring";
 import { createPromisePort } from "./promisePort";
 import { createWitnessPort } from "./witnessPort";
+import { createMentionPort } from "./mentionPort";
 import { createRumorPort, rumorRevision } from "./rumorPort";
 import { beginRun } from "./runToken";
 import { fnv1a } from "./hash";
@@ -50,7 +56,9 @@ import { createRecapPort } from "./recapPort";
 import { createPatternsPort, patternHints, patternResting, reconcilePatternsOnUpdate } from "./patternsPort";
 import { createCarryActions } from "./carryPort";
 import { wireSpeech } from "./speechWiring";
+import { createSkipPort } from "./skipPort";
 import { gameLayer } from "@engine/validate/gameLayer";
+import { readMemoryFor } from "./readMemoryPort";
 
 const reconcileWith = (read: () => RuntimeExtras) => (previous: NormalizedStory, next: NormalizedStory): void => {
   const extras = read();
@@ -97,9 +105,41 @@ function wirePromises(port: ManagerPort, memory: MemoryCoordinator) {
   return promises;
 }
 
+function wireMentions(port: ManagerPort, memory: MemoryCoordinator) {
+  const mentions = createMentionPort({
+    getStory: port.view.getStory, extras: port.extras, chatRows: () => port.view.hosts.chat.chatRows(),
+    offeredTo: (rosterId, messageId) => memory.injector.offeredTo(rosterId, messageId), stampUsed: (ids, at) => memory.stampUsed(ids, at),
+    refresh: () => memory.updateInjection(), persist: () => { void port.lifecycle.persist(); },
+  });
+  memory.injector.setMentions(() => mentions.held());
+  return mentions;
+}
+
+function wireSituations(port: ManagerPort, memory: MemoryCoordinator) {
+  const features = () => resolveFeatures(getGlobalSettings(), port.loaded()?.story ?? null, port.extras().overrides);
+  setSituationSwitches({ situations: () => features().situations.enabled, pressures: () => features().situationPressures.enabled });
+  port.engine.usePressureSwitch(pressuresOn);
+  memory.injector.addPrivateSource((rosterId) => {
+    const story = port.loaded()?.story;
+    if (!story?.quests?.some((quest) => quest.stakeholders?.length) || !situationsOn()) return [];
+    return gameLayer()?.situations.stakeholderLines(story, port.view.getState()?.blackboard.values ?? {}, rosterId) ?? [];
+  });
+}
+
+const engagementSources = (port: ManagerPort, memory: MemoryCoordinator) => () => ({
+  ...port.extras(), story: port.view.getStory(), log: port.engine.stateLog, scrub: memory.injector.restingFilter(), pressuresOn: pressuresOn(),
+});
+
 function wirePatterns(port: ManagerPort, memory: MemoryCoordinator) {
   const { view, engine, lifecycle } = port;
   const on = () => port.extras().memory.settings.patterns !== false;
+  engine.useQuestSwitch(() => resolveFeatures(getGlobalSettings(), port.loaded()?.story ?? null, port.extras().overrides).questResolutions.enabled);
+  const agendas = () => resolveFeatures(getGlobalSettings(), port.loaded()?.story ?? null, port.extras().overrides).agendas.enabled;
+  engine.useAgendaSwitch(agendas);
+  setAgendaSwitch(agendas);
+  setRecordSwitch((story, overrides) => resolveFeatures(getGlobalSettings(), story, overrides).storyRecord.enabled);
+  wireSituations(port, memory);
+  setPushSwitch(() => resolveFeatures(getGlobalSettings(), port.loaded()?.story ?? null, port.extras().overrides).checkPush.enabled);
   return {
     port: createPatternsPort({
       engine, loaded: port.loaded, extras: port.extras, enabled: on, persist: lifecycle.persist, notify: lifecycle.notify, refresh: () => memory.updateInjection(),
@@ -190,6 +230,9 @@ function storyUpdateDepsFor(port: ManagerPort, expansion: ExpansionCoordinator, 
   };
 }
 
+const wireSkip = (port: ManagerPort, pacing: PacingCoordinator, speech: ReturnType<typeof wireSpeech>, game: ReturnType<typeof createGamePort>) =>
+  createSkipPort(port, { direct: (member, text) => pacing.armDirection(member, text), speech: speech.speech, outcomePending: () => game.outcomeBlock() !== null });
+
 export function wireCoordinators(port: ManagerPort) {
   const { view, lifecycle, engine } = port;
   const memory: MemoryCoordinator = new MemoryCoordinator({
@@ -215,7 +258,7 @@ export function wireCoordinators(port: ManagerPort) {
       journal: (summary, note) => port.journal("chapter", summary, note), playerName: () => getPlayerName(),
     },
   });
-  const promises = wirePromises(port, memory);
+  const promises = wirePromises(port, memory), mentions = wireMentions(port, memory);
   const rumors = wireRumors(port, memory), { port: patterns, ...patternsWiring } = wirePatterns(port, memory);
   const witness = createWitnessPort({ getStory: view.getStory, extras: port.extras, enabledIds: () => enabledCharacterIds(view.getStory(), view.hosts.roster) });
   memory.injector.addPrivateSource((rosterId) => gameLayer()?.carry.carryKnownLines(port.extras().carry, rosterId) ?? []);
@@ -273,7 +316,7 @@ export function wireCoordinators(port: ManagerPort) {
     getTensionTarget: () => engine.activeCheckpoint?.tension_target,
     getTension: () => port.extras().tension,
     setTension: (next) => { port.extras().tension = next; },
-    getPacing: () => port.extras().pacing,
+    getPacing: () => port.extras().pacing, ...pacingTrials(view, memory, engagementSources(port, memory)),
     ended: () => storyEnded(port.extras().memory.chapters ?? []),
     onHoldChange: lifecycle.notify,
   });
@@ -336,7 +379,7 @@ export function wireCoordinators(port: ManagerPort) {
   };
   const storyUpdateDeps = storyUpdateDepsFor(port, expansion, living, patternsWiring.reconcile);
   return {
-    memory, expansion, extraction, pacing, stagecraft, copilot, inner, game, meanwhile, living, rollbackDeps, storyUpdateDeps, recap, patterns, promises, witness, rumors,
-    carry, narrator, delivery, cues, echoes, polish: { port, memory }, speech,
+    memory, expansion, extraction, pacing, stagecraft, copilot, inner, game, meanwhile, living, rollbackDeps, storyUpdateDeps, recap, patterns, promises, witness, rumors, mentions,
+    carry, narrator, delivery, cues, echoes, polish: { port, memory }, speech, effects: port.effects, skip: wireSkip(port, pacing, speech, game), readMemory: readMemoryFor(port.extras, memory),
   };
 }

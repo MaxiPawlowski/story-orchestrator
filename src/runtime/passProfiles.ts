@@ -5,7 +5,7 @@ import { harnessKey, isHarnessId, type HarnessId } from "@utils/harness";
 import { isReasoningEffort, type ReasoningBudget, type ReasoningEffort } from "@utils/reasoningEffort";
 
 // Which Connection Manager profile each family of passes asks. An unset role uses the memory model
-// profile (the default for every role but authoring, which takes opencode openai/gpt-6.1-sol when the harness
+// profile (the default for every role but authoring, which takes opencode openai/gpt-6.2-sol when the harness
 // plugin offers it with its tool bridge, else the install's first DeepSeek Chat Completion profile); a role set
 // to a profile that no longer exists REFUSES, so a pass never answers from a model the author did not choose.
 
@@ -78,7 +78,7 @@ export function sanitizePassProfiles(value: unknown): PassProfiles | undefined {
 
 export const AUTHORING_DEFAULT_SOURCES: readonly string[] = ["deepseek"];
 
-export const AUTHORING_DEFAULT_HARNESS: { harness: HarnessId; model: string } = { harness: "opencode", model: "openai/gpt-6.1-sol" };
+export const AUTHORING_DEFAULT_HARNESS: { harness: HarnessId; model: string } = { harness: "opencode", model: "openai/gpt-6.2-sol" };
 
 export interface ProfileSourceRow { id: string; kind?: string; source?: string }
 

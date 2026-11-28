@@ -1,5 +1,6 @@
-import { questRewardKey, type BoundaryLogEntry, type BoundaryResult, type NormalizedStory, type StoryEngine } from "@engine/index";
+import { appliedConsequences, type BoundaryLogEntry, type BoundaryResult, type NormalizedStory, type StoryEngine } from "@engine/index";
 import { gameLayer } from "@engine/validate/gameLayer";
+import { loreWhileMoved, loreWhileWorldInfo } from "@engine/loreWhile";
 import type { EarnedEffects, EffectsApplier } from "./effectsApplier";
 import { beginRun, type RunOwnership } from "./runToken";
 import { checkOutcomeBlock, checkRecordsAt, createChecks, recordChecks } from "./storyCheckDraws";
@@ -18,21 +19,32 @@ export interface GamePortDeps {
   notify: () => void;
 }
 
-const rewardsLanded = (story: NormalizedStory, entry: BoundaryLogEntry): EarnedEffects[] => (story.quests ?? []).flatMap((quest) => {
-  const key = questRewardKey(quest.id);
-  const effects = quest.reward?.effects;
-  return effects && entry.before.blackboard.values[key] !== true && entry.after.blackboard.values[key] === true
-    ? [{ kind: "quest" as const, id: quest.id, name: quest.title, effects }] : [];
-});
+const consequencesLanded = (story: NormalizedStory, entry: BoundaryLogEntry): EarnedEffects[] => appliedConsequences(story, entry.after.blackboard.values)
+  .filter((item) => item.consequence.effects && entry.before.blackboard.values[item.key] === undefined)
+  .map((item) => ({
+    kind: "quest" as const, id: `${item.questId}:${item.resolutionId}:${item.consequence.id}`,
+    name: (story.quests ?? []).find((quest) => quest.id === item.questId)?.title ?? item.questId, effects: item.consequence.effects ?? {},
+  }));
 
 const agendaLanded = (story: NormalizedStory, entry: BoundaryLogEntry): EarnedEffects[] => (story.life
   ? gameLayer()?.life.landedSteps(story, entry.before.blackboard.values, entry.after.blackboard.values) ?? [] : [])
   .flatMap((landed) => (landed.step.effect
-    ? [{ kind: "agenda" as const, id: `${landed.memberId}:${landed.agendaId}:${landed.index}`, name: landed.agendaId, effects: landed.step.effect }] : []));
+    ? [{ kind: "agenda" as const, id: landed.ref, name: landed.agendaId, effects: landed.step.effect }] : []));
 
 const commitmentsKept = (story: NormalizedStory, entry: BoundaryLogEntry): EarnedEffects[] => (story.life
   ? gameLayer()?.life.keptCommitments(story, entry.before.blackboard.values, entry.after.blackboard.values) ?? [] : [])
   .flatMap(({ memberId, commitment }) => (commitment.effect ? [{ kind: "commitment" as const, id: `${memberId}:${commitment.id}`, name: commitment.id, effects: commitment.effect }] : []));
+
+const loreWhileLanded = (story: NormalizedStory, entry: BoundaryLogEntry): EarnedEffects[] =>
+  (loreWhileMoved(story, entry.before.blackboard.values, entry.after.blackboard.values)
+    ? [{ kind: "lore-while" as const, id: `lore_while@${String(entry.boundary)}`, name: "lore_while", effects: { world_info: loreWhileWorldInfo(story, entry.after.blackboard.values) } }] : []);
+
+const pressuresLanded = (story: NormalizedStory, entry: BoundaryLogEntry): EarnedEffects[] => (story.quests?.some((quest) => quest.pressures?.length)
+  ? gameLayer()?.situations.landedThresholds(story, entry.before.blackboard.values, entry.after.blackboard.values) ?? [] : [])
+  .flatMap((item) => (item.threshold.effects
+    ? [{
+      kind: "pressure" as const, id: `${item.quest.id}:${item.pressure.id}:${item.threshold.value}`, name: item.pressure.label ?? item.quest.title, effects: item.threshold.effects,
+    }] : []));
 
 export function createGamePort(deps: GamePortDeps) {
   const dispatch = async (story: NormalizedStory, landed: EarnedEffects[], entry: BoundaryLogEntry) => {
@@ -63,7 +75,8 @@ export function createGamePort(deps: GamePortDeps) {
         void deps.persist();
         deps.notify();
       }
-      const landed = [...rewardsLanded(loaded.story, entry), ...agendaLanded(loaded.story, entry), ...commitmentsKept(loaded.story, entry)];
+      const landed = [...consequencesLanded(loaded.story, entry), ...agendaLanded(loaded.story, entry), ...commitmentsKept(loaded.story, entry), ...loreWhileLanded(loaded.story, entry),
+        ...pressuresLanded(loaded.story, entry)];
       if (landed.length) void dispatch(loaded.story, landed, entry);
     },
     outcomeBlock: (): string | null => {

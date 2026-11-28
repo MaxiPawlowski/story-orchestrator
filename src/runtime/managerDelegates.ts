@@ -19,7 +19,7 @@ import { confirmPreflight } from "./requestBudget";
 import type { StagecraftRuntimeState } from "./types";
 import type { AgendaProposalsState } from "./agendaProposals";
 import type { JournalRecordKind } from "./journal";
-import { withDismissal } from "./checks";
+import { withDismissal } from "./checkDismissal";
 import { getGlobalSettings, setGlobalSettings } from "./settingsStore";
 import type { ChanceDraw } from "./chance";
 import { createChance, recordChanceDraw } from "./rolls";
@@ -32,6 +32,7 @@ export abstract class CoordinatorDelegates {
   protected abstract readonly co: WiredCoordinators;
 
   get chapters() { return this.co.memory.chapters; }
+  postNotes(type: unknown, dryRun: unknown) { return this.co.effects().notes.post(type, dryRun, this.co.rollbackDeps.extras()); }
   get game() { return this.co.game; }
   get recap() { return this.co.recap; }
   get patterns() { return this.co.patterns; }
@@ -40,8 +41,10 @@ export abstract class CoordinatorDelegates {
   get promises() { return this.co.promises; }
   get witness() { return this.co.witness; }
   get rumors() { return this.co.rumors; }
+  get mentions() { return this.co.mentions; }
   get cues() { return this.co.cues; }
   get echoes() { return this.co.echoes; }
+  skipAhead() { return this.co.skip.run(); }
   get carry() { return this.co.carry; }
   protected noticeHolds = 0;
   async holdingRollbackNotice<T>(work: () => Promise<T>): Promise<T> {
@@ -49,6 +52,7 @@ export abstract class CoordinatorDelegates {
     try { return await work(); } finally { this.noticeHolds -= 1; }
   }
   protected generationOpen = false;
+  isGenerationOpen(): boolean { return this.generationOpen; }
   setGenerationOpen(open: boolean) {
     if (open) this.co.narrator.requested();
     if (this.generationOpen === open) return;
@@ -160,6 +164,7 @@ export abstract class CoordinatorDelegates {
     this.co.cues.staged();
     this.co.pacing.draftGuidance(id);
   }
+  copierView(): ((text: string) => string) | null { return this.co.memory.injector.copierView(); }
   get speech() { return this.co.speech.speech; }
   talkPolicy() { return this.co.speech.policy(); }
   directDraft(member: string, text: string) { return this.co.pacing.armDirection(member, text, "draft"); }

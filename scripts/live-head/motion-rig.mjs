@@ -9,7 +9,7 @@ const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const args = process.argv.slice(2), command = args[0];
 const option = (name, fallback) => { const at = args.indexOf(name); return at < 0 ? fallback : args[at + 1]; };
 const need = (name) => { const value = option(name); if (!value) throw new Error(`missing ${name}`); return value; };
-const SOL = "openai/gpt-6.1-sol";
+const SOL = "openai/gpt-6.2-sol";
 
 async function page(run) {
   const bundle = join(root, ".build/live-head-motion-page.js");

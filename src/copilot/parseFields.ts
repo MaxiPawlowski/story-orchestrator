@@ -99,7 +99,7 @@ export const QUALITY_FIELDS = [
   "read_as", "criteria", "evidence_from", "commit_evidence", "roll",
 ] as const;
 
-export const REQUIREMENT_FIELDS = ["personas", "members", "lorebooks"] as const;
+export const REQUIREMENT_FIELDS = ["personas", "members", "lorebooks", "place_lore", "people_lore"] as const;
 
 const FIELD_POINTERS: Record<string, string> = {
   groups: "a group is not a requirement: list its cast in members, and the group that holds them is found by its members",
@@ -445,6 +445,8 @@ export const readRequirements = (value: unknown, path: string, issues: string[])
   if (personas.length) requirements.personas = personas;
   if (members.length) requirements.members = members;
   if (lorebooks.length) requirements.lorebooks = lorebooks;
+  if (isRecord(value.place_lore)) requirements.place_lore = value.place_lore as NonNullable<StoryRequirements["place_lore"]>;
+  if (isRecord(value.people_lore)) requirements.people_lore = value.people_lore as NonNullable<StoryRequirements["people_lore"]>;
   return requirements;
 };
 

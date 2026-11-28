@@ -1,18 +1,25 @@
 import { JUDGE_ROUTE_KEYS, JUDGE_USE_KEYS, JUDGE_USES_OFF_BY_DEFAULT, AUTHOR_JUDGE_USES, routedProvider, type JudgeUseKey } from "@judge/settings";
 import { JUDGE_USE_COPY } from "@judge/useCopy";
 import type { GuideTopicId } from "@copilot/guideTopics";
-import type { GlobalSettings } from "@runtime/settingsModel";
+import { SPIKE_FLAGS, type GlobalSettings } from "@runtime/settingsModel";
 import { PRESENCE_FEATURES } from "./presenceFeatures";
 import { GAME_FEATURES } from "./gameFeatures";
 import { RECAP_FEATURES } from "./recapFeatures";
 import { LIFE_FEATURES } from "./lifeFeatures";
 import { LIVING_FEATURES } from "./livingFeatures";
 import { PROMISE_FEATURES } from "./promiseFeatures";
+import { THREAD_FEATURES } from "./threadFeatures";
 import { DELIVERY_FEATURES } from "./deliveryFeatures";
 import { POLISH_FEATURES } from "./polishFeatures";
 import { AUDIENCE_FEATURES } from "./audienceFeatures";
 import { START_FEATURES } from "./startFeatures";
 import { CARRY_FEATURES } from "./carryFeatures";
+import { GROUNDING_FEATURES } from "./groundingFeatures";
+import { RETENTION_FEATURES } from "./retentionFeatures";
+import { MECHANICS_FEATURES } from "./mechanicsFeatures";
+import { SKIP_FEATURES } from "./skipFeatures";
+import { MEMORY_WAVE_FEATURES } from "./memoryWaveFeatures";
+import { AUTHORING_AID_FEATURES } from "./authoringAidFeatures";
 import { chatAt, drawerAt, featureAt, settingsAt, studioAt } from "./where";
 import { IMAGE_FEATURES } from "./imageFeatures";
 import { authorGuideDoc } from "./guideLinks";
@@ -77,7 +84,7 @@ const JUDGE_USE_AREA: Partial<Record<JudgeUseKey, FeatureArea>> = {
   director: "characters", expressions: "images", loreSelect: "world", loreExclusive: "world", curatorFilter: "world", wardenLore: "world",
   memoryVerify: "memory", memoryPairs: "memory", sceneTrigger: "memory", sceneTracker: "memory", typedExtraction: "memory", stallCheck: "memory",
   expansionCritic: "authoring", expansionLookahead: "authoring", lookahead: "authoring", agencyCheck: "characters", houseRules: "characters", attentionCheck: "characters",
-  wardenVoice: "characters", divergence: "authoring",
+  wardenVoice: "characters", divergence: "authoring", directorCritic: "authoring",
   canonVerify: "memory", canonDraft: "authoring", pictureCue: "images", adversityTrend: "authoring", idleCheck: "authoring", toneCheck: "authoring", repetitionCheck: "authoring",
 };
 
@@ -107,21 +114,21 @@ const CORE_FEATURES: readonly Feature[] = [
     oneLine: "Play an authored story on top of an ordinary chat.",
     what: "A story is a map of turning points with goals. Pick one for a chat and it follows your play, moving on when what it needs has "
       + "happened. Each chat keeps its own copy, so editing the story never changes a run in progress.",
-    where: settingsAt("#story-library-select", "Playing › Story for this chat"),
+    where: settingsAt("#story-library-select", "Story › Story for this chat"),
     settings: [], doc: "player/playing.md", status: "shipped", needs: ["group-chat", "memory-profile"],
   },
   {
     id: "group-binding", name: "Group story", area: "play", audience: "player",
     oneLine: "A group can start every new chat with the same story.",
     what: "Choose a story for a group, and each new chat in that group starts playing it. Existing chats keep whatever they play.",
-    where: settingsAt("#so-group-story-select", "Playing › New chats start with"),
+    where: settingsAt("#so-group-story-select", "Story › New chats start with"),
     settings: [], doc: "player/playing.md", status: "shipped", needs: ["group-chat"],
   },
   ...START_FEATURES, ...CARRY_FEATURES,
   {
     id: "story-drawer", name: "Story drawer", area: "play", audience: "player",
     oneLine: "Where you are, what happened, and what you are remembered for.",
-    what: "The route icon in the top bar opens the story window. This story → Play shows where the story is, what happened recently and what is still open, and what the story remembers.",
+    what: "The route icon in the top bar opens the story window. This chat → Play shows where the story is, what happened recently and what is still open, and what the story remembers.",
     where: drawerAt("#so-player-overview", "Overview"),
     settings: [], doc: "player/drawer-and-hud.md", status: "shipped", needs: ["story"],
   },
@@ -129,7 +136,7 @@ const CORE_FEATURES: readonly Feature[] = [
     id: "hud", name: "Status strip", area: "play", audience: "player",
     oneLine: "One line above the chat input: where the story is and how tense it is.",
     what: "A small strip above where you type shows the current scene and the tension. A chip appears when the story is catching up or needs setup; click it to fix that.",
-    where: settingsAt("#so-hud-enabled", "Interface › Show story status"),
+    where: settingsAt("#so-hud-enabled", "Display › Show story status"),
     settings: ["display.hudEnabled"], doc: "player/drawer-and-hud.md", status: "shipped", needs: ["story"],
     isOn: (settings) => settings.display.hudEnabled,
   },
@@ -138,23 +145,24 @@ const CORE_FEATURES: readonly Feature[] = [
     oneLine: "A chip in the status strip when the characters hand the turn back to you.",
     what: "When the characters have finished and the story hands the turn to you, the status strip says \"Your move.\" It shows only for the reply now on screen: "
       + "a swipe, an edit or your own next line takes it away. A pause where nobody answers is not a hand-back.",
-    where: settingsAt("#so-your-move-enabled", "Interface › Your move"),
+    where: settingsAt("#so-your-move-enabled", "Display › Your move"),
     settings: ["display.yourMove"], doc: "player/drawer-and-hud.md", status: "shipped", needs: ["story", "group-chat"],
     isOn: (settings) => settings.display.hudEnabled && settings.display.yourMove,
   },
   {
     id: "inline-notes", name: "Notes under messages", area: "play", audience: "player",
     oneLine: "Small icons under replies: where the story moved, what it remembered, which lore it used.",
-    what: "Each reply can carry a row of icons. Click one to read what happened behind that reply. The legend button explains each icon. Story and Behind the scenes never show spoilers.",
-    where: settingsAt("#so-inline-level", "Interface › Notes under messages"),
+    what: "A reply can carry one quiet line saying what happened behind it, such as \"The story moved on · Remembered 2 things\". "
+      + "Click the line to read the notes. Story and Behind the scenes never show spoilers.",
+    where: settingsAt("#so-inline-level", "Display › Notes under messages"),
     settings: ["display.inline"], doc: "player/drawer-and-hud.md", status: "shipped", needs: ["story"],
     isOn: (settings) => settings.display.inline.level > 0,
   },
   {
     id: "transition-notes", name: "Chat note when the story moves on", area: "play", audience: "player",
     oneLine: "Optionally post a short chat note at each new turning point.",
-    what: "Off by default, because the note sits after the reply and stops you swiping that reply. The notes under messages show the same thing without that cost.",
-    where: settingsAt("#so-announce-transitions", "Playing › Advanced › Also post a chat note"),
+    what: "Off by default. The note lands just before the next reply, so swipe and regenerate still work. The notes under messages show the same without a chat row.",
+    where: settingsAt("#so-announce-transitions", "Display › Also post a chat note"),
     settings: ["display.announceTransitions"], doc: "player/drawer-and-hud.md", status: "off-by-default", needs: ["story"],
     isOn: (settings) => settings.display.announceTransitions,
   },
@@ -178,16 +186,16 @@ const CORE_FEATURES: readonly Feature[] = [
     oneLine: "Measures the scene's tension and nudges replies toward the story's intended shape.",
     what: "Each turn's tension is measured and compared with what the story expects at this point. A quiet note in the prompt asks the reply to build the tension up or let it cool.",
     where: featureAt("pacing", "enabled", "Tension and pacing"),
-    settings: ["pacing"], guideTopic: "tension", doc: authorGuideDoc("tension"), status: "shipped", needs: ["story"],
+    settings: ["pacing.hintEnabled"], guideTopic: "tension", doc: authorGuideDoc("tension"), status: "shipped", needs: ["story"],
   },
   {
     id: "memory", name: "Story memory", area: "memory", audience: "player",
     oneLine: "Remembers what happened so characters stay consistent.",
     what: "After replies, the memory model reads the chat, notes facts and scenes, and moves the story on when its goals are "
       + "met. What it remembers rides the prompt, so characters keep track of what happened.",
-    where: settingsAt("#so-extraction-profile", "Memory › Memory model"),
+    where: settingsAt("#so-extraction-profile", "Models › Memory model"),
     settings: [
-      "extraction.enabled", "extraction.profileId", "extraction.fallbackProfileId", "extraction.cadence", "extraction.stabilityLag",
+      "extraction.enabled", "extraction.profileId", "extraction.fallbackProfileId", "extraction.cadence", "extraction.stabilityLag", "extraction.readLayout",
       "memory.enabled", "memory.injectionDepths", "memory.tierBudgets", "memory.tierTokenBudgets", "memory.scoreWeights",
     ],
     doc: "player/memory.md", status: "shipped", needs: ["memory-profile"],
@@ -195,7 +203,7 @@ const CORE_FEATURES: readonly Feature[] = [
   {
     id: "memory-tab", name: "Memory tab", area: "memory", audience: "player",
     oneLine: "See, search, pin or remove what the story remembers.",
-    what: "What the story remembers, on This story → Play, lists the established facts. Pin one to keep it in every prompt, or remove one the story got wrong.",
+    what: "What the story remembers, on This chat → Play, lists the established facts. Pin one to keep it in every prompt, or remove one the story got wrong.",
     where: drawerAt("#so-memory-search", "Memory"),
     settings: [], doc: "player/memory.md", status: "shipped", needs: ["story"],
   },
@@ -221,14 +229,14 @@ const CORE_FEATURES: readonly Feature[] = [
     id: "speaker-direction", name: "Speaker direction", area: "characters", audience: "player",
     oneLine: "In a group, the story picks who should speak next.",
     what: "In a group chat, the story chooses the character the scene calls for instead of rotating through everyone. A story can set who leads each scene.",
-    where: drawerAt("#so-feature-speakers-enabled", "Features › Speaker direction"),
+    where: drawerAt("#so-feature-speakers-enabled", "Speaker direction"),
     settings: ["talk.enabled"], guideTopic: "talk-control", doc: "player/playing.md", status: "shipped", needs: ["group-chat", "story"],
   },
   {
     id: "talk-chain", name: "Several voices per turn", area: "characters", audience: "player",
     oneLine: "More than one character can answer one of your messages.",
     what: "In a group chat, a single message can be answered by several characters in turn; the chain stops when it is your turn again or the scene changes.",
-    where: settingsAt("#so-chain-enabled", "Characters › Speaker direction"),
+    where: featureAt("voices", "enabled", "Several voices per turn"),
     settings: ["talk.chain"], guideTopic: "talk-control", doc: "player/playing.md", status: "shipped", needs: ["group-chat"],
   },
   {
@@ -236,14 +244,14 @@ const CORE_FEATURES: readonly Feature[] = [
     oneLine: "A character told to ask you one thing keeps only the last of its questions.",
     what: "When a story has a character turn to you with one question, such as the line right after the opening, and the reply asks several, "
       + "the earlier questions are taken out and the rest of the line stays. A reply the trim would break is left as written.",
-    where: settingsAt("#so-keep-last-question", "Characters › Speaker direction"),
+    where: settingsAt("#so-keep-last-question", "Speaker direction › One question when a character asks you"),
     settings: ["talk.keepLastQuestion"], guideTopic: "npc-replies", doc: "player/playing.md", status: "shipped", needs: ["group-chat", "story"],
   },
   {
     id: "private-knowledge", name: "Private knowledge", area: "characters", audience: "author",
     oneLine: "Tracks who knows what, so characters do not know things they never saw.",
     what: "The memory model also notes what each character knows, suspects or hides. Each character's prompt carries only its own knowledge, so secrets stay secret.",
-    where: settingsAt("#so-epistemic-capable", "Memory › Advanced › Track what each character knows"),
+    where: settingsAt("#so-epistemic-capable", "Models › Knowledge tracking"),
     settings: ["memory.epistemicLedgerCapable"], doc: authorGuideDoc("drives-motives"), status: "shipped", needs: ["memory-profile"],
     isOn: (settings) => settings.memory.epistemicLedgerCapable,
   },
@@ -261,7 +269,7 @@ const CORE_FEATURES: readonly Feature[] = [
     oneLine: "When no private intent is ready, a character keeps the aim from its own last thought.",
     what: "An experiment. When a character is about to speak without a fresh private intent, the aim it gave in its own reasoning on its latest reply "
       + "is handed back to it privately, with no extra model call. It needs a reply model that thinks and the reasoning read switched on.",
-    where: settingsAt("#so-area-setup", "Setup"),
+    where: settingsAt("#so-diagnostics", "Diagnostics"),
     settings: ["spikes.thoughtCarry"], guideTopic: "inner-voice", doc: authorGuideDoc("inner-voice"), status: "experimental",
     needs: ["author-view"],
     isOn: (settings) => settings.spikes.thoughtCarry && settings.memory.innerBeat === true && settings.memory.harvestReasoning === true,
@@ -270,21 +278,21 @@ const CORE_FEATURES: readonly Feature[] = [
     id: "lorebook-switching", name: "Story lorebook switching", area: "world", audience: "author",
     oneLine: "Story lorebook entries switch on and off as the story moves.",
     what: "A story can switch lorebook entries on at a turning point. Per chat keeps each chat's entries separate; file writes change the lorebook files themselves.",
-    where: settingsAt("#so-wi-gating-mode", "World › Lorebooks"),
+    where: settingsAt("#so-wi-gating-mode", "World & lore › Story lorebooks"),
     settings: ["worldInfo.gatingMode", "worldInfo.normalized", "worldInfo.normalizedFrom"], guideTopic: "world-info", doc: authorGuideDoc("world-info"), status: "shipped",
   },
   {
     id: "story-lorebooks", name: "Story lorebooks", area: "world", audience: "author",
     oneLine: "A story's lorebooks load only in the chats that play it.",
     what: "The lorebooks a story lists are added to its own chats, so two stories never share lore. A story lorebook still switched on for every chat is flagged in Repair.",
-    where: settingsAt("#so-lorebooks-header", "World › Lorebooks"),
+    where: settingsAt("#so-lorebooks-header", "World & lore › Story lorebooks"),
     settings: ["worldInfo.keptGlobal"], guideTopic: "requirements", doc: authorGuideDoc("requirements"), status: "shipped",
   },
   {
     id: "memory-lore", name: "Memory can trigger lore", area: "world", audience: "author",
     oneLine: "Established facts and scene history can activate lorebook entries.",
     what: "Facts, scene history and the current guidance join each lorebook scan, so an entry whose keys they mention activates. Private knowledge never joins.",
-    where: settingsAt("#so-wi-scan-memory", "World › Lorebooks"),
+    where: featureAt("memoryLore", "enabled", "Memory-triggered lore"),
     settings: ["worldInfo.scanMemory"], doc: authorGuideDoc("world-info"), status: "shipped",
   },
   {
@@ -292,14 +300,15 @@ const CORE_FEATURES: readonly Feature[] = [
     oneLine: "Lore that changes every turn is placed near the end of the prompt, so the start can be reused.",
     what: "Story lorebook entries that activate by keyword or lore select land a few messages from the end of the chat instead of beside the character card, "
       + "with the same text and order. Per chat gating only; a story can keep its authored positions with lore_select.position.",
-    where: settingsAt("#so-wi-late-lore", "World › Lorebooks"),
+    where: featureAt("lateLore", "enabled", "Late lore placement"),
     settings: ["worldInfo.lateLore", "worldInfo.lateLoreDepth"], guideTopic: "world-info", doc: authorGuideDoc("world-info"), status: "shipped",
   },
   {
     id: "curator", name: "Lorebook curator", area: "world", audience: "author",
     oneLine: "Proposes updates to the story's lorebook as play overtakes it.",
     what: "A background helper reads what happened and proposes switching entries on or off, or correcting text. "
-      + "It touches only the lorebooks the story lists, and never progress or memory. Each change waits for your review by default.",
+      + "It touches only the lorebooks the story lists, and never progress or memory. "
+      + "A change to an existing entry applies on its own by default, constant (always-on) entries included; a new entry waits for you.",
     where: featureAt("curator", "enabled", "Lorebook curator"),
     settings: ["stagecraft.curatorEnabled", "stagecraft.acceptMode"], guideTopic: "stagecraft", doc: authorGuideDoc("stagecraft"), status: "shipped",
     needs: ["memory-profile"],
@@ -315,12 +324,11 @@ const CORE_FEATURES: readonly Feature[] = [
     needs: ["memory-profile"],
   },
   {
-    id: "curator-markers", name: "Protected and auto lore", area: "world", audience: "author",
-    oneLine: "Markers in a lorebook entry keep words safe from the curator, or let its changes apply on their own.",
-    what: "Inside an entry, text between {{// so:protect}} and {{// so:end}} is never changed or switched off by the curator. An entry carrying {{// so:auto}} takes the curator's "
-      + "changes without review when its changes are set to apply on their own; every other entry still waits for you. "
-      + "Changes wait for your review by default. SillyTavern drops the markers before the prompt.",
-    where: featureAt("curator", "acceptMode", "Protected and auto lore"),
+    id: "curator-markers", name: "Protected lore", area: "world", audience: "author",
+    oneLine: "Markers in a lorebook entry keep words safe from the curator.",
+    what: "Inside an entry, text between {{// so:protect}} and {{// so:end}} is never changed or switched off by the curator, though any other change applies on its own by default. "
+      + "SillyTavern drops the markers before the prompt.",
+    where: featureAt("curator", "acceptMode", "Protected lore"),
     settings: [], guideTopic: "stagecraft", doc: authorGuideDoc("stagecraft"), status: "shipped",
     needs: ["memory-profile"],
   },
@@ -376,7 +384,7 @@ const CORE_FEATURES: readonly Feature[] = [
     id: "author-view", name: "Author view", area: "authoring", audience: "author",
     oneLine: "Shows the story's internals for this chat: goals, state and what characters hide.",
     what: "Author view adds the story state, scheduler, prompt preview and steering tools to the drawer. It spoils the story, so it asks first.",
-    where: drawerAt("#so-author-view", "Author view"),
+    where: settingsAt("#so-author-view-switch", "Settings › Author view"),
     settings: [], doc: "author/studio.md", status: "shipped", needs: ["story"],
   },
   {
@@ -410,25 +418,17 @@ const CORE_FEATURES: readonly Feature[] = [
     settings: ["help.openSections"], doc: "setup/README.md", status: "shipped",
   },
   {
-    id: "ask", name: "Ask", area: "setup", audience: "player",
-    oneLine: "Ask about Story Orchestrator, SillyTavern or your story. It only reads.",
-    what: "Answers from the guide and SillyTavern know-how. While you play it knows only what you have seen; in Author view it reads the whole story.",
-    where: settingsAt("#so-copilot-ask", "Setup › Ask questions"),
-    settings: ["copilot.ask"], doc: "setup/README.md", status: "shipped", needs: ["memory-profile"],
-    isOn: (settings) => settings.copilot.ask,
-  },
-  {
     id: "memory-test", name: "Memory model test", area: "memory", audience: "setup",
     oneLine: "Runs fixed scenes through the memory model and reports what it can do.",
     what: "The test sends a few short scenes and checks each kind of note the story needs. When the model cannot track private knowledge, it offers to switch that off.",
-    where: settingsAt("#so-self-test", "Memory › Test memory model"),
+    where: settingsAt("#so-self-test", "Models › Test memory model"),
     settings: [], doc: "setup/memory-model.md", status: "shipped", needs: ["memory-profile"],
   },
   {
     id: "reply-thinking", name: "Reply thinking", area: "memory", audience: "setup",
     oneLine: "Limits how long the chat model thinks before each reply.",
     what: "On llama.cpp setups that think, each story reply gets a thinking budget. Medium was as clean as no limit and starts replying sooner.",
-    where: settingsAt("#so-reply-effort", "Memory › Reply thinking"),
+    where: featureAt("thinking", "effort", "Reply thinking"),
     settings: ["extraction.replyEffort"], doc: "setup/memory-model.md", status: "shipped",
   },
   {
@@ -436,22 +436,22 @@ const CORE_FEATURES: readonly Feature[] = [
     oneLine: "Send each kind of background work to its own model.",
     what: "Story reads, summaries, the wizard, speaker direction, the curator, lore creation and the inner voice can each use their own profile, or a cloud harness through the harness plugin. "
       + "Profiles are grouped by provider and labelled local or cloud, and a task on a cloud profile says what it sends.",
-    where: settingsAt("#so-role-profiles", "Memory › Models per task"),
+    where: settingsAt("#so-role-profiles", "Models › Models per task"),
     settings: ["extraction.profiles", "extraction.routes", "extraction.reasoningBudget"], doc: "setup/memory-model.md", status: "shipped",
   },
   {
     id: "capabilities", name: "Host capabilities", area: "setup", audience: "setup",
     oneLine: "Checks that SillyTavern has everything the extension needs, and copies a bug report.",
     what: "The Setup section lists any SillyTavern feature that is missing, the versions in use and the memory model's context size, with one button to copy it all for a bug report.",
-    where: settingsAt("#so-capabilities", "Setup › Host capabilities"),
+    where: settingsAt("#so-capabilities", "Diagnostics › Host capabilities"),
     settings: [], doc: "player/troubleshooting.md", status: "shipped",
   },
   {
     id: "experiments", name: "Experiments", area: "setup", audience: "author",
     oneLine: "Unmeasured trials.",
     what: "Each experiment sits behind its own switch, on by default so it is seen in play.",
-    where: settingsAt("#so-area-setup", "Setup"),
-    settings: ["spikes.swipeBackCache", "spikes.sp6Complications", "spikes.reasoningEffect", "spikes.editReread"], doc: "setup/settings-reference.md", status: "experimental",
+    where: settingsAt("#so-diagnostics", "Diagnostics"),
+    settings: SPIKE_FLAGS.filter((flag) => flag !== "thoughtCarry").map((flag) => `spikes.${flag}`), doc: "setup/settings-reference.md", status: "experimental",
   },
 ];
 
@@ -463,12 +463,16 @@ const POLICY_TARGETS: Record<string, [import("@engine/featurePolicy").StoryFeatu
   "curator-create": ["curator", "create"], "curator-markers": ["curator", "acceptMode"], sprites: ["sprites", "enabled"],
   "meanwhile-proposals": ["meanwhile", "acceptMode"], "living-story": ["living", "enabled"], "story-branching": ["branching", "enabled"],
   "witness-record": ["witness", "enabled"], rumors: ["rumors", "enabled"], "story-patterns": ["patterns", "enabled"],
-  "reactive-cues": ["cues", "enabled"], "delayed-echoes": ["echoes", "enabled"],
+  "reactive-cues": ["cues", "enabled"], "delayed-echoes": ["echoes", "enabled"], "adaptive-agendas": ["agendas", "enabled"], "threads-put-off": ["deferrals", "enabled"],
+  "skip-ahead": ["skip", "enabled"], "quest-resolutions": ["questResolutions", "enabled"],
+  "story-record": ["storyRecord", "enabled"], situations: ["situations", "enabled"], "situation-pressures": ["situationPressures", "enabled"],
+  "check-push": ["checkPush", "enabled"],
 };
 
 export const SOURCE_FEATURES: readonly Feature[] = [
   ...CORE_FEATURES, ...PRESENCE_FEATURES, ...GAME_FEATURES, ...LIFE_FEATURES, ...LIVING_FEATURES, ...JUDGE_USE_KEYS.map(judgeUseFeature),
-  ...RECAP_FEATURES, ...PROMISE_FEATURES, ...DELIVERY_FEATURES, ...POLISH_FEATURES, ...AUDIENCE_FEATURES,
+  ...RECAP_FEATURES, ...PROMISE_FEATURES, ...THREAD_FEATURES, ...DELIVERY_FEATURES, ...POLISH_FEATURES, ...AUDIENCE_FEATURES,
+  ...GROUNDING_FEATURES, ...SKIP_FEATURES, ...MEMORY_WAVE_FEATURES, ...RETENTION_FEATURES, ...MECHANICS_FEATURES, ...AUTHORING_AID_FEATURES,
 ];
 
 export const FEATURES: readonly Feature[] = SOURCE_FEATURES.map((feature) => {

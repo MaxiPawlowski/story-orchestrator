@@ -7,7 +7,8 @@ import { GUIDANCE_PREAMBLE } from "@pacing/guidance";
 import { RuntimeManager } from "./runtimeManager";
 import { BLOB_VERSION } from "./persistence";
 import { defaultInlineSettings } from "./settingsModel";
-import { defaultPresenceSettings } from "./displayToggles";
+import { setGlobalSettings } from "./settingsStore";
+import { defaultChatElements, defaultPresenceSettings } from "./displayToggles";
 import { control } from "../../test/findings/ledger";
 import { carriesInto, INJECTION_REGISTRY, type InjectionSpec } from "@constants/injectionRegistry";
 import { GenerationLifecycle } from "./generationLifecycle";
@@ -75,6 +76,11 @@ jest.mock("@services/STAPI", () => {
     vectorPurge: jest.fn(async () => undefined),
     DEFAULT_VECTOR_SOURCE: "transformers",
     executeSlashCommands: jest.fn(async () => true),
+    postOwnComment: jest.fn(async (text: string) => {
+      const stapi = jest.requireMock("@services/STAPI") as { executeSlashCommands: (command: string, options: unknown) => Promise<unknown> };
+      const { quoteSlashArg } = jest.requireActual("@utils/string") as { quoteSlashArg: (value: string) => string };
+      return (await stapi.executeSlashCommands(`/comment compact=true raw=false ${quoteSlashArg(text)}`, { silent: true })) ? { ok: true, marked: 1 } : { ok: false, reason: "refused" };
+    }),
     startGroupVoiceAt: jest.fn(async () => ({ ok: true })),
     isHostGenerating: () => false,
     setGroupMembersDisabled: jest.fn(async () => ({ ok: true, group: "g1" })),
@@ -267,14 +273,20 @@ describe("RuntimeManager pacing", () => {
     expect(mockExtensionPrompts.story_orchestrator_pacing?.value).toContain("peak");
   });
 
-  it("falls back to the arc template when the checkpoint has no tension_target", async () => {
+  it("falls back to the arc template when the checkpoint has no tension_target: path progress by default, anchors with pacing.pathArc off", async () => {
     const manager = new RuntimeManager();
     await manager.importStory(JSON.stringify(story));
     await manager.applyExtractionAudit(tensionAudit("stirring", 0.25), []);
     mockContext.chat = [{ mes: "quiet camp" }];
     await manager.commitBoundary();
 
-    expect(manager.getSnapshot().tension.expected).toBe(0.5);
+    expect(manager.getSnapshot().tension.expected).toBe(0);
+    setGlobalSettings({ pacing: { pathArc: false } });
+    try {
+      expect(manager.getSnapshot().tension.expected).toBe(0.5);
+    } finally {
+      setGlobalSettings({ pacing: { pathArc: true } });
+    }
   });
 });
 
@@ -398,7 +410,7 @@ describe("RuntimeManager checkpoint guidance (v2.4 plan 01, D7)", () => {
   it("review 2026-10-16 #5: every declared block seeded, a withholding start clears every manager-owned withhold block and keeps every keep block", async () => {
     const manager = new RuntimeManager();
     await manager.importStory(JSON.stringify(guided(WANDER)));
-    const wiringOwned = new Set<string>([INJECTION_REGISTRY.awayNotice.key, INJECTION_REGISTRY.previously.key, INJECTION_REGISTRY.checkOutcome.key]);
+    const wiringOwned = new Set<string>([INJECTION_REGISTRY.awayNotice.key, INJECTION_REGISTRY.previously.key, INJECTION_REGISTRY.checkOutcome.key, INJECTION_REGISTRY.swipeContrast.key]);
     const specs = Object.values(INJECTION_REGISTRY) as InjectionSpec[];
     for (const type of ["quiet", "impersonate"]) {
       manager.onGenerationStarted("normal", false);
@@ -1476,6 +1488,8 @@ describe("RuntimeManager transition announcements and pending deltas", () => {
     manager.setUiSettings({ announceTransitions: true });
     (executeSlashCommands as jest.Mock).mockClear();
     await manager.setQuality("has_key", "true");
+    expect((executeSlashCommands as jest.Mock).mock.calls.filter(([command]) => String(command).startsWith("/comment"))).toHaveLength(0);
+    await manager.postNotes("normal", false);
     const commentCalls = (executeSlashCommands as jest.Mock).mock.calls.filter(([command]) => typeof command === "string" && command.startsWith("/comment"));
     expect(commentCalls).toHaveLength(1);
     expect(commentCalls[0][0]).toContain("compact=true");
@@ -1532,7 +1546,7 @@ describe("RuntimeManager transition announcements and pending deltas", () => {
   it("defaults ui settings on hydrate and persists overrides", async () => {
     const manager = new RuntimeManager();
     await manager.importStory(JSON.stringify(gatedStory));
-    expect(manager.getSnapshot().ui).toEqual({ authorView: false, announceTransitions: false, hudEnabled: true, yourMove: true, briefing: true, briefingDraft: true, playerSetup: true, inline: defaultInlineSettings(), presence: defaultPresenceSettings() });
+    expect(manager.getSnapshot().ui).toEqual({ authorView: false, announceTransitions: false, hudEnabled: true, yourMove: true, compactThoughts: true, inChat: defaultChatElements(), briefing: true, briefingDraft: true, playerSetup: true, inline: defaultInlineSettings(), presence: defaultPresenceSettings() });
     manager.setUiSettings({ authorView: true });
     const metadata = mockContext.chatMetadata.story_orchestrator as { stories: Record<string, { extras: { ui?: { authorView?: boolean } } }> };
     const storyId = Object.keys(metadata.stories)[0];

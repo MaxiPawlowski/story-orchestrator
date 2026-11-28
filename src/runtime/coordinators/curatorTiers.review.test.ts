@@ -175,20 +175,18 @@ async function runW2(mode: "auto" | "review", entries: Entry[] = TIERED) {
 }
 
 describe("v2.7 02 C13 (SP8 W2): tier routing through the coordinator, no flag", () => {
-  it("constant auto-tier entries wait for review across enable, disable, rewrite and patch", async () => {
+  it("v3.0 43 K2: constant entries apply on their own across enable, disable, rewrite and patch, like the others", async () => {
     const entries = TIERED.map((entry) => ({ ...entry, constant: AUTO.has(entry.comment) }));
     const { decided, written } = await runW2("auto", entries);
-    expect(decided.map((entry) => entry.status)).toEqual(Array(8).fill("pending"));
-    expect(written).toEqual([]);
+    expect(decided.map((entry) => entry.status)).toEqual(Array(8).fill("accepted"));
+    expect([...written].sort()).toEqual(TIERED.map((entry) => entry.comment).sort());
   });
 
-  it("an author can approve a constant entry and its write rolls back", async () => {
+  it("v3.0 43 K2: a constant entry is accepted in auto, keeps its constant flag and its write rolls back", async () => {
     const run = harness(TIERED.map((entry) => ({ ...entry, constant: true })), { mode: "auto" });
     run.reply("[patch] Bells || are silent || ring again\n[why] the town recovered");
     const outcome = await run.coordinator.runCuratorPass("test");
-    expect(outcome.record!.ops[0].status).toBe("pending");
-    expect(await run.coordinator.applyAccepted()).toBe(0);
-    await run.coordinator.setOpDecision(outcome.record!.id, 0, "accepted");
+    expect(outcome.record!.ops[0].status).toBe("accepted");
     expect(await run.coordinator.applyAccepted()).toBe(1);
     expect(run.book.get(14)!.content).toContain("ring again");
     expect(run.book.get(14)!.constant).toBe(true);
@@ -196,14 +194,23 @@ describe("v2.7 02 C13 (SP8 W2): tier routing through the coordinator, no flag", 
     expect(run.book.get(14)!.content).toBe(TIERED[3].content);
   });
 
-  it("in auto, exactly the auto-tier ops are accepted and applied; the review-tier ops wait and are not written", async () => {
+  it("v3.0 43 K: in auto, every op on a non-constant entry is accepted and applied, marked or not", async () => {
     const { decided, after, written } = await runW2("auto");
     expect(decided).toHaveLength(8);
-    expect(decided.filter((entry) => AUTO.has(entry.comment)).map((entry) => entry.status)).toEqual(["accepted", "accepted", "accepted", "accepted"]);
-    expect(decided.filter((entry) => !AUTO.has(entry.comment)).map((entry) => entry.status)).toEqual(["pending", "pending", "pending", "pending"]);
-    expect(after.filter((entry) => AUTO.has(entry.comment)).map((entry) => entry.status)).toEqual(["applied", "applied", "applied", "applied"]);
-    expect(after.filter((entry) => !AUTO.has(entry.comment)).map((entry) => entry.status)).toEqual(["pending", "pending", "pending", "pending"]);
-    expect([...written].sort()).toEqual([...AUTO].sort());
+    expect(decided.map((entry) => entry.status)).toEqual(Array(8).fill("accepted"));
+    expect(after.map((entry) => entry.status)).toEqual(Array(8).fill("applied"));
+    expect([...written].sort()).toEqual(TIERED.map((entry) => entry.comment).sort());
+  });
+
+  it("v3.0 43 K2: in review, a constant entry still waits and is written only after the author approves", async () => {
+    const run = harness(TIERED.map((entry) => ({ ...entry, constant: true })), { mode: "review" });
+    run.reply("[patch] Bells || are silent || ring again\n[why] the town recovered");
+    const outcome = await run.coordinator.runCuratorPass("test");
+    expect(outcome.record!.ops[0].status).toBe("pending");
+    expect(await run.coordinator.applyAccepted()).toBe(0);
+    await run.coordinator.setOpDecision(outcome.record!.id, 0, "accepted");
+    expect(await run.coordinator.applyAccepted()).toBe(1);
+    expect(run.book.get(14)!.constant).toBe(true);
   });
 
   it("control: in review all eight wait, and nothing is written", async () => {

@@ -11,6 +11,7 @@ const mockWired = new Map<string, (...args: unknown[]) => unknown>();
 const mockHost = { addsUserMessage: false };
 
 jest.mock("@services/STAPI", () => ({
+  rearmHostMacros: () => 0,
   listConnectionProfiles: () => [],
   settingsAreLoaded: () => true,
   observeSamplerPayloads: () => () => undefined,
@@ -21,6 +22,8 @@ jest.mock("@services/STAPI", () => ({
   loadScanLorebook: async () => null,
   listGlobalLorebooks: () => [],
   deactivateGlobalLorebook: async () => ({ ok: true, name: "" }),
+  observeWorldInfoScanDone: () => () => undefined,
+  readWorldInfoBudgetCap: () => null,
   observeWorldInfoScans: () => ({ reassert: () => undefined, ordered: false, dispose: () => undefined }),
   loadedEntries: () => [],
   readProfileContextLimit: () => ({ value: 8192, source: "default", reason: "no memory model profile is selected" }),
@@ -33,6 +36,7 @@ jest.mock("@services/STAPI", () => ({
   unregisterHostMacro: () => {},
   startSaveWatcherSurface: () => () => {},
   watchPendingWorldSaves: () => () => {},
+  loadHostOverrides: async () => ({ installHostOverrides: () => [] }),
   installDraftGuard: () => () => {},
   subscribeToHostEventFirst: () => ({ off: () => {}, place: () => {} }),
   subscribeToHostEvents: (entries: Array<{ eventName: string; handler: (...args: unknown[]) => unknown }>) => {

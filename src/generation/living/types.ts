@@ -1,5 +1,6 @@
 import type { Chapter, Checkpoint, GateNode, LivingAutonomy, PrimitiveValue, Quality, TensionLevel, Transition } from "@engine/index";
 import type { SceneTestRecord } from "./sceneTest";
+import type { DirectorChoice } from "./candidates";
 
 export const LIVING_MAX_NEW_QUALITIES = 2;
 export const LIVING_CHAPTER_CAP_WITHOUT_SEALS = 3;
@@ -66,6 +67,7 @@ export type DirectorOpening =
 export interface DirectorDraft {
   anchor: DirectorAnchorDraft;
   opensWhen: DirectorOpening;
+  alsoOpensWhen?: DirectorOpening[];
   newQualities: Array<{ key: string; type: "bool" | "int"; rubric: string }>;
   buildsOn: string | null;
   newChapter: boolean;
@@ -74,6 +76,7 @@ export interface DirectorDraft {
   repaired?: string[];
   changed?: string[];
   advances?: string;
+  candidate?: string;
 }
 
 export type RefusalStage = "parse" | "ops" | "guard" | "critic" | "capped";
@@ -123,6 +126,7 @@ export interface LivingRuntimeState {
   lastPass: { boundary: number; frontierId: string; at: string } | null;
   divergence?: DivergenceState;
   sceneTests?: SceneTestRecord[];
+  choices?: DirectorChoice[];
 }
 
 export const createLivingState = (): LivingRuntimeState => ({ authored: null, folded: [], ops: [], proposals: [], epochBumps: 0, passes: 0, lastPass: null });

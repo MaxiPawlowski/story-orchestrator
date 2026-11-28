@@ -1,9 +1,10 @@
 import type {
-  ArcBridge, ArcTemplate, CardBinding, Chapter, ChapterSealPolicy, Checkpoint, CheckpointEffects, GateNode, PrimitiveValue, Quality, RosterMember,
+  ArcBridge, ArcTemplate, CardBinding, Chapter, ChapterSealPolicy, Checkpoint, CheckpointEffects, GateNode, PrimitiveValue, Quality, Quest, RosterMember,
   StoryBriefing, StoryPlayer, StoryRequirements, StoryLoreSelect, StorySceneRead, StoryStagecraft, Transition,
 } from "@engine/index";
 import type { StoryDraft } from "./draft";
 import type { StoryFeatureId, StoryFeatures, FeatureTuning } from "@engine/featurePolicy";
+import { OFFERS_MAX, type CheckpointOffer } from "@engine/offerSchema";
 
 export const setFeatures = (draft: StoryDraft, features: StoryFeatures): StoryDraft => ({ ...draft, features });
 export const setFeaturePolicy = (draft: StoryDraft, id: StoryFeatureId, policy: "off" | FeatureTuning | null): StoryDraft => {
@@ -161,6 +162,10 @@ export const setRequirements = (draft: StoryDraft, requirements: StoryRequiremen
     const values = requirements[key] ?? [];
     if (values.length) kept[key] = values;
   });
+  const placeLore = requirements.place_lore ?? draft.requirements?.place_lore;
+  if (placeLore && Object.keys(placeLore).length) kept.place_lore = placeLore;
+  const peopleLore = requirements.people_lore ?? draft.requirements?.people_lore;
+  if (peopleLore && Object.keys(peopleLore).length) kept.people_lore = peopleLore;
   const { requirements: _dropped, ...rest } = draft;
   return Object.keys(kept).length ? { ...rest, requirements: kept } : rest;
 };
@@ -290,8 +295,55 @@ export const setChapters = (draft: StoryDraft, chapters: Chapter[], assign: Reco
   return Object.entries(assign).reduce((current, [checkpointId, chapterId]) => setCheckpointChapter(current, checkpointId, chapterId), ordered);
 };
 
+const offersOf = (draft: StoryDraft, id: string): CheckpointOffer[] => draft.checkpoints.find((checkpoint) => checkpoint.id === id)?.offers ?? [];
+
+export const setOffers = (draft: StoryDraft, id: string, offers: CheckpointOffer[] | undefined): StoryDraft =>
+  updateCheckpoint(draft, id, { offers: offers?.length ? offers : undefined });
+
+export const addOffer = (draft: StoryDraft, id: string, text = ""): StoryDraft => {
+  const offers = offersOf(draft, id);
+  if (offers.length >= OFFERS_MAX) return draft;
+  return setOffers(draft, id, [...offers, { id: nextId(offers.map((offer) => offer.id), "offer"), text }]);
+};
+
+export const updateOffer = (draft: StoryDraft, id: string, offerId: string, patch: Partial<CheckpointOffer>): StoryDraft =>
+  setOffers(draft, id, offersOf(draft, id).map((offer) => {
+    if (offer.id !== offerId) return offer;
+    const next = { ...offer, ...patch };
+    (Object.keys(next) as Array<keyof CheckpointOffer>).forEach((key) => { if (next[key] === undefined) delete next[key]; });
+    return next;
+  }));
+
+export const removeOffer = (draft: StoryDraft, id: string, offerId: string): StoryDraft =>
+  setOffers(draft, id, offersOf(draft, id).filter((offer) => offer.id !== offerId));
+
+export const moveOffer = (draft: StoryDraft, id: string, offerId: string, step: -1 | 1): StoryDraft => {
+  const offers = [...offersOf(draft, id)];
+  const from = offers.findIndex((offer) => offer.id === offerId);
+  const to = from + step;
+  if (from < 0 || to < 0 || to >= offers.length) return draft;
+  [offers[from], offers[to]] = [offers[to], offers[from]];
+  return setOffers(draft, id, offers);
+};
+
 export const setStoryId = (draft: StoryDraft, id: string): StoryDraft => {
   const { id: _dropped, ...rest } = draft;
   const next = id.trim().toLowerCase();
   return next ? { ...rest, id: next } : rest;
+};
+
+export interface SituationPatch {
+  qualities: Quality[];
+  quest: Quest;
+}
+
+export const applySituation = (draft: StoryDraft, patch: SituationPatch): StoryDraft => {
+  const known = new Set(draft.qualities.map((entry) => entry.key));
+  const quests = draft.quests ?? [];
+  const at = quests.findIndex((entry) => entry.id === patch.quest.id);
+  return {
+    ...draft,
+    qualities: [...draft.qualities, ...patch.qualities.filter((entry) => !known.has(entry.key))],
+    quests: at < 0 ? [...quests, patch.quest] : quests.map((entry, index) => (index === at ? patch.quest : entry)),
+  };
 };

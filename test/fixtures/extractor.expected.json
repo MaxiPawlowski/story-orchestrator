@@ -4,6 +4,7 @@
     { "q": "mara_trust", "v": 3, "evidence": "trust in Max rising to three" }
   ],
   "facts": {
+    "tier": "any",
     "minCount": 1,
     "mustContain": ["brass key"],
     "mustNotContain": ["dragon"]

@@ -1,0 +1,24 @@
+{
+  "build": "069219d8a8e70db85232957492091ac4dfe77796",
+  "licence": "Qwen-Image-2512: Apache-2.0 (https://huggingface.co/Qwen/Qwen-Image-2512). Cut-out: BiRefNet toonout via ComfyUI-RMBG. Output: synthetic, SFW, made for this guide.",
+  "source": "scripts/docs/demo-art.py on ComfyUI with the listed models (plan 46 W4)",
+  "use": "drawn talk2 frame for the live head (aligned to the bust)",
+  "kind": "frame",
+  "member": "SO-Demo Tobin",
+  "look": "base",
+  "frame": "talk2",
+  "prompt": "close-up face of an elderly man with a short neat white beard, bushy white eyebrows, grey eyes and a weathered face, mouth half open below the white moustache as if mid-word, dark red-brown mouth interior with a hint of tongue, smaller than a shout, no second mouth. Same character, same art style and colours. clean anime visual novel character art, soft cel shading, crisp line art",
+  "seed": 4228,
+  "denoise": 0.7,
+  "model": {
+    "unet": "qwen_image_2512_fp8_e4m3fn.safetensors",
+    "clip": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+    "vae": "qwen_image_vae.safetensors"
+  },
+  "steps": 30,
+  "cfg": 4.0,
+  "sampler": "euler/simple",
+  "built": "2026-11-28T03:29:51Z",
+  "negative": "photo, realistic, 3d render, text, watermark, logo, signature, frame, border, extra limbs, extra fingers, deformed hands, blurry, lowres, cropped, nsfw, glasses, hat covering eyes, fangs, blue, black hole",
+  "mask": "rig mouth area, 1.4x deeper below the mouth"
+}

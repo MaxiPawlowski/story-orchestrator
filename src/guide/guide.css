@@ -1,0 +1,102 @@
+:is(#so-panels-root, #so-studio-modal) .so-guide-body :is(h2, h3, h4, h5, h6) {
+  margin: calc(var(--so-base) * 0.6) 0 calc(var(--so-base) * 0.1);
+  line-height: 1.25;
+}
+
+:is(#so-panels-root, #so-studio-modal) .so-guide-body h2 {
+  font-size: calc(var(--so-base) * 1.25);
+}
+
+:is(#so-panels-root, #so-studio-modal) .so-guide-body h3 {
+  font-size: calc(var(--so-base) * 1.05);
+}
+
+:is(#so-panels-root, #so-studio-modal) .so-guide-body :is(h4, h5, h6) {
+  font-size: calc(var(--so-base) * 0.95);
+}
+
+:is(#so-panels-root, #so-studio-modal) .so-guide-body p {
+  margin: 0;
+}
+
+:is(#so-panels-root, #so-studio-modal) .so-guide-code {
+  padding: 0 calc(var(--so-base) * 0.25);
+  border-radius: calc(var(--so-base) * 0.25);
+  background: color-mix(in srgb, var(--st-border) 25%, transparent);
+  font-size: 0.85em;
+}
+
+:is(#so-panels-root, #so-studio-modal) .so-guide-pre {
+  margin: 0;
+  padding: calc(var(--so-base) * 0.5);
+  overflow-x: auto;
+  border-radius: calc(var(--so-base) * 0.375);
+  background: color-mix(in srgb, var(--st-border) 20%, transparent);
+  font-size: calc(var(--so-base) * 0.8);
+  white-space: pre;
+}
+
+:is(#so-panels-root, #so-studio-modal) .so-guide-quote {
+  margin: 0;
+  padding-left: calc(var(--so-base) * 0.6);
+  border-left: 3px solid var(--st-border);
+  opacity: 0.9;
+}
+
+:is(#so-panels-root, #so-studio-modal) .so-guide-table-wrap {
+  overflow-x: auto;
+}
+
+:is(#so-panels-root, #so-studio-modal) .so-guide-table {
+  border-collapse: collapse;
+  font-size: calc(var(--so-base) * 0.8);
+}
+
+:is(#so-panels-root, #so-studio-modal) .so-guide-table :is(th, td) {
+  padding: calc(var(--so-base) * 0.25) calc(var(--so-base) * 0.4);
+  border: 1px solid color-mix(in srgb, var(--st-border) 50%, transparent);
+  text-align: left;
+  vertical-align: top;
+}
+
+:is(#so-panels-root, #so-studio-modal) :is(.so-guide-nav-item, .so-guide-result) {
+  padding: calc(var(--so-base) * 0.1) calc(var(--so-base) * 0.25);
+  border: 0;
+  border-radius: calc(var(--so-base) * 0.25);
+  background: transparent;
+  color: var(--st-text-active);
+  font: inherit;
+  text-shadow: none;
+  cursor: pointer;
+}
+
+:is(#so-panels-root, #so-studio-modal) :is(.so-guide-nav-item, .so-guide-result):hover {
+  background: color-mix(in srgb, var(--st-border) 20%, transparent);
+}
+
+:is(#so-panels-root, #so-studio-modal) .so-guide-check {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--so-base) * 0.25);
+  margin-right: calc(var(--so-base) * 0.35);
+  font-size: 0.85em;
+  opacity: 0.9;
+}
+
+:is(#so-panels-root, #so-studio-modal) .so-guide-show {
+  display: inline-flex;
+  align-items: center;
+  min-height: calc(var(--so-base) * 2.25);
+  margin: calc(var(--so-base) * 0.15) calc(var(--so-base) * 0.35) calc(var(--so-base) * 0.15) 0;
+  padding: 0 calc(var(--so-base) * 0.6);
+  white-space: nowrap;
+  font-size: 0.85em;
+  vertical-align: middle;
+}
+
+:is(#so-panels-root, #so-studio-modal) .so-guide-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: calc(var(--so-base) * 0.375);
+}

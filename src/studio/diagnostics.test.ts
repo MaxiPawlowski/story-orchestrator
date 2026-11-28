@@ -21,12 +21,25 @@ const clean: Story = {
   description: "",
   qualities: [{ key: "trust", type: "int", source: "extractor", rubric: "r" }],
   checkpoints: [
-    { id: "start", name: "Start", objective: "", type: "intermediate", start: true },
+    { id: "start", name: "Start", objective: "", type: "intermediate", start: true, leads: ["a stranger vouches for the party", "a token of goodwill turns up"] },
     { id: "cache", name: "Cache", objective: "", type: "anchor" },
   ],
   transitions: [{ from: "start", to: "cache", priority: 0, gate: { all: [{ q: "trust", op: ">=", v: 1 }] } }],
   roster: [],
 };
+
+describe("v3.0 42a F6: exit-on-entry", () => {
+  const hits = (draft: Story) => runDiagnostics(draft).filter((entry) => entry.code === "exit-on-entry").map((entry) => entry.path);
+  const tense = (patch: Partial<Story["checkpoints"][number]> = {}): Story => ({ ...clean, checkpoints: [{ ...clean.checkpoints[0], type: "anchor", tension_target: "tense", ...patch }, clean.checkpoints[1]] });
+  it("names an exit of a tense anchor with no turn count, and stays quiet for min_turns, urgent, a counter leaf or a calm beat", () => {
+    expect(hits(tense())).toEqual(["transitions.0.gate"]);
+    expect(hits(tense({ min_turns: 2 }))).toEqual([]);
+    expect(hits(tense({ tension_target: "stirring" }))).toEqual([]);
+    expect(hits({ ...tense(), transitions: [{ ...clean.transitions[0], urgent: true }] })).toEqual([]);
+    expect(hits({ ...tense(), qualities: [...clean.qualities, { key: "player_turns_in_checkpoint", type: "int", source: "code", rubric: "t" }],
+      transitions: [{ ...clean.transitions[0], gate: { all: [{ q: "trust", op: ">=", v: 1 }, { q: "player_turns_in_checkpoint", op: ">=", v: 2 }] } }] })).toEqual([]);
+  });
+});
 
 describe("agenda pace without chapters (owner decision 2026-10-07)", () => {
   const paceHits = (draft: Story) => runDiagnostics(draft).filter((entry) => entry.code === "agenda-pace-no-chapters");
@@ -221,7 +234,7 @@ describe("runDiagnostics", () => {
       ...runDiagnostics({
         ...clean, checkpoints: [{ ...clean.checkpoints[0], offers: [{ id: "go", text: "I head for the cache." }] }, clean.checkpoints[1]],
         transitions: [{ ...clean.transitions[0], check: { id: "climb", quality: "trust", roll: { sides: 20, target: 12 }, narrate: "public",
-          modifiers: [{ q: "trust", v: 1, add: 2, hint: "the map of the cache" }] } }],
+          modifiers: [{ q: "trust", v: 1, add: 2, hint: "the map of the cache" }], outcome: { quality: "trust", bands: "margin", partial_margin: 2, costs: ["the cache door jams"] } } }],
       }),
       ...runDiagnostics({
         ...clean, codex: { people: [{ id: "tobin", name: "Tobin", known_when: { q: "trust", op: ">=", v: 1 }, facts: [] }] },
@@ -239,6 +252,27 @@ describe("runDiagnostics", () => {
       ...runDiagnostics({ ...clean, roster: [{ id: "arin", name: "Arin" }], checkpoints: [
         { ...clean.checkpoints[0], talk_control: { lead: "Arin", lead_max_consecutive: 2, chain: { mode: "scripted", sequence: ["Arin"] } } }, clean.checkpoints[1],
       ] }),
+      ...runDiagnostics({ ...clean, checkpoints: [{ ...clean.checkpoints[0], type: "anchor", tension_target: "critical" }, clean.checkpoints[1]] }),
+      ...runDiagnostics({ ...clean, checkpoints: [{ ...clean.checkpoints[0], effects: { world_info: { enable: [{ lorebook: "Book", comments: ["Big"], until: "ghost" }] } } },
+        clean.checkpoints[1]] }, { loreEntries: () => [{ comment: "Big", tokens: 3000, disabled: false, constant: true }] }),
+      ...runDiagnostics({ ...clean, qualities: [...clean.qualities, { key: "mood", type: "enum", values: ["calm", "angry"], source: "code", rubric: "r" }], quests: [
+        { id: "a", title: "A", kind: "side", steps: [], done_when: { q: "trust", op: ">=", v: 1 }, reward: { set: { mood: "calm" } } },
+        { id: "b", title: "B", kind: "side", steps: [], resolutions: [{ id: "won", when: { q: "trust", op: ">=", v: 2 }, label: "A label far longer than the forty characters a glance allows",
+          consequences: [{ id: "x", set: { mood: "angry" } }] }] },
+      ] }),
+      ...runDiagnostics({
+        ...clean, checkpoints: [{ ...clean.checkpoints[0], effects: { world_info: { enable: [{ lorebook: "Book", comments: ["Shared"], lasting: true }] } } }, clean.checkpoints[1]],
+        lore_while: [{ id: "w", when: { q: "trust", op: ">=", v: 1 }, world_info: { enable: [{ lorebook: "Book", comments: ["Shared"] }], disable: [] } }],
+        requirements: { lorebooks: ["Book"], place_lore: { here: ["A", "B", "C", "D"].map((entry) => ({ book: "Book", entry })) } },
+      }),
+      ...runDiagnostics({ ...clean, qualities: [...clean.qualities, { key: "flag", type: "bool", source: "extractor", rubric: "r" }], quests: [
+        { id: "c", title: "C", kind: "side", steps: [], done_when: { q: "flag", op: "==", v: true } },
+      ] }),
+      ...runDiagnostics({ ...clean, quests: [{
+        id: "d", title: "D", kind: "side", steps: [], offered_when: { q: "trust", op: ">=", v: 1 }, visible_when: { q: "trust", op: ">=", v: 2 },
+        resolutions: [{ id: "gone", from: ["offered"], when: { q: "pressure_d_rise", op: ">=", v: 3 } }],
+        pressures: [{ id: "rise", max: 3, advance: [{ when: { q: "trust", op: ">=", v: 5 } }], at: [{ value: 3 }] }],
+      }] }),
     ];
     const counts = new Map<string, number>();
     diagnostics.forEach((entry) => counts.set(entry.code, (counts.get(entry.code) ?? 0) + 1));

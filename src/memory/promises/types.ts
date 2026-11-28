@@ -59,7 +59,8 @@ export interface PlayerPromise {
   promisee: string;
   quote: string;
   deadline?: string;
+  due?: "today" | "overdue";
   questTitle?: string;
 }
 
-export type QuestStatusOf = (questId: string) => "hidden" | "offered" | "active" | "done" | "failed" | null;
+export type QuestStatusOf = (questId: string) => string | null;

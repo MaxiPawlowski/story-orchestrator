@@ -27,7 +27,7 @@ const everyCompiler = (): Record<string, unknown> => {
     living: { premise: "A river town.", authored_until: "end" },
     qualities: [...(raw.qualities as Quality[]), { key: "ford_ok", type: "bool", source: "code", rubric: "Did the ford hold?" }],
     checkpoints: (raw.checkpoints as Array<Record<string, unknown>>).map((checkpoint) => (checkpoint.id === "river" ? {
-      ...checkpoint, stretch: { mode: "open", arrive_when: is("saw_mill") }, checks: [{ id: "ford", quality: "ford_ok", roll: { sides: 6, target: 4 }, when: is("searched_dock") }],
+      ...checkpoint, stretch: { mode: "open", arrive_when: is("saw_mill") }, checks: [{ id: "ford", quality: "ford_ok", roll: { sides: 6, target: 4 }, when: is("searched_dock"), narrate: "public" }],
     } : checkpoint)),
   };
 };
@@ -46,6 +46,7 @@ describe("SC1: every compiled code key has a rollback check", () => {
     expect(compiled.some((key) => key.startsWith("life_reveal_"))).toBe(true);
     expect(compiled.some((key) => key.startsWith("life_label_"))).toBe(true);
     expect(compiled).toContain("check_ford_rolled");
+    expect(compiled).toContain("check_ford_pushed");
     expect(compiled).toEqual(expect.arrayContaining(["cue_tom_mill_at", "cue_tom_warn_landed", "topic_tom_mill", "cue_norm_oath_at", "cue_norm_oath_ada_at"]));
     expect(uncoveredCodeKeys(story, authoredKeys(raw))).toEqual([]);
   });

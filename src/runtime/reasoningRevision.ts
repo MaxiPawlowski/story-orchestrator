@@ -2,13 +2,13 @@ import { fnv1a } from "./hash";
 
 export const REASONING_REVISION_CAP = 500;
 
-type Row = { is_user?: unknown; is_system?: unknown; send_date?: unknown; swipe_id?: unknown; mes?: unknown; extra?: { reasoning?: unknown } & Record<string, unknown> } | null | undefined;
+type Row = { is_user?: unknown; is_system?: unknown; send_date?: unknown; mes?: unknown; extra?: { reasoning?: unknown } & Record<string, unknown> } | null | undefined;
 
 const rendered = new Map<string, string>();
 
 const keyOf = (row: Row): string | null => {
   if (!row || typeof row !== "object" || row.is_user === true || typeof row.mes !== "string" || typeof row.extra?.reasoning !== "string" || !row.extra.reasoning.trim()) return null;
-  return `${String(row.send_date ?? "")}|${typeof row.swipe_id === "number" ? row.swipe_id : 0}`;
+  return `${String(row.send_date ?? "")}|${fnv1a(row.extra.reasoning)}`;
 };
 
 export function observeRenderedReasoning(row: unknown): void {

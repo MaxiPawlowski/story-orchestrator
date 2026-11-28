@@ -2,13 +2,15 @@ import { LIVING_OPENING_ID, type EngineState, type NormalizedStory } from "@engi
 import { livingChapterSize } from "@engine/validate/living";
 import { gameLayer } from "@engine/validate/gameLayer";
 import type { ModelCall } from "@extraction/modelRoute";
-import { runBranch, runDirector, type BranchOutcome, type DirectorOutcome } from "@generation/living/direct";
+import { runBranch, runDirector, type BranchOutcome, type DirectorJudge, type DirectorOutcome } from "@generation/living/direct";
 import { exitDescriptions } from "@generation/living/divergence";
 import { livingChapters } from "@generation/living/frontier";
 import { planChapter, suggestedTension, usesLivingChapters } from "@generation/living/plan";
 import type { DirectorInput } from "@generation/living/prompt";
 import { sceneSignal, type SceneTestRecord } from "@generation/living/sceneTest";
+import type { DirectorCandidate } from "@generation/living/candidates";
 import type { LivingInputs } from "./livingInputs";
+import { situationsOn } from "./situationSwitch";
 
 export { livingExportId, projectLivingExport } from "@generation/living/export";
 
@@ -23,9 +25,16 @@ export interface DirectNextInput {
   signal?: AbortSignal;
   debugResponse: string | null;
   sceneTest?: SceneTestRecord | null;
+  choice?: DirectorCandidate | null;
+  leads?: boolean;
+  judgeCritic?: DirectorJudge;
 }
 
 const MAX_PLANS = 8;
+
+const situationLines = (story: NormalizedStory, state: EngineState, scrub: (text: string) => string): string[] =>
+  (situationsOn() && story.quests?.some((quest) => quest.stakes || quest.stakeholders?.length)
+    ? (gameLayer()?.situations.situationDirectorLines(story, state.blackboard.values) ?? []).map((line) => scrub(line).trim()).filter(Boolean) : []);
 
 export function directorInput(input: DirectNextInput): DirectorInput {
   const { story, state, inputs, frontierId } = input;
@@ -47,6 +56,7 @@ export function directorInput(input: DirectNextInput): DirectorInput {
       ...(latched[quality.key] ? { latched: true } : {}),
     }));
   const standing = story.factions?.length ? gameLayer()?.factions.factionDirectorLines(story, state.blackboard.values) ?? [] : [];
+  const situations = situationLines(story, state, inputs.scrub);
   const scene = sceneSignal(input.sceneTest ?? null);
   const path = state.visitedPath.filter((id) => story.checkpointById[id]?.type === "anchor" || id === LIVING_OPENING_ID).map((id) => story.checkpointById[id]?.name ?? id);
   return {
@@ -62,12 +72,15 @@ export function directorInput(input: DirectNextInput): DirectorInput {
     resolvedThreads: inputs.resolvedThreads,
     plans: [...plans, ...inputs.plans].slice(0, MAX_PLANS),
     ...(standing.length ? { standing } : {}),
+    ...(situations.length ? { situations } : {}),
     refused: inputs.refused,
     qualities,
     tension: { suggested: suggestedTension(story, plan.anchorsInChapter), current: inputs.tension },
     chapter: { number: chapterNumber, anchorsIn: plan.anchorsInChapter, size, mayClose: plan.anchorsInChapter >= size[0] && usesLivingChapters(story) },
     ending: { finalAllowed: false, finalRequired: false },
     ...(scene ? { sceneTest: scene } : {}),
+    ...(input.leads ? { leads: true } : {}),
+    ...(input.choice ? { choice: { id: input.choice.id, text: input.choice.text } } : {}),
   };
 }
 
@@ -75,6 +88,7 @@ export async function directNext(input: DirectNextInput): Promise<DirectorOutcom
   return runDirector({
     story: input.story, raw: input.raw, frontierId: input.frontierId, values: input.state.blackboard.values, latched: input.state.blackboard.latched ?? {},
     sealsOn: input.sealsOn, input: directorInput(input), guard: { playerNames: input.inputs.playerNames, restatesSecret: input.inputs.restatesSecret }, critic: true,
+    ...(input.judgeCritic ? { judgeCritic: input.judgeCritic } : {}),
   }, input.model, { role: "authoring", pass: "living", ...(input.signal ? { signal: input.signal } : {}), debugResponse: input.debugResponse, refuseIncomplete: true });
 }
 
@@ -92,6 +106,7 @@ export interface BranchNextInput {
   model: ModelCall;
   signal?: AbortSignal;
   debugResponse: string | null;
+  judgeCritic?: DirectorJudge;
 }
 
 export async function branchNext(input: BranchNextInput): Promise<BranchOutcome> {
@@ -105,5 +120,6 @@ export async function branchNext(input: BranchNextInput): Promise<BranchOutcome>
   return runBranch({
     story, raw: input.raw, frontierId: sourceId, targetId, branchId: input.branchId, context, values: state.blackboard.values, latched: state.blackboard.latched ?? {},
     input: director, guard: { playerNames: input.inputs.playerNames, restatesSecret: input.inputs.restatesSecret }, critic: true,
+    ...(input.judgeCritic ? { judgeCritic: input.judgeCritic } : {}),
   }, input.model, { role: "authoring", pass: "living", ...(input.signal ? { signal: input.signal } : {}), debugResponse: input.debugResponse, refuseIncomplete: true });
 }

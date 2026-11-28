@@ -1,4 +1,4 @@
-export { getContext, getPlayerName, parseHostYaml, registerHostMacro, unregisterHostMacro } from "@services/stHost/context";
+export { getContext, getPlayerName, parseHostYaml, rearmHostMacros, registerHostMacro, unregisterHostMacro } from "@services/stHost/context";
 export { currentUserHandle } from "@services/stHost/userIdentity";
 export type { HostArgMacro } from "@services/stHost/macroEngine";
 export { showTextPopup, showConfirmPopup, showChoicePopup, askConfirm } from "@services/stHost/popup";
@@ -51,6 +51,8 @@ export {
 } from "@services/stHost/persistence";
 export { saveSettingsSoon } from "@services/stHost/settingsSave";
 export { watchPendingWorldSaves } from "@services/stHost/worldInfoPending";
+export { postOwnComment } from "@services/stHost/ownRows";
+export const loadHostOverrides = () => import("@services/stHost/hostOverrides");
 export { applyCharacterAN, clearCharacterAN } from "@services/stHost/authorNotes";
 export { setStoryExtensionPrompt, clearStoryExtensionPrompt } from "@services/stHost/extensionPrompts";
 export {
@@ -88,6 +90,8 @@ export { installDraftGuard, isUserStoppedReply, startGroupVoice, startGroupVoice
 export { draftedCardName, draftedLoreMember, forceActivateEntries, getScannableEntries, readScanBuffer, type HostScanBuffer, type HostScannableEntry } from "@services/stHost/worldInfoActivate";
 export { readLorebookEntries, setLorebookEntriesDisabled } from "@services/stHost/worldInfoFiles";
 export { observeWorldInfoScans, loadedEntries, type HostEntriesLoaded, type WorldInfoScanObservation } from "@services/stHost/worldInfoEvidence";
+export { observeWorldInfoScanDone, readWorldInfoBudgetCap } from "@services/stHost/worldInfoScanDone";
+export { observeExampleDialogue, type ExampleDialogueRead } from "@services/stHost/exampleDialogue";
 export { observeSamplerPayloads, readSamplerPreset, samplerApi, type SamplerPayloadHandlers } from "@services/stHost/samplerOverlay";
 export {
   installScanGating, installStoryLoreScan, probeScanGating, vectorsScanWorldInfo, type ScanGatingHandle, type StoryLoreScanHandle,

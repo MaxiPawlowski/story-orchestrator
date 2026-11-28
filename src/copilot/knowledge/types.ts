@@ -1,6 +1,6 @@
 export type KnowledgeAudience = "player" | "author" | "setup";
 
-export type KnowledgeFamily = "feature" | "guide" | "author" | "st";
+export type KnowledgeFamily = "feature" | "guide" | "author" | "recipe" | "st";
 
 export interface KnowledgeShowMe {
   kind: "feature" | "doc" | "studio";

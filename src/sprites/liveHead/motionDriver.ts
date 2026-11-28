@@ -24,6 +24,7 @@ SOFTWARE.
 import { fnv1a } from "@runtime/hash";
 import type { HeadParameters } from "./drivers";
 import { IDLE_MOTIONS, REACTION_MOTIONS, type MotionDef, type MotionTrack } from "./motionTracks";
+import { reactionFor } from "../reactionMap";
 
 export type Presence = "talking" | "listening" | "idle";
 type Key = keyof HeadParameters;
@@ -35,7 +36,7 @@ export interface Motion { id: string; dur: number; tracks: Track[] }
 const ADDITIVE = new Set<string>(["angleX", "angleY", "angleZ", "bodyAngleX", "bodyAngleZ", "armAngle", "handAngle", "gazeX", "gazeY"]);
 const FACE = new Set<string>(["eyeSmile", "mouthForm", "blush", "browY", "browAngle"]);
 
-export const MOTION_TUNE = { head: 0.8, breath: 0.4, eyeFloor: 0.5, talk: 0.7, listenBias: 1.5, listenGain: 0.5,
+export const MOTION_TUNE = { head: 0.8, breath: 0.4, eyeFloor: 0, talk: 0.7, listenBias: 1.5, listenGain: 0.5,
   idleSlotMs: 12_000, idleChance: 0.6, listenSlotMs: 5_000, listenChance: 0.3, ease: 0.15, release: 0.25 };
 
 const ADDERS: Partial<Record<Key, Write>> = {
@@ -71,14 +72,7 @@ export const IDLES = compileAll(IDLE_MOTIONS);
 const byId = new Map([...REACTIONS, ...IDLES].map((motion) => [motion.id, motion]));
 export const motionById = (id: string): Motion | undefined => byId.get(id);
 
-const LABEL_REACTION: Readonly<Record<string, string>> = {
-  joy: "nod", happy: "nod", love: "nod", approval: "nod", admiration: "nod", gratitude: "nod", caring: "nod",
-  amusement: "giggle", surprise: "surprise", surprised: "surprise", fear: "surprise", realization: "surprise", excitement: "surprise",
-  sad: "sigh", sadness: "sigh", grief: "sigh", remorse: "sigh", disappointment: "sigh",
-  anger: "no", angry: "no", annoyance: "no", disgust: "no", disapproval: "no",
-  embarrassment: "shy", nervousness: "shy", curiosity: "tilt", confusion: "tilt", thinking: "think", desire: "shy",
-};
-export const reactionFor = (label: string): string | undefined => LABEL_REACTION[label.toLowerCase()];
+export { reactionFor };
 
 const tangent = (keys: MotionTrack, j: number, n: number): number => j <= 0 || j >= n ? 0 : (keys[j + 1][1] - keys[j - 1][1]) / (keys[j + 1][0] - keys[j - 1][0]);
 

@@ -9,13 +9,14 @@ import { DRAWER_TAB_OF_CONTROL, MEMORY_SEARCH_FROM } from "./surfaceShown";
 import type { RuntimeSnapshot } from "./types";
 
 const SHOW_ME_ALWAYS = [
-  "#so-player-overview", "#so-open-activity", "#so-author-view",
-  "#so-area-setup", "#so-capabilities", "#so-epistemic-capable", "#so-extraction-profile", "#so-image-settings", "#so-judge-enabled",
+  "#so-player-overview", "#so-open-activity",
+  "#so-diagnostics", "#so-capabilities", "#so-epistemic-capable", "#so-copier-filter", "#so-extraction-profile", "#so-image-settings", "#so-judge-enabled",
   "#so-live-head-enabled", "#so-lorebooks-header", "#so-model-sources", "#so-role-profiles", "#so-self-test",
-  "#so-sprite-mouth", "#so-wi-gating-mode", "#so-copilot-ask", "#so-help-open-guide", "#so-help-open-panel", "#so-help-tour",
+  "#so-sprite-mouth", "#so-wi-gating-mode", "#so-copilot-ask", "#so-copilot-ask-starters", "#so-copilot-try-line", "#so-copilot-regex-lint",
+  "#so-copilot-situation-recipes", "#so-help-open-guide", "#so-help-open-panel", "#so-help-tour",
   "#so-announce-transitions", "#so-briefing-draft", "#so-briefing-enabled", "#so-hud-enabled", "#so-inline-level", "#so-player-setup-enabled",
   "#so-presence-chapter-card", "#so-presence-continue-list", "#so-presence-group-card", "#so-presence-list-badges", "#so-presence-roll-chips",
-  "#so-presence-wand", "#so-your-move-enabled", "#so-entry-repair", "#so-group-story-select", "#so-new-story-wizard", "#so-open-studio",
+  "#so-presence-wand", "#so-your-move-enabled", "#so-compact-thoughts", "#so-in-chat-dividers", "#so-in-chat-because", "#so-in-chat-chips", "#so-in-chat-quest-accept", "#so-in-chat-discovery", "#so-in-chat-gate-meter", "#so-regenerate-own-rows", "#so-backdrop-enabled", "#so-backdrop-effects", "#so-backdrop-parallax", "#so-backdrop-loops", "#so-wi-editor-merge", "#so-entry-repair", "#so-group-story-select", "#so-new-story-wizard", "#so-open-studio",
   "#story-library-select", "#so-keep-last-question",
   ...BUILT_JUDGE_USES.filter((use) => !AUTHOR_JUDGE_USES.includes(use)).map((use) => `#${judgeUseControlId(use)}`),
 ];
@@ -65,6 +66,32 @@ const ARMS: Record<string, { renders: ShowMeContext; hidden: ShowMeContext }> = 
   },
   "#so-cast-scene": { renders: context(snap({}, true)), hidden: context(snap({}, false)) },
   "#so-judge-expansion-variants": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-wi-lore-pins": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-wi-seeded-chance": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-wi-budget-evidence": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-wi-lexical-fallback": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-wi-hold-round": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-wi-prefer-known": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-wi-lore-lifetime": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-wi-lore-while": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-wi-lore-state": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-history-notes": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-outward-narration": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-mention-ledger": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-strength-retention": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-retrieval-query": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-recap-outside-window": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-neighbour-read": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-read-keys": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-relation-rows": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-social-acts": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-durable-field": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-authoring-path-arc": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-authoring-stuck-ladder": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-authoring-living-leads": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-authoring-living-candidates": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-authoring-engagement": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-swipe-contrast": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-gpu-broker": { renders: context(null, { host: host({ gpuBroker: true }) }), hidden: context(null, { host: host({ gpuBroker: null }) }) },
   "#so-judge-local-systemone-local": { renders: context(null, { settings: settingsWith(localJudge) }), hidden: context(null) },
   "#so-getting-started": {
@@ -102,8 +129,10 @@ describe("Show me renders", () => {
   test("an author page target needs Author view, its placeholder needs player view", () => {
     expect(pageRenders(whereOf("#so-open-activity"), context(snap({}, false)))).toBe(false);
     expect(pageRenders(whereOf("#so-open-activity"), context(snap({}, true)))).toBe(true);
-    expect(pageRenders(whereOf("#so-author-view"), context(snap({}, true)))).toBe(false);
-    expect(pageRenders(whereOf("#so-author-view"), context(snap({}, false)))).toBe(true);
+    expect(pageRenders(whereOf("#so-author-view-switch"), context(snap({}, true)))).toBe(true);
+    expect(pageRenders(whereOf("#so-author-view-switch"), context(snap({}, false)))).toBe(true);
+    expect(pageRenders({ selector: "#so-author-view", label: "", surface: "drawer", workspace: { context: "story", page: "author" } }, context(snap({}, false)))).toBe(true);
+    expect(pageRenders({ selector: "#so-author-view", label: "", surface: "drawer", workspace: { context: "story", page: "author" } }, context(snap({}, true)))).toBe(false);
   });
 
   test("a Play target needs a loaded story", () => {
@@ -117,8 +146,8 @@ describe("Show me renders", () => {
     Object.keys(DRAWER_TAB_OF_CONTROL).forEach((control) => expect(whereOf(`#${control}`).workspace?.page).toBe("author"));
   });
 
-  test("the transition note and the getting-started list route to the library, where they render", () => {
-    expect(whereOf("#so-announce-transitions").workspace?.page).toBe("library");
+  test("the transition note routes to Display and the getting-started list to the library, where they render", () => {
+    expect(whereOf("#so-announce-transitions").workspace?.page).toBe("display");
     expect(whereOf("#so-getting-started").workspace?.page).toBe("library");
   });
 

@@ -13,9 +13,10 @@ import {
   reverseMemoryState, dropCommonKnowledge, capOpenArcs, capResolvedArcs, CONSOLIDATION_MIN_GROUP, consolidateTier,
   editEntryText, expireScoped, matchArcBridges, openArcTexts, withoutExcludedThreads, removeArc, removeEpistemic,
   removeLedger, restoreEntry, setArcPinned, setLocked, setArcSummary, setEpistemicPinned, setLedgerPinned, setPinned,
+  arcDeferred, type ApplyArcSignalsResult, type ArcRead,
   type ArcEntry, type DerivedRecord, type EpistemicEntry, type LedgerBinding, type LedgerView, type MemoryEntry,
   type MemoryTier, type ParsedArcSignal, type ParsedEpistemicSignal, type ParsedLedgerSignal, type UncertainPair,
-  consolidateTierJudged, clearContradicted, sceneRangeFrom, rollingShortTerm, type ShortTermPlacement, innerRender,
+  consolidateTierJudged, clearContradicted, sceneRangeFrom, rollingShortTerm, type ShortTermPlacement, innerRender, stampUsed, retentionStamp,
 } from "@memory/index";
 import { PAIR_JACCARD_FLOOR } from "@judge/policy";
 import type { Provenance } from "@memory/provenance";
@@ -30,7 +31,7 @@ import type { JudgeRuntime } from "../judge";
 import { beginRun, type RunGuard, type RunOwnership } from "../runToken";
 import type { MemoryHosts } from "../hostPorts";
 import { computeEntryTokens, fitEntryToBlock, tokensFor } from "../entryTokens";
-import { lastPlayerRow } from "../playerTurn";
+import { lastPlayerName, lastPlayerRow } from "../playerTurn";
 import { enabledCharacterNames, rosterMemberName } from "../roster";
 import { VERIFY_DROP_LIMIT, type MemoryBackfillState, type MemoryRuntimeState, type VerifyDrop } from "../types";
 import { required } from "@utils/guards";
@@ -68,14 +69,6 @@ export interface MemoryCoordinatorDeps {
 // Owns everything that reads or writes extras.memory: tiers, arcs, canon, epistemic, ledger,
 // consolidation, World Info mirroring and prompt injection. The manager keeps the persist
 // boundary — this class only mutates the slice and asks for a save.
-const lastPlayerName = (rows: unknown[]): string => {
-  for (let index = rows.length - 1; index >= 0; index -= 1) {
-    const row = rows[index] as { is_user?: unknown; name?: unknown } | null;
-    if (row?.is_user === true && typeof row.name === "string" && row.name.trim()) return row.name.trim();
-  }
-  return "";
-};
-
 export class MemoryCoordinator {
   readonly injector: MemoryInjector = new MemoryInjector({
     getStory: () => this.deps.getStory(),
@@ -146,6 +139,10 @@ export class MemoryCoordinator {
 
   private boundaryStamp() { return this.deps.getState()?.boundary ?? 0; }
 
+  private retention(window: { to: number }) { return retentionStamp(this.state.settings, window.to, this.boundaryStamp()); }
+
+  stampUsed(ids: string[], at: { messageId: number; boundary: number }) { if (ids.length) this.patch(stampUsed(this.state, ids, at), false); }
+
   // What this write derived, what it was built from, and what it took away. Recorded
   // with the write, so a rollback past the input can drop the artifact and restore the removal.
   private record(input: Omit<DerivedRecord, "id" | "boundary" | "messageId"> & { messageId?: number }) {
@@ -191,7 +188,7 @@ export class MemoryCoordinator {
     const held = await this.queue.findHeld(entries);
     if (!run.stillOwns()) return;
     const written = addMemoryEntries(this.state, entries, window);
-    this.patch(capAllTiers(written.state, this.state.settings.tierBudgets));
+    this.patch(capAllTiers(written.state, this.state.settings.tierBudgets, this.retention(window)));
     this.queue.hold(held);
   }
 
@@ -200,7 +197,7 @@ export class MemoryCoordinator {
     await computeEntryTokens(this.deps.hosts.tokens, [entry]);
     if (!run.stillOwns()) return null;
     const written = addMemoryEntries(this.state, entry.text ? [entry] : [], window);
-    const capped = capAllTiers(expireScoped(written.state, "scene"), this.state.settings.tierBudgets);
+    const capped = capAllTiers(expireScoped(written.state, "scene"), this.state.settings.tierBudgets, this.retention(window));
     const sceneOccurrence = this.state.sceneCount + 1;
     const removed = disappearingEntries(this.state.entries, capped.entries);
     this.patch({ ...capped, sceneCount: sceneOccurrence });
@@ -256,14 +253,13 @@ export class MemoryCoordinator {
     this.updateInjection();
   }
 
-  // --- arcs --------------------------------------------------------------
-
-  applyArcSignals(signals: ParsedArcSignal[], messageId: number): ArcEntry[] {
-    const applied = applyArcSignals(this.state.arcs, signals, { boundary: this.boundaryStamp(), messageId });
+  applyArcSignals(signals: ParsedArcSignal[], messageId: number, read?: () => ArcRead | undefined): ApplyArcSignalsResult {
+    const applied = applyArcSignals(this.state.arcs, signals, { boundary: this.boundaryStamp(), messageId, read, deferrals: this.state.settings.deferrals !== false });
     this.patch({ arcs: capOpenArcs(capResolvedArcs(applied.arcs)) });
-    return applied.resolved;
+    return applied;
   }
 
+  get deferredOpen(): boolean { return this.state.arcs.some(arcDeferred); }
   getArcs(): ArcEntry[] {
     return this.state.arcs;
   }
@@ -276,8 +272,6 @@ export class MemoryCoordinator {
 
   async removeArc(id: string) { await this.commit(() => ({ arcs: removeArc(this.state.arcs, id) })); }
 
-  // Resolved arcs matching an authored bridge keyword increment their anchor's progress quality
-  // through the normal apply queue — code-side, so the write lands at the next boundary.
   enqueueArcBridges(): ArcEntry[] {
     const story = this.deps.getStory();
     const bridges = story?.arc_bridges ?? [];
@@ -365,7 +359,7 @@ export class MemoryCoordinator {
   }
 
   applyLedger(signals: ParsedLedgerSignal[], messageId: number) {
-    const folded = foldLedgerSignals(nameIndexOf(this.deps.getStory()), signals);
+    const folded = foldLedgerSignals(nameIndexOf(this.deps.getStory(), this.state.settings.placeFold), signals);
     const applied = applyLedgerSignals(this.state.ledger, folded, buildBoundKeySet(this.ledgerBindings()), { boundary: this.boundaryStamp(), messageId });
     this.patch({ ledger: capLedger(applied, undefined, undefined, this.deps.historyFloor?.() ?? null) }); this.updateInjection();
   }

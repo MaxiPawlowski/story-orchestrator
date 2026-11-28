@@ -2,8 +2,8 @@ import { isValidationErrorList, parseStory, type ApplyQueueEntry, type EngineSta
 import { focusCandidates } from "@pacing/focus";
 import { directorDisclosure } from "@generation/living/disclosure";
 import type { ModelCall, SchedulerJob } from "@extraction/index";
-import type { BranchOutcome, DirectorOutcome } from "@generation/living/direct";
-import { refusalLine, refusalOf } from "@generation/living/refusal";
+import type { BranchOutcome, DirectorJudge, DirectorOutcome } from "@generation/living/direct";
+import { refusalLine } from "@generation/living/refusal";
 import {
   branchTarget, divergenceSkip, followsPlayer, hasLiveBranch, latestPlayerTurn, markBranched, nextBranchId, stepDivergence, unmarkBranched,
   type DivergenceAnswer,
@@ -14,11 +14,14 @@ import { checkDirectorOps } from "@generation/living/plan";
 import { guardDraft } from "@generation/living/guard";
 import { dropSceneTestsAfter, planSceneTest, retainSceneTests, sceneTestFor, sceneTextsSafe, type SceneIds, type SceneTestRecord } from "@generation/living/sceneTest";
 import {
-  createDivergenceState, createLivingState, LIVING_OP_CAP, LIVING_PREFETCH_WHY, LIVING_PROPOSAL_LIMIT,
+  createDivergenceState, createLivingState, LIVING_OP_CAP, LIVING_PREFETCH_WHY,
   type DirectorProposal, type DivergenceReading, type DivergenceState, type LivingRuntimeState,
 } from "@generation/living/types";
 import { beginRun, type RunGuard, type RunOwnership } from "../runToken";
 import type { LivingInputs } from "../livingInputs";
+import { candidateCheck, capProposals, isWaiting, now, patchProposal, proposalFrom, repairedNote, type ProposalBase } from "../livingProposals";
+import { choiceFor, choiceShown, dropChoicesAfter, retainChoices, type DirectorCandidate } from "@generation/living/candidates";
+import { planDirectorChoice, type ChoiceSources } from "../directorChoice";
 
 export { livingAuthorView } from "../livingAuthorView";
 
@@ -63,6 +66,8 @@ export interface LivingCoordinatorDeps {
   sceneIds?: () => SceneIds | null;
   enabledIds?: () => string[];
   sceneDrawn?: (record: SceneTestRecord) => void;
+  director?: () => { leads: boolean; candidates?: boolean; judgeCritic?: DirectorJudge };
+  choiceSources?: () => ChoiceSources | null;
 }
 
 export type LivingDecision = "accepted" | "rejected";
@@ -79,34 +84,6 @@ export interface PlacedJob {
   run: RunGuard;
   from: string;
 }
-
-type ProposalBase = Omit<DirectorProposal, "status" | "anchorId" | "draft" | "ops" | "issues" | "reason" | "attempts">;
-
-const now = () => new Date().toISOString();
-
-const isWaiting = (proposal: DirectorProposal) => proposal.status === "proposed" || proposal.status === "accepted";
-
-const patchProposal = (state: LivingRuntimeState, id: string, patch: Partial<DirectorProposal>): LivingRuntimeState =>
-  ({ ...state, proposals: state.proposals.map((entry) => (entry.id === id ? { ...entry, ...patch } : entry)) });
-
-const proposalFrom = (outcome: DirectorOutcome | BranchOutcome, base: ProposalBase): DirectorProposal => {
-  if (outcome.status === "ok") {
-    const status = base.autonomy === "auto" ? "accepted" : "proposed";
-    const anchorId = "anchorId" in outcome ? outcome.anchorId : outcome.stubId;
-    return { ...base, status, anchorId, draft: outcome.draft, ops: outcome.ops, issues: [], reason: outcome.draft.reason, attempts: outcome.attempts };
-  }
-  const issues = outcome.status === "capped" ? [outcome.reason] : outcome.issues;
-  const refusal = outcome.status === "capped" ? refusalOf("capped", issues) : outcome.refusal;
-  return { ...base, status: "failed", anchorId: "", draft: null, ops: [], issues, refusal, reason: outcome.status, attempts: outcome.status === "capped" ? 0 : outcome.attempts };
-};
-
-const repairedNote = (proposal: DirectorProposal): string =>
-  (proposal.draft?.repaired?.length ? `; repaired: ${proposal.draft.repaired.join("; ")}` : "");
-
-const capProposals = (proposals: DirectorProposal[]): DirectorProposal[] => {
-  const settled = proposals.filter((proposal) => !isWaiting(proposal)).slice(-LIVING_PROPOSAL_LIMIT);
-  return proposals.filter((proposal) => isWaiting(proposal) || settled.includes(proposal));
-};
 
 export class LivingCoordinator {
   private inFlight = false;
@@ -218,11 +195,12 @@ export class LivingCoordinator {
     const base = this.baseFor(story, state, frontierId);
     const { inputs, unknownNames } = this.disclosed(story, state);
     const sceneTest = this.safeScene(this.sceneTest(story, state, frontierId, inputs, unknownNames), inputs, unknownNames);
+    const choice = this.choice(story, state, frontierId, inputs, unknownNames, sceneTest);
     this.inFlight = true;
     try {
       const unit = await loadUnit();
       const outcome = await unit.directNext({
-        story, raw: loaded.raw, frontierId, state, sealsOn: this.deps.sealsOn(), inputs, model: this.deps.model, sceneTest,
+        story, raw: loaded.raw, frontierId, state, sealsOn: this.deps.sealsOn(), inputs, model: this.deps.model, sceneTest, choice, ...this.deps.director?.(),
         signal: run.signal, debugResponse: debugResponse ?? this.deps.model.planted?.("living") ?? null,
       });
       return await this.record(outcome, base, run);
@@ -247,12 +225,27 @@ export class LivingCoordinator {
     if (frozen || !ids || !story.living?.scene_test) return frozen;
     const record = planSceneTest({
       story, ids, frontierId, frontierName: story.checkpointById[frontierId]?.name ?? frontierId, plannedAt: state.boundary, messageId: state.lastMessageId,
-      tension: inputs.tension, candidates: focusCandidates({ arcs: inputs.openThreads, unknownNames }), prior: this.state.sceneTests ?? [],
+      tension: inputs.tension, candidates: focusCandidates({ arcs: inputs.openThreads, unknownNames, resting: inputs.scrub }), prior: this.state.sceneTests ?? [],
     });
     if (!record) return null;
     this.write({ ...this.state, sceneTests: [...(this.state.sceneTests ?? []), record] });
     this.deps.sceneDrawn?.(record);
     return record;
+  }
+
+  private choice(story: NormalizedStory, state: EngineState, frontierId: string, inputs: LivingInputs, unknownNames: string[], scene: SceneTestRecord | null): DirectorCandidate | null {
+    const ids = this.deps.sceneIds?.();
+    const sources = this.deps.director?.().candidates ? this.deps.choiceSources?.() : null;
+    if (!ids || !sources) return null;
+    const prior = this.state.choices ?? [];
+    let record = choiceFor(prior, frontierId);
+    if (!record) {
+      record = planDirectorChoice({ story, state, frontierId, ids, sources, unknownNames, scrub: inputs.scrub, prior, ...(scene?.focus ? { focus: scene.focus } : {}) });
+      this.write({ ...this.state, choices: [...prior, record] });
+    }
+    const shown = choiceShown(record, unknownNames, inputs.scrub);
+    if (record.chosen && !shown) this.deps.journal("director candidate withheld", `${frontierId}: no longer safe to show`);
+    return shown;
   }
 
   async checkDivergence(at: { boundary: number; messageId: number }, place: (job: SchedulerJob) => unknown): Promise<boolean> {
@@ -312,7 +305,7 @@ export class LivingCoordinator {
       const outcome = await unit.branchNext({
         story, raw: loaded.raw, sourceId, targetId, branchId: nextBranchId(story), state, why, ...(prepared ? { prepared: true } : {}),
         recent: await this.deps.recentTurns(), inputs: this.disclosed(story, state).inputs,
-        model: this.deps.model, signal: run.signal, debugResponse: debugResponse ?? this.deps.model.planted?.("living") ?? null,
+        model: this.deps.model, signal: run.signal, debugResponse: debugResponse ?? this.deps.model.planted?.("living") ?? null, judgeCritic: this.deps.director?.().judgeCritic,
       });
       return await this.record(outcome, base, run);
     } finally {
@@ -397,7 +390,7 @@ export class LivingCoordinator {
         raw: loaded.raw, story, frontierId: proposal.frontierId, ops: proposal.ops, values: state.blackboard.values, latched: state.blackboard.latched ?? {},
         ...(proposal.convergeTo ? { convergeTo: proposal.convergeTo } : {}),
       });
-      if (check && proposal.draft) check.issues.push(...guardDraft(proposal.draft, (inputs ??= this.deps.inputs())));
+      if (check && proposal.draft) check.issues.push(...guardDraft(proposal.draft, (inputs ??= this.deps.inputs())), ...candidateCheck(current.choices, proposal));
       if (!check || check.issues.length) {
         current = patchProposal(current, proposal.id, { status: "withdrawn", reason: check ? check.issues.join("; ") : "the story moved on before it applied" });
         continue;
@@ -427,6 +420,8 @@ export class LivingCoordinator {
     const story = this.deps.getStory();
     const kept = story && this.state.sceneTests?.length ? retainSceneTests(this.state, story, floor) : null;
     if (kept && kept.length !== this.state.sceneTests?.length) this.write({ ...this.state, sceneTests: kept });
+    const choices = this.state.choices?.length ? retainChoices(this.state.choices, floor, (id) => id === this.frontier()) : null;
+    if (choices && choices.length !== this.state.choices?.length) this.write({ ...this.state, choices });
   }
 
   restoreAfterRollback(boundary: number, run: RunGuard = beginRun(this.deps.ownership)): number {
@@ -435,7 +430,8 @@ export class LivingCoordinator {
     const droppedBranches = state.proposals.filter((proposal) => proposal.kind === "branch" && dropped.some((op) => op.proposalId === proposal.id)).map((proposal) => proposal.frontierId);
     const divergence = { ...unmarkBranched(this.divergence, droppedBranches), streak: 0, lastTurn: -1 };
     const sceneTests = state.sceneTests ? { sceneTests: dropSceneTestsAfter(state.sceneTests, boundary) } : {};
-    this.write({ ...state, ...sceneTests, divergence, epochBumps: state.epochBumps + (dropped.length ? 0 : 1) });
+    const choices = state.choices ? { choices: dropChoicesAfter(state.choices, boundary) } : {};
+    this.write({ ...state, ...sceneTests, ...choices, divergence, epochBumps: state.epochBumps + (dropped.length ? 0 : 1) });
     if (!run.stillOwns()) return 0;
     this.withdraw("a rollback changed the story's future");
     if (!dropped.length) return 0;

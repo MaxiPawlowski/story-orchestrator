@@ -10,8 +10,9 @@ nothing is remembered and the story does not move on its own.
 
 ## What the story remembers
 
-Open **This story → Play → What the story remembers**. It lists every memory in four groups: **Facts**, **Session
-details**, **Short-term** and **Scene history**.
+Open the **Memory** tab on **This chat → Play**. It lists every memory in four groups: **Facts**, **Session
+details**, **Short-term** and **Scene history**. The story sheet's **Memory** page shows a few of them at a glance,
+with **Open memory** for the full list.
 
 <a id="pinning"></a>
 ### Pin, edit or exclude
@@ -27,6 +28,45 @@ On each memory:
 
 Filter by **Character**, and past 50 memories use **Find** to search.
 
+<a id="which-memories"></a>
+### Which memories each reply gets
+
+Four switches decide which memories reach a reply. All are on; in Author view they sit under **Settings → Authoring →
+Prompt trials**, and none calls a model.
+
+- **Pick memories from the last few messages.** Memories are scored against the last four messages (newer ones count
+  more), the character about to speak and who is on stage, not the last line alone. A memory counts as recent when the
+  chat last mentioned it, never because it was already in a prompt.
+- **Hold back what a character just said.** When a character's reply restates a memory, that memory leaves that
+  character's own memory notes for the next six turns, so the same callback is not offered every reply. Your next
+  message brings it back at once if it names it. The other characters keep it.
+- **Keep the memories the story uses.** A memory a reply used gets stronger; strength fades over turns. When a group is
+  full, the weakest memory moves to the archive instead of the oldest being deleted, and the archive brings it back when
+  the chat names it ("Recalled from earlier: …"). Pinned, locked and edited memories never move.
+- **Recap only what left the prompt.** A session detail, the recent-events summary or a scene summary stays out while
+  every message it sums up is still in the prompt word for word (with a four-message margin); once SillyTavern trims
+  those messages, it comes back. Pinned and decided memories always stay. The Memory tab shows such a row as held back.
+
+A swipe or edit takes back what the replaced reply counted as said or used.
+
+<a id="what-the-read-writes"></a>
+### What the story read may add
+
+Four more switches change what the story read is asked to write. All are on, sit in the same place, and add no model call.
+Each tag is optional, so a read that ignores them works as before.
+
+- **Read sees nearby memories.** The read is shown up to 12 stored memories about who and what it is reading, labelled
+  m1, m2... A new memory line may say it only repeats one (the stored memory is confirmed, nothing new is stored) or
+  changes one (the new line replaces it; the old one stays as history). Kept-out secrets are never shown to the read, and
+  locked or decided memories are never replaced.
+- **Lookup words on memories.** A memory may carry up to three short lookup words (an object, place or nickname). A reply
+  whose last messages use one of them finds the memory, and the archive brings it back.
+- **Relations with several partners.** The state notes can hold relations between two named people or things (ally of,
+  serves, owes), several at once; an ended relation stays as history and leaves Current state. Two opposite relations
+  (ally and enemy, trusts and distrusts) go to the conflict queue for you.
+- **Social acts behind feelings.** A feeling change can carry what was done (helped, lied, insulted...). Stories can count
+  those acts; an act of yours counts only when your own line shows it.
+
 ## Memorize an existing chat
 
 **Memorize chat** reads the whole chat history into memory, for a chat that started before the extension was on.
@@ -38,15 +78,49 @@ In a group, each character knows only what they saw or were told. A secret one c
 others' replies. A memory that would give such a secret away is left out of the list, or shown without the sentence
 that does. You do not need to do anything for this.
 
+SillyTavern's own **Summarize** and **Vector Storage** put the chat summary and recalled past messages into every
+character's prompt. Before each character replies, a line there that restates a secret kept from that character is
+left out of that character's prompt; the summary, the stored vectors and the chat stay as they are. Switch it off in
+**Settings → Models → Knowledge tracking → Keep secrets out of Summarize and Vector Storage**. Other extensions that
+copy the chat (VectFox) are not filtered and still show as a problem on **This chat → Play**.
+
 After each story read the extension also notes **who heard what**, in code and without adding to the read: for every
 message, the speaker and the group's enabled characters seen on stage, and for a whispered or aside part only the
-speaker and the character it names. Nothing uses this record yet; it is measured first. A swipe or edit takes the affected notes back. Switch it off in **This story → Features → Who heard
-what** (or for every chat in **Orchestrator → Defaults**).
+speaker and the character it names. Nothing uses this record yet; it is measured first. A swipe or edit takes the affected notes back. Switch it off in **This chat → Story settings → Who heard
+what** (or for every chat in **Settings → Features**).
+
+## Threads you put off
+
+The story keeps a list of open threads: unresolved conflicts, mysteries, goals still in motion. When you put one off in
+your own words ("later", "not now", "let's leave that"), the next story read marks it as **put off**, with your exact
+words as the evidence. It is then no longer offered as the current thread, your thread list shows it as "(put off)",
+and **What could I do?** can still suggest it as an older thread. It is picked up again as soon as you mention it
+yourself; nothing brings it back on a timer. A character saying "later" never counts, and a swipe or edit takes the
+change back. The characters still see a put-off thread for now: leaving it out of their prompt is a separate control
+(**Leave put-off threads out of the prompt**), off until its replies are rated. Switch the feature off in **This chat →
+Story settings → Threads you put off** (or for every chat in **Settings → Features**).
+
+## Memory upkeep switches
+
+Four switches under **This chat → Story settings → Prompt memory** (or **Settings → Features**) tune how memory looks after
+itself. All are on; each can be switched off on its own to compare.
+
+- **Count real tokens when dropping old messages**: when chunked dropping of old messages is on, each message is measured
+  with the model's own tokenizer, so SillyTavern does not trim further messages between two cuts.
+- **Keep the recent summary from losing names**: a new rolling summary of recent play is refused, and the previous one
+  kept, when it drops a person, place or thing that no other memory still holds, or shrinks below 60% of the old one.
+  A summary that dropped names is asked for once more, naming them (one more model call); a name whose line would
+  restate a kept secret is never named.
+- **Settle unclear old-versus-new memories while idle**: when two memories might be an old and a new version of the same
+  thing, the memory model gets one short question while nothing is being written; the answer applies at the next reply
+  (the old memory is retired, or both are kept). A swipe or edit takes it back.
+- **Match places and things to the story's names**: places, groups and things the story names are recorded under the
+  story's spelling, so two spellings of one place are one entry.
 
 ## Chapters
 
 Some stories end chapters as they go. When one ends, a **Previously** card shows its summary, and the chapter
-appears under **Your story** on **This story → Play**. Older memories are folded into the chapter summary so the prompt
+appears under **Your story** on **This chat → Play**. Older memories are folded into the chapter summary so the prompt
 stays small. A wrong summary can be flagged with the flag button on that chapter.
 
 ---

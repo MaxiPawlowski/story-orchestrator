@@ -13,7 +13,7 @@ const plugin = await import(pathToFileURL(path.join(here, 'index.mjs')).href);
 const transport = await import(pathToFileURL(path.join(here, 'opencodeTransport.mjs')).href);
 
 const NOW = Date.parse('2026-09-30T12:00:00Z');
-const MODEL = 'openai/gpt-6.1-sol';
+const MODEL = 'openai/gpt-6.2-sol';
 const png = (extra = 32) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(extra)]).toString('base64');
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(32)]).toString('base64');
 const WEBP = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBP'), Buffer.alloc(16)]).toString('base64');
@@ -147,8 +147,8 @@ test('the supported CLI sign-in listing identifies OAuth and API-key methods wit
 
 test('model aliases keep distinct public IDs even when their vendor model IDs match', async () => {
     const fake = createFakeOpencode({ models: [
-        { id: 'gpt-6.1-sol', modelID: 'gpt-6.1-sol', providerID: 'openai', enabled: true, variants: [] },
-        { id: 'gpt-6.1-sol-fast', modelID: 'gpt-6.1-sol', providerID: 'openai', enabled: false, variants: [] },
+        { id: 'gpt-6.2-sol', modelID: 'gpt-6.2-sol', providerID: 'openai', enabled: true, variants: [] },
+        { id: 'gpt-6.2-sol-fast', modelID: 'gpt-6.2-sol', providerID: 'openai', enabled: false, variants: [] },
     ] });
     const ctx = setup({ loadLibs: async () => fake.libs });
     const t = transport.createOpencodeTransport({ config: ctx.config, loadLibs: async () => fake.libs });
@@ -182,7 +182,7 @@ test('a text call is one OpenCode session in an owned project directory, with ev
     assert.equal(answer.effortApplied, false);
     const [created] = fake.state.created;
     assert.equal(created.agent, transport.TEXT_AGENT);
-    assert.deepEqual(created.model, { providerID: 'openai', id: 'gpt-6.1-sol' });
+    assert.deepEqual(created.model, { providerID: 'openai', id: 'gpt-6.2-sol' });
     assert.deepEqual(created.permissions, [{ action: '*', resource: '*', effect: 'deny' }]);
     assert.deepEqual(created.metadata, { owner: transport.SESSION_OWNER, pid: process.pid, label: 'default-user/read' });
     assert.match(created.title, /^so-harness /);
@@ -212,7 +212,7 @@ test('effort becomes the model variant only when the model lists it', async () =
     const ctx = setup();
     const high = await ctx.service.complete(request({ effort: 'high' }));
     assert.equal(high.effortApplied, true);
-    assert.deepEqual(ctx.fake.state.created[0].model, { providerID: 'openai', id: 'gpt-6.1-sol', variant: 'high' });
+    assert.deepEqual(ctx.fake.state.created[0].model, { providerID: 'openai', id: 'gpt-6.2-sol', variant: 'high' });
     const luna = await ctx.service.complete(request({ requestId: 'r2', model: 'openai/gpt-6-luna', effort: 'high' }));
     assert.equal(luna.effortApplied, false);
     assert.deepEqual(ctx.fake.state.created[1].model, { providerID: 'openai', id: 'gpt-6-luna' });
@@ -326,7 +326,7 @@ test('status lists each model with its image input, availability and the smaller
     const ctx = setup();
     const row = (await ctx.service.status({ refresh: true })).harnesses.opencode;
     assert.deepEqual(row.models, [
-        { id: 'openai/gpt-6.1-sol', context: 200_000, available: true, image: true, agent: true },
+        { id: 'openai/gpt-6.2-sol', context: 200_000, available: true, image: true, agent: true },
         { id: 'openai/gpt-6-luna', context: 128_000, available: true, image: false, agent: true },
     ]);
     assert.match(row.isolation, /no login file is read or copied/);
@@ -368,7 +368,7 @@ test('failures are classified from OpenCode\'s own error: usage limit, sign-in, 
     const cases = [
         [{ type: 'provider.rate-limit', message: 'You hit your usage limit, try again at Oct 20th, 2026 9:00 AM.', status: 429 }, 'quota', /usage limit until 2026-10-20/],
         [{ type: 'provider.auth', message: 'invalid token', status: 401 }, 'auth', /opencode auth login/],
-        [{ type: 'provider.no-route', message: 'Model unavailable: openai/gpt-6.1-sol' }, 'config', /cannot route to the model/],
+        [{ type: 'provider.no-route', message: 'Model unavailable: openai/gpt-6.2-sol' }, 'config', /cannot route to the model/],
         [{ type: 'provider.network', message: 'getaddrinfo ENOTFOUND api.example.test' }, 'transport', /proxy or CA certificate/],
         [{ type: 'unknown', message: 'something broke' }, 'transport', /answered with an error: unknown: something broke/],
     ];
@@ -647,7 +647,7 @@ test('the package, the transport and the expected plugin version agree', () => {
 
 test('a routing or config error that only mentions credentials or sign-in is not a sign-in failure; a real one is', () => {
     const notAuth = [
-        [{ type: 'provider.no-route', message: 'Model unavailable: openai/gpt-6.1-sol; check that the provider credentials are configured and signed in' }, 'config'],
+        [{ type: 'provider.no-route', message: 'Model unavailable: openai/gpt-6.2-sol; check that the provider credentials are configured and signed in' }, 'config'],
         [{ type: 'provider.model-not-found', message: 'unknown model: openai/x (sign in to see more models)' }, 'config'],
         [{ type: 'config.invalid', message: 'the credential store path in opencode.json is not a string' }, 'transport'],
         [{ type: 'unknown', message: 'see the sign-in docs for proxy settings' }, 'transport'],

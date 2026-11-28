@@ -1,6 +1,6 @@
 import {
   LORE_GENERATION_TRIGGERS, LORE_KEY_LOGIC_CODE, LORE_KEY_LOGICS, WI_POSITION_OUTLET, isLoreKeyLogic, looksLikeRegexKey, outletNameProblem, parseKeyRegex, regexKeyProblem,
-  triggerGenerationType,
+  regexKeyWarning, triggerGenerationType,
 } from "./wiKeys";
 
 describe("wiKeys mirrors ST's lorebook vocabulary", () => {
@@ -44,5 +44,11 @@ describe("wiKeys mirrors ST's lorebook vocabulary", () => {
     expect(regexKeyProblem("/a/b/i")).toContain("plain text");
     expect(regexKeyProblem("/(unclosed/i")).toContain("plain text");
     expect([regexKeyProblem("/harbou?r/i"), regexKeyProblem("harbour"), regexKeyProblem("/")]).toEqual([null, null, null]);
+  });
+
+  it("64 F5: warns on a pattern key that matches the empty string or nests quantifiers", () => {
+    expect(["/a*/i", "/(gate)?/", "/^$/", "/x|/", "/a{0,3}/"].map((key) => regexKeyWarning(key))).toEqual(Array(5).fill(expect.stringContaining("empty")));
+    expect(["/(a+)+/", "/(\\w+)*x/", "/(?:ab+){2,}/", "/((a)+b)*x/", "/(a{1,3})+z/"].map((key) => regexKeyWarning(key))).toEqual(Array(5).fill(expect.stringContaining("repeat")));
+    expect(["/harbou?r/i", "/(gate|door)s?/", "/\\(a+\\)+/", "/[(a+)]+/", "/(ab)+c/", "harbour", "/(a+/", "/(a?)b/"].map((key) => regexKeyWarning(key))).toEqual(Array(8).fill(null));
   });
 });

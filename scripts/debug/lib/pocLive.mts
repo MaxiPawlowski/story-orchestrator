@@ -13,7 +13,7 @@ import { waitForIdle } from '../st-actions.mts';
 import { ensureSTReady } from './st-ready.mts';
 
 export const BLOCKED_PORTS = new Set([8188, 18888, 18080, 18898, 18899, 8139]);
-export const VISION_MODEL = 'openai/gpt-6.1-sol';
+export const VISION_MODEL = 'openai/gpt-6.2-sol';
 
 export interface DryRoutes { fake: FakeMedia; blocked: string[]; replies: number; stop(): Promise<void> }
 

@@ -1,10 +1,11 @@
 import { memorySightings, nameIndexOf, sameCharacterCandidates } from "@memory/nameFold";
+import { buildCastNames } from "./castNameMap";
 import {
-  agencyFor, gateKeys, milestoneEarned, valueReader, visibleQuestTitles,
-  type ApplyQueueEntry, type BoundaryLogEntry, type EngineState, type NormalizedStory, type StoryEngine, type ValidationError,
+  agencyFor, gateKeys, milestoneEarned, valueReader, visibleQuestTitles, type ValidationError,
+  type ApplyQueueEntry, type BoundaryLogEntry, type EngineState, type NormalizedStory, type StoryEngine,
 } from "@engine/index";
 import type { DriverContext } from "@copilot/index";
-import { castVoices, sceneFieldsInConflict, shownRows, withoutExcludedThreads, type LedgerView, type MemoryInjectionView } from "@memory/index";
+import { arcDeferred, castVoices, PUT_OFF_LABEL, sceneFieldsInConflict, shownRows, withoutExcludedThreads, type LedgerView, type MemoryInjectionView } from "@memory/index";
 import { curatorLorebooks, mineRepetition, replyTexts } from "@stagecraft/index";
 import { judgeRouteGaps } from "@judge/readiness";
 import { confirmedSceneFacts, isSceneStale } from "@judge/scene";
@@ -30,13 +31,14 @@ import { findStoryRecord, listStoryRecords } from "./storyLibrary";
 import { orphanedLorebooks, reapDecisions } from "./mirrorReaper";
 import { loreEvidenceView } from "./worldInfoEvidence";
 import { samplerOverlay } from "./samplerOverlay";
-import { scanGateView, wiGatingStatus } from "./worldInfoMode";
+import { exampleDropView, loreBudgetView, loreChanceView, scanGateView, wiGatingStatus } from "./worldInfoMode";
 import { globalStoryLore } from "./storyLore";
 import { stylesheetMissing } from "./stylesheet";
 import { stateSize } from "./stateSize";
 import { libraryLost } from "./libraryIndexPort";
 import { extensionConflicts } from "./extensionConflicts";
 import { tunnelVision } from "./tunnelVision";
+import { tavernOs } from "./tavernOs";
 import { copierWarning, switchedOnCopiers } from "./transcriptCopiers";
 import { competingScenarios, scenarioFrame, type ScenarioFrame } from "./storyScenario";
 import { harvestWaitsOnThought, repliesCarryNoThought } from "./thinkingSilence";
@@ -91,7 +93,13 @@ const readerFields = (reader: { reader: "judge" | "llm"; confidence?: number } |
 
 const playerTransition = (story: NormalizedStory | null, boundaryLog: BoundaryLogEntry[]): NarrativeTransition | null => playerLastTransition(story, boundaryLog);
 
-const publishedIntro = (story: NormalizedStory | null): string | null => story?.player_intro || story?.description || null;
+const publishedIntro = (story: NormalizedStory | null) => story?.player_intro || story?.description || null;
+
+const loreViews = (chatId: string | null | undefined) => {
+  const view = loreChanceView();
+  return { loreWeightedGroups: view && chatId && view.chatId === chatId && view.weightedGroups.length ? view.weightedGroups : undefined, loreBudget: loreBudgetView(chatId ?? null),
+    exampleDrops: exampleDropView(chatId ?? null) };
+};
 
 export interface SnapshotSources {
   loaded: LoadedStory | null;
@@ -101,7 +109,7 @@ export interface SnapshotSources {
   status: string;
   pendingWrites: ApplyQueueEntry[];
   boundaryLog: BoundaryLogEntry[];
-  expectedTension: number | null;
+  expectedTension: number | null; engagement: RuntimeSnapshot["tension"]["engagement"];
   openThreads: string[];
   canon: string;
   lastRollback: RollbackNotice | null;
@@ -133,6 +141,8 @@ export interface SnapshotSources {
   generating?: boolean;
   cuesAuthor?: import("./cuePort").CuesAuthorView | null;
   echoesAuthor?: import("@engine/life/echoView").EchoAuthorView | null;
+  secretGrid?: import("./whoKnows").SecretGridInputs | null;
+  skip?: import("./skipGate").SkipView | null;
 }
 
 export interface SnapshotPort {
@@ -157,6 +167,7 @@ export interface SnapshotPort {
   generating?: boolean;
   cues?: Pick<import("./cuePort").CuePort, "authorView">;
   echoes?: Pick<import("./echoPort").EchoPort, "authorView">;
+  skip?: Pick<import("./skipPort").SkipPort, "view">;
 }
 
 export const snapshotSources = (port: SnapshotPort): SnapshotSources => ({
@@ -167,7 +178,7 @@ export const snapshotSources = (port: SnapshotPort): SnapshotSources => ({
   status: port.status,
   pendingWrites: port.loaded ? port.engine.pendingWrites : [],
   boundaryLog: port.loaded ? port.engine.stateLog : [],
-  expectedTension: port.loaded ? port.pacing.expectedTension() : null,
+  expectedTension: port.loaded ? port.pacing.expectedTension() : null, engagement: port.pacing.engagement(),
   openThreads: port.memory.getOpenArcs(),
   resting: port.memory.injector.restingFilter(),
   canon: port.memory.canon.getCanonProse(),
@@ -191,24 +202,13 @@ export const snapshotSources = (port: SnapshotPort): SnapshotSources => ({
   generating: port.generating,
   cuesAuthor: port.cues?.authorView(port.extras.ui.authorView),
   echoesAuthor: port.echoes?.authorView(port.extras.ui.authorView),
+  secretGrid: port.extras.ui.authorView ? port.memory.injector.secretGridInputs() : null,
+  skip: port.loaded ? port.skip?.view(port.generating) ?? null : null,
 });
 
 const routeGaps = () => {
   const { judge, stagecraft } = getGlobalSettings();
   return judgeRouteGaps(judge, stagecraft.wardenEnabled && stagecraft.wardenAcceptMode !== "off");
-};
-
-const stem = (value: string) =>value.replace(/\.(png|webp|jpe?g)$/i, "");
-
-export const buildCastNames = (story: NormalizedStory | null, characters: ReadonlyArray<{ avatar?: string; name?: string }>): Record<string, string> => {
-  const names: Record<string, string> = {};
-  for (const character of characters) {
-    if (!character.avatar || !character.name) continue;
-    names[character.avatar] = character.name;
-    names[stem(character.avatar)] = character.name;
-  }
-  for (const member of story?.roster ?? []) names[member.id] = member.name ?? names[member.id] ?? member.id;
-  return names;
 };
 
 const lastFiredTransition = (log: BoundaryLogEntry[], story: NormalizedStory | null, activeCheckpointId: string | undefined): LastFiredTransition | null => {
@@ -230,9 +230,13 @@ const noGroupOf = () => noGroupView({
 });
 
 let inlineComposer: ((sources: InlineSources) => InlineView) | null = null;
+let consoleSlice: typeof import("./authorConsole").consoleAuthorSlice | null = null;
+let inChatSlice: (...args: Parameters<typeof import("./inChat").inChatSlice>) => RuntimeSnapshot["inChat"] = () => null;
 
 export const loadInlineComposer = async () => {
   inlineComposer = (await import("./inlineTimeline")).composeInlineTimeline;
+  consoleSlice = (await import("./authorConsole")).consoleAuthorSlice;
+  inChatSlice = (await import("./inChat")).inChatSlice;
 };
 
 const gateQualitiesOf = (story: NormalizedStory | null, activeId: string | undefined): string[] => (story && activeId
@@ -253,8 +257,7 @@ const authorMoves = (extras: RuntimeExtras) => extras.journal.filter((record) =>
 
 const inlineView = (sources: SnapshotSources, story: NormalizedStory | null, live: { tension: RuntimeSnapshot["tension"]; pipeline: PipelineStatus; agencyRecovery: boolean },
   castNames: Record<string, string>) => {
-  const { extras } = sources;
-  const { memory } = extras;
+  const { extras, extras: { memory } } = sources;
   const { inline: settings, authorView } = extras.ui;
   if (!inlineComposer) {
     const level = effectiveInlineLevel(settings.level, authorView);
@@ -271,7 +274,7 @@ const inlineView = (sources: SnapshotSources, story: NormalizedStory | null, liv
     firstLines: firstLines(sources.chat), authorMoves: authorMoves(extras), resting: sources.resting,
     emptyReplies: recentEmptyReplies(sources.chat, settings.window), enabled: sources.enabled, sceneTests: authorView ? extras.living?.sceneTests : undefined,
     patternCompletions: authorView ? extras.patterns?.completed : undefined, cueReceipts: authorView ? extras.cues?.receipts : undefined,
-    echoLandings: authorView ? extras.echoes?.events : undefined,
+    echoLandings: authorView ? extras.echoes?.events : undefined, directorChoices: authorView ? extras.living?.choices : undefined,
   });
 };
 
@@ -284,9 +287,10 @@ export const chapterParts = (sources: SnapshotSources, story: NormalizedStory | 
   const origins = new Map(records.map((record) => [record.id, record.playerTitle]));
   const playerThreads = sources.openThreads.length ? currentThreads(withoutExcludedThreads(memory.arcs, memory.derived), state?.checkpointStartedBoundary ?? 0, state?.boundary ?? 0) : [];
   const openThreads = playerThreads.flatMap((text) => {
-    const origin = memory.arcs.find((arc) => arc.status === "open" && arc.text === text)?.originChapter;
+    const arc = memory.arcs.find((entry) => entry.status === "open" && entry.text === text);
     const shown = resting(text);
-    return !shown ? [] : [origin && origins.has(origin) ? `${shown} (since ${origins.get(origin)})` : shown];
+    const since = arc?.originChapter && origins.has(arc.originChapter) ? ` (since ${origins.get(arc.originChapter)})` : "";
+    return !shown ? [] : [`${shown}${since}${arc && arcDeferred(arc) ? PUT_OFF_LABEL : ""}`];
   });
   const now = chapters.current && !chapters.ended ? [`Now: ${chapters.current.playerTitle}`] : [];
   const chapterLines = chapters.records.length ? [...chapters.records.map((record) => `${record.playerTitle} — ${record.short}`), ...now] : [];
@@ -304,17 +308,20 @@ const modelCallSlices = (extras: SnapshotSources["extras"]) => ({
   modelCallRing: extras.modelCalls,
 });
 
-type SetupSlices = "secretLeaks" | "secretsHeld" | "thinkingSilent" | "contextOverServer" | "competingScenarios" | "extensionConflicts" | "tunnelVisionBooks" | "briefing" | "playerSetup";
+type SetupSlices = "secretLeaks" | "secretsHeld" | "thinkingSilent" | "contextOverServer" | "competingScenarios" | "extensionConflicts" | "tunnelVisionBooks" | "tavernOsRewrites"
+  | "briefing" | "playerSetup";
 
 const playerSpoke = (chat: readonly unknown[]) => chat.some((row) => isRecord(row) && row.is_user === true && row.is_system !== true);
 
 export const setupWarnings = (sources: SnapshotSources): Pick<RuntimeSnapshot, SetupSlices> => ({
-  ...copierWarning({ playing: Boolean(sources.loaded), groupChat: sources.groupChat, secretsHeld: sources.secretsHeld, foreign: sources.promptBlocks.foreign, copiersOn: sources.copiersOn }),
+  ...copierWarning({ playing: Boolean(sources.loaded), groupChat: sources.groupChat, secretsHeld: sources.secretsHeld, foreign: sources.promptBlocks.foreign, copiersOn: sources.copiersOn,
+    filtered: sources.extras.memory.settings.copierFilter !== false }),
   contextOverServer: sources.contextOverServer ?? null,
   thinkingSilent: Boolean(sources.loaded) && harvestWaitsOnThought(sources.extras.memory.settings) && repliesCarryNoThought(sources.chat),
   competingScenarios: competingScenarios(sources.loaded?.story ?? null, sources.scenarioFrame ?? null),
   extensionConflicts: extensionConflicts(sources.loaded?.story ?? null),
   tunnelVisionBooks: tunnelVision(sources.loaded?.story ?? null),
+  tavernOsRewrites: tavernOs(sources.loaded?.story ?? null),
   briefing: briefingState({
     story: sources.loaded?.story ?? null, storyId: sources.loaded?.record?.id ?? null, record: sources.extras.briefing, enabled: sources.extras.ui?.briefing !== false,
     chatOpen: hasOpenChat(), hash: sources.loaded?.record?.hash,
@@ -344,10 +351,11 @@ const presenceSlices = (sources: SnapshotSources, story: NormalizedStory | null,
   return {
     ...gameSlices({
       story, state, boundaryLog: sources.boundaryLog, checks: extras.checks, observations: extras.observations, resting: sources.resting,
-      chat: sources.chat, castNames: game.castNames, authorView: extras.ui.authorView, scopeContext: sources.scopeContext,
-      enabled: sources.enabled, threads: { open: game.openThreads, resolved: story ? resolvedThreads(extras.memory, sources.resting) : [] },
+      chat: sources.chat, castNames: game.castNames, authorView: extras.ui.authorView,
+      scopeContext: sources.scopeContext, enabled: sources.enabled, threads: { open: game.openThreads, resolved: story ? resolvedThreads(extras.memory, sources.resting) : [] },
       location: sceneLocationOf(story, extras), characters: sources.characters,
     }),
+    consoleAuthor: consoleSlice?.(story, state, sources) ?? null,
     lifeAuthor: lifeAuthorSlice(story, state, extras.ui.authorView, extras.agendaProposals, sources.scopeContext, sources.boundaryLog),
     factionsAuthor: factionAuthorSlice(story, state, extras.ui.authorView, sources.boundaryLog, extras.memory.ledger, sources.scopeContext),
     carry: carrySlice(story, extras, state?.boundary ?? 0),
@@ -451,7 +459,7 @@ export function buildRuntimeSnapshot(sources: SnapshotSources): RuntimeSnapshot 
     ready: Boolean(loaded),
     busy: busyWork.view(sources.chatId ?? null),
     features: resolveFeatures(getGlobalSettings(), story, extras.overrides), featureOverrides: extras.overrides ?? {},
-    storyDeclares: { commitments: Boolean(story?.life?.members.some((member) => (member.commitments?.length ?? 0) > 0)) },
+    storyDeclares: { commitments: Boolean(story?.life?.members.some((m) => (m.commitments?.length ?? 0) > 0)) },
     storyId: loaded?.record.id ?? null,
     storyHash: loaded?.record.hash ?? null,
     storyIdentity: buildStoryIdentity(loaded?.record ?? null, loaded ? findStoryRecord(loaded.record.id) : null, Boolean(loaded && hasPersistedRuntime(loaded.record.id))),
@@ -491,7 +499,7 @@ export function buildRuntimeSnapshot(sources: SnapshotSources): RuntimeSnapshot 
     memory: extras.memory, memoryShown: shownRows(extras.memory.entries, sources.resting ?? ((text: string) => text)),
     chapters,
     promises: promisesSlice(story, extras, blackboard),
-    rumorsAuthor: rumorAuthorSlice(story, extras), ...patternSlices(story, extras, state, sources), cuesAuthor: sources.cuesAuthor, echoesAuthor: sources.echoesAuthor,
+    rumorsAuthor: rumorAuthorSlice(story, extras), ...patternSlices(story, extras, state, sources), cuesAuthor: sources.cuesAuthor, echoesAuthor: sources.echoesAuthor, skip: sources.skip,
     pacing: extras.pacing,
     copilot: extras.copilot,
     ui: extras.ui,
@@ -504,13 +512,13 @@ export function buildRuntimeSnapshot(sources: SnapshotSources): RuntimeSnapshot 
     loreForced: [...extras.judge.calls].reverse().find((call) => call.use === "lore") ?? null,
     judgeMeter: judgeMeterView(extras.judge),
     loreEvidence: loreEvidenceView(story, extras.memory.wiBook?.name ?? null),
-    scanGate: scanGateView(),
+    scanGate: scanGateView(), ...loreViews(sources.chatId),
     wiGating: wiGatingStatus(),
     samplerOverlay: samplerOverlay.view(),
     stagecraftScope: curatorLorebooks(story), innerCast: castVoices(story, state?.activeCheckpointId ?? null),
     pendingDeltas,
     convergence: buildConvergenceReadout(story, state),
-    tension,
+    tension: { ...tension, engagement: sources.engagement },
     agency,
     agencyRecovery,
     pipeline,
@@ -520,10 +528,7 @@ export function buildRuntimeSnapshot(sources: SnapshotSources): RuntimeSnapshot 
     rollbackUnavailable: sources.rollbackUnavailable,
     ...cardSurface(story, state, sources.chatId ?? openChatId(), sources.ledger),
     memoryInjection: sources.memoryInjection ?? null,
-    lastFired,
-    driver: sources.driver,
-    activeNudge: sources.activeNudge,
-    payloadCaptures: sources.payloadCaptures,
+    lastFired, driver: sources.driver, activeNudge: sources.activeNudge, payloadCaptures: sources.payloadCaptures,
     nextTurn, authorMoves: authorMoves(extras).slice(-8).reverse(), turn: turnOf(sources, active?.id ?? null),
     chatJump: jumpIndex(sources.chat, sources.fingerprints),
     nextTurnForeign,
@@ -531,7 +536,8 @@ export function buildRuntimeSnapshot(sources: SnapshotSources): RuntimeSnapshot 
     nextTurnBuckets: promptBuckets.view(nextTurnCost.ownTokens), nextTurnFold: fold,
     roleRoutes: roleHealth.view(),
     lore: extras.lore,
-    inline, castNames, ...presenceSlices(sources, story, state, { castNames, openThreads }),
+    inline, castNames, inChat: inChatSlice(sources, story, state, castNames),
+    ...presenceSlices(sources, story, state, { castNames, openThreads }),
     ...modelCallSlices(extras),
   };
 }

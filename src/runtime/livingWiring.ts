@@ -1,4 +1,5 @@
-import { isValidationErrorList, parseStory, type EngineState, type NormalizedStory, type StoryEngine } from "@engine/index";
+import { parseStory } from "@engine/storyParser";
+import { isValidationErrorList, type EngineState, type NormalizedStory, type StoryEngine } from "@engine/index";
 import type { ModelCall } from "@extraction/index";
 import { getPlayerName } from "@services/STAPI";
 import { announceChanceDraw } from "./chance";
@@ -10,6 +11,10 @@ import { livingInputs } from "./livingInputs";
 import type { JudgeRuntime } from "./judge";
 import type { RunOwnership } from "./runToken";
 import { findStoryRecord, saveStoryRecord } from "./storyLibrary";
+import { getGlobalSettings } from "./settingsStore";
+import { storyRecordOn } from "./recordSwitch";
+import { pressuresOn } from "./situationSwitch";
+import { DIRECTOR_CRITIC_TIMEOUT_MS } from "@judge/policy";
 import type { LoadedStory, RuntimeExtras } from "./types";
 
 export interface LivingWiring {
@@ -75,6 +80,13 @@ export function wireLiving(wiring: LivingWiring): LivingPort {
       const result = await judge.ask("divergence", request, { timeoutMs: DIVERGENCE_TIMEOUT_MS, summarize });
       return readDivergence(result.answers);
     },
+    director: () => {
+      const judge = wiring.judge();
+      const { livingLeads, livingCandidates } = getGlobalSettings().stagecraft;
+      const flags = { leads: livingLeads !== false, candidates: livingCandidates !== false };
+      if (!judge?.active("directorCritic")) return flags;
+      return { ...flags, judgeCritic: async (request) => (await judge.ask("directorCritic", request, { timeoutMs: DIRECTOR_CRITIC_TIMEOUT_MS })).answers };
+    },
     authorView: () => wiring.extras().ui.authorView,
     sealsOn: () => wiring.extras().memory.settings.chapters?.seal !== false,
     inputs: () => livingInputs({ memory: wiring.memory, state: wiring.view.getState, refused: wiring.refused, playerName: () => getPlayerName(), promiseHooks: wiring.promiseHooks }),
@@ -91,6 +103,13 @@ export function wireLiving(wiring: LivingWiring): LivingPort {
       return chatId && storyId ? { chatId, storyId } : null;
     },
     enabledIds: () => wiring.enabledIds?.() ?? [],
+    choiceSources: () => {
+      const extras = wiring.extras();
+      return {
+        log: engine.stateLog, refs: extras.recap?.refs ?? [], ledger: extras.effects?.ledger ?? [], echoes: extras.echoes ?? null, rumors: extras.rumors ?? null,
+        recordOn: storyRecordOn(wiring.view.getStory(), extras.overrides), tension: extras.tension?.history ?? [], pressuresOn: pressuresOn(),
+      };
+    },
     sceneDrawn: (record) => {
       const ids = { chatId: wiring.chatId?.() ?? "", storyId: wiring.loaded()?.record.id ?? "" };
       announceChanceDraw({ kind: "scene", key: `scene:${record.frontierId}:${record.applied}`, boundary: record.plannedAt, unit: record.unit, ...ids });

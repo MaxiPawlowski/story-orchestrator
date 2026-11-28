@@ -1,5 +1,5 @@
 import {
-  WIDGET_ACCENTS, WIDGET_AUDIENCES, WIDGET_DRAWER_TABS, WIDGET_ICONS, WIDGET_KINDS, type Checkpoint, type GateNode, type Quality, type RosterMember, type StoryCheck,
+  WIDGET_ACCENTS, WIDGET_AUDIENCES, WIDGET_DRAWER_TABS, WIDGET_ICONS, WIDGET_KINDS, pressureKey, type Checkpoint, type GateNode, type Quality, type Quest, type RosterMember, type StoryCheck,
   type StoryWidget, type Transition, type ValidationError, type WidgetBind, type WidgetClue, type WidgetClueLink, type WidgetIntent, type WidgetKind, type WidgetPin,
   type WidgetRosterRow,
 } from "../schema";
@@ -34,6 +34,7 @@ export interface WidgetRefs {
   transitions?: readonly Pick<Transition, "check">[];
   roster?: readonly Pick<RosterMember, "id">[];
   factions?: readonly { id: string }[];
+  quests?: readonly Pick<Quest, "id" | "pressures">[];
 }
 
 const BIND_WORDS: Record<string, WidgetBind> = { quests: { quests: true }, path: { path: true }, arcs: { arcs: true } };
@@ -68,7 +69,19 @@ const boundKeys = (bind: WidgetBind, qualities: Quality[]): string[] => {
   return [];
 };
 
-const bindProblem = (widget: Pick<StoryWidget, "kind" | "audience">, bind: WidgetBind, qualityByKey: Record<string, Quality>, qualities: Quality[]): string | null => {
+const pressureMax = (quests: WidgetRefs["quests"], key: string): number | null => {
+  for (const quest of quests ?? []) for (const pressure of quest.pressures ?? []) if (pressureKey(quest.id, pressure.id) === key) return pressure.max;
+  return null;
+};
+
+const pressureBindProblem = (widget: Pick<StoryWidget, "kind">, max: number): string | null => {
+  if (widget.kind !== "clock") return "a quest pressure shows only on a clock widget";
+  return max >= CLOCK_SEGMENTS.min ? null : `a clock shows a pressure whose max is at least ${CLOCK_SEGMENTS.min}`;
+};
+
+const bindProblem = (widget: Pick<StoryWidget, "kind" | "audience">, bind: WidgetBind, qualityByKey: Record<string, Quality>, qualities: Quality[], quests?: WidgetRefs["quests"]): string | null => {
+  const pressure = "quality" in bind ? pressureMax(quests, bind.quality) : null;
+  if (pressure !== null) return pressureBindProblem(widget, pressure);
   if (!KIND_BINDS[widget.kind].includes(Object.keys(bind)[0])) return `a ${widget.kind} widget cannot bind ${Object.keys(bind)[0]}`;
   const keys = boundKeys(bind, qualities);
   if (("group" in bind || "qualities" in bind) && !keys.length) return "the bind names no quality";
@@ -373,7 +386,7 @@ const readWidget = (value: unknown, path: string, refs: WidgetRefs, errors: Vali
   if (!items) return null;
   const bind = readBind(value.bind, `${path}.bind`, errors) ?? DEFAULT_BIND[value.kind];
   if (!bind && (value.kind === "meters" || value.kind === "clock")) return refuse(errors, `${path}.bind`, `a ${value.kind} widget needs a bind`, null);
-  const problem = bind ? bindProblem({ kind: value.kind, audience }, bind, qualityByKey, qualities) : null;
+  const problem = bind ? bindProblem({ kind: value.kind, audience }, bind, qualityByKey, qualities, refs.quests) : null;
   if (problem) return refuse(errors, `${path}.bind`, problem, null);
   return {
     id, kind: value.kind, title, audience, ...(bind ? { bind } : {}), ...(options ? { options } : {}), ...(visible ? { visible_when: visible } : {}), ...look, ...items,

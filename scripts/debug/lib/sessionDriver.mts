@@ -7,6 +7,7 @@ import {
 } from './sessionLive.mts';
 import { runMemoryVerb, type MemoryOp } from './sessionMemory.mts';
 import { defaultDeleteDeps, deleteSessionChat, type BookAnswer, type DeleteDeps } from './sessionDelete.mts';
+import { settleTimeoutMs } from './sessionSettle.mts';
 
 export const LIVE_VERBS = ['turn', ...MUTATION_VERBS, 'flag', 'shot', 'age', 'adopt', 'mem', 'delete-chat', 'goal', 'agent'] as const;
 export type LiveVerb = (typeof LIVE_VERBS)[number];
@@ -75,7 +76,7 @@ export async function runAgentVerb(page: any, request: Pick<LiveRequest, 'verb' 
 
 export async function defaultLiveDeps(): Promise<LiveDeps> {
   const [actions, navigation, ready, ui] = await Promise.all([import('../st-actions.mts'), import('../st-navigation.mts'), import('./st-ready.mts'), import('../so-ui.mts')]);
-  const settle = (page: any) => navigation.waitForSettledChat(page, { quietMs: 1500, timeoutMs: 60000 });
+  const settle = (page: any) => navigation.waitForSettledChat(page, { quietMs: 1500, timeoutMs: settleTimeoutMs() });
   return {
     send: (page, line, options) => actions.sendUserMessage(page, line, options as any),
     waitIdle: (page, timeoutMs) => actions.waitForIdle(page, timeoutMs),
@@ -159,15 +160,21 @@ export async function defaultLiveDeps(): Promise<LiveDeps> {
 }
 
 const openChatId = (page: any) => evaluateInST(page, () => (globalThis as any).SillyTavern.getContext().chatId ?? null);
+const openPlace = (page: any): Promise<{ chatId: string | null; groupId: string | null }> => evaluateInST(page, () => {
+  const ctx = (globalThis as any).SillyTavern.getContext();
+  return { chatId: ctx.chatId ?? null, groupId: ctx.groupId ?? null };
+});
+
+export const isSessionPlace = (place: { chatId: string | null; groupId: string | null }, chat: LiveChat): boolean => place.chatId === chat.chatId && (!chat.groupId || place.groupId === chat.groupId);
 
 export async function ensureChat(page: any, chat: LiveChat | null, deps: Pick<LiveDeps, 'openChat'>) {
   if (!chat) return { chatId: await openChatId(page), reopened: false };
-  const open = await openChatId(page);
-  if (open === chat.chatId) return { chatId: open, reopened: false };
+  const open = await openPlace(page);
+  if (isSessionPlace(open, chat)) return { chatId: open.chatId, reopened: false };
   await deps.openChat(page, chat);
-  const after = await openChatId(page);
-  if (after !== chat.chatId) throw new Error(`the session chat ${chat.chatId} is not open and could not be reopened (open: ${String(after)})`);
-  return { chatId: after, reopened: true, from: open };
+  const after = await openPlace(page);
+  if (!isSessionPlace(after, chat)) throw new Error(`the session chat ${chat.chatId}${chat.groupId ? ` (group ${chat.groupId})` : ''} is not open and could not be reopened (open: ${String(after.chatId)}, group ${String(after.groupId)})`);
+  return { chatId: after.chatId, reopened: true, from: open.chatId };
 }
 
 export async function openSessionChat(page: any, chats: LiveChat[]): Promise<LiveChat> {

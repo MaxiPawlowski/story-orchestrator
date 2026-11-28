@@ -1,11 +1,7 @@
 import type { FeatureArea } from "./registry";
+import { copy, SETTING_COPY_TOOLS, type SettingCopy } from "./settingsCopyTools";
 
-export interface SettingCopy {
-  label: string;
-  help: string;
-}
-
-const copy = (label: string, help: string): SettingCopy => ({ label, help });
+export type { SettingCopy } from "./settingsCopyTools";
 
 export const SETTING_COPY = {
   "extraction.enabled": copy(
@@ -39,8 +35,20 @@ export const SETTING_COPY = {
   "extraction.profiles": copy(
     "Model for this task",
     "Send this task to a different Connection Manager profile than the memory model, for example a faster model for frequent work or a stronger one for summaries. "
-      + "Left on \"Same as memory model\", it uses the memory model; the wizard's task uses opencode gpt-6.1-sol when the harness plugin offers it, else a DeepSeek profile when there is one."
+      + "Left on \"Same as memory model\", it uses the memory model; the wizard's task uses opencode gpt-6.2-sol when the harness plugin offers it, else a DeepSeek profile when there is one."
       + " Claude Code claude-sonnet-5-5 is the other wizard route.",
+  ),
+  "extraction.readLayout": copy(
+    "Story read line order",
+    "A measurement arm: the story read lists its fixed instructions first and the lines that change from read to read (the current scene, what happened, "
+      + "open threads and promises, known names, the questions) after them, so a local server can reuse the start of each read. The same lines in a new order. "
+      + "Off, today's order, until a live test on the GPU shows the read scores within 0.02 of today's: an exception to every feature being on by default. "
+      + "No control yet: a measurement run switches it on.",
+  ),
+  "extraction.promiseAddressee": copy(
+    "Name who a promise to \"you\" is for",
+    "A measurement arm: adds one line to each story read, saying that a promise said to \"you\" right after a character spoke is for that character. "
+      + "Off until a GPU run shows it helps: an exception to every feature being on by default. No control yet: a measurement run switches it on.",
   ),
   "extraction.routes.*.route.options.effort": copy(
     "Thinking for this task",
@@ -57,7 +65,7 @@ export const SETTING_COPY = {
   ),
   "display.inline.categories": copy(
     "Show this kind of note",
-    "Untick a kind of note to hide its icon under the messages.",
+    "Untick a kind of note to leave its words out of the line under the messages.",
   ),
   "display.inline.window": copy(
     "Only the last … messages",
@@ -65,11 +73,11 @@ export const SETTING_COPY = {
   ),
   "display.announceTransitions": copy(
     "Also post a chat note when the story moves on",
-    "Posts a short note in the chat when the story reaches a new turning point. Off by default: the note sits after the reply and stops you swiping that reply.",
+    "Posts a short note in the chat when the story reaches a new turning point. The note lands just before the next reply, so you can still swipe or regenerate the reply that moved the story.",
   ),
   "display.briefing": copy(
     "Show the story briefing when a story starts",
-    "The first time a story starts in a chat, a page shows the author's briefing: the world, who you are, who is with you and how to play. You can re-open it from This story → Play.",
+    "The first time a story starts in a chat, a page shows the author's briefing: the world, who you are, who is with you and how to play. You can re-open it from This chat → Play.",
   ),
   "display.briefingDraft": copy(
     "Write a briefing when a story has none",
@@ -97,7 +105,7 @@ export const SETTING_COPY = {
   ),
   "display.presence.wand": copy(
     "Story entries in the wand menu",
-    "Story recap, the story briefing (when the story has one), flag this moment and the story window, from the extensions wand beside where you type.",
+    "Story recap, flag this moment, the story sheet, the story briefing (when the story has one), the story window and Help and Ask, from the extensions wand beside where you type.",
   ),
   "display.presence.rollChips": copy(
     "Dice chips under messages",
@@ -106,11 +114,11 @@ export const SETTING_COPY = {
   ),
   "display.presence.journal": copy(
     "Journal",
-    "A movable panel with the story's quests: the main line you have reached, side quests and their steps, and a log of what happened. It shows only what you have found.",
+    "A page of the story sheet with the story's quests: the main line you have reached, side quests and their steps, and a log of what happened. It shows only what you have found.",
   ),
   "display.presence.statSheet": copy(
     "Stat sheet",
-    "A movable panel with what the story keeps count of in the open: what you carry and the meters the author made public.",
+    "A page of the story sheet with what the story keeps count of in the open: what you carry and the meters the author made public.",
   ),
   "display.presence.widgets": copy(
     "Story panels",
@@ -123,7 +131,7 @@ export const SETTING_COPY = {
   ),
   "display.presence.suggestions": copy(
     "What could I do?",
-    "A button on This story → Play and the wand menu that asks the memory model for a few things you could try next. A suggestion goes into the box where you type; "
+    "The story sheet's Ideas page, the Ideas chip and the Now tab on This chat → Play ask the memory model for a few things you could try next. A suggestion goes into the box where you type; "
       + "nothing is sent until you send it. The request sees only what you have already seen in the story.",
   ),
   "display.hudEnabled": copy(
@@ -133,6 +141,68 @@ export const SETTING_COPY = {
   "display.yourMove": copy(
     "Show \"Your move.\" when the story hands the turn back",
     "A small chip in the status strip when the characters have finished and handed the turn to you, for the reply now on screen. A swipe or an edit of that reply takes it away.",
+  ),
+  "display.regenerateOwnRows": copy(
+    "Regenerate removes the story's own note or picture first",
+    "In a group chat, SillyTavern's Regenerate stops at a system row. When the last rows are the story's own scene note or picture, Regenerate removes them first, "
+      + "so the reply above them is regenerated instead of a new round being added under them. Rows you or other extensions posted are left alone.",
+  ),
+  "display.compactThoughts": copy(
+    "Show the model's thinking as a small pill",
+    "SillyTavern's \"Thought for …\" bar above a reply becomes a small rounded label at its top left. Click it to open or close the thinking as before; "
+      + "its buttons show only while it is open. Switch this off for SillyTavern's own full-width bar. Affects every chat, not only story chats.",
+  ),
+  "display.backdrop.enabled": copy(
+    "Animated backdrop behind the chat",
+    "The scene's background comes alive behind the chat: weather, light and slow movement drawn over it, following the story (rain when it rains, night at night). "
+      + "Switch it off for SillyTavern's own still background. Your system's reduce-motion setting shows the still; SillyTavern's own Reduced motion option does not change it.",
+  ),
+  "display.backdrop.effects": copy(
+    "Weather and light effects",
+    "Rain, snow, embers, dust, fireflies, fog, flickering light, water shimmer and a slow camera drift, chosen from the story's weather, time of day and tension, or set by the story.",
+  ),
+  "display.backdrop.parallax": copy(
+    "Depth movement",
+    "Gives the background depth so near and far parts move apart slightly as it drifts and as the pointer moves. A depth map is made once per background.",
+  ),
+  "display.backdrop.loops": copy(
+    "Moving backgrounds",
+    "How the background itself moves. Still motion animates only parts of the picture (water, sky, fire); Lite and Full make short seamless video loops of the story's key places "
+      + "on your GPU when it is idle or at story setup, Full sharper and smoother. A tier the machine cannot run steps down by itself. Until a loop is ready the still is used.",
+  ),
+  "display.backdrop.intensity": copy(
+    "Backdrop strength",
+    "How strong and busy the backdrop effects are, from barely there to full. Lower is calmer and lighter on the machine.",
+  ),
+  "display.backdrop.dimBehindChat": copy(
+    "Dim the backdrop behind the chat",
+    "Darkens and softens the backdrop behind the chat column so the messages stay easy to read.",
+  ),
+  "display.inChat.dividers": copy(
+    "Scene and time dividers between messages",
+    "A thin line with a label above the message where the story's clock moves on (\"Day 3, evening\") or a new scene starts.",
+  ),
+  "display.inChat.because": copy(
+    "\"Because you…\" under the reply where your choice landed",
+    "When something you did clearly made a story step happen, a short line says so under the reply where it happened. When it is not sure, it shows nothing.",
+  ),
+  "display.inChat.chips": copy(
+    "Ideas for your next move at the end of the chat",
+    "Under the last reply: the story's own suggestions for what you could do here, \"Your move\" when the turn is yours, and Ideas. "
+      + "Clicking a suggestion puts it in the box where you type; nothing is sent.",
+  ),
+  "display.inChat.questAccept": copy(
+    "Accept chips for offered quests",
+    "Under the last reply, while a quest is offered to you: \"Accept: <quest>\". Clicking it puts \"I'll take it: <quest>.\" in the box where you type; "
+      + "nothing is sent, and the story still reads your acceptance from the reply.",
+  ),
+  "display.inChat.discovery": copy(
+    "Journal cards when you learn something new",
+    "A small card under the reply where a person or place first goes into your journal, or where you learn more about one. Open shows it in the story sheet.",
+  ),
+  "display.inChat.gateMeter": copy(
+    "Gate meter under each reply (Author view)",
+    "Author view only: under each reply, how close each way out of the checkpoint was after it (\"2 of 3\"), what is still missing, and where the story moved.",
   ),
   "memory.chapters.recap": copy(
     "Show \"Previously…\" when a chat opens after a chapter ended",
@@ -150,6 +220,11 @@ export const SETTING_COPY = {
     "Leave ended chapters' messages out of the prompt",
     "Older chapters are represented by their record instead of their messages, which keeps prompts short in long stories.",
   ),
+  "memory.chapters.compact": copy(
+    "Drop old messages in large chunks near the context limit",
+    "When a long chat nears the model's context, the oldest messages the story has already read and summarised leave the prompt in one large step instead of one at a time, "
+      + "so the start of the prompt stays the same for many turns and a local backend can reuse its cache. Off until its blind rating passes.",
+  ),
   "memory.chapters.chronicleTokens": copy(
     "Story so far budget",
     "How many tokens the story so far may take in each prompt. Larger keeps more of the past, and leaves less room for the chat.",
@@ -158,6 +233,11 @@ export const SETTING_COPY = {
     "Track what each character knows",
     "The memory model also notes who knows what, and what each character is hiding, so characters do not know things they never saw. "
       + "Turn it off when the self-test says this model cannot do it.",
+  ),
+  "memory.copierFilter": copy(
+    "Keep secrets out of Summarize and Vector Storage",
+    "SillyTavern's Summarize summary and Vector Storage's recalled messages go into every character's prompt. With this on, a line that restates a secret "
+      + "is left out of the prompt of each character it was kept from. The summary and the chat stay as they are.",
   ),
   "memory.harvestReasoning": copy(
     "Read characters' reasoning for what they intend",
@@ -201,10 +281,46 @@ export const SETTING_COPY = {
     "When a story names an event and a delay, the character or narrator it names is handed one short cue about it once the delay has passed and the story still fits. "
       + "Used at most once per chat, never a posted message and never your actions. No model call.",
   ),
+  "characters.agendas": copy(
+    "Let characters change how they pursue their plans",
+    "When a story gives a plan several ways, the character takes the first that fits and switches when the story blocks it, never going back to one it gave up. "
+      + "A plan can end, and a character can hold a promise to another character. Only that character is told. Off pauses those plans. No model call.",
+  ),
   "memory.promises": copy(
     "Remember promises you make",
     "When you promise a character something, the story keeps your exact words and reminds only that character, when the scene touches it. "
       + "Adds a few lines to each story read. Not measured yet.",
+  ),
+  "memory.compactionTokens": copy(
+    "Count real tokens when dropping old messages",
+    "When old messages leave the prompt in chunks, measures them with the model's own tokenizer instead of a length estimate, so the cut lands where SillyTavern "
+      + "would otherwise start trimming. Only matters while chunked dropping is on. A few token counts per new message, no model call.",
+  ),
+  "memory.summaryGuard": copy(
+    "Keep the recent summary from losing names",
+    "A new rolling summary of recent messages is refused, and the previous one kept, when it drops a person, place or thing the old summary named that no other "
+      + "memory still holds, or when it shrinks below 60% of the old one. A summary that dropped names is asked for once more, naming them (one more model call); "
+      + "a name whose line would restate a kept secret is never named.",
+  ),
+  "memory.supersedeVerdicts": copy(
+    "Settle unclear old-versus-new memories while idle",
+    "When two memories might be an old and a new version of the same thing, asks the memory model one short batched question while nothing is being written, "
+      + "and applies the answers at the next reply: the old memory is retired, or both are kept. A swipe or edit takes it back. A locked memory is never retired.",
+  ),
+  "memory.placeFold": copy(
+    "Match places and things to the story's names",
+    "When the story read names a place, group or thing that the story itself names (its place pages, place lore, scene places, factions), "
+      + "it is recorded under the story's spelling, so \"the old mill\" and \"Old Mill\" are one entry. Exact matches only; an unclear name stays as written. No model call.",
+  ),
+  "memory.deferrals": copy(
+    "Notice threads you put off",
+    "When you put a topic off in your own words (\"later\", \"not now\"), the story marks that thread as put off: it is no longer offered as the current thread, "
+      + "your thread list says so, and it is picked up again as soon as you mention it. A character saying later never counts. Adds two lines to each story read. Not measured yet.",
+  ),
+  "memory.deferredOutOfPrompt": copy(
+    "Leave put-off threads out of the prompt",
+    "Also leaves a thread you put off out of the open threads the characters are given, until you mention it again. "
+      + "Off until a blind rating of the replies passes: it changes what the characters see.",
   ),
   "memory.witness": copy(
     "Note who heard each message",
@@ -239,6 +355,31 @@ export const SETTING_COPY = {
     "When a character is told to turn to you with one question, such as the line right after a story's opening, and the reply asks several, "
       + "only the last question is kept and the rest of the line stays as written. A reply the trim would break is left alone, and thinking is never changed.",
   ),
+  "talk.crossVoiceTrim": copy(
+    "Cut lines written for someone else",
+    "When a character's reply goes on to a line headed with another character's name or yours, the reply is cut where that line begins. "
+      + "A reply the cut would leave nearly empty is kept as written, and thinking is never changed.",
+  ),
+  "talk.gazeRepair": copy(
+    "Fewer looks and stares",
+    "Right after a reply arrives, a look tacked onto the end of a sentence (\"…, her gaze fixed on the door\") is cut, so the sentence ends at its action. "
+      + "Looks that are the sentence itself stay, and spoken lines and thinking are never changed.",
+  ),
+  "talk.dashRepair": copy(
+    "Fewer dashes",
+    "Right after a reply arrives, its narration keeps one dash (or one pair); the others become commas, or a full stop where a new sentence starts. "
+      + "Spoken lines, a dash that cuts a line short and thinking are never changed.",
+  ),
+  "talk.dryNames": copy(
+    "Protect names from the repetition penalty",
+    "Adds the cast's names and yours to the DRY repetition penalty's sequence breakers for each reply, so names are not bent into misspellings. "
+      + "Only when the reply request already uses DRY; your preset is not changed.",
+  ),
+  "talk.skipAhead": copy(
+    "Let me skip ahead",
+    "Adds Skip ahead to the story card and /story skip: the narrator tells travel, waiting or routine in one reply, up to the next part of the day, "
+      + "and stops where you are needed. One reply per skip. Off until its blind rating passes.",
+  ),
   "talk.chain.max": copy(
     "Voices per turn at most",
     "The most characters that may answer one of your messages. Higher makes busier scenes and longer waits.",
@@ -247,183 +388,7 @@ export const SETTING_COPY = {
     "Steer the tension",
     "Adds a quiet note to the prompt that nudges the reply toward the story's intended tension: build it up, or let it cool down.",
   ),
-  "copilot.enabled": copy(
-    "Enable the wizard",
-    "Turns on the story wizard in the Studio and the author's suggestion tools. It uses your authoring model and costs calls only while you use it.",
-  ),
-  "copilot.ask": copy(
-    "Ask questions",
-    "Ask in Help, the wizard or /story ask. It only reads; while you play it knows only what you have seen. A few model calls per question.",
-  ),
-  "worldInfo.gatingMode": copy(
-    "How story lorebook entries switch on",
-    "Per chat (the default): entries rest off in their lorebook files and each chat sees its own story's entries switched on. "
-      + "File writes: entries are switched on and off in their lorebook files as a chat moves.",
-  ),
-  "worldInfo.scanMemory": copy(
-    "Memory text can trigger lore",
-    "Established facts, scene history and the current guidance join every lorebook scan, so an entry whose keys they mention can activate. "
-      + "What characters privately know never joins it.",
-  ),
-  "worldInfo.lateLore": copy(
-    "Per-turn lore after the history",
-    "Story lorebook entries that come and go turn by turn (keyword and lore-select picks) are placed a few messages from the end of the chat instead of beside the character card. "
-      + "Their text and order stay the same; the start of the prompt stays the same from turn to turn, so a local model can reuse it and answer sooner.",
-  ),
-  "stagecraft.curatorEnabled": copy(
-    "Lorebook curator",
-    "A background helper that reads what has happened and proposes changes to the story's own lorebook. It only touches the lorebooks the story lists, "
-      + "proposes rather than writes, and never changes story progress or memory.",
-  ),
-  "stagecraft.acceptMode": copy(
-    "Curator changes",
-    "Ask me first: you approve each change. Apply on their own: changes to entries marked {{// so:auto}} land at the next reply, the rest still wait for you. "
-      + "Never apply: only show what it would do.",
-  ),
-  "stagecraft.meanwhileAcceptMode": copy(
-    "Off-stage events",
-    "For stories whose characters have plans: when the story moves on or a scene ends, the memory model proposes one short thing a character did off stage toward that plan. "
-      + "Automatically: each one is accepted at once and reaches only that character at the next reply. I accept each one: it waits for you in Author view. Do not propose: no calls are made.",
-  ),
-  "stagecraft.livingEnabled": copy(
-    "Living stories write ahead",
-    "For a story with a living premise: when play reaches its last written turning point, the story director writes the next one from the premise, the canon and "
-      + "the threads you opened. It never writes behind you or into memory, and a swipe takes back what a reply led to. Off: a living story stops at its last turning point.",
-  ),
-  "stagecraft.branchingEnabled": copy(
-    "Branch when the player goes off script",
-    "When what you commit to doing fits none of a turning point's ways forward (the judge says so twice in a row, or once with near certainty), the story director writes a short "
-      + "branch that follows you and rejoins the story further on. Questions and refusing a route never branch by themselves. At most one branch per turning point; a swipe takes it back.",
-  ),
-  "stagecraft.prefetchEnabled": copy(
-    "Prepare one more way forward",
-    "When you reach a turning point that has ways forward, the story director writes one more way out of it in the background, before you need it, so going "
-      + "off script finds a road already there. Only for the turning point you are at, never further ahead, and it counts as that turning point's one branch. "
-      + "Needs branching on.",
-  ),
-  "stagecraft.createEnabled": copy(
-    "New lorebook entries",
-    "The curator may also propose a NEW keyed entry for a person, place, group or thing that at least two established facts name and no entry covers yet. "
-      + "Only in the lorebooks the story lists, never beside an excluded or checkpoint-switched entry, at most the story's limit per chat. "
-      + "Every new entry waits for you, whatever the curator setting, and a rollback deletes it unless you edited it. Its model is the Lore creation task.",
-  ),
-  "stagecraft.createRequireMeasured": copy(
-    "Only on a measured model",
-    "Propose new entries only when the Lore creation model has passed the create measurement. Off: any model may propose, and the card says it is unmeasured.",
-  ),
-  "stagecraft.wardenEnabled": copy(
-    "Continuity warden",
-    "After each character reply, the judge checks it against the story's established facts and scanned lore; when it breaks one, the next reply's prompt restates it once. "
-      + "This switch covers only that continuity check. The other reply checks (your part, house rules, attention, voice, ideas) share the same warden call "
-      + "under their own judge use switches, so warden calls can still appear with this off. "
-      + "Needs the judge. Sends the reply, up to 40 facts and the tracked values.",
-  ),
-  "stagecraft.wardenAcceptMode": copy(
-    "Warden notes",
-    "Ask me first: you approve each note. Add them on their own: notes go into the next prompt without you seeing them.",
-  ),
-  "stagecraft.agencyAcceptMode": copy(
-    "Notes about the player's part",
-    "When a reply writes what only you do, say or decide, or ignores what you just said, the next reply's prompt carries a one-line reminder. "
-      + "Add them on their own (the default): the reminder goes in without anyone approving it. Ask me first: it waits like the other notes. "
-      + "Only replies are checked; your own messages are never changed.",
-  ),
-  "judge.enabled": copy(
-    "Use the judge",
-    "A second, fast model for yes/no and pick-one decisions. Each use can be switched off on its own and says what it sends. "
-      + "It never receives character cards, persona text, other chats or the key.",
-  ),
-  "judge.uses": copy(
-    "Judge uses",
-    "Each use answers one kind of question for the story. Switch off any you do not want; the story falls back to its usual path.",
-  ),
-  "judge.provider": copy(
-    "Where this use runs",
-    "Which provider answers this use. A provider that was not measured for a use is refused, and the use takes its usual path. "
-      + "The attention and voice checks share the warden's call, so they take the warden's provider and have none of their own.",
-  ),
-  "judge.expansion.variants": copy(
-    "Outlines per gap",
-    "Write this many outlines for each gap in the story and keep the best one. Each extra outline is another run of the story model.",
-  ),
-  "judge.expansion.pick": copy(
-    "Best outline picked by",
-    "Who picks the best outline: the judge's score, or the story model.",
-  ),
-  "image.enabled": copy(
-    "Allow automatic illustrations on this install",
-    "Lets stories and the automation below draw pictures through SillyTavern’s configured image backend. An image-prompt model is optional; without one, a template uses the current scene.",
-  ),
-  "image.backend": copy("Image backend", "Use SillyTavern’s configured Image Generation service, or advanced ComfyUI recipes through the optional media plugin."),
-  "image.automation.mode": copy(
-    "When pictures are drawn",
-    "Story: at the moments each story asks for. Every N: every few of your turns, plus those moments. Model requests: when the model asks. Manual: only when you ask.",
-  ),
-  "image.automation.everyN": copy(
-    "Every N turns",
-    "Draw a picture on the first reply of every this many of your turns (the greeting never counts). Lower draws more often and keeps the GPU busier.",
-  ),
-  "image.automaticRoute": copy(
-    "How automatic scene pictures are drawn",
-    "Auto: when every visible character (one or two) has a prepared current look, draw from their reference pictures with the Qwen edit route; "
-      + "otherwise SDXL from tags. SDXL: always tags. References: only from reference pictures, skipping the picture when that is not possible. "
-      + "Auto is still being compared with SDXL in a blind pilot; choose SDXL to keep the earlier behaviour.",
-  ),
-  "image.directorProfileId": copy(
-    "Image-prompt model",
-    "The Connection Manager profile that turns the scene and the story's visual direction into a picture prompt. Separate from the chat model.",
-  ),
-  "image.comfyUrl": copy(
-    "ComfyUI address",
-    "Where your ComfyUI server listens. When text and image models share a GPU, use the GPU broker for your text profiles.",
-  ),
-  "image.safeMode": copy(
-    "Avoid explicit imagery",
-    "Adds safety terms to every picture prompt and skips explicit requests.",
-  ),
-  "image.purposes.*.checkpoint": copy("Model",
-    "The ComfyUI model this kind of picture uses. Left on automatic, it uses the one installed model of the recipe family; with none or several, Setup asks you to choose."),
-  "image.purposes.*.family": copy("Recipe family", "Choose the workflow family supported by your installed checkpoint. A file name alone does not identify its architecture."),
-  "image.purposes.*.quality": copy("Quality", "Base is faster; hires adds an upscale pass and takes longer."),
-  "image.purposes.*.aspect": copy("Shape", "The picture's proportions. Auto lets the image-prompt model choose."),
-  "image.purposes.*.shot": copy("Framing", "How close the camera is: from a close-up to a wide view."),
-  "image.purposes.*.placement": copy("Where it appears", "In the message, as its own message, or as the chat background."),
-  "image.purposes.*.candidates": copy("Pictures to choose from", "Draw this many and keep the best. Each extra one costs another render."),
-  "image.purposes.*.directorMayOverride": copy("Let the image-prompt model pick another model", "The image-prompt model may switch this picture to a different image model when it fits better."),
-  "image.purposes.*.extraPositive": copy("Always add", "Words added to every prompt of this kind."),
-  "image.purposes.*.extraNegative": copy("Always avoid", "Words added to the avoid list of every prompt of this kind."),
-  "sprites.enabled": copy(
-    "Show character sprites that change expression as replies stream",
-    "Shows the speaking characters on a small stage, and changes their expression with the reply. Needs a sprite pack for each character.",
-  ),
-  "sprites.stage": copy(
-    "Show the stage",
-    "With Visual Novel mode: only while SillyTavern's /vn mode is on. Always: in every chat that has sprites.",
-  ),
-  "sprites.profileId": copy(
-    "Expression model when the judge is off",
-    "Which profile picks expressions when the judge cannot. Same as the image-prompt model by default.",
-  ),
-  "sprites.focus": copy("Dim whoever is not speaking", "Fades the characters who are not talking, so the speaker stands out."),
-  "sprites.breathing": copy("Idle breathing", "A slow, small movement so sprites do not look frozen. Turn it off to save a little work on slow machines."),
-  "sprites.liveHead": copy("Live close-shot head",
-    "Animates a close shot when this member's look has a rig: breathing, blinks, gaze, body sway, swinging hair locks and small gestures. "
-      + "Expressions show the pack's own expression sprite on the same rig when it lines up with the neutral one. "
-      + "Falls back to the static sprite. Reduced motion and the story's motion setting stop movement."),
-  "sprites.liveHeadFrames": copy("Drawn eyes and mouth on the live head",
-    "Uses this look's blink and mouth frames for closed eyes and mouth shapes on a live close shot. Without mouth frames the head moves its own lips only a little."),
-  "sprites.blink": copy("Blink", "Uses eyes-closed frames when the sprite pack has them. Reduced motion switches this off."),
-  "sprites.cardOverlay": copy("Current character state in replies",
-    "Adds this story’s applied public changes to the next reply prompt. Character cards and personas stay unchanged."),
-  "sprites.poses": { label: "Pose library", help: "Choose body poses from scene directions, sticky keywords and reply picks. Bodies render when needed." },
-  "sprites.onDemand": copy("Generate changed looks when needed",
-    "Uses the Studio builder’s saved reference setup to edit the current expression when a public look changes. Needs the media plugin and ComfyUI. The current sprite stays visible while rendering."),
-  "sprites.mouth": copy("Mouth movement",
-    "Moves the speaking character’s mouth with the words while replies stream (English text read as mouth shapes, no audio). "
-      + "Simple, the default, opens the closed/open frames on vowels. Smooth also uses the pack's half-open, rounded (oh) and wide (ee) frames, nearest frame when one is missing. "
-      + "Off keeps the mouth still. Reduced motion switches this off."),
-  "sprites.renderPreset": copy("Render preset",
-    "The size and steps the Studio sprite builder starts with. Standard renders at 1024 px with 25 steps; Fast preview at 512 px with 20 steps, quicker but softer."),
+  ...SETTING_COPY_TOOLS,
 } as const satisfies Record<string, SettingCopy>;
 
 export type SettingCopyKey = keyof typeof SETTING_COPY;
@@ -448,7 +413,5 @@ export const SETTINGS_AREA_COPY: Record<FeatureArea, SettingsAreaCopy> = {
   authoring: { label: "Authoring", oneLine: "Tools for writing stories.", doc: "author/README.md" },
   setup: { label: "Setup", oneLine: "What SillyTavern features were found, and a copy for a bug report.", doc: "setup/README.md" },
 };
-
-export const SETTINGS_ADVANCED_LABEL = "Advanced";
 
 export const settingsGuideLabel = (area: FeatureArea): string => `Read the guide: ${SETTINGS_AREA_COPY[area].label}`;

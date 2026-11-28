@@ -38,6 +38,8 @@ export interface StagecraftSettings {
   livingEnabled?: boolean;
   branchingEnabled?: boolean;
   prefetchEnabled?: boolean;
+  livingLeads?: boolean;
+  livingCandidates?: boolean;
   createEnabled: boolean;
   createRequireMeasured: boolean;
 }

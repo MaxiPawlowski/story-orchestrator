@@ -11,13 +11,14 @@ import { Failover, recovered, transportHealth, tripped } from "./failover";
 import { isLapse } from "./modelError";
 import { isHarnessKey } from "@utils/harness";
 import type { ModelCall } from "./modelRoute";
-import { runSharedRead, sharedReadWindow } from "./sharedReadEntry";
+import { readPromptOptions, runSharedRead, sharedReadWindow } from "./sharedReadEntry";
 import { ROLLBACK_REREAD_PREFIX, rollbackRereadReason } from "./rereadReason";
 import { CADENCE_WINDOW_FALLBACK, CADENCE_WINDOW_MAX, cadenceWindowFrom } from "./cadenceWindow";
+import type { ReadMemory } from "./readMemory";
 import type { RequestBudget } from "./tokenMeter";
-import type { OpenPromiseRef, ParsedFact, SharedReadAudit, SharedReadWindow } from "./types";
+import type { OpenPromiseRef, ParsedFact, ReadPromptOptions, SharedReadAudit, SharedReadWindow } from "./types";
 
-export interface SchedulerSettings {
+export interface SchedulerSettings extends ReadPromptOptions {
   enabled: boolean;
   profileId: string | null;
   fallbackProfileId?: string | null;
@@ -71,6 +72,7 @@ export interface SchedulerHost {
   witness?: { present(): string[] | null; outage(window: { from: number; to: number }): void };
   getEpistemicLedgerCapable?(): boolean;
   getEntities?(): string[];
+  readMemory?(): ReadMemory | null;
   judgeTyped?(): TypedJudge | null;
   applyExtractionAudit(audit: SharedReadAudit, facts: ParsedFact[], memory: ParsedMemoryLine[], arcs: ParsedArcSignal[],
     epistemic?: ParsedEpistemicSignal[], ledger?: ParsedLedgerSignal[], read?: ReadOwnership | null): Promise<void>;
@@ -155,9 +157,7 @@ export class ExtractionScheduler {
     this.host.onSchedulerChange();
   }
 
-  private sameWorld(startedEpoch: number): boolean {
-    return (this.host.epoch?.() ?? 0) === startedEpoch;
-  }
+  private sameWorld(startedEpoch: number): boolean { return (this.host.epoch?.() ?? 0) === startedEpoch; }
 
   private underPressure(): boolean {
     const threshold = this.host.getExtractionSettings().pressureThreshold ?? PRESSURE_DEFAULT_THRESHOLD;
@@ -240,9 +240,7 @@ export class ExtractionScheduler {
     this.queue.sort((left, right) => left.priority - right.priority);
   }
 
-  private readProfile(): string | null {
-    return this.host.getExtractionSettings().profileId;
-  }
+  private readProfile(): string | null { return this.host.getExtractionSettings().profileId; }
 
   breakerOpen(profileId: string | null = this.readProfile()): boolean {
     return Boolean(profileId && this.breaker.isOpen(profileId) && !this.failover.fallbackFor(profileId));
@@ -455,6 +453,7 @@ export class ExtractionScheduler {
       queueDepth: this.queue.length,
       held: held(this.queue, this.readProfile()),
       inFlight: this.inFlight,
+      yielding: this.beat.isWaiting(),
       lastError: this.lastError,
       rereadReason: [this.running, ...this.queue].find((job) => job?.reason.startsWith(ROLLBACK_REREAD_PREFIX))?.reason ?? null,
       heavyQueueDepth: this.heavyQueue.length,
@@ -469,7 +468,7 @@ export class ExtractionScheduler {
   }
 
   private async pump() {
-    if (this.inFlight || this.settling || this.breakerOpen() || this.beat.holds()) return;
+    if (this.inFlight || this.settling || this.breakerOpen() || this.beat.holdsNoting(() => this.host.onSchedulerChange())) return;
     const index = this.runnable(this.queue);
     if (index < 0) return;
     const [job] = this.queue.splice(index, 1);
@@ -511,8 +510,8 @@ export class ExtractionScheduler {
           openPromises: this.host.getOpenPromises?.() ?? null,
           witnessPresent: this.host.witness?.present() ?? null,
           epistemicLedgerCapable: this.host.getEpistemicLedgerCapable?.() ?? false,
-          entities: this.host.getEntities?.() ?? [],
-          judgeTyped: this.host.judgeTyped?.() ?? null,
+          entities: this.host.getEntities?.() ?? [], readMemory: this.host.readMemory?.() ?? null,
+          judgeTyped: this.host.judgeTyped?.() ?? null, ...readPromptOptions(settings),
           model: this.host.model,
           ask,
         }));

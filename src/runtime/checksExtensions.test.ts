@@ -25,6 +25,14 @@ const CASES = [
   { id: "vectors-world-info", conflict: "vectors-world-info", severity: "info" },
   { id: "cc-filler-after-reply", conflict: "cc-send-if-empty", severity: "info" },
   { id: "nemo-lorebook-keys", conflict: "nemo-lorebook-spacing", severity: "info" },
+  { id: "worldsapart-lore", conflict: "worldsapart", severity: "degrades" },
+  { id: "deslopper-rewrites-saved", conflict: "deslopper-rewrite-saved", severity: "degrades" },
+  { id: "deep-swipe-rewinds", conflict: "deep-swipe", severity: "degrades" },
+  { id: "echocore-appends", conflict: "echocore", severity: "degrades" },
+  { id: "ejs-template-runs", conflict: "ejs-template", severity: "degrades" },
+  { id: "story-tracker-clock", conflict: "story-tracker", severity: "info" },
+  { id: "ptmt-layout", conflict: "ptmt-layout", severity: "info" },
+  { id: "seeker-persona-stage", conflict: "seeker-persona-stage", severity: "info" },
 ] as const;
 
 const story = (exclusive: boolean, lorebooks = ["Ruins"]) => ({ lore_select: { lorebooks, exclusive } }) as unknown as NormalizedStory;
@@ -45,7 +53,8 @@ describe("extension conflict checks", () => {
 
   it("the degrading ones list in Repair after the thinking row; the info one never does", () => {
     const steps = repairSteps(quiet({ thinkingSilent: true, extensionConflicts: CASES.map((entry) => entry.conflict) }));
-    expect(steps.map((step) => step.check)).toEqual(["model-not-thinking", "stepped-thinking-separated", "presence-hides-chat", "prompt-inspector-on", "two-polishers"]);
+    expect(steps.map((step) => step.check)).toEqual(["model-not-thinking", "stepped-thinking-separated", "presence-hides-chat", "prompt-inspector-on", "two-polishers",
+      "worldsapart-lore", "deslopper-rewrites-saved", "deep-swipe-rewinds", "echocore-appends", "ejs-template-runs"]);
     expect(setupFindings(quiet({ extensionConflicts: ["vectors-world-info"], ui: { authorView: true } })).info.map((step) => step.check)).toEqual(["vectors-world-info"]);
   });
 
@@ -65,6 +74,20 @@ describe("extension conflict checks", () => {
     expect(runCheck(check("presence-hides-chat"), quiet({ extensionConflicts: ["presence"] }))?.target).toEqual({ kind: "st-extensions", selector: "#presence_settings" });
     expect(runCheck(check("vectors-world-info"), quiet({ extensionConflicts: ["vectors-world-info"] }))?.target).toEqual({ kind: "st-extensions", selector: ".vectors_settings" });
     expect(runCheck(check("prompt-inspector-on"), quiet({ extensionConflicts: ["prompt-inspector"] }))?.target).toBeNull();
+  });
+
+  it("v3.0 58: every new row has plain player copy", () => {
+    for (const { id, conflict } of CASES.slice(7)) {
+      const player = runCheck(check(id), quiet({ extensionConflicts: [conflict] }))?.player ?? "";
+      expect({ id, empty: player.trim() === "" }).toEqual({ id, empty: false });
+      expect({ id, jargon: jargonIn(player) }).toEqual({ id, jargon: [] });
+    }
+  });
+
+  it("v3.0 58 G8: seeker's persona stage is named only while the story's own stage is on", () => {
+    const sprites = (enabled: boolean) => ({ features: { sprites: { enabled } } });
+    expect(runCheck(check("seeker-persona-stage"), quiet({ extensionConflicts: ["seeker-persona-stage"], ...sprites(true) }))).not.toBeNull();
+    expect(runCheck(check("seeker-persona-stage"), quiet({ extensionConflicts: ["seeker-persona-stage"], ...sprites(false) }))).toBeNull();
   });
 });
 
@@ -90,6 +113,23 @@ describe("extensionConflicts: the snapshot slice", () => {
     expect(extensionConflictsFor(withBooks, ["nemo-lorebook-spacing"])).toEqual(["nemo-lorebook-spacing"]);
     expect(extensionConflictsFor(without, ["nemo-lorebook-spacing", "presence"])).toEqual(["presence"]);
     expect(extensionConflictsFor({} as NormalizedStory, ["nemo-lorebook-spacing"])).toEqual([]);
+  });
+
+  it("v3.0 58 G1: keeps the WorldsApart row only for a story with lorebooks", () => {
+    const withBooks = { requirements: { lorebooks: ["Ruins"] } } as unknown as NormalizedStory;
+    expect(extensionConflictsFor(withBooks, ["worldsapart"])).toEqual(["worldsapart"]);
+    expect(extensionConflictsFor({ requirements: { lorebooks: [] } } as unknown as NormalizedStory, ["worldsapart", "presence"])).toEqual(["presence"]);
+  });
+
+  it("v3.0 58 G6: keeps the Story Tracker row only for a story that keeps its own clock", () => {
+    const clocked = { life: { clock: { start: "morning" } } } as unknown as NormalizedStory;
+    expect(extensionConflictsFor(clocked, ["story-tracker"])).toEqual(["story-tracker"]);
+    expect(extensionConflictsFor({} as NormalizedStory, ["story-tracker", "presence"])).toEqual(["presence"]);
+  });
+
+  it("v3.0 58: the other new rows apply to every story", () => {
+    const rows = ["deslopper-rewrite-saved", "deep-swipe", "echocore", "ejs-template", "ptmt-layout", "seeker-persona-stage"] as const;
+    expect(extensionConflictsFor({} as NormalizedStory, rows)).toEqual([...rows]);
   });
 
   it("reads through the registered reader, and none once it is released", () => {

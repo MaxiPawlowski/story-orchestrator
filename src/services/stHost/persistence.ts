@@ -29,7 +29,12 @@ export interface SaveObservation {
    *  Absent when no request settled it. One request serving several saves is one save, asked for by this one. */
   askedBy?: string | null;
   busy?: boolean;
+  /** The chat save's body was not text (another extension compressed or streamed it), so the
+   *  chat-switch check could not run on it. The request is sent and never decoded. */
+  unreadable?: string;
 }
+
+export const UNREADABLE_SAVE_BODY = "the chat save's body was not text (another extension rewrote it), so the chat-switch check could not read which chat it wrote";
 
 const unconfirmed = (busy = false): SaveObservation => ({ requested: false, status: null, ok: false, timedOut: true, failed: false, ...(busy ? { busy: true } : {}) });
 
@@ -43,7 +48,7 @@ let watching: Watch[] = [];
 let ours: typeof fetch | null = null;
 let wrapped: typeof fetch | null = null;
 let clock = 0;
-const stats = { wraps: 0, reports: 0, refused: 0 };
+const stats = { wraps: 0, reports: 0, refused: 0, unreadable: 0 };
 // The init objects our outermost wrapper minted. A wrapper of ours that meets one is
 // an older wrapper still in the chain (a peer wrapped on top of us and we re-wrapped on top of it),
 // and the request is already being reported.
@@ -159,6 +164,9 @@ async function observed(original: typeof fetch, input: RequestInfo | URL, init: 
   const startedAt = ++clock;
   const kind = saveKindOf(input);
   const target = kind === "chat" ? chatSaveTarget(input, init) : null;
+  const unreadable = kind === "chat" && (init.body != null ? typeof init.body !== "string" : typeof Request !== "undefined" && input instanceof Request && input.body !== null);
+  if (unreadable) stats.unreadable += 1;
+  const marked = (observation: Omit<SaveObservation, "burst">) => (unreadable ? { ...observation, unreadable: UNREADABLE_SAVE_BODY } : observation);
   const refusal = switchRefusal(target, startedAt);
   if (refusal && target) {
     stats.refused += 1;
@@ -173,11 +181,11 @@ async function observed(original: typeof fetch, input: RequestInfo | URL, init: 
   }
   try {
     const response = await original(input, init);
-    if (kind && watching.length) report(kind, startedAt, answered(response.status), target);
+    if (kind && watching.length) report(kind, startedAt, marked(answered(response.status)), target);
     if (response.ok && isGroupEdit(input)) groupEditListeners.forEach((listener) => listener());
     return response;
   } catch (error) {
-    if (kind && watching.length) report(kind, startedAt, threw(), target);
+    if (kind && watching.length) report(kind, startedAt, marked(threw()), target);
     throw error;
   } finally {
     if (kind === "chat") chatSaves.inFlight -= 1;

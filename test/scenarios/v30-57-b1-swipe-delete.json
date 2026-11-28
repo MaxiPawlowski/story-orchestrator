@@ -1,0 +1,47 @@
+{
+  "model": "none",
+  "_note": "v3.0 57 B1 (no-model lane): a reply with three swipes sharing one send_date (two swipes arrive as ST emits them: MESSAGE_SWIPED, then MESSAGE_RECEIVED type swipe) is settled by the stand-in seam at each swipe; ST's /delswipe removes swipe 2 (swipe_id 2 -> 1, text unchanged); a continue then still finds the text it continues and polishes only the suffix. Before 57 B1 the continue prefix was keyed send_date|swipe_id and the continue was skipped. No model call: the stand-in is a find/replace seam. Run: node scripts/debug/so-scenario.mts run test/scenarios/v30-57-b1-swipe-delete.json --sandbox --group 'Group: Arin, DM Narrator', twice.",
+  "requires": {
+    "lane": "no-model",
+    "group": "Group: Arin, DM Narrator",
+    "members": [
+      "Arin",
+      "DM Narrator"
+    ],
+    "judge": "off",
+    "briefingDraft": "off",
+    "innerBeat": "off",
+    "authorView": true
+  },
+  "steps": [
+    {
+      "eval": "for (const key of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[key]; globalThis.storyOrchestratorDebugExtractionResponse = 'SCENE_NONE'; const ctx = SillyTavern.getContext(); for (let id = ctx.chat.length - 1; id >= 0; id -= 1) await ctx.deleteMessage(id, undefined, false); return { cleared: ctx.chat.length === 0 };"
+    },
+    {
+      "import_story": {
+        "file": "v30-48-resolutions.story.json"
+      }
+    },
+    {
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); const until = async (test, ms, what) => { const end = Date.now() + ms; for (;;) { const value = await test(); if (value) return value; if (Date.now() > end) throw new Error('timed out after ' + ms + ' ms: ' + what); await pause(200); } }; globalThis.storyOrchestratorDebugPolishStandIn = { delayMs: 5, find: 'zzz', replace: 'grins', includeScripted: true }; const stats = () => globalThis.storyOrchestratorPolish?.standIn(); if (!stats()) throw new Error('polish not installed'); const done = () => { const s = stats(); return s.written + s.unchanged + s.failed + s.skipped + Object.values(s.abandoned).reduce((sum, n) => sum + (n ?? 0), 0); }; globalThis.__b1 = { pause, until, stats, done }; return { stats: stats() };"
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" The clerk waits by the counter."
+    },
+    {
+      "log": true,
+      "eval": "const b = globalThis.__b1; await b.until(() => b.done() >= 1, 10000, 'the first settle'); const ctx = SillyTavern.getContext(); const id = ctx.chat.length - 1; const row = ctx.chat[id]; if (row.mes !== 'The clerk waits by the counter.') throw new Error('last row: ' + JSON.stringify(row.mes)); const sd = row.send_date; const first = row.mes; row.swipes = [first]; row.swipe_info = [{ send_date: sd, extra: structuredClone(row.extra ?? {}) }]; for (const text of ['The clerk shrugs.', 'The clerk leans on the counter.']) { row.swipes.push(text); row.swipe_info.push({ send_date: sd, extra: structuredClone(row.extra ?? {}) }); row.swipe_id = row.swipes.length - 1; row.mes = text; await ctx.eventSource.emit(ctx.eventTypes.MESSAGE_SWIPED, id); await b.pause(800); const before = b.done(); await ctx.eventSource.emit(ctx.eventTypes.MESSAGE_RECEIVED, id, 'swipe'); await b.until(() => b.done() > before, 10000, 'the settle at swipe ' + (row.swipe_id + 1)); } return { id, swipe: row.swipe_id, swipes: row.swipes.length, stats: b.stats() };"
+    },
+    {
+      "slash": "/delswipe 2"
+    },
+    {
+      "log": true,
+      "eval": "const ctx = SillyTavern.getContext(); const row = ctx.chat[ctx.chat.length - 1]; if (row.swipe_id !== 1 || row.swipes.length !== 2 || row.mes !== 'The clerk leans on the counter.' || row.swipes[0] !== 'The clerk waits by the counter.') throw new Error('delswipe: ' + JSON.stringify({ swipe: row.swipe_id, swipes: row.swipes, mes: row.mes })); return { swipe: row.swipe_id, swipes: row.swipes.length };"
+    },
+    {
+      "log": true,
+      "eval": "const b = globalThis.__b1; const ctx = SillyTavern.getContext(); const id = ctx.chat.length - 1; const row = ctx.chat[id]; globalThis.storyOrchestratorDebugPolishStandIn = { delayMs: 5, find: 'smirks', replace: 'grins', includeScripted: true }; const skipped = b.stats().skipped; const written = b.stats().written; row.mes = row.mes + ' *She smirks again.*'; row.swipes[row.swipe_id] = row.mes; const before = b.done(); await ctx.eventSource.emit(ctx.eventTypes.MESSAGE_RECEIVED, id, 'continue'); await b.until(() => b.done() > before, 10000, 'the continue settle'); const now = b.stats(); const mes = ctx.chat[id].mes; globalThis.storyOrchestratorDebugPolishStandIn = undefined; delete globalThis.__b1; if (mes !== 'The clerk leans on the counter. *She grins again.*' || now.skipped !== skipped || now.written !== written + 1) throw new Error('continue after delswipe: ' + JSON.stringify({ mes, stats: now, skipped, written })); return { mes, stats: now };"
+    }
+  ]
+}

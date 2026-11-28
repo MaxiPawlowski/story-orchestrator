@@ -1,0 +1,79 @@
+{
+  "id": "situations-lab",
+  "title": "Situations lab",
+  "description": "Synthetic story for v3.0 plan 49: a quest with stakes, stakeholders and two pressures, one on events and one on story time.",
+  "roster": [
+    { "id": "miller", "name": "Odo", "role": "the miller", "factions": ["guild"] },
+    { "id": "clerk", "name": "Wren", "role": "a guild clerk", "factions": ["guild"] },
+    { "id": "ferry", "name": "Pell", "role": "the ferryman" },
+    { "id": "narrator", "name": "DM Narrator", "role": "narrator", "view": "omniscient" }
+  ],
+  "factions": [
+    {
+      "id": "guild", "name": "The Millers' Guild",
+      "bands": [{ "max": -1, "label": "Wary" }, { "max": 1, "label": "Neutral" }, { "label": "Trusted" }],
+      "moves": []
+    }
+  ],
+  "clock": { "times": ["morning", "afternoon", "evening", "night"] },
+  "codex": {
+    "people": [
+      { "id": "odo", "name": "Odo", "member": "miller", "known_when": "start", "facts": [{ "id": "debt", "text": "Odo owes the guild a season's grain.", "known_when": { "q": "debt_found", "op": "==", "v": true } }] }
+    ]
+  },
+  "qualities": [
+    { "key": "mill_offered", "type": "bool", "source": "extractor", "latching": true, "rubric": "Did someone ask the player for help with the mill?" },
+    { "key": "mill_taken", "type": "bool", "source": "extractor", "latching": true, "rubric": "Did the player agree to help with the mill?" },
+    { "key": "dam_damaged", "type": "bool", "source": "extractor", "rubric": "Is the dam upstream damaged right now?" },
+    { "key": "sandbags_laid", "type": "bool", "source": "extractor", "rubric": "Are sandbags laid along the river right now?" },
+    { "key": "mill_saved", "type": "bool", "source": "extractor", "latching": true, "rubric": "Did the player save the mill?" },
+    { "key": "debt_found", "type": "bool", "source": "extractor", "latching": true, "rubric": "Did the player learn of the miller's debt?" },
+    { "key": "saw_river", "type": "bool", "source": "extractor", "latching": true, "rubric": "Has the player seen the river?" },
+    { "key": "bridge_open", "type": "bool", "source": "code", "rubric": "Set by the story: whether the bridge is passable" },
+    { "key": "town_worry", "type": "int", "source": "code", "rubric": "Set by the story: how worried the town is" },
+    { "key": "left_mill", "type": "bool", "source": "extractor", "rubric": "Did the party leave the mill?" }
+  ],
+  "quests": [
+    {
+      "id": "mill", "title": "The flooded mill", "kind": "side",
+      "offered_when": { "q": "mill_offered", "op": "==", "v": true },
+      "visible_when": { "q": "mill_taken", "op": "==", "v": true },
+      "done_when": { "q": "mill_saved", "op": "==", "v": true },
+      "steps": [],
+      "giver": "miller",
+      "stakes": "Whoever holds the mill holds the valley's bread through winter.",
+      "stakeholders": [
+        { "who": "miller", "wants": "to keep the mill in his family" },
+        { "who": "guild", "wants": "the mill under guild rules before the harvest" }
+      ],
+      "discoveries": ["people:odo.debt"],
+      "pressures": [
+        {
+          "id": "flood", "label": "The rising river", "max": 4,
+          "advance": [{ "when": { "q": "dam_damaged", "op": "==", "v": true } }],
+          "recede": [{ "when": { "q": "sandbags_laid", "op": "==", "v": true } }],
+          "at": [
+            { "value": 2, "label": "the lower fields flood", "set": { "town_worry": { "add": 1 } } },
+            { "value": 4, "label": "the bridge goes under", "set": { "bridge_open": false } }
+          ],
+          "visible_when": { "q": "saw_river", "op": "==", "v": true }
+        },
+        {
+          "id": "season", "label": "The harvest deadline", "max": 3,
+          "advance": [{ "every": { "days": 1 } }],
+          "at": [{ "value": 3, "label": "the harvest is lost" }]
+        }
+      ]
+    }
+  ],
+  "widgets": [
+    { "id": "river", "kind": "clock", "title": "The river", "bind": { "quality": "pressure_mill_flood" } }
+  ],
+  "checkpoints": [
+    { "id": "mill_yard", "name": "The mill yard", "objective": "The miller asks for help before the river rises.", "type": "anchor", "start": true },
+    { "id": "next_day", "name": "The next morning", "objective": "A new day at the river.", "type": "anchor", "effects": { "time": { "advance": { "days": 1 } } } }
+  ],
+  "transitions": [
+    { "from": "mill_yard", "to": "next_day", "gate": { "q": "left_mill", "op": "==", "v": true }, "priority": 1 }
+  ]
+}

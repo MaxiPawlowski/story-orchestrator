@@ -1,5 +1,7 @@
 # Implementation Overview — Story Orchestrator v3.0
 
+> **2026-11-08:** quests and consequences wave planned, 48-55 (§Quests and consequences wave). Docs only, not scheduled.
+
 > **2026-10-21 (owner):** renamed from v2.9 to v3.0; every reference was rewritten. v2.9 is now the 2026-10-21 additions triage (`docs/plans/v2.9/00-overview.md`).
 
 > **2026-10-14 (owner):** 02 and 05.4 moved to v2.8 42 / 43.
@@ -76,7 +78,7 @@ Gate classes as v2.8 rule 7 (D deterministic, CL second-model, RP/LT real Artemi
   mode leaves reserves sized for other apps and a 4 GiB member cache holds about three ~1.3 GiB states (audit risk 6), so
   groups of 4+ thrash. Depends: A1 eviction coordination (audit risks 3, 5). Class: exact (timings, no-409, no fit spill) +
   image rows. GPU: TO ESTIMATE.
-- **A3 Long context** (no stub until started): chunked history compaction near 32K (web idea 3 / Fable idea 6, ~26K tokens
+- **A3 Long context** -> `40-long-context-compaction.md` (compaction BUILT 2026-10-30 behind `memory.chapters.compact`, off until rating A3-R): chunked history compaction near 32K (web idea 3 / Fable idea 6, ~26K tokens
   saved per member turn once full, **output-changing: blind rating at compaction points**), then the moved rows R2/R7
   (B1-PFX/HIST), R12 SP6, R3 K5 at 32K. R5 B1-NARR (>= 48K) stays parked unless A2 makes a 48K text profile fit while images
   idle (question 9). Depends: A1. GPU: TO ESTIMATE.
@@ -491,6 +493,47 @@ J6 under `st-lanes batch --lanes 45 --repeat 2 --strict --fresh-page J6` (lane 4
 - Owed (model/GPU, not run today): J6 x2 under `st-lanes batch --repeat 2 --strict --fresh-page J6` on a model lane (J6.7
   cannot run on a no-model lane: it is a model check and the race needs a real background read); `so-p41-journey run` +
   `cleanup` on an image lane to see `cleanup.residue` remove the folders and rows live.
+- J6 x2 run 2026-10-30 (GPU queue G1, REG-3; master `1e3a938d` staged, served `dist/index.js` sha256 `7793a8b80ccc`,
+  1,232,693 B; lane 45, local controller on the owner config, Artemis 31B v1.1, thinking on): `st-lanes batch --lanes 45
+  --repeat 2 --strict --fresh-page J6`. **Not green: 1 of 2.**
+  - Run 1 GREEN 11/11 (838 s). Run 2 RED 9/11 (922 s), both fixture races, no product fault found:
+  - J6.1: `wait checkpointIn [cp2, cp3, …]` then `expect activeCheckpoint: cp2`; the real model's second send moved the
+    story to cp3 (the J6 wait-vs-exact gotcha). Fix (CPU): expect `activeCheckpointIn` or drop cp3+ from the wait.
+  - J6.7: the new early check fired: "a background pass took the scripted response first: the belief is stamped message
+    7, the scripted window ends at 9". J6.7 continues J6.6's chat; J6.6 sends real turns with unpinned reads, so a
+    scene-break epistemic pass from J6.6 (window end 7) can still be queued (or held, which `schedulerIdle` counts as
+    idle) when J6.7 scripts the epistemic global. Not verified by trace. Fix candidates (CPU): pin `SCENE_NONE` in
+    J6.6 too, or have J6.7 wait for an empty heavy queue (held included) before scripting; extend
+    `scriptedPassesUnpinned` to the previous check on the same chat.
+  - Evidence: `C:/dev/so-lanes/45/debug/batch/2026-10-30T20-15-42-386Z/J6-run{1,2}/`, batch log
+    `C:/dev/so-lanes/45/debug/g1-j6x2-batch.log`, summary `C:/dev/so-lanes/batch-2026-10-30T20-15-42-386Z.json`.
+- J6 x2 rerun 2026-10-30 on master `e4c9e9f0` (fixture fixes `v3.0-harness-j6-1031` merged; staged bundle `93465494d1b1`;
+  lane 45, same controller and model; peer on lane 41 only): same command. **GREEN 2 of 2**: run 1 11/11 (682 s), run 2
+  11/11 (629 s), first try 11 of 11 each. REG-3 closed. Evidence: `C:/dev/so-lanes/45/debug/batch/2026-10-30T21-31-38-066Z/`,
+  `C:/dev/so-lanes/45/debug/g3-j6x2-batch.log`, summary `C:/dev/so-lanes/batch-2026-10-30T21-31-38-066Z.json`.
+
+### Gate record: harness J6 fixes 2026-10-31 (branch `v3.0-harness-j6-1031`, CPU only)
+
+- J6.1: goal is "a boundary commits and a gate latches", not "parked at cp2"; expect is now `activeCheckpointIn` (same list as
+  the wait) + `approached_board: true`.
+- J6.7 (lane 45 run 2): J6.6 ran its sends, the read resumed after its reload and the edit's re-read unpinned, and ended
+  without a scheduler-idle wait. Fix (fixture): J6.6 pins `SCENE_NONE` at its start and again after the reload, waits
+  `schedulerIdle` before the reload and at its end; J6.7 ends on `schedulerIdle` (J6.8 scripts passes too); J6.7 picks
+  its scripted belief by text (`/ferryman/`), not the first Arin belief (a real-model belief could be first); the stamp
+  check and its message stay.
+- Guard: `scriptedPassesUnpinned` also checks the check before a scripted one: every chat move (send, send_generate,
+  edit, delete, swipe, host_delete, cut, reload; a reload drops the pin) pinned, and a `schedulerIdle` wait after the last
+  one. Pre-fix J6 fires on J6.6 steps 1/3/6/8, J6.6's end and J6.7's end; corpus clean. Tests in `scenarioSchema.test.mts`.
+- `so-ui.mts player-setup-choose` (lane 45 "no pane"): selectors were already current (272ca1bf). Cause: lane 45 holds
+  `display.playerSetup: false` (`test/sessions/baseline-settings.json`), so the identity step settles itself and never
+  shows. The verb now waits up to 8 s for the lazy step inside `dialog#so-briefing[open]`, scopes its clicks there, and
+  names why when absent (`setupPaneMissing`: setting off, no player profile, already settled + choice/lock, dialog
+  closed); `current` reads the snapshot. Tests in `briefingHarness.test.mts` (fake page).
+- `npm run gates:quick` green (216.2 s). `npm run gates` (no `--resume`, master `a26fe086` merged) all green in 511.0 s:
+  jest 11053 passed / 1 skipped, test:debug 1733/1733, Storybook 1134 passed, build, typecheck, typecheck:test,
+  debug:typecheck, lint, test:replay, test:plugin, test:release ok. Record written after the run (docs only).
+- Owed (model lane): J6 x2, `node scripts/debug/st-lanes.mts batch --lanes <n> --repeat 2 --strict --fresh-page J6` after
+  `npm run build && npm run stage`.
 
 ## Rules
 
@@ -557,3 +600,196 @@ No build order is set. If several reopen at once, by dependency: 02 B before 05.
 ## Review 2026-10-03
 
 Round 3 (Sol): R3-14, R3-15 applied; R3-15's homes decided by the user 2026-10-03.
+
+## Integration record 2026-10-30 (harvest wave)
+
+Branch `v3.0-harvest-wave` (worktree `C:/dev/so-harvest-wave`), cut from `28c1be1d`; master not moved by this branch.
+
+- Merges, in order, each `--no-ff` with `npm run gates:quick` green before the next:
+  1. `v3.0-harvest-1030-fixes` @96e74c62 (6 suspected defects, `extension-research-2026-10-30/SUMMARY.md` §Defect check)
+  2. master `a7837a2a` (gates ports), then `v3.0-harness-cpu` @69f007c5 (C-H1..H5)
+  3. `v3.0-memory-cpu` @e4ac137a (C-A1 readLayout, C-D4 promiseAddressee, C-D2 corpus)
+  4. `v3.0-33-threads` @086e9806 (plan 33)
+  5. `v3.0-34-grounding` @a955e6e5 (plan 34 + plan 31 arms)
+  6. `v3.0-a3-compaction` @6f1d8433 (plan 40)
+  7. `v3.0-32-skip` @c3b52eb9 (plan 32), then master `3d8c5280` (TavernOS check)
+- Conflicts and resolutions:
+  - 33 vs memory-cpu: source files (`memory/contract.ts`, parse files, `chapterKit.ts`) auto-merged; the stable-first read
+    (C-A1) dropped 33's `[deferred]` lines because it renders the arc section with no arcs listed. Fixed:
+    `renderArcContractSection` takes `deferrable`, stable-first passes `openArcs.length > 0`. `test/goldens/read-prompt/
+    classic.json` + `stable-first.json` re-recorded on the merged contract (classic = today's default read incl. 33).
+  - 34 and 32 vs 33/31: settings model/types/baseline-settings, `features/registry.ts` lists and `featureControls`
+    entries unioned (`deferrals`, `deferredOutOfPrompt`, `historyNotes`, `outwardNarration`, `talk.swipeContrast`,
+    `talk.skipAhead`); `gpu-queue-2026-10-30.md` keeps every row of both sides.
+  - 40 vs 34 in `runtime/wiring/talk.ts`: both run in the interceptor; order fold -> `chapters.compact` -> history notes
+    (notes land on the compacted rows; both off by default).
+  - Budgets after merging: `settingsCopy.ts` split (`settingsCopyTools.ts`, S3); skip-ahead feature moved to
+    `features/skipFeatures.ts` and `buildCastNames` to `runtime/castNameMap.ts` (S3 on `registry.ts`,
+    `snapshotBuilder.ts`); plan 32's HUD-card skip button moved to the kit `Button` (raw-button ratchet, behaviour
+    unchanged, id kept). memoryCoordinator stayed within 560.
+  - Generated files regenerated, never hand-merged: `pages.generated.ts` + `docs/guide/author/` (`npm run docs:guide`),
+    settings reference + README tables (`npm run docs:settings`), `test/goldens/arrival-findings.json`
+    (`SO_RECORD_ARRIVAL_GOLDEN=1`).
+- Bundle: `dist/index.js` 1,283,619 B (budget 1,300,000, unchanged).
+- Full gate, once, no `--resume`, Storybook included: `npm run gates -- --serial` on `bb9bb53a`:
+  `gates: all green in 1315.6s` (11 steps; jest 958 suites / 10965 passed, 1 skipped; Storybook 186 suites / 1064).
+- Ship off pending ratings (built, default off): `extraction.readLayout`, `extraction.promiseAddressee`,
+  `memory.deferredOutOfPrompt`, `memory.historyNotes`, `memory.outwardNarration`, `talk.swipeContrast`,
+  `memory.chapters.compact`, `talk.skipAhead`. GPU rows in `gpu-queue-2026-10-30.md`.
+- Owner decisions open from the defect check:
+  - Regenerate after a trailing system row (group `regenerateGroup()` keeps SO's trailing row; new round lands under it):
+    confirmed; the transition note is fixed 2026-10-31 (§Owner answers 2026-10-31); image placement `"message"` still open.
+  - Mid-chat-started story (`storyStart` > 0) now folds nothing; owner may want pre-story rows folded too.
+- Not run here: no GPU, lanes, staging or model calls; live gates for 31/32/33/34/40 stay owed (queue rows).
+
+## Owner answers 2026-10-31
+
+Branch `v3.0-owner-1031` (owner "as recommended"): HF-REGEN for the `/comment` transition note, player Q1-Q3
+(`29-ui-rework.md` §Owner answers 2026-10-31).
+
+- HF-REGEN: the note is never the last chat row. `EffectsApplier.announceText` queues it (chat id, active checkpoint, the
+  row it followed) in a `TransitionNoteQueue` (`runtime/transitionNotes.ts`), which posts it on the next `GENERATION_STARTED` of type `normal` (not dry, never swipe,
+  continue, regenerate, quiet, impersonate) and before an NPC reply of the entered checkpoint. ST emits that event before
+  the player's row and before each group member's reply (`script.js:4299`, user row sent later inside `Generate`), so the
+  note lands after the reply that moved the story and before the next row. The reply stays last: swipe arrows stay on it and
+  group Regenerate deletes it as usual (`group-chats.js:167-188` stops only at a system row). Dropped with a journal line when
+  the row it followed is gone (Regenerate deleted it), the checkpoint moved back, another chat is open, or notes were switched
+  off. Wiring: `wiring/generation.ts` onStarted awaits `runtimeManager.postNotes` (in `managerDelegates.ts`, manager budget
+  unchanged). Setting copy updated (settings reference regenerated).
+- Tests: `effectsApplier.test.ts` "v3.0 HF-REGEN" (queue, type filter, Regenerate drop, rollback/chat/off drops, mid-round
+  control) and the L2 J1.7 block; `runtimeManager.test.ts` announcement + C7 order; census row `wiring/generation.ts#onStarted`.
+- Not changed here: image placement `"message"` (fixed later the same day, §CPU batch 2026-10-31); `test/scenarios/v30-hf-regen.json`
+  stays the host repro (it posts its own `/comment`).
+- Live: run 2026-10-31 on master `0f1c2da5` (staged), no-model lane 30, `test/scenarios/v30-hf-regen-lane.json`
+  (`--sandbox --group "Group: Arin, DM Narrator"`, SO-UI fixture story), PASS twice in a row:
+  - announce switched on through `#so-announce-transitions` (Settings → Display, setting-toggle), restored after;
+  - `/cp set road_told true`, then a `/sendas` reply commits the boundary that fires camp → dawn: the note is queued, the reply stays
+    the last row, no system row;
+  - ST's own `Generate('normal')` (no backend: `online_status` `no_connection`, so it emits `GENERATION_STARTED` and returns; no
+    player row, no reply) posts `◈ Dawn` directly under that reply; the member's reply is a `/sendas` stand-in (no model);
+  - `/addswipe` on that last reply works (ST refuses it on a system row), swipe arrows show, pointer swipe right to the added swipe
+    and back left work; ST hides the arrows at Generate's start and the no-backend return skips the end of round that shows them,
+    so the scenario calls ST's `showSwipeButtons` there (recorded `swipesHiddenByNoBackendReturn: true`);
+  - ST's Regenerate as a pointer click (`#options_button` → `#option_regenerate`) deletes exactly the last reply and stops at the note;
+    the reply the note follows is unchanged.
+  - Cleanup: sandbox chat deleted, library 0, mirror books 0, reap prompts 0, residue clean; run-header diff around the batch shows
+    only the open chat moving (page on the welcome screen before, on the toy group after); inventories unchanged. Lane stopped.
+  - Not covered without a model: the real-reply order (note before the player row, then the member reply) and Regenerate's new
+    round; those rest on jest and ST source as before.
+- Gates: `npm run gates:quick` green (55.3s). `npm run gates` (no `--resume`, Storybook included): run 1 red (codeHealth S3: `effectsApplier.ts` over the file budget, queue moved to `TransitionNoteQueue`), run 2 all green in 343.9s on `07aa15c08` (jest 11,064 passed / 1 skipped, test:debug 1,733, Storybook 191 suites / 1,133 tests, replay, release, plugin, lint, typechecks, build). Not staged.
+
+## Adolion pin merge 2026-10-31
+
+- Branch `v3.0-adolion-pin-1031` `2aa4a4f3` (pin `e11ceb95`, regenerated charters, cards doc, runs index; no campaign content here), master `1ccb416b` merged.
+- `npm run gates:quick` green (125.0s). `npm run gates` (no `--resume`, Storybook included): all green in 410.2s (jest 11,064 passed / 1 skipped, test:debug 1,733, Storybook 191 suites / 1,133 tests, replay, release, plugin, lint, typechecks, build).
+- Not staged, not reinstalled into any ST; lanes reseed from the new pin on their next `adolion-fresh.mts seed`.
+
+## CPU batch 2026-10-31 (v3.0-cpu-1031b)
+
+Branch `v3.0-cpu-1031b` (GPU paused: no model lanes, controller, ComfyUI or image jobs; nothing staged into ST).
+
+- HF-REGEN live check: see §Owner answers 2026-10-31, Live (PASS twice on lane 30, scenario `test/scenarios/v30-hf-regen-lane.json`).
+- Image rows never the last row: a picture posted as its own chat row (placement `"message"`, or `"inline"` with no reply to attach to,
+  also the prepared-cast tool) waits in `ImageRowQueue` (`src/image/imageRows.ts`, host singleton `imageRowsHost.ts` `placeImage`) and
+  posts on the next `GENERATION_STARTED` of type `normal` (same `postsBeforeGeneration` rule as the transition note), before the player's
+  row, so the reply stays last for swipe and Regenerate. Dropped, with the picture file deleted, when another chat is open, the row it
+  followed is gone (Regenerate) or the reply it illustrates changed (swipe, edit); a refused post is logged and keeps the file. Subscribed
+  in `image/start.ts`, cleared (files deleted) when images stop. Setting copy for placement updated, settings reference regenerated.
+  Tests: `src/image/imageRows.test.ts`. Not live (needs image generation); waiting rows do not survive a reload (file stays orphaned).
+- `laneLoadAndStops.test.mts` flake: `revealSettingsControl` (`so-ui.mts`) takes `now`/`sleep`; both poll tests run on a fake clock and
+  assert exact read counts (7 reads over 30 ms at 5 ms; mounted on the third read). No wall time left in the test.
+- UI defects from the 29 p3 record: see `29-ui-rework.md` §CPU batch 2026-10-31.
+- Found while screenshotting, fixed: the lazy-failure icon rule in `styles/status.css` held a raw form feed instead of `\f057` (since
+  29 p3 `7f0bf930`). In the Tailwind sheet that is a bad string, so Chrome dropped every rule after it up to the stylesheet's recovery:
+  all scoped utilities (`flex-col`, `flex-wrap`, ...). Visible as a collapsed Studio (graph toolbar and checkpoint editor squeezed
+  into one-letter columns) on master `0f1c2da5` too (lane 30, staged build). Two tests held raw backspaces where `\b` was meant
+  (`settingsReference.test.ts`, `guide.test.ts`), so their regexes never matched; with a real `\b` the guide check passes and the
+  settings check's `Settings` prefix contradicted its own next line (rows read "Settings → Features → …"), so it now forbids only the
+  removed "Story drawer". Guard `src/runtime/controlChars.guard.test.ts` (no C0 control characters in src text, planted control).
+- Sprite copy list (owner): `so-sprite-copy.mts` default dry run, set `so_presentation_v1`, from lanes 42, 35 and 31 (the three holding it):
+  109 files each, copy 0, same 109, conflict 0: the owner's install already has every file. Nothing written to the owner install
+  (reports in each lane's `debug/sprite-copy/`). List: `C:\dev\so-lanes\sprite-copy-dryrun-1031.txt`.
+- Gates: `npm run gates:quick` green per item. `npm run gates` (no `--resume`, Storybook included): run 1 red (test:debug: the worktree's
+  copied campaign story index was built at the old pin `c5723c53`, rebuilt with `so-session.mts index` at `e11ceb95`; jest: errorCopy row
+  for the image drop log, arrival golden missing the new scenario; Storybook: four image stories failed on `start.ts` importing
+  `stHost/events`, the subscription moved into `stHost/imageSurface.ts` `onGenerationStart`, mocked), run 2 all green in 382.5s on
+  `2cf25175` (jest 11,076 passed / 1 skipped, test:debug 1,734, Storybook 191 suites / 1,135 tests, replay, release, plugin, lint,
+  typechecks, build). Not staged, not installed.
+
+### Image rows across a reload (owner 2026-10-31)
+
+- A queued picture row's file path is kept in the open chat's metadata (`story_orchestrator_image_rows` `{chatId, paths}`, same lifetime as
+  the row, beside `story_orchestrator_image`; `stHost/image.ts` `imageRowRecord`/`imageWriteRowRecord`, WriteResult). Queue adds and saves;
+  a post drops the path before `imagePlace`, so the posted row and the record land in one chat save; a refused post re-adds it; drops and
+  `clear` forget a path once its delete succeeded (a 404 counts as removed).
+- `ImageRowQueue.sweep(chatId, owns)` runs at start and whenever the open chat changes (`image/start.ts`, manager subscription,
+  `beginRun(manager.getOwnership())` checked with the chat id before each delete and the record write): a recorded path still waiting in
+  this page is skipped, one any message shows (`extra.media` url or text) is kept and forgotten, the rest deleted through `imageDelete`;
+  a failed delete stays recorded for the next load. Placement copy never mentioned reload, unchanged.
+- Tests: `src/image/imageRows.test.ts` (13; reload with a pending path deletes it, a posted path is kept, waiting/other chat/lapsed run
+  skipped, failed delete kept). errorCopy row for the discard catch. Not run live (needs image generation).
+- Gates: `npm run gates:quick` green. `npm run gates` (no `--resume`, Storybook included): run 1 red (jest: errorCopy row missing), run 2
+  all green in 334.0s on `812cb196` (jest 11,081 passed / 1 skipped, test:debug 1,734, Storybook 1,135, replay, release, plugin, lint,
+  typechecks, build). Not staged, not installed.
+
+## Quests and consequences wave (plans 48-55, 2026-11-08)
+
+Source: owner conversation with Astra 2026-11-08 ("make better quests that properly integrate into the story ... not
+just to drive the player from A to B"). Claims checked against master `1aaa7ca09`: 17 accurate, 5 partly, 0 wrong
+(48 §Review). Second opinion: codex `gpt-6.1-sol`, applied (48 §Second opinion). Every feature is its own switch, on
+by default. Floors are declared in each plan before any measurement. PLANNED, docs only, not scheduled.
+
+- 48 `48-quest-resolutions.md`: named resolutions separate from lifecycle, precedence instead of array order,
+  conditional consequences in one boundary snapshot, resolution refs in gates/echoes/requires, Studio matrix +
+  simulator, wizard recipe, guide. L, CPU + 1 h GPU journey. First.
+- 49 `49-situations-and-pressures.md`: stakeholders on cast/factions, codex discoveries, pressures on events and story
+  time only, optional/alternative steps. M. After 48.
+- 50 `50-adaptive-agendas.md`: priorities, methods with abandon conditions, agenda ends, NPC-to-NPC commitments. M.
+  After 48, parallel with 49.
+- 51 `51-consequence-aware-director.md`: code-built candidates with recorded causes, seeded selection, frozen choice
+  record. M. After 48 + 54.
+- 52 `52-pacing-engagement-signals.md`: classify quiet stretches before escalating; escalation only from established
+  pressures. M. Parallel with 48.
+- 53 `53-belief-trust-world-pressures.md`: research stub (informants, trust, faction objectives). Not scheduled.
+- 54 `54-story-record.md`: what happened / why / who knows / what is open, a projection over existing stores. S-M. With
+  48.
+- 55 `55-situation-recipes.md`: six original recipes as guide + wizard knowledge, plus licence findings (links only,
+  nothing bundled). S-M. After 48's schema is fixed.
+
+Recommended order: 48 + 54 → 55 → 49 ∥ 50 → 51; 52 any time; 53 waits for a playtest flag.
+
+## Harvest 2026-11-15 follow-ups (plans 56-63)
+
+- Source: `56-harvest-2026-11-15.md`; A1-A3 built 2026-11-15 (`4a7c36717`).
+- The rest is PLANNED, docs only, not scheduled.
+- Every play-prompt change waits for a blind rating.
+
+Plans:
+
+- 57 `57-harvest-suspected-defects.md`: swipe-number revision keys, construction-only loops, empty-reasoning thought leak, flashback
+  time, JSON decorative spaces. Fixture first. S, CPU.
+- 58 `58-extension-conflict-rows.md`: WorldsApart, Deslopper rewrite mode, Deep Swipe Repair rows; "open in editor" link. S, CPU.
+- 59 `59-prose-measures-and-repairs.md`: offline prose-measure scorer beside every rating (first); deterministic repairs, prompt-copy
+  cleaning and retold-line cut, each rated before on. S then M.
+- 60 `60-checks-and-quest-offers.md`: authored weak cost, push a miss, advantage, quest accept chip, label holds, lore on public state.
+  S-M.
+- 61 `61-cited-memory.md`: cited canon, removal evidence, merge citations, quote folding. M; real-LLM measurement.
+- 62 `62-image-identity-and-scene-audio.md`: tagger, art direction, blink swaps (wait for the image track); scene audio. S-M.
+- 63 `63-offstage-messages.md`: phone tab stub; owner question.
+
+Recommended order: 57 ∥ 58 → 59 D1 → 60 → 61; 62 H1 any time; 62 F rows and 63 wait for the owner.
+
+## Harvest 2026-11-27 (plan 64)
+
+- Source: `64-harvest-2026-11-27.md`, `extension-research-2026-11-27/SUMMARY.md`.
+- Scope: 9 new and 23 updated repos; chami-scene-plugin excluded (SUSPICIOUS).
+- Defects A1-A3 (code path confirmed, fixture first) and B1 (fixture needed).
+- Conflict rows G4-G8 go to 58.
+- Candidates D-G. PLANNED, docs only.
+- Review of 49-64 and one build order: `65-review-2026-11-27.md`.
+- Memory extraction spike, stage 0 (diagnosis, eval set, stage-1 plan): `66-memory-spike.md`.
+
+## Model default 2026-11-27
+
+- 2026-11-27 (owner): default Sol moves to gpt-6.2-sol; ratings before this date used 6.1-sol, so cross-date rating comparisons carry a rater change. Live PONG/authoring proof on 6.2-sol OWED (subscription quota reached 2026-11-27).
+- Live proof 2026-11-27 (after quota returned, master 256a9bbee): one `complete` call through the harness plugin's own service (`createHarnessService` + `validateComplete`, role `authoring`, model = `DEFAULT_MODELS.opencode[0]` = `openai/gpt-6.2-sol`, OpenCode service via `@opencode/client`; plugin code = the installed copy, byte-identical to master; no ST server, no lane, no GPU): `ok`, text `PONG`, served model `openai/gpt-6.2-sol`, finish `stop`, 3171 ms, usage 359 in / 6 out. Proof no longer owed.

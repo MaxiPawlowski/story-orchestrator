@@ -1,9 +1,10 @@
 import { keptStagedFrom, type EngineHistory, type EngineState } from "./engine";
 import {
   CODEX_PAGES, observationIdentity, observationKey, observationMissedKey, codexArmedKey, codexEntryKey, codexFactKey, codexReturnKey, isCodexKey, isObservationKey,
-  factionMoveKey, questClosedKey, questRewardKey, STORY_DISPLAY_TOGGLES,
+  factionMoveKey, STORY_DISPLAY_TOGGLES,
   type CodexEntry, type CodexPage, type NormalizedStory, type PrimitiveValue, type TalkControl, type Transition,
 } from "./schema";
+import { diffQuests } from "./questDiff";
 import { qualityAccepts } from "./blackboard";
 import { gateLeaves } from "./gates";
 import { gameLayer } from "./validate/gameLayer";
@@ -23,8 +24,9 @@ export type StoryDiffCode =
   | "roster-member-removed" | "requirements-changed" | "stagecraft-changed" | "features-changed"
   | "story-objective-block-changed" | "story-display-changed" | "story-presence-changed" | "story-kind-changed" | "visual-packs-changed"
   | "scene-read-changed" | "player-card-changed" | "player-profile-changed" | "lore-select-changed"
-  | "house-rules-changed" | "talk-defaults-changed" | "arc-template-changed" | "arc-bridges-changed" | "chapters-changed" | "game-changed"
-  | "quest-removed" | "quest-removed-closed" | "quest-reward-changed-earned" | "check-changed" | "codex-changed"
+  | "house-rules-changed" | "talk-defaults-changed" | "backdrop-defaults-changed" | "arc-template-changed" | "arc-bridges-changed" | "chapters-changed" | "game-changed"
+  | "quest-removed" | "quest-removed-closed" | "quest-resolution-removed-reached" | "quest-consequence-changed-applied"
+  | "quest-consequence-effects-changed-applied" | "quest-threshold-changed-reached" | "quest-threshold-effects-changed-reached" | "check-changed" | "codex-changed"
   | "factions-changed" | "faction-move-changed-applied"
   | "codex-entry-removed" | "codex-entry-replaced" | "codex-fact-removed" | "codex-fact-replaced"
   | "codex-fact-edited" | "codex-return-removed" | "codex-return-replaced" | "codex-return-edited"
@@ -300,23 +302,6 @@ const diffRoster = (ctx: DiffContext) => {
   });
 };
 
-const diffQuests = ({ previous, next, values, push }: DiffContext) => {
-  const after = new Map((next.quests ?? []).map((quest) => [quest.id, quest]));
-  for (const quest of previous.quests ?? []) {
-    const kept = after.get(quest.id);
-    const closed = values[questClosedKey(quest.id)];
-    if (!kept) {
-      const verb = closed === "done" ? "finished" : "failed";
-      if (typeof closed === "string") push("invalidating", "quest-removed-closed", `quests.${quest.id}`, `“${quest.title}” is gone from the story, and this chat already ${verb} it.`);
-      else push("compatible", "quest-removed", `quests.${quest.id}`, `“${quest.title}” left the story; this chat stops tracking it.`);
-      continue;
-    }
-    if (values[questRewardKey(quest.id)] === true && !sameValue(quest.reward, kept.reward)) {
-      push("compatible", "quest-reward-changed-earned", `quests.${quest.id}.reward`, `The reward for “${quest.title}” changed; this chat already received the old one and is not given the new one.`);
-    }
-  }
-};
-
 const diffFactions = (ctx: DiffContext) => {
   const { previous, next } = ctx;
   if (sameValue(previous.factions, next.factions)) return;
@@ -441,6 +426,7 @@ const diffStoryFields = (ctx: DiffContext) => {
   if (!sameValue(previous.lore_select, next.lore_select)) push("compatible", "lore-select-changed", "lore_select", "What lore-select may judge, or whether it excludes unpicked entries, changed.");
   if (!sameValue(previous.house_rules, next.house_rules)) push("compatible", "house-rules-changed", "house_rules", "What the narrator is held to changed.");
   if (!sameValue(previous.talk_defaults, next.talk_defaults)) push("compatible", "talk-defaults-changed", "talk_defaults", "The story's default pacing profile or speech budget changed.");
+  if (!sameValue(previous.backdrop_defaults, next.backdrop_defaults)) push("compatible", "backdrop-defaults-changed", "backdrop_defaults", "The story's default animated backdrop changed.");
   if (!sameValue(previous.scene_read, next.scene_read)) push("compatible", "scene-read-changed", "scene_read", "The scene tracker's places or times changed.");
   if (!sameValue(previous.player?.card, next.player?.card)) push("compatible", "player-card-changed", "player", "The player’s public character fields changed.");
   if (!sameValue({ ...previous.player, card: undefined }, { ...next.player, card: undefined })) {

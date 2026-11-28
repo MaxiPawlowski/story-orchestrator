@@ -2,6 +2,7 @@ import { openPhase, PLAYER_TURNS_KEY, playerTurnsBetween, type Checkpoint, type 
 import { playerTurnIds } from "./agencyRecovery";
 import type { ChanceSeams } from "./chance";
 import { gameLayer } from "@engine/validate/gameLayer";
+import { checkPushOn, pushWrites, withPushes } from "./checkPush";
 
 type TurnWindow = Pick<EngineState, "checkpointStartedMessageId" | "lastMessageId">;
 
@@ -15,7 +16,8 @@ export const deriveQualities = (chance: ChanceSeams, story: () => NormalizedStor
   (view: DerivedQualityView): Array<{ q: string; v: PrimitiveValue }> => {
     const loaded = story();
     const life = loaded?.life ? gameLayer()?.life.deriveLife(loaded, view, chat()) ?? [] : [];
-    return [...chance.derive(view), ...playerTurnValues(loaded, view, chat()), ...life];
+    const pushes = pushWrites(loaded, view, chat(), checkPushOn());
+    return [...pushes, ...chance.derive(withPushes(view, pushes)), ...playerTurnValues(loaded, view, chat()), ...life];
   };
 
 export const shownPlayerText = (checkpoint: Checkpoint | null | undefined, state: TurnWindow | null, chat: readonly unknown[]): string | null =>

@@ -7,7 +7,9 @@ import { spikeSeams } from "../spikeSeams";
 import type { JudgeRuntime } from "../judge";
 import { routedProfileId } from "../requestBudget";
 import { runtimeManager } from "../runtimeManager";
-import { DIRECTOR_MAX_TOKENS, TalkController, type TalkControlHost } from "../talkControl";
+import type { TalkControlHost } from "../talkControl";
+import { DIRECTOR_MAX_TOKENS } from "../talkChain";
+import { loadTalkKit, talkKit } from "../talkPort";
 import { promptCost } from "../promptCost";
 import type { Disposers, LiveParts, WindowAccess } from "./types";
 import { presentRosterIds } from "../whereabouts";
@@ -16,6 +18,8 @@ import { speechRows } from "@talk/index";
 import { entryKey } from "../effectsApplierHost";
 import { consequenceSince } from "../speechConsequence";
 import { isThoughtOnlyReply, residueTags } from "../emptyReply";
+import { withholds } from "../generationLifecycle";
+import { readCoverageEnd } from "@extraction/readCursor";
 
 const talkHost = (live: LiveParts, judgeRuntime: JudgeRuntime, { chatLastId, recentTurns }: WindowAccess): TalkControlHost => ({
   isGroupChat: () => Boolean(getActiveGroup()),
@@ -77,20 +81,73 @@ export const startKeepLastQuestion = (disposers: Disposers) => {
   const pass = { stop: null as (() => void) | null, disposed: false };
   disposers.push(() => { pass.disposed = true; pass.stop?.(); });
   void import("../keepLastQuestionLive").then(({ startLiveKeepLastQuestion }) => { if (!pass.disposed) pass.stop = startLiveKeepLastQuestion(); });
+  const voice = { stop: null as (() => void) | null, disposed: false };
+  disposers.push(() => { voice.disposed = true; voice.stop?.(); });
+  void import("../crossVoiceLive").then(({ startLiveCrossVoice }) => { if (!voice.disposed) voice.stop = startLiveCrossVoice(); });
+  const prose = { stop: null as (() => void) | null, disposed: false };
+  disposers.push(() => { prose.disposed = true; prose.stop?.(); });
+  void import("../proseRepairLive").then(({ startLiveProseRepairs }) => { if (!prose.disposed) prose.stop = startLiveProseRepairs(); });
+};
+
+const trials = {
+  disposed: false,
+  contrast: null as { arm: (type: string, withheld: boolean) => boolean; dispose: () => void } | null,
+  notes: null as ((rows: Array<Record<string, unknown>>, type: string, withheld: boolean) => number) | null,
+  stopEcho: null as (() => void) | null,
+};
+
+export const startPromptTrials = (disposers: Disposers) => {
+  trials.disposed = false;
+  disposers.push(() => {
+    trials.disposed = true;
+    trials.contrast?.dispose();
+    trials.stopEcho?.();
+    trials.contrast = null;
+    trials.stopEcho = null;
+  });
+  void import("../historyNotesLive").then(({ applyLiveHistoryNotes, startLiveHistoryNotes }) => {
+    if (trials.disposed) return;
+    trials.notes = applyLiveHistoryNotes;
+    trials.stopEcho = startLiveHistoryNotes();
+  });
+};
+
+const armSwipeContrast = async (type: string) => {
+  if (type !== "swipe" || trials.disposed || runtimeManager.getEffectiveSettings().talk.swipeContrast !== true) return;
+  if (!trials.contrast) {
+    const { startSwipeContrast } = await import("../swipeContrastHost");
+    if (trials.disposed) return;
+    trials.contrast ??= startSwipeContrast();
+  }
+  trials.contrast.arm(type, withholds(type));
+};
+
+const noteHistory = (chat: unknown[], type: string) => {
+  if (runtimeManager.getEffectiveSettings().memory.historyNotes !== true || !trials.notes) return;
+  const added = trials.notes(chat.filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === "object"), type, withholds(type));
+  if (added) log.debug("history notes", added);
 };
 
 export const startTalk = (live: LiveParts, judgeRuntime: JudgeRuntime, window: WindowAccess, onLoreIntercept: (type: string, aborted: boolean) => Promise<void>) => {
-  live.talk = new TalkController(talkHost(live, judgeRuntime, window));
+  const host = talkHost(live, judgeRuntime, window);
+  const kit = talkKit();
+  if (kit) live.talk = new kit.TalkController(host);
   globalThis.talkControlInterceptor = gatedInterceptor(live.loudGate, () => Boolean(getActiveGroup()), async (chat, contextSize, abort, type) => {
     live.interceptEntry?.(type);
     runtimeManager.cueSwipe(type, (getContext().chat?.length ?? 0) - 1);
     promptCost.noteGenerationBudget(contextSize);
     let aborted = false;
     await live.talk?.intercept((immediate) => { aborted = true; abort(immediate); }, type);
+    if (!aborted) await armSwipeContrast(type);
     await live.draftedBeat.settle();
     await onLoreIntercept(type, aborted);
     if (!aborted && Array.isArray(chat)) await runtimeManager.chapters.recall(chat, type);
     const folded = !aborted && Array.isArray(chat) ? runtimeManager.chapters.fold(chat, type, getContext().chat ?? []) : null;
     if (folded) runtimeManager.noteFolded(folded.folded);
+    if (!aborted && Array.isArray(chat)) await runtimeManager.chapters.primeCompaction(chat, type, contextSize);
+    if (!aborted && Array.isArray(chat)) runtimeManager.chapters.compact(chat, type, getContext().chat ?? [], contextSize, readCoverageEnd(runtimeManager.getExtractionAudits()));
+    if (!aborted && Array.isArray(chat)) noteHistory(chat, type);
   }, () => log.warn("speaker direction: a second reply started while one was already being written; it was stopped so the model is asked once"), holdForChat);
+  const interceptor = globalThis.talkControlInterceptor;
+  if (!kit) void loadTalkKit().then(({ TalkController }) => { if (globalThis.talkControlInterceptor === interceptor) live.talk = new TalkController(host); });
 };

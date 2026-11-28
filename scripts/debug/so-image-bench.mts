@@ -12,10 +12,10 @@ import { expressionPrompt, raterPrompt, readExpressionRating, readRating, summar
 const USAGE = `Usage: node scripts/debug/so-image-bench.mts edges <raw dir> --out <dir>
        node scripts/debug/so-image-bench.mts seams <raw dir>
        node scripts/debug/so-image-bench.mts sheets <raw dir> --out <dir>
-       node scripts/debug/so-image-bench.mts rate <sheets dir>... [--model gpt-6.1-sol]
+       node scripts/debug/so-image-bench.mts rate <sheets dir>... [--model gpt-6.2-sol]
        node scripts/debug/so-image-bench.mts eyes <raw dir>
        node scripts/debug/so-image-bench.mts expression-sheets <capture dir> --out <dir> [--seed n]
-       node scripts/debug/so-image-bench.mts rate-expressions <sheets dir> [--model gpt-6.1-sol]
+       node scripts/debug/so-image-bench.mts rate-expressions <sheets dir> [--model gpt-6.2-sol]
 
 Plan 80 bench, CPU only. Walks <raw dir>/<character>/<set>/*.png for full-body sprites (base sets and lp_/look_ sets,
 not anim- frames or busts), runs the edge clean-up, and writes edges.json (fringe and bright-fringe counts before and
@@ -259,9 +259,9 @@ else if (command === 'eyes' && dir && existsSync(dir)) await eyes(resolve(dir));
 else if (command === 'expression-sheets' && dir && existsSync(dir) && outAt > 0) await expressionSheets(resolve(dir), resolve(process.argv[outAt + 1]),
   process.argv.includes('--seed') ? Number(process.argv[process.argv.indexOf('--seed') + 1]) : 81);
 else if (command === 'rate-expressions' && dir) await rateExpressions(process.argv.slice(3).filter((arg, at, all) => !arg.startsWith('--') && all[at - 1] !== '--model').map((arg) => resolve(arg)),
-  process.argv.includes('--model') ? process.argv[process.argv.indexOf('--model') + 1] : 'gpt-6.1-sol');
+  process.argv.includes('--model') ? process.argv[process.argv.indexOf('--model') + 1] : 'gpt-6.2-sol');
 else if (command === 'rate' && dir) await rate(process.argv.slice(3).filter((arg, at, all) => !arg.startsWith('--') && all[at - 1] !== '--model').map((arg) => resolve(arg)),
-  process.argv.includes('--model') ? process.argv[process.argv.indexOf('--model') + 1] : 'gpt-6.1-sol');
+  process.argv.includes('--model') ? process.argv[process.argv.indexOf('--model') + 1] : 'gpt-6.2-sol');
 else if (command === 'sheets' && dir && existsSync(dir) && outAt > 0) await sheets(resolve(dir), resolve(process.argv[outAt + 1]));
 else if (command !== 'edges' || !dir || outAt < 0 || !existsSync(dir)) { console.log(USAGE); process.exit(command ? 1 : 0); }
 else await edges(resolve(dir), resolve(process.argv[outAt + 1]));

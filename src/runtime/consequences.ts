@@ -1,8 +1,9 @@
 import {
-  checksById, evaluateGate, LIVING_PREFIX, milestoneEarned, questStatus, valueReader,
+  checksById, evaluateGate, LIVING_PREFIX, milestoneEarned, questEnding, questEndings, questStatus, valueReader,
   type AppliedQueueEntry, type BoundaryLogEntry, type EngineState, type GateLeaf, type GateNode, type NormalizedStory, type NormalizedTransition,
   type Milestone, type PrimitiveValue, type Quest, type QuestStatus, type RecapText, type StoryCheck, type Transition,
 } from "@engine/index";
+import { actPairs, parseActLog } from "@engine/socialActs";
 import { gameLayer } from "@engine/validate/gameLayer";
 import { playerRowRevision } from "@extraction/playerSpan";
 import { questMoveText } from "@features/gameCopy";
@@ -121,17 +122,17 @@ const transitionCause = (story: NormalizedStory, entry: BoundaryLogEntry, fired:
 };
 
 const questGates = (quest: Quest, to: QuestStatus): Array<GateNode | undefined> | null => {
-  if (to === "done") return [quest.visible_when, quest.done_when];
-  if (to === "failed") return quest.failed_when ? [quest.visible_when, quest.failed_when] : null;
   if (to === "active") return quest.visible_when ? [quest.visible_when] : null;
   if (to === "offered") return quest.offered_when ? [quest.offered_when] : null;
-  return null;
+  const ending = questEnding(quest, to);
+  if (!ending) return null;
+  return ending.from.includes("active") ? [quest.visible_when, ending.when] : [ending.when];
 };
 
 const questCause = (quest: Quest, to: QuestStatus, before: Values, after: Values, entry: BoundaryLogEntry): CauseRef[] => {
   const gates = questGates(quest, to);
   const steady = (gate: GateNode | undefined) => !gate || holds(gate, before) === holds(gate, after);
-  const quiet = to === "offered" ? steady(quest.visible_when) : (to === "failed" || steady(quest.failed_when)) && (to === "done" || to === "failed" || steady(quest.done_when));
+  const quiet = to === "offered" ? steady(quest.visible_when) : questEndings(quest, true).every((ending) => ending.id === to || steady(ending.when));
   return gates && quiet ? decidingCause(gates, before, after, entry) : [];
 };
 
@@ -171,12 +172,18 @@ const checkRefs = (story: NormalizedStory, entry: BoundaryLogEntry, records: rea
 
 const agendaRefs = (story: NormalizedStory, entry: BoundaryLogEntry) => (story.life
   ? gameLayer()?.life.landedSteps(story, entry.before.blackboard.values, entry.after.blackboard.values) ?? [] : [])
-  .map((landed) => ({ kind: "agenda" as const, id: `${landed.memberId}:${landed.agendaId}:${landed.index}`, visible: landed.step.public === true, authored: false, causes: [] }));
+  .map((landed) => ({ kind: "agenda" as const, id: landed.ref, visible: landed.step.public === true, authored: false, causes: [] }));
+
+const actRefs = (story: NormalizedStory, entry: BoundaryLogEntry) => actPairs(story.life).flatMap((pair) => {
+  const before = new Set(parseActLog(entry.before.blackboard.values[pair.log]).map((item) => `${item.boundary}:${item.act}`));
+  return parseActLog(entry.after.blackboard.values[pair.log]).filter((item) => !before.has(`${item.boundary}:${item.act}`))
+    .map((item) => ({ kind: "act" as const, id: item.act, from: pair.by, to: pair.to, visible: true, authored: false, causes: [] }));
+});
 
 export function deriveRefs(story: NormalizedStory, entry: BoundaryLogEntry, records: readonly CheckRecord[] = []): EffectRef[] {
   const at = { boundary: entry.boundary, messageId: entry.context.lastMessageId, chapterId: chapterOf(story, entry.before.activeCheckpointId) };
   const fired = entry.fired && entry.source === "gate" ? [transitionRef(story, entry, entry.fired)] : [];
-  return [...fired, ...questRefs(story, entry), ...milestoneRefs(story, entry), ...checkRefs(story, entry, records), ...agendaRefs(story, entry)]
+  return [...fired, ...questRefs(story, entry), ...milestoneRefs(story, entry), ...checkRefs(story, entry, records), ...agendaRefs(story, entry), ...actRefs(story, entry)]
     .map((ref): EffectRef => ({ ...ref, ...at }));
 }
 
@@ -198,7 +205,7 @@ const agendaStep = (story: NormalizedStory, id: string) => {
 };
 
 export function neutralText(story: NormalizedStory, ref: EffectRef): string | null {
-  if (!ref.visible) return null;
+  if (!ref.visible || ref.kind === "act") return null;
   if (ref.kind === "transition") {
     const target = ref.to ? story.checkpointById[ref.to] : undefined;
     const name = target ? playerCheckpointName(target) : null;
@@ -206,7 +213,7 @@ export function neutralText(story: NormalizedStory, ref: EffectRef): string | nu
   }
   if (ref.kind === "quest") {
     const quest = indexOf(story).quests.get(ref.id);
-    return quest && ref.to && ref.to !== "hidden" ? questMoveText(ref.to as Exclude<QuestStatus, "hidden">, quest.title, quest.labels) : null;
+    return quest && ref.to && ref.to !== "hidden" ? questMoveText(ref.to, quest.title, questEnding(quest, ref.to)?.label) : null;
   }
   if (ref.kind === "milestone") {
     const milestone = indexOf(story).milestones.get(ref.id);
@@ -224,7 +231,10 @@ const authoredOf = (story: NormalizedStory, ref: EffectRef): RecapText | null =>
   if (!ref.authored) return null;
   if (ref.kind === "transition") return transitionById(story, ref.id)?.recap ?? null;
   if (ref.kind === "milestone") return indexOf(story).milestones.get(ref.id)?.recap ?? null;
-  if (ref.kind === "quest" && (ref.to === "done" || ref.to === "failed")) return indexOf(story).quests.get(ref.id)?.recap?.[ref.to] ?? null;
+  if (ref.kind === "quest") {
+    const quest = indexOf(story).quests.get(ref.id);
+    return (quest && ref.to ? questEnding(quest, ref.to)?.recap : null) ?? null;
+  }
   return null;
 };
 

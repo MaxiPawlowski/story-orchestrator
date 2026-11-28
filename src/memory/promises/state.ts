@@ -4,6 +4,8 @@ import {
   PROMISE_EVENT_KINDS, type OpenPromiseRef, type PlayerPromise, type PromiseEvent, type PromiseRow, type PromisesState, type PromiseStatus, type QuestStatusOf,
 } from "./types";
 
+const OPEN_QUEST_STATES: readonly string[] = ["hidden", "offered", "active"];
+
 export const createPromises = (): PromisesState => ({ rows: [] });
 
 const isBoundary = (value: unknown): value is { boundary: number } => isRecord(value) && Number.isSafeInteger(value.boundary);
@@ -37,7 +39,8 @@ export const shownQuote = (row: PromiseRow): string => [...row.events].reverse()
 export const promiseStatus = (row: PromiseRow, questStatus?: QuestStatusOf): PromiseStatus => {
   if (row.questId) {
     const status = questStatus?.(row.questId) ?? null;
-    return status === "done" ? "kept" : status === "failed" ? "broken" : "open";
+    if (status === null || OPEN_QUEST_STATES.includes(status)) return "open";
+    return status === "done" ? "kept" : status === "failed" ? "broken" : "released";
   }
   const last = row.events[row.events.length - 1];
   return !last || last.kind === "renegotiated" ? "open" : last.kind;
@@ -64,11 +67,19 @@ export const evictPromises = (state: PromisesState, horizonMessageId: number | n
   return evicted.length ? { rows: state.rows.filter((row) => !evicted.includes(row)) } : state;
 };
 
+const dueOf = (row: PromiseRow, storyDay: number | null | undefined): PlayerPromise["due"] | undefined => {
+  const dueDay = row.deadline?.dueDay;
+  if (typeof dueDay !== "number" || typeof storyDay !== "number" || storyDay < dueDay) return undefined;
+  return storyDay > dueDay ? "overdue" : "today";
+};
+
 export const playerPromises = (state: PromisesState | undefined, nameOf: (rosterId: string) => string, questStatus?: QuestStatusOf,
-  questTitle?: (questId: string) => string | undefined): PlayerPromise[] =>
+  questTitle?: (questId: string) => string | undefined, storyDay?: number | null): PlayerPromise[] =>
   openRows(state, questStatus).filter((row) => !row.conditional).map((row) => {
     const title = row.questId ? questTitle?.(row.questId) : undefined;
-    return { id: row.id, promisee: nameOf(row.promisee), quote: shownQuote(row), ...(row.deadline ? { deadline: row.deadline.text } : {}), ...(title ? { questTitle: title } : {}) };
+    const due = dueOf(row, storyDay);
+    return { id: row.id, promisee: nameOf(row.promisee), quote: shownQuote(row), ...(row.deadline ? { deadline: row.deadline.text } : {}), ...(due ? { due } : {}),
+      ...(title ? { questTitle: title } : {}) };
   });
 
 export const promiseHooks = (state: PromisesState | undefined, audience: SpanAudienceOf, nameOf: (rosterId: string) => string): string[] =>

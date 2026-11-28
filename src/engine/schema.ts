@@ -123,6 +123,8 @@ export interface GateNot {
   not: GateNode;
 }
 
+export type { BackdropDefaults, BackdropEffect, BackdropLayerEntry } from "./backdropSchema";
+import type { BackdropDefaults, BackdropEffect } from "./backdropSchema";
 export type { PoseEntry, PoseTag, PosePoint, StoryPoses, MemberSprites, StageMember, StoryStage, CardLayer, CardFieldBinding, CardBinding } from "./poseSchema";
 import type { StoryPoses, MemberSprites, StoryStage, CardFieldBinding, CardBinding } from "./poseSchema";
 
@@ -134,10 +136,12 @@ export interface CheckpointEffects {
   cast_changes?: unknown;
   npc_replies?: NpcReplyEffect[];
   background?: BackgroundEffect;
+  transition?: TransitionEffect;
   reasoning?: CheckpointReasoning;
   scenario?: string | null;
   card?: Record<string, Record<string, string>>;
   illustrations?: CheckpointIllustrations;
+  backdrop?: BackdropEffect;
 }
 
 export const ILLUSTRATION_PURPOSES = ["scene", "character", "portrait", "user", "background", "free"] as const;
@@ -156,6 +160,17 @@ export interface CheckpointIllustrations {
 export const CHECKPOINT_REASONING = ["off", "low", "medium", "high"] as const;
 
 export type CheckpointReasoning = (typeof CHECKPOINT_REASONING)[number];
+
+export const TRANSITION_EFFECT_KINDS = ["dissolve", "fade", "wipe", "iris", "cut"] as const;
+export type TransitionEffectKind = (typeof TRANSITION_EFFECT_KINDS)[number];
+export const TRANSITION_EFFECT_MAX_MS = 5000;
+export const TRANSITION_EFFECT_COLOR = "#000000";
+
+export interface TransitionEffect {
+  kind: TransitionEffectKind;
+  ms?: number;
+  color?: string;
+}
 
 export interface BackgroundEffect {
   name: string;
@@ -197,7 +212,7 @@ export interface AgencyPolicy {
   objective_kind: ObjectiveKind;
   /** Optional: the checkpoint to fall back to when the player refuses the prepared route. */
   alternate?: string;
-  player_attempts_only?: boolean;
+  player_attempts_only?: boolean; skip?: boolean;
 }
 
 export interface Checkpoint {
@@ -211,6 +226,9 @@ export interface Checkpoint {
   state_snapshot?: Record<string, PrimitiveValue>;
   tension_target?: TensionLevel;
   target_turn_length?: number;
+  min_turns?: number;
+  leads?: string[];
+  stuck_after?: number;
   effects?: CheckpointEffects;
   talk_control?: TalkControl;
   agency?: Partial<AgencyPolicy>;
@@ -294,6 +312,7 @@ export interface Transition {
   check?: StoryCheck;
   recap?: import("./gameSchema").RecapText;
   recap_when?: GateNode;
+  urgent?: boolean;
 }
 
 export const ROSTER_VIEWS = ["own", "omniscient"] as const;
@@ -363,6 +382,7 @@ export interface StoryRequirements {
   personas?: string[];
   members?: string[];
   lorebooks?: string[];
+  place_lore?: import("./loreBindingSchema").PlaceLore; people_lore?: import("./loreBindingSchema").LoreBindings;
 }
 
 export const STAGECRAFT_CREATE_CAP_DEFAULT = 5;
@@ -476,7 +496,8 @@ export interface Story {
   codex?: import("./codexSchema").StoryCodex; observations?: import("./observationSchema").Observation[];
   clock?: StoryClock; calendar?: import("./lifeSchema").CalendarInput;
   living?: StoryLiving; factions?: import("./factionSchema").Faction[]; norms?: import("./cueSchema").StoryNorm[];
-  talk_defaults?: StoryTalkDefaults;
+  talk_defaults?: StoryTalkDefaults; backdrop_defaults?: BackdropDefaults;
+  lore_while?: import("./loreWhileSchema").LoreWhile[];
 }
 
 export const LIVING_PREFIX = "liv_";

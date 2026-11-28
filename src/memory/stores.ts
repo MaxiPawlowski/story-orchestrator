@@ -1,6 +1,8 @@
 import { fnv1a, stableStringify } from "@runtime/hash";
 import { clearOverride, withOverride, withValidity } from "./provenance";
+import { evictWeakest, stripUseAfter, type StampAt } from "./strength";
 import { contentWords, wordOverlap } from "./words";
+import { applyNeighbourConfirms, linkNeighbourUpdates } from "./neighbours";
 import type { MemoryEntry, MemoryExpiration, MemoryStoreState, MemoryTier, MemoryWriteLogEntry } from "./types";
 
 export interface TurnRange {
@@ -40,8 +42,13 @@ const sourceKey = (entry: MemoryEntry): string | null => {
   return typeof messageId === "number" ? `${groupKey(entry.tier, entry.characterId)}:${messageId}:${hashMemoryText(entry.text)}` : null;
 };
 
-export function addMemoryEntries(state: MemoryStoreState, entries: MemoryEntry[], range: TurnRange): { state: MemoryStoreState; accepted: MemoryEntry[]; discarded: MemoryEntry[] } {
-  if (!entries.length) return { state, accepted: [], discarded: [] };
+export function addMemoryEntries(start: MemoryStoreState, incoming: MemoryEntry[], range: TurnRange): { state: MemoryStoreState; accepted: MemoryEntry[]; discarded: MemoryEntry[] } {
+  if (!incoming.length) return { state: start, accepted: [], discarded: [] };
+  const coveredBy = (log: readonly MemoryWriteLogEntry[], entry: MemoryEntry) => log.some((logged) => logged.key === groupKey(entry.tier, entry.characterId)
+    && logged.range.from <= range.from && logged.range.to >= range.to);
+  const tagged = applyNeighbourConfirms(start.entries, incoming.filter((entry) => !(entry.neighbour && coveredBy(start.writeLog, entry))));
+  const state = tagged.confirmed.length ? { ...start, entries: tagged.stored } : start;
+  const entries = tagged.incoming;
   const excludedSet = new Set(state.excluded);
   const held = new Set(state.entries.filter((entry) => !SOURCE_GONE.has(entry.provenance?.validity ?? "live")).map(sourceKey).filter((key): key is string => key !== null));
   const repeated = (entry: MemoryEntry) => {
@@ -64,6 +71,7 @@ export function addMemoryEntries(state: MemoryStoreState, entries: MemoryEntry[]
 
   const accepted: MemoryEntry[] = [];
   const writeLog: MemoryWriteLogEntry[] = [...state.writeLog];
+  tagged.confirmed.forEach((entry) => { if (!coveredBy(writeLog, entry)) writeLog.push({ key: groupKey(entry.tier, entry.characterId), range, appliedAt: Date.now() }); });
   groups.forEach((groupEntries, key) => {
     const covered = writeLog.some((entry) => entry.key === key && entry.range.from <= range.from && entry.range.to >= range.to);
     if (covered) {
@@ -74,7 +82,7 @@ export function addMemoryEntries(state: MemoryStoreState, entries: MemoryEntry[]
     writeLog.push({ key, range, appliedAt: Date.now() });
   });
   return {
-    state: { ...state, entries: [...state.entries, ...accepted], writeLog: writeLog.slice(-100) },
+    state: { ...state, entries: linkNeighbourUpdates([...state.entries, ...accepted], accepted, tagged.updates), writeLog: writeLog.slice(-100) },
     accepted,
     discarded,
   };
@@ -84,7 +92,7 @@ export function addMemoryEntries(state: MemoryStoreState, entries: MemoryEntry[]
 // a derived artifact hands back was captured after the cut and arrives carrying links
 // the cut never had.
 export function stripLinksAfter(entry: MemoryEntry, messageId: number): MemoryEntry {
-  let next = entry;
+  let next = stripUseAfter(entry, messageId);
   if (entry.supersededAt && entry.supersededAt.messageId >= messageId) {
     const { supersededBy: _by, supersededAt: _at, ...rest } = next;
     next = rest;
@@ -191,7 +199,8 @@ export function editEntryText(state: MemoryStoreState, id: string, text: string,
   return { ...state, entries: state.entries.map((entry) => (entry.id === id ? { ...entry, text, tokens: undefined, ...withOverride(entry, "edit", at, boundary) } : entry)) };
 }
 
-export function capTier(state: MemoryStoreState, tier: MemoryTier, cap: number): MemoryStoreState {
+export function capTier(state: MemoryStoreState, tier: MemoryTier, cap: number, retention?: StampAt | null): MemoryStoreState {
+  if (retention) return evictWeakest(state, tier, cap, retention);
   const tierEntries = state.entries.filter((entry) => entry.tier === tier && !entry.foldedInto);
   if (tierEntries.length <= cap) return state;
   const pinned = tierEntries.filter((entry) => entry.pinned);
@@ -218,8 +227,8 @@ export const DEFAULT_TIER_TOKEN_BUDGETS: Record<MemoryTier, number> = {
 export const NARRATOR_HOLDINGS_WINDOW = 20;
 export const NARRATOR_HOLDINGS_TOKEN_BUDGET = 1000;
 
-export function capAllTiers(state: MemoryStoreState, budgets: Record<MemoryTier, number> = DEFAULT_TIER_BUDGETS): MemoryStoreState {
-  return (Object.keys(budgets) as MemoryTier[]).reduce((next, tier) => capTier(next, tier, budgets[tier]), state);
+export function capAllTiers(state: MemoryStoreState, budgets: Record<MemoryTier, number> = DEFAULT_TIER_BUDGETS, retention?: StampAt | null): MemoryStoreState {
+  return (Object.keys(budgets) as MemoryTier[]).reduce((next, tier) => capTier(next, tier, budgets[tier], tier === "short_term" ? null : retention), state);
 }
 
 export interface ShortTermLimits {

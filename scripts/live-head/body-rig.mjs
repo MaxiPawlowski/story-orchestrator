@@ -9,7 +9,7 @@ const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const args = process.argv.slice(2), command = args[0];
 const option = (name, fallback) => { const at = args.indexOf(name); return at < 0 ? fallback : args[at + 1]; };
 const need = (name) => { const value = option(name); if (!value) throw new Error(`missing ${name}`); return value; };
-const SOL = "openai/gpt-6.1-sol";
+const SOL = "openai/gpt-6.2-sol";
 const png = (file) => readFileSync(file).toString("base64");
 const dataUrl = (file) => `data:image/png;base64,${png(file)}`;
 const size = (file) => { const b = readFileSync(file); return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) }; };

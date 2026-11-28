@@ -2,17 +2,23 @@ import { createElement } from "react";
 import type { Decorator, Preview } from "@storybook/react";
 import "./st-theme.css";
 import "../src/styles.css";
+import { installStoryParser } from "../src/engine/storyParser";
+import { parseStory } from "../src/engine/validate";
+import { loadRepairKit } from "../src/runtime/repairPort";
+
+installStoryParser(parseStory);
 
 export const mountRootFor = (title: string) => {
   if (title.startsWith("Workspace/")) return "so-workspace-root";
   if (title.startsWith("Tour/")) return "so-coach-root";
-  if (title === "Drawer/HudStrip") return "so-hud-root";
+  if (title === "Drawer/HudStrip" || title === "Drawer/HudCard") return "so-hud-root";
   if (title.startsWith("Drawer/")) return "drawer-manager";
   if (title.startsWith("Settings/")) return "story-orchestrator-settings";
   if (title.startsWith("Sprites/")) return "so-vn-root";
   if (title.startsWith("Image/Review")) return "so-image-review-root";
   if (title.startsWith("Briefing/")) return "so-briefing-root";
   if (title.startsWith("Panels/")) return "so-panels-root";
+  if (title.startsWith("Kit/")) return "so-panels-root";
   return "so-studio-root";
 };
 
@@ -32,8 +38,30 @@ const withMountRoot: Decorator = (Story, context) => {
   return createElement("div", { id: root }, createElement(Story));
 };
 
+export const THEMES = ["st-dark", "light", "macaron"] as const;
+
+const withTheme: Decorator = (Story, context) => {
+  const theme = THEMES.includes(context.globals.soTheme) ? context.globals.soTheme : "st-dark";
+  if (theme === "st-dark") delete document.documentElement.dataset.soTheme;
+  else document.documentElement.dataset.soTheme = theme;
+  return createElement(Story);
+};
+
 const preview: Preview = {
-  decorators: [withMountRoot],
+  decorators: [withMountRoot, withTheme],
+  loaders: [async () => ({ repairKit: Boolean(await loadRepairKit()) })],
+  globalTypes: {
+    soTheme: {
+      description: "SillyTavern theme",
+      toolbar: {
+        title: "Theme",
+        icon: "paintbrush",
+        items: [{ value: "st-dark", title: "ST default (dark)" }, { value: "light", title: "Light palette" }, { value: "macaron", title: "Celestial Macaron (dark)" }],
+        dynamicTitle: true,
+      },
+    },
+  },
+  initialGlobals: { soTheme: "st-dark" },
   parameters: {
     actions: { argTypesRegex: "^on[A-Z].*" },
     controls: {

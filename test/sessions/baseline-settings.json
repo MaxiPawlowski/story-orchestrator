@@ -27,12 +27,33 @@
       "replyEffort": "medium"
     },
     "pacing": {
-      "hintEnabled": true
+      "hintEnabled": true,
+      "pathArc": true,
+      "stuckLadder": true,
+      "engagement": true
     },
     "display": {
       "announceTransitions": false,
       "hudEnabled": true,
       "yourMove": true,
+      "compactThoughts": true,
+      "regenerateOwnRows": true,
+      "inChat": {
+        "dividers": true,
+        "because": true,
+        "chips": true,
+        "questAccept": true,
+        "discovery": true,
+        "gateMeter": true
+      },
+      "backdrop": {
+        "enabled": true,
+        "effects": true,
+        "parallax": true,
+        "loops": "full",
+        "intensity": 0.5,
+        "dimBehindChat": true
+      },
       "briefing": false,
       "briefingDraft": false,
       "playerSetup": false,
@@ -57,7 +78,11 @@
     },
     "copilot": {
       "enabled": true,
-      "ask": true
+      "ask": true,
+      "askStarters": true,
+      "tryLine": true,
+      "regexLint": true,
+      "situationRecipes": true
     },
     "memory": {
       "enabled": true,
@@ -68,6 +93,24 @@
       "witness": true,
       "rumors": true,
       "patterns": true,
+      "deferrals": true,
+      "deferredOutOfPrompt": false,
+      "historyNotes": true,
+      "copierFilter": true,
+      "outwardNarration": true,
+      "compactionTokens": true,
+      "summaryGuard": true,
+      "supersedeVerdicts": true,
+      "placeFold": true,
+      "recapOutsideWindow": true,
+      "mentionLedger": true,
+      "strengthRetention": true,
+      "retrievalQuery": true,
+      "neighbourRead": true,
+      "readKeys": true,
+      "relationRows": true,
+      "socialActs": true,
+      "durableField": false,
       "injectionDepths": {
         "facts": 4,
         "session_details": 3,
@@ -99,7 +142,8 @@
         "recallTokens": 200,
         "eraSeals": true,
         "foldEras": true,
-        "eraMessages": 300
+        "eraMessages": 300,
+        "compact": false
       }
     },
     "talk": {
@@ -108,7 +152,13 @@
         "enabled": true,
         "max": 3
       },
-      "keepLastQuestion": true
+      "keepLastQuestion": true,
+      "crossVoiceTrim": true,
+      "dryNames": true,
+      "gazeRepair": true,
+      "dashRepair": true,
+      "swipeContrast": false,
+      "skipAhead": false
     },
     "stagecraft": {
       "curatorEnabled": true,
@@ -120,6 +170,8 @@
       "livingEnabled": true,
       "branchingEnabled": true,
       "prefetchEnabled": true,
+      "livingLeads": true,
+      "livingCandidates": true,
       "createEnabled": true,
       "createRequireMeasured": false
     },
@@ -148,6 +200,7 @@
         "attentionCheck": true,
         "wardenVoice": true,
         "divergence": true,
+        "directorCritic": true,
         "canonVerify": true,
         "canonDraft": true,
         "pictureCue": true,
@@ -182,6 +235,7 @@
         "attentionCheck": "typesafe",
         "wardenVoice": "typesafe",
         "divergence": "typesafe",
+        "directorCritic": "typesafe",
         "warden": "typesafe",
         "canonVerify": "typesafe",
         "canonDraft": "typesafe",
@@ -196,7 +250,20 @@
       "gatingMode": "scan",
       "scanMemory": true,
       "lateLore": true,
-      "lateLoreDepth": 4
+      "lateLoreDepth": 4,
+      "lorePins": true,
+      "seededChance": true,
+      "budgetEvidence": true,
+      "lexicalFallback": true,
+      "lexicalPrefilter": false,
+      "lexicalTiebreak": true,
+      "holdRound": true,
+      "preferKnown": true,
+      "loreLifetime": true,
+      "loreWhile": true,
+      "loreState": true,
+      "loreAliases": true,
+      "editorMerge": true
     },
     "image": {
       "enabled": false,
@@ -223,6 +290,7 @@
       "stage": "vn",
       "segmentChars": 400,
       "crossfadeMs": 250,
+      "effects": "full",
       "focus": true,
       "breathing": true,
       "liveHead": true,
@@ -244,7 +312,13 @@
       "sp6Complications": true,
       "reasoningEffect": true,
       "editReread": true,
-      "thoughtCarry": true
+      "thoughtCarry": true,
+      "checkClocks": true,
+      "relationGraph": true,
+      "selfEditMemory": true,
+      "promptCompress": true,
+      "phraseBans": true,
+      "cpuReranker": true
     },
     "characters": {
       "delivery": true,
@@ -253,7 +327,8 @@
       "polishMode": "shadow",
       "polishMaxPerHour": 40,
       "cues": true,
-      "echoes": true
+      "echoes": true,
+      "agendas": true
     }
   }
 }

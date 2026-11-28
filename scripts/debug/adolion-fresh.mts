@@ -1,16 +1,18 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { appendFile, lstat, mkdir, readdir, readFile, rm, statfs, writeFile } from 'node:fs/promises';
+import { lstat, readdir, readFile, statfs } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lanesRootFor, REPO_ROOT } from '../lib/stRoot.mjs';
+import { harnessFs, laneFs } from '../lib/laneSafety.mjs';
 import { laneIssue, lanePorts } from './lib/laneRange.mts';
 import { TOY_GROUP_NAME, toyGroupCreateBody, toyGroupProblems } from '../lib/toyGroup.mjs';
 import {
   acceptBaseline, badgeReport, buildInventory, buildManifest, castResetPlan, checkInventory, diffInventories, expectedStartDisabled, imageExtensionProblems, lastGoodSeed, seedDrift, installerProblems, isInstalledBook, isLfsPointer, spriteFolders, stripPlan,
   type AdolionManifest, type Inventory, type LaneDisk, type RuntimeReadiness, type SpriteFolder, type SpritePackSource,
 } from './lib/adolionFresh.mts';
-import { comfyCalls } from './lib/sessionArtifacts.mts';
+import { COMFY_LINE, comfyCalls } from './lib/sessionArtifacts.mts';
+import { grepLog, logBytes } from './lib/logScan.mts';
 import { startWithRetry } from './lib/laneStartRetry.mts';
 import { applyPresetOverlay, editLabel, PRESET_OVERLAY_RECORD, type OverlayRecord } from './lib/presetOverlay.mts';
 import { findReclaimable, gib, lastSeededLaneBytes, removeStaleSpriteWorktrees, seedSpaceNeed, seedSpaceRefusal, type SpaceFs } from './lib/seedSpace.mts';
@@ -49,6 +51,7 @@ campaign build. Lanes 1+ only; lane 0 is the user's.
 
 const PIN_FILE = resolve(REPO_ROOT, 'scripts', 'debug', 'adolion-fresh.pin.json');
 const LANES_ROOT = lanesRootFor(process.env, REPO_ROOT);
+const { appendFile, mkdir, rm, writeFile } = laneFs;
 const EXPORT_PATHS = ['build/lorebooks', 'build/cards', 'build/story', 'build/st-groups.js', 'scripts'];
 const SPRITE_PNGS = 'campaign/sprites/*/sprites/*/*.png';
 
@@ -233,11 +236,10 @@ async function laneInventory(manifest: AdolionManifest, user: string, exportDir:
   });
 }
 
-const logSize = async (root: string) => (existsSync(join(root, 'server.log')) ? (await readFile(join(root, 'server.log'))).length : 0);
+const logSize = async (root: string) => logBytes(join(root, 'server.log'));
 
 async function mediaCallsSince(root: string, from: number) {
-  const log = await readFile(join(root, 'server.log')).catch(() => Buffer.alloc(0));
-  return comfyCalls(log.subarray(from).toString('utf-8'));
+  return comfyCalls(grepLog(join(root, 'server.log'), (line) => COMFY_LINE.test(line), from).join('\n'));
 }
 
 const MEDIA_LOG_LIMIT = 'the lane server logs only FAILED image-generation calls (ECONNREFUSED while ComfyUI is down); a call ComfyUI answers leaves no line, which is why the seed disables the stable-diffusion extension and reads it back';
@@ -316,8 +318,8 @@ async function seed(n: number, commitArg: string | null, headed: boolean, stopAf
   const spriteInstaller = join(spriteDir, '..', '..', 'scripts', 'install_st.py');
   const spriteLedger = join(spriteDir, '..', '..', 'build', 'installed.json');
   const exportLedger = join(exportDir, 'build', 'installed.json');
-  await mkdir(dirname(spriteLedger), { recursive: true });
-  await writeFile(spriteLedger, await readFile(exportLedger));
+  await harnessFs.mkdir(dirname(spriteLedger), { recursive: true });
+  await harnessFs.writeFile(spriteLedger, await readFile(exportLedger));
   const sprites = await run('python', [spriteInstaller, '--sprites'], { env: { ADOLION_ST_URL: paths.url.replace(/\/$/, ''), PYTHONIOENCODING: 'utf-8' } });
   await writeFile(exportLedger, await readFile(spriteLedger));
   const spriteRefused = installerProblems(sprites.output);

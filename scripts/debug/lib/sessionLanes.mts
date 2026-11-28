@@ -1,5 +1,7 @@
 import { existsSync } from 'node:fs';
-import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
+import { laneFs } from '../../lib/laneSafety.mjs';
+const { cp, mkdir, rm, writeFile } = laneFs;
 import { join, relative, resolve } from 'node:path';
 import { diffInventories } from './adolionFresh.mts';
 import { TIERS, type Card, type CardDoc } from './sessionCharters.mts';
@@ -297,6 +299,8 @@ export function judgeRateAction(lane: number, loaded: number | null, planned: nu
       + `stop ${running.length === 1 ? 'that session' : 'those sessions'} (so-session stop <dir>) and start again, or pass --judge-rate ${loaded ?? '<n>'} to play at the rate it runs`,
   };
 }
+
+export const JUDGE_LOADED_MARK = '[story-orchestrator-judge] loaded;';
 
 export function loadedJudgeRate(log: string): number | null {
   const found = [...log.matchAll(/\[story-orchestrator-judge\] loaded;[^\n]*per user (\d+)\/min/g)];

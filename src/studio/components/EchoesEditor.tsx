@@ -1,5 +1,6 @@
 import React from "react";
-import { ECHO_CHECK_OUTCOMES, ECHO_NARRATOR, ECHO_QUEST_ENDS, echoRange, echoUnit, type EchoAfter, type EchoQuestEnd, type StoryEcho } from "@engine/echoSchema";
+import { ECHO_CHECK_OUTCOMES, ECHO_NARRATOR, echoRange, echoUnit, type EchoAfter, type StoryEcho } from "@engine/echoSchema";
+import { authoredEndingIds } from "../questEndings";
 import { transitionIds } from "@engine/validate/echoes";
 import { checksById } from "@engine/storyChecks";
 import HelpTooltip from "@components/studio/HelpTooltip";
@@ -8,6 +9,8 @@ import type { StoryDraft } from "../draft";
 import { addEcho, removeEcho, updateEcho } from "../gameMutations";
 import { narratesPlayer } from "../cueDiagnostics";
 import { OptionalGate, TextField } from "./GameFields";
+import { Button } from "@components/ui/Button";
+import { IconButton } from "@components/ui/IconButton";
 
 const HELP = "Something that happened comes back later. After the event and a delay, if the story still fits, one character or the narrator is handed one short cue, "
   + "once per chat. It waits while its gate fails or the character is away, and is dropped if it expires first. No model call, nothing a gate can read.";
@@ -27,12 +30,10 @@ const sourceIds = (draft: StoryDraft, kind: Kind): string[] => {
 
 const afterFor = (kind: Kind, id: string, previous: EchoAfter): EchoAfter => {
   if (kind === "transition") return { transition: id };
-  if (kind === "quest") return { quest: id, to: "to" in previous && isQuestEnd(previous.to) ? previous.to : "done" };
+  if (kind === "quest") return { quest: id, to: "to" in previous ? previous.to : "done" };
   if (kind === "milestone") return { milestone: id };
   return { check: id, outcome: "outcome" in previous ? previous.outcome : "success" };
 };
-
-const isQuestEnd = (value: string): value is EchoQuestEnd => (ECHO_QUEST_ENDS as readonly string[]).includes(value);
 
 const Select: React.FC<{ label: string; value: string; options: readonly string[]; onChange: (value: string) => void; names?: Record<string, string> }> = ({
   label, value, options, onChange, names,
@@ -57,8 +58,8 @@ const SourcePicker: React.FC<{ echo: StoryEcho; patch: (value: Partial<StoryEcho
         onChange={(next) => patch({ after: afterFor(next as Kind, sourceIds(draft, next as Kind)[0] ?? "", echo.after) })} />
       <Select label={`echo ${echo.id} source`} value={id} options={ids} onChange={(next) => patch({ after: afterFor(kind, next, echo.after) })} />
       {"quest" in echo.after && (
-        <Select label={`echo ${echo.id} quest ends`} value={echo.after.to} options={ECHO_QUEST_ENDS}
-          onChange={(to) => patch({ after: { quest: id, to: isQuestEnd(to) ? to : "done" } })} />
+        <Select label={`echo ${echo.id} quest ends`} value={echo.after.to} options={authoredEndingIds((draft.quests ?? []).find((quest) => quest.id === id))}
+          onChange={(to) => patch({ after: { quest: id, to } })} />
       )}
       {"check" in echo.after && (
         <Select label={`echo ${echo.id} outcome`} value={echo.after.outcome} options={ECHO_CHECK_OUTCOMES} onChange={(outcome) => patch({ after: { check: id, outcome } })} />
@@ -98,7 +99,7 @@ const EchoRow: React.FC<{ echo: StoryEcho }> = ({ echo }) => {
       <div className="flex flex-wrap items-end gap-2">
         <span className="st-pill px-2 py-0.5 text-[11px]">{echo.id}</span>
         <Select label={`echo ${echo.id} tells`} value={echo.to} options={recipients} names={{ ...names, [ECHO_NARRATOR]: "the narrator" }} onChange={(to) => patch({ to })} />
-        <button type="button" className="st-button danger" aria-label={`Remove echo ${echo.id}`} onClick={() => mutate((current) => removeEcho(current, echo.id))}>×</button>
+        <IconButton icon="fa-xmark" label={`Remove echo ${echo.id}`} onClick={() => mutate((current) => removeEcho(current, echo.id))} />
       </div>
       <SourcePicker echo={echo} patch={patch} />
       <TextField label={`echo ${echo.id} cue`} value={echo.cue} onChange={(cue) => patch({ cue })} placeholder="the trader the player short-changed is in town" />
@@ -118,7 +119,7 @@ const EchoesEditor: React.FC = () => {
     <div id="so-echoes-editor" data-so="echoes-editor" className="st-subpanel flex flex-col gap-3 p-3">
       <div className="text-sm font-medium">Delayed echoes<HelpTooltip title={HELP} /></div>
       {echoes.map((echo) => <EchoRow key={echo.id} echo={echo} />)}
-      <button type="button" className="st-button secondary self-start" disabled={!roster.length} onClick={() => mutate((current) => addEcho(current))}>+ Echo</button>
+      <Button className="self-start" disabled={!roster.length} onClick={() => mutate((current) => addEcho(current))}>+ Echo</Button>
     </div>
   );
 };

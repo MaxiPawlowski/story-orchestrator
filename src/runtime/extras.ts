@@ -17,6 +17,7 @@ import { sanitizeAgendaProposals } from "./agendaProposals";
 import { sanitizePromises } from "@memory/promises/state";
 import { sanitizeWitness } from "@memory/witness/state";
 import { sanitizeRumors } from "@memory/rumors/state";
+import { sanitizeMentions } from "@memory/used";
 import { sanitizePatterns } from "./patternsPort";
 import { sanitizeLivingState } from "@generation/living/sanitize";
 import { JUDGED_READ_LIMIT, VERIFY_DROP_LIMIT } from "./types";
@@ -211,9 +212,9 @@ export const sanitizeMemory = (value: RuntimeExtras | undefined): MemoryRuntimeS
   return createMemory();
 };
 
-export const createCopilot = (): CopilotRuntimeSettings => ({ enabled: true, ask: true });
+export const createCopilot = (): CopilotRuntimeSettings => ({ enabled: true, ask: true, askStarters: true, tryLine: true, regexLint: true, situationRecipes: true });
 export const createUi = (): UiRuntimeSettings => ({
-  authorView: false, announceTransitions: false, hudEnabled: true, yourMove: true, briefing: true, playerSetup: true, inline: defaultInlineSettings(),
+  authorView: false, announceTransitions: false, hudEnabled: true, yourMove: true, compactThoughts: true, briefing: true, playerSetup: true, inline: defaultInlineSettings(),
 });
 export const createStagecraft = (): StagecraftRuntimeState => ({
   settings: defaultStagecraftSettings(), proposals: [], declines: [], lastPass: null, lastRunBoundary: -1, lastError: null, created: [], lastCreatePass: null, lastCreateBoundary: -1,
@@ -374,8 +375,8 @@ export const applyGlobalSettings = (extras: RuntimeExtras, global: GlobalSetting
   extras.extraction = { ...extras.extraction, settings: { ...global.extraction } };
   extras.pacing = { alpha: DEFAULT_TENSION_EMA_ALPHA, hintEnabled: global.pacing.hintEnabled, shapeOverride: overrides.shapeOverride };
   extras.copilot = { ...global.copilot };
-  const { announceTransitions, hudEnabled, yourMove, briefing, briefingDraft, playerSetup, inline, presence } = global.display;
-  extras.ui = { authorView: overrides.authorView, announceTransitions, hudEnabled, yourMove, briefing, briefingDraft, playerSetup, inline, presence };
+  const { announceTransitions, hudEnabled, yourMove, compactThoughts, inChat, briefing, briefingDraft, playerSetup, inline, presence } = global.display;
+  extras.ui = { authorView: overrides.authorView, announceTransitions, hudEnabled, yourMove, compactThoughts, inChat, briefing, briefingDraft, playerSetup, inline, presence };
   extras.memory = { ...extras.memory, settings: { ...global.memory } };
   extras.talk = { ...extras.talk, enabled: overrides.talkEnabled ?? global.talk.enabled };
   extras.stagecraft = { ...extras.stagecraft, settings: { ...global.stagecraft } };
@@ -464,6 +465,7 @@ export const hydrateExtras = (persisted: RuntimeExtras | undefined, read: () => 
   if (extras.promises) extras.promises = sanitizePromises(extras.promises);
   if (extras.witness) extras.witness = sanitizeWitness(extras.witness);
   if (extras.rumors) extras.rumors = sanitizeRumors(extras.rumors);
+  if (extras.mentions) extras.mentions = sanitizeMentions(extras.mentions);
   if (extras.cues) extras.cues = gameLayer()?.cues.sanitizeCues(extras.cues) ?? extras.cues;
   if (extras.echoes) extras.echoes = gameLayer()?.echoes.sanitizeEchoes(extras.echoes) ?? extras.echoes;
   const recap = sanitizeRecap(extras.recap);

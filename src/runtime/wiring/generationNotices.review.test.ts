@@ -9,6 +9,7 @@ jest.mock("@services/STAPI", () => ({
   subscribeToHostEvents: (entries: Array<{ eventName: string; handler: (...args: unknown[]) => unknown }>) => { mockEntries.push(...entries); return () => undefined; },
   getContext: () => ({ chat: [] }),
   readReasoningTags: () => ({}),
+  rearmHostMacros: () => 0,
   noteHostSettingsLoaded: () => undefined,
   EXTENSION_SETTINGS_LOADED_EVENT: "EXTENSION_SETTINGS_LOADED",
 }));
@@ -19,6 +20,7 @@ jest.mock("../runtimeManager", () => ({
     getEngineState: () => null,
     getCachedSnapshot: () => ({ carry: { block: "PREVIOUSLY: the last run ended at the harbour." } }),
     onGenerationStarted: () => undefined,
+    postNotes: async () => undefined,
     setGenerationOpen: () => undefined,
     capturePayload: () => undefined,
     clearPrivateInjection: () => undefined,

@@ -1,0 +1,167 @@
+{
+  "title": "Situation recipe fixture: Competing claimants",
+  "description": "An invented story holding one situation recipe on a fresh draft.",
+  "qualities": [
+    {
+      "key": "claim_heard",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Whether the player has heard that two parties claim the orchard."
+    },
+    {
+      "key": "claim_agreed",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Whether the player has agreed to settle who keeps the orchard."
+    },
+    {
+      "key": "claim_ruling",
+      "type": "enum",
+      "source": "extractor",
+      "rubric": "How the player settled it: first (gave it to the first claimant), second (to the second), shared (split it between them).",
+      "values": [
+        "first",
+        "second",
+        "shared"
+      ]
+    },
+    {
+      "key": "claim_declined",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Whether the player has refused to get involved in the orchard dispute."
+    },
+    {
+      "key": "claim_threatened",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Whether the player settled it by threatening one side."
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "start",
+      "name": "Start",
+      "objective": "Begin.",
+      "type": "anchor",
+      "start": true
+    }
+  ],
+  "transitions": [],
+  "roster": [],
+  "id": "situation-competing-claimants",
+  "quests": [
+    {
+      "id": "claim",
+      "title": "Two claims to the orchard",
+      "kind": "side",
+      "offered_when": {
+        "q": "claim_heard",
+        "op": "==",
+        "v": true
+      },
+      "visible_when": {
+        "q": "claim_agreed",
+        "op": "==",
+        "v": true
+      },
+      "steps": [
+        {
+          "text": "Hear both claims",
+          "done_when": {
+            "q": "claim_agreed",
+            "op": "==",
+            "v": true
+          }
+        },
+        {
+          "text": "Settle who keeps the orchard",
+          "done_when": {
+            "q": "claim_ruling",
+            "op": "in",
+            "v": [
+              "first",
+              "second",
+              "shared"
+            ]
+          }
+        }
+      ],
+      "author_note": "From the competing claimants recipe. Stakeholders: who brings the situation to the player: (not cast yet); the first claimant: (not cast yet); the second claimant: (not cast yet). Pressure if ignored: The quarrel spills over while it stays open: fences come down, friends take sides.",
+      "resolutions": [
+        {
+          "id": "first",
+          "label": "Gave the orchard to the first claimant",
+          "when": {
+            "q": "claim_ruling",
+            "op": "==",
+            "v": "first"
+          },
+          "consequences": [
+            {
+              "id": "grudge",
+              "label": "The other side holds a grudge"
+            },
+            {
+              "id": "fear",
+              "label": "People say you settled it with threats",
+              "when": {
+                "q": "claim_threatened",
+                "op": "==",
+                "v": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "second",
+          "label": "Gave the orchard to the second claimant",
+          "when": {
+            "q": "claim_ruling",
+            "op": "==",
+            "v": "second"
+          },
+          "consequences": [
+            {
+              "id": "grudge",
+              "label": "The other side holds a grudge"
+            }
+          ]
+        },
+        {
+          "id": "shared",
+          "label": "Split the orchard between them",
+          "when": {
+            "q": "claim_ruling",
+            "op": "==",
+            "v": "shared"
+          },
+          "consequences": [
+            {
+              "id": "uneasy",
+              "label": "An uneasy peace over the orchard"
+            }
+          ]
+        },
+        {
+          "id": "declined",
+          "label": "Stayed out of the dispute",
+          "when": {
+            "q": "claim_declined",
+            "op": "==",
+            "v": true
+          },
+          "from": [
+            "offered"
+          ],
+          "consequences": [
+            {
+              "id": "unsettled",
+              "label": "The dispute was left to others"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

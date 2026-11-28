@@ -44,13 +44,13 @@ export const RefusesToOverwriteAnExistingCharacter: Story = {
 
 export const RefusesAGroupMemberFromAnotherStory: Story = {
   args: {
-    environment: { characterNames: ["Mira", "Master Orin"], lorebookNames: [], groupNames: [], storyLorebooks: [], ownedLorebooks: [],
+    environment: { characterNames: ["Liesl", "Master Orin"], lorebookNames: [], groupNames: [], storyLorebooks: [], ownedLorebooks: [],
       grantedLorebooks: [], castNames: ["Master Orin"], personaNames: [] },
-    op: { kind: "createGroup", name: "The Redrawn Kingdom", members: ["Mira", "Master Orin"] },
+    op: { kind: "createGroup", name: "The Redrawn Kingdom", members: ["Liesl", "Master Orin"] },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByText(/Not in this story's cast: "Mira"/)).toBeInTheDocument();
+    await expect(await canvas.findByText(/Not in this story's cast: "Liesl"/)).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Create it" })).toBeDisabled();
   },
 };
@@ -200,5 +200,21 @@ export const LoreKeyPreview: Story = {
     await expect(canvas.getByText(/May not fire: only on quiet generations; gated: on only from The Vault\./)).toBeVisible();
     await expect(canvas.getByRole("list", { name: "Key lint" })).toHaveTextContent("under 3 characters");
     await expect(canvasElement.querySelector('[data-so="lore-preview"]')?.textContent ?? "").not.toMatch(/fires/i);
+  },
+};
+
+export const RiskyPatternKey: Story = {
+  args: {
+    environment: { characterNames: [], lorebookNames: ["SO-Lore"], groupNames: [], storyLorebooks: ["SO-Lore"], ownedLorebooks: ["SO-Lore"],
+      grantedLorebooks: [], castNames: [], personaNames: [] },
+    op: { kind: "upsertLorebookEntry", lorebook: "SO-Lore", comment: "Customs", keys: ["/(customs+)+/i", "harbour"], secondaryKeys: ["/x*/"], content: "The customs house." },
+    existing: null,
+    context: { draft: HARBOUR, ops: [] },
+  },
+  play: async ({ canvasElement }) => {
+    const lint = within(canvasElement).getByRole("list", { name: "Key lint" });
+    await expect(lint.querySelector('[data-lint="regex-key-risk"]')).not.toBeNull();
+    await expect(lint).toHaveTextContent("nests a repeat inside a repeat");
+    await expect(lint).toHaveTextContent("matches the empty string");
   },
 };

@@ -7,7 +7,7 @@ export const RUBRIC_SCORES = ['works', 'annoying', 'broken', 'not-noticed'] as c
 export const STORY_KINDS = ['adolion', 'wizard', 'example'] as const;
 export const JUDGE_USES = [
   'director', 'memoryVerify', 'memoryPairs', 'sceneTrigger', 'sceneTracker', 'lookahead', 'loreSelect', 'curatorFilter', 'typedExtraction',
-  'stallCheck', 'expansionCritic', 'expansionLookahead', 'agencyCheck', 'houseRules', 'wardenLore', 'loreExclusive', 'expressions', 'attentionCheck', 'wardenVoice', 'divergence',
+  'stallCheck', 'expansionCritic', 'expansionLookahead', 'agencyCheck', 'houseRules', 'wardenLore', 'loreExclusive', 'expressions', 'attentionCheck', 'wardenVoice', 'divergence', 'directorCritic',
   'canonVerify', 'canonDraft', 'pictureCue', 'adversityTrend', 'idleCheck', 'toneCheck', 'repetitionCheck',
 ] as const;
 export const SETTING_KEYS = ['judge', 'inlineLevel', 'images', 'sprites', 'innerHarvest', 'innerBeat', 'chapters', 'curator', 'announceTransitions', 'viewport', 'raw'] as const;
@@ -483,4 +483,19 @@ export function renderCardsDocument(doc: CardDoc, index: StoryIndex): string {
 export function nextSessionNumber(existing: string[], id: string): number {
   const numbers = existing.map((name) => new RegExp(`^${id.replace(/[-]/g, '\\-')}-(\\d+)$`).exec(name)).filter(Boolean).map((match) => Number(match![1]));
   return (numbers.length ? Math.max(...numbers) : 0) + 1;
+}
+
+export const SESSION_CLAIM_ATTEMPTS = 50;
+
+export async function claimSessionNumber(existing: string[], id: string, make: (name: string) => Promise<unknown>, attempts = SESSION_CLAIM_ATTEMPTS): Promise<number> {
+  const first = nextSessionNumber(existing, id);
+  for (let number = first; number < first + attempts; number += 1) {
+    try {
+      await make(`${id}-${number}`);
+      return number;
+    } catch (error) {
+      if ((error as { code?: string })?.code !== 'EEXIST') throw error;
+    }
+  }
+  throw new Error(`could not claim a session dir for ${id}: ${attempts} numbers from ${first} were taken`);
 }

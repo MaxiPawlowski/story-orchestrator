@@ -3,6 +3,8 @@ import {
   type MemoryEntryType, type ParsedArcSignal, type ParsedEpistemicSignal, type ParsedLedgerSignal,
   type ParsedMemoryLine, type SceneBreakSignal,
 } from "./types";
+import { readTagsOf, rowTags } from "./readTags";
+import { RELATION_ENDED_VALUE } from "./relations";
 
 const isMemoryEntryType = (value: string): value is MemoryEntryType => (MEMORY_ENTRY_TYPES as readonly string[]).includes(value);
 
@@ -28,6 +30,8 @@ export interface FactFields {
   type?: MemoryEntryType;
   entities?: string[];
   characterId?: string;
+  keys?: string[];
+  neighbour?: ParsedMemoryLine["neighbour"];
 }
 
 export function parseFactFields(rest: string): FactFields | null {
@@ -42,6 +46,7 @@ export function parseFactFields(rest: string): FactFields | null {
     ...(type && isMemoryEntryType(type) && TIER_FOR_ENTRY_TYPE[type] === "facts" ? { type } : {}),
     ...(entities.length ? { entities } : {}),
     ...(characterId ? { characterId } : {}),
+    ...rowTags(readTagsOf(tokens, entities)),
   };
 }
 
@@ -50,7 +55,18 @@ export interface MemoryLineParseResult {
   reason?: string;
 }
 
-export function parseMemoryLine(line: string): MemoryLineParseResult {
+export interface MemoryLineOptions {
+  durableField?: boolean;
+}
+
+const tierOf = (type: MemoryEntryType, durable: string | undefined, options: MemoryLineOptions): ParsedMemoryLine["tier"] => {
+  if (!options.durableField) return TIER_FOR_ENTRY_TYPE[type];
+  if (/^(yes|true)$/i.test(durable ?? "")) return "facts";
+  if (/^(no|false)$/i.test(durable ?? "")) return "session_details";
+  return TIER_FOR_ENTRY_TYPE[type];
+};
+
+export function parseMemoryLine(line: string, options: MemoryLineOptions = {}): MemoryLineParseResult {
   if (!/^MEMORY\s+/i.test(line)) return { reason: "not a memory line" };
   const tokens = parseFields(line.slice(line.indexOf(" ") + 1));
 
@@ -70,7 +86,7 @@ export function parseMemoryLine(line: string): MemoryLineParseResult {
   const evidence = tokens.get("evidence")?.trim();
   if (!evidence) return { reason: "missing evidence" };
 
-  const tier = TIER_FOR_ENTRY_TYPE[type];
+  const tier = tierOf(type, tokens.get("durable"), options);
   const minLength = tier === "facts" ? 5 : 3;
   if (text.length <= minLength) return { reason: "content too short" };
 
@@ -87,13 +103,20 @@ export function parseMemoryLine(line: string): MemoryLineParseResult {
       characterId,
       text,
       evidence,
+      ...rowTags(readTagsOf(tokens, entities)),
     },
   };
 }
 
 const arcPattern = /^\[(arc|resolved)\]\s+(.+)$/i;
+const deferredPattern = /^\[deferred\]\s+(.+?)\s*\|\s*(?:m\s*=\s*)?(\d+)\s*\|\s*["“](.+?)["”]\s*$/i;
+const bareDeferredPattern = /^\[deferred\]\s+([^|]+?)\s*(?:\|.*)?$/i;
 
 export function parseArcLine(line: string): ParsedArcSignal | null {
+  const deferred = line.match(deferredPattern);
+  if (deferred) return { kind: "deferred", text: deferred[1].trim(), messageId: Number(deferred[2]), quote: deferred[3] };
+  const bare = line.match(bareDeferredPattern);
+  if (bare) return bare[1].trim() ? { kind: "deferred", text: bare[1].trim() } : null;
   const match = line.match(arcPattern);
   if (!match) return null;
   const text = match[2].trim();
@@ -162,6 +185,22 @@ export function parseLedgerLine(line: string): ParsedLedgerSignal[] {
     signals.push({ entity, entityType, field, value });
   }
   return signals;
+}
+
+const relationLinePattern = /^\[rel(-end)?:([^:\]]+):([^\]]+)\]\s*(.+?)\s*\.?$/i;
+export const RELATION_ENTITY_TYPE = "relation";
+export const RELATION_ACTIVE = "yes";
+
+export const relationName = (raw: string): string => raw.trim().toLowerCase().replace(/[\s-]+/g, "_").replace(/[^\p{L}\p{N}_]/gu, "");
+
+export function parseRelationLine(line: string): ParsedLedgerSignal | null {
+  const match = line.match(relationLinePattern);
+  if (!match) return null;
+  const entity = match[2].trim();
+  const relation = relationName(match[3]);
+  const object = match[4].trim();
+  if (!entity || !relation || !object || object.toLowerCase() === entity.toLowerCase() || LEDGER_NOISE_VALUES.has(object.toLowerCase())) return null;
+  return { entity, entityType: RELATION_ENTITY_TYPE, field: relation, value: match[1] ? RELATION_ENDED_VALUE : RELATION_ACTIVE, object };
 }
 
 export function parseSceneBreakLine(line: string): SceneBreakSignal | null | undefined {

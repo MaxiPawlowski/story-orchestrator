@@ -227,6 +227,25 @@ describe("story-scoped lore keeps checkpoint gating on the path", () => {
     expect(live(userSelectedHoard)).toEqual(["The City of Ledgers", "The Queen's Ledger"]);
   });
 
+  it("v3.0 58 G1: two WORLDINFO_ENTRIES_LOADED calls for one generation (WorldsApart's extra getSortedEntries) append and gate once each", async () => {
+    play(hoard, "hoard-chat", ["the-hoard-1"]);
+    const story = lore();
+    const scanGate = gate();
+    const scan = emptyScan();
+    await story.append(scan);
+    const stats = scanGate.apply(scan);
+    const once = { all: comments(scan).sort(), live: live(scan) };
+    await story.append(scan);
+    expect(scanGate.apply(scan)).toEqual(stats);
+    expect({ all: comments(scan).sort(), live: live(scan) }).toEqual(once);
+    expect(story.last()).toMatchObject({ appended: 0, skipped: [HOARD] });
+
+    const extra = emptyScan();
+    await story.append(extra);
+    expect(scanGate.apply(extra)).toEqual(stats);
+    expect({ all: comments(extra).sort(), live: live(extra) }).toEqual(once);
+  });
+
   it("switching the chat from the Hoard to the Pawnbroker releases the Hoard: nothing of it is scanned", async () => {
     play(hoard, "chat-1", ["the-hoard-1", "the-hoard-2"]);
     const before = emptyScan();

@@ -123,6 +123,26 @@ export const AuthorSaveKeepsUnreached: Story = {
   },
 };
 
+export const DirectorChoiceOnCard: Story = {
+  args: {
+    view: view({
+      proposals: [
+        row({ choice: { plannedAt: 4, offered: 3, reasons: ["w1 consequence: score 3.7, a player cause, urgency 0.70, repeats 0"],
+          chosen: { id: "w1", kind: "consequence", text: "The harbour quest closed: the boats stay in (the player's own act led to this)", score: 3.7 } } }),
+        row({ id: "liv_p0", choice: { plannedAt: 1, offered: 0, reasons: ["no candidate"], chosen: null } }),
+      ],
+    }),
+    canSave: false,
+    actions: actions(),
+  },
+  play: async ({ canvasElement }) => {
+    const cards = canvasElement.querySelectorAll('[data-so="living-choice"]');
+    await expect(cards).toHaveLength(2);
+    await expect(cards[0]).toHaveTextContent("Answers w1 (consequence, score 3.7, of 3): The harbour quest closed");
+    await expect(cards[1]).toHaveAttribute("data-kind", "none");
+  },
+};
+
 const scene = { frontierId: "liv_1", fromName: "The Cold Quay", plannedAt: 4, chaos: 2, odds: 3 / 7, drawn: "interrupt", applied: "interrupt", focus: "who is cutting the lantern wicks" };
 
 export const SceneTestOnCardAndList: Story = {

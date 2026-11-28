@@ -5,7 +5,7 @@ import { join } from 'node:path';
 export type Exec = (command: string, args: string[], input: string, env: Record<string, string>, cwd: string) => Promise<{ code: number; stdout: string; stderr: string }>;
 export type ModelReply = { text: string; model: string | null };
 
-export const SOL_MODEL = 'openai/gpt-6.1-sol';
+export const SOL_MODEL = 'openai/gpt-6.2-sol';
 export const LABEL_TIMEOUT_MS = 900_000;
 const SYSTEM = 'You are a careful reader of roleplay transcripts. You answer with exactly one JSON object.';
 

@@ -1,0 +1,142 @@
+{
+  "title": "Situation recipe fixture: Rescue with a cost",
+  "description": "An invented story holding one situation recipe on a fresh draft.",
+  "qualities": [
+    {
+      "key": "rescue_learned",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Whether the player has learned that a boy is trapped in the quarry."
+    },
+    {
+      "key": "rescue_set_out",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Whether the player has set out to get the boy out of the quarry."
+    },
+    {
+      "key": "rescue_outcome",
+      "type": "enum",
+      "source": "extractor",
+      "rubric": "How it ended: freed (the player got him out themselves), traded (they paid or bargained for him), lost (they came too late or gave up).",
+      "values": [
+        "freed",
+        "traded",
+        "lost"
+      ]
+    },
+    {
+      "key": "rescue_bloodshed",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Whether anyone was hurt during the rescue."
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "start",
+      "name": "Start",
+      "objective": "Begin.",
+      "type": "anchor",
+      "start": true
+    }
+  ],
+  "transitions": [],
+  "roster": [],
+  "id": "situation-costly-rescue",
+  "quests": [
+    {
+      "id": "rescue",
+      "title": "The boy in the quarry",
+      "kind": "side",
+      "offered_when": {
+        "q": "rescue_learned",
+        "op": "==",
+        "v": true
+      },
+      "visible_when": {
+        "q": "rescue_set_out",
+        "op": "==",
+        "v": true
+      },
+      "steps": [
+        {
+          "text": "Reach the quarry",
+          "done_when": {
+            "q": "rescue_set_out",
+            "op": "==",
+            "v": true
+          }
+        },
+        {
+          "text": "Bring the boy out",
+          "done_when": {
+            "q": "rescue_outcome",
+            "op": "in",
+            "v": [
+              "freed",
+              "traded"
+            ]
+          }
+        }
+      ],
+      "author_note": "From the rescue with a cost recipe. Stakeholders: who brings the situation to the player: (not cast yet); the one who needs rescuing: (not cast yet); whoever holds them, if anyone: (not cast yet). Pressure if ignored: The longer it waits, the worse the captive's state and the higher the price.",
+      "resolutions": [
+        {
+          "id": "freed",
+          "label": "Brought the boy out yourself",
+          "when": {
+            "q": "rescue_outcome",
+            "op": "==",
+            "v": "freed"
+          },
+          "consequences": [
+            {
+              "id": "home",
+              "label": "The boy is home"
+            },
+            {
+              "id": "hurt",
+              "label": "Someone was hurt getting him out",
+              "when": {
+                "q": "rescue_bloodshed",
+                "op": "==",
+                "v": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "traded",
+          "label": "Paid the price for the boy",
+          "when": {
+            "q": "rescue_outcome",
+            "op": "==",
+            "v": "traded"
+          },
+          "consequences": [
+            {
+              "id": "owed",
+              "label": "You owe for the boy's freedom"
+            }
+          ]
+        },
+        {
+          "id": "lost",
+          "label": "Came too late",
+          "when": {
+            "q": "rescue_outcome",
+            "op": "==",
+            "v": "lost"
+          },
+          "consequences": [
+            {
+              "id": "grief",
+              "label": "The family mourns"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

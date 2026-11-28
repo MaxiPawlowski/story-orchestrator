@@ -6,6 +6,15 @@ describe("parseMemoryLine", () => {
     expect(result.entry).toMatchObject({ tier: "facts", type: "fact", importance: 2, expiration: "permanent", text: "Elara is a blacksmith.", evidence: "I forge steel for the guard.", entities: [] });
   });
 
+  it("v3.0 66 K1: files by durable=yes|no only with the durable field on; without a mark the type decides", () => {
+    const line = (durable: string) => `MEMORY type=scene${durable} importance=2 expiration=session text="The cellar door now stands open." evidence="door"`;
+    expect(parseMemoryLine(line(" durable=yes")).entry?.tier).toBe("session_details");
+    expect(parseMemoryLine(line(" durable=yes"), { durableField: true }).entry).toMatchObject({ tier: "facts", type: "scene" });
+    expect(parseMemoryLine(line(" durable=no"), { durableField: true }).entry?.tier).toBe("session_details");
+    expect(parseMemoryLine('MEMORY type=event durable=no importance=2 expiration=session text="Bo lit the torch at last." evidence="lit"', { durableField: true }).entry?.tier).toBe("session_details");
+    expect(parseMemoryLine(line(""), { durableField: true }).entry?.tier).toBe("session_details");
+  });
+
   it("parses a well-formed session-tier line", () => {
     const result = parseMemoryLine('MEMORY type=scene importance=1 expiration=scene text="Candlelit tavern, late evening." evidence="rain outside the tavern"');
     expect(result.entry).toMatchObject({ tier: "session_details", type: "scene", importance: 1, expiration: "scene" });

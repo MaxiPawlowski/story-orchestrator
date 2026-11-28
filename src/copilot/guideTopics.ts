@@ -1,5 +1,6 @@
 import { RECAP_GUIDE_TOPIC } from "./guideTopicsRecap";
-import { VISUAL_PACKS_TOPIC } from "./guideTopicsVisual";
+import { QUEST_GUIDE_TOPICS } from "./guideTopicsQuests";
+import { BACKDROP_TOPIC, VISUAL_PACKS_TOPIC } from "./guideTopicsVisual";
 import { CODEX_GUIDE_TOPIC, OBSERVATION_DIAGNOSTIC_TOPICS } from "./guideTopicsCodex";
 import { DELIVERY_DIAGNOSTIC_TOPICS, DELIVERY_TOPICS } from "./guideTopicsDelivery";
 import { SHEET_GUIDE_TOPICS } from "./guideTopicsSheet";
@@ -59,11 +60,11 @@ export const GUIDE_TOPICS = {
   },
   requirements: {
     title: "Requirements",
-    fields: "requirements.personas, requirements.members, requirements.lorebooks",
+    fields: "requirements.personas, requirements.members, requirements.lorebooks, requirements.place_lore, requirements.people_lore",
     text: "What the install must provide before the story's effects run: personas, group members and lorebooks, each named as SillyTavern names them. Name characters by "
-      + "their CARD name, never by a roster id: \"Mara Venn\", not \"mara\". If wrong: the story never reads as ready and its effects stay deferred. A lorebook used by "
-      + "lore_select or checkpoint world_info belongs here too; a listed book the install has is loaded for this story's chats, so no global selection is needed. "
-      + "Name a persona only if it already exists: nothing creates one.",
+      + "their CARD name, never by a roster id: \"Mara Venn\", not \"mara\". If wrong: the story never reads as ready. A book used by lore_select or world_info belongs here too. "
+      + "Name a persona only if it exists. place_lore {<location value>: {book, entry (exact comment)}} and people_lore {<codex people id>: ...} pin that entry while the party is "
+      + "there or just met them; the gate and secrets win. A place may take a list [{book, entry, when?}]: when reads time keys only, first 3 holding pin.",
   },
   roster: {
     title: "Cast",
@@ -136,7 +137,9 @@ export const GUIDE_TOPICS = {
     text: "agency.objective_kind: world_pressure (the world presses and escalates on its own) or player_action (the world sets up the choice and stops; the player acts). "
       + "Defaults protect the player: narration never writes the player accepting, refusing or acting, nor decides what they feel or conclude. "
       + "alternate names a beat to recover to when the player refuses the route "
-      + "(never the beat itself). player_attempts_only makes the world decide whether the player's attempt works. objective_block: off stops the objective line being injected.",
+      + "(never the beat itself). player_attempts_only makes the world decide whether the player's attempt works. "
+      + "skip: false takes Skip ahead away at this beat (a skip is one narrator reply up to the next day part, stopping early when something falls due). "
+      + "objective_block: off stops the objective line being injected.",
   },
   "open-stretches": {
     title: "Open stretches",
@@ -149,9 +152,17 @@ export const GUIDE_TOPICS = {
   },
   tension: {
     title: "Tension targets",
-    fields: "checkpoints[].tension_target",
+    fields: "checkpoints[].tension_target, checkpoints[].min_turns, transitions[].urgent",
     text: "calm, stirring, tense, critical or peak: the tension this beat aims for. Pacing compares it to the measured tension and steers. Good: calm for a camp, critical "
-      + "for the ambush. A story with every beat at peak has no shape to steer toward.",
+      + "for the ambush. A story with every beat at peak has no shape to steer toward. min_turns n: non-urgent exits wait n turns.",
+  },
+  "stuck-leads": {
+    title: "Leads for a stuck player",
+    fields: "checkpoints[].leads, checkpoints[].stuck_after",
+    text: "leads: 1-4 short player-safe situations that make an exit reachable (\"a dockhand mentions the ledger moved\"); stuck_after n (1-20, default 6) "
+      + "player turns with no exit-gate quality changing, then one lead per 3 quiet turns as world pressure; past the last (or none), a generic nudge. "
+      + "Never forces an exit; not on an open stretch. pacing.engagement first reads why it is quiet: aftermath or a relationship scene, no lead; a question, "
+      + "the lead as information; a crossed pressure, its consequence. one-clue-exit: every exit needs one extractor value, under 2 leads, no fallback.",
   },
   guidance: {
     title: "Narrator guidance",
@@ -170,23 +181,27 @@ export const GUIDE_TOPICS = {
   "world-info": {
     title: "Beat lore",
     fields: "effects.world_info",
-    text: "{enable: [{lorebook, comments: [entry titles]}], disable: [...]} switches lorebook entries on and off along the story's path. Entries any beat names belong to the "
-      + "story: they rest off and are rebuilt per chat from the path, so a reopened chat matches a continuous one. The curator never writes a gated entry. Name entries by "
+    text: "{enable: [{lorebook, comments: [titles], until?, lasting?}], disable: [...]} switches lorebook entries along the path; they rest off and are rebuilt per chat "
+      + "from it. An enable ends when the path leaves its chapter, at until: \"<checkpoint id>\", or never with lasting: true. Keep one prompt's story lore under ~2,500 "
+      + "tokens (Studio warns): give cast and truths an end. The curator never writes a gated entry. Name entries by "
       + "their exact title (comment). Transitions carry no beat lore; an intermediate expanded into a generated stretch has its world_info played by the stretch's "
       + "first generated beat, so disable a passed scene there or it stays on through the downtime.",
   },
-  preset: {
-    title: "Preset",
-    fields: "effects.preset",
+  "lore-while": { title: "Lore while a gate holds", fields: "lore_while, id, when, world_info",
+    text: "[{id, when: <gate>, world_info: {enable: [{lorebook, comments}], disable}}] switches entries while the gate holds, back after;"
+      + " no until/lasting. Entries rest off in files; a disable wins over the path. Don't switch one entry from a checkpoint too." },
+  preset: { title: "Preset", fields: "effects.preset",
     text: "A sampler preset for this beat's replies: an installed preset name of the connection's own API (matched exactly), or {name, settings}. It overlays only the "
       + "samplers the request already sends, for this beat only, and never changes the selected preset. Text and Chat Completion only.",
   },
-  background: {
-    title: "Background",
-    fields: "effects.background",
+  background: { title: "Background", fields: "effects.background",
     text: "A SillyTavern background file the scene switches to when the beat starts: \"tavern night.jpg\" or {name}. Applied again on reopen. Use the exact file name on the "
       + "install (lookupBackgrounds), or leave the background out; a name the install lacks switches nothing.",
   },
+  "stage-transition": { title: "Stage transition", fields: "effects.transition",
+    text: "How the stage changes into this beat: dissolve (default, background crossfade), fade, wipe, iris or cut; a kind or "
+      + "{kind, ms 0-5000, color hex}. Presentation only, on forward steps only; reduced motion shortens it." },
+  ...BACKDROP_TOPIC,
   scenario: {
     title: "Scenario",
     fields: "effects.scenario",
@@ -218,11 +233,11 @@ export const GUIDE_TOPICS = {
   },
   "experimental-effects": {
     title: "Experimental effects",
-    fields: "reasoning, effects.reasoning, complications",
+    fields: "reasoning, effects.reasoning, complications, clocks",
     text: "Reply thinking resolves checkpoint effects.reasoning, then story reasoning, then the install default (off, low, medium or high). Studio Story edits the story default. "
       + "The override switch is on by default; only an already-thinking llama.cpp setup is budgeted. Low gives 128 thought tokens and can break group reply form. "
       + "complications are lines released into a stalled beat, behind their own default-on spike switch, "
-      + "after complication_after (default 3) player turns in a row read below the tension target; a multi-reply turn counts once.",
+      + "after complication_after (default 3) player turns in a row read below the tension target; a multi-reply turn counts once. clocks tick on check misses.",
   },
   gates: {
     title: "Gates",
@@ -256,7 +271,7 @@ export const GUIDE_TOPICS = {
     text: "The only lorebooks the World Info curator may edit. It edits entries and proposes a new one only for what two live facts name "
       + "(each waits for the author; createCap 0-20, default 5; the card names a likely duplicate). It never touches a beat-gated entry. "
       + "Empty list: no curator writes. exclude [{lorebook, comments}] names entries it is never shown or writes. "
-      + "{{// so:protect}} ... {{// so:end}} marks words it may never change or switch off; {{// so:auto}} lets its changes apply unreviewed in auto mode. "
+      + "{{// so:protect}} ... {{// so:end}} marks words it may never change or switch off; auto mode applies edits unreviewed, constant too. "
       + "A new entry carries {{// so:created <chat>}}; deleting that chat asks whether to delete it. SillyTavern drops these markers before the prompt. "
       + "40+ entries: best 16 in full, the rest by title, never edited unseen.",
   },
@@ -312,19 +327,13 @@ export const GUIDE_TOPICS = {
       + "display.lore_names_public shows lore names in the timeline. display.<presence item> false hides it.",
   },
   ...VISUAL_PACKS_TOPIC,
-  quests: {
-    title: "Quests and milestones",
-    fields: "quests[], visible_when, offered_when, done_when, failed_when, steps[], requires, progress, labels, giver, reward, promise, milestones[]",
-    text: "Status is computed every turn: hidden until visible_when (the acceptance), offered (never fails) while offered_when holds, then active, done or failed (failed wins); the end latches. "
-      + "done_when defaults to every step done or progress {quality, of} reached; requires waits for another quest to be done (its closed latch). reward lands once: set writes code qualities, "
-      + "effects switch world_info, cast_changes, npc_replies (onEnter); a swipe takes it back. Milestones {id, title, when, secret}; a secret one is unlisted until earned.",
-  },
+  ...QUEST_GUIDE_TOPICS,
   checks: {
     title: "Checks",
     fields: "checkpoints[].checks[], transitions[].check, roll, modifiers[], narrate, outcome, twist, when, hint, hint_when",
     text: "A seeded roll once per visit: {id, label, quality (code bool), roll {sides, target, dice}, modifiers [{q, v, add, label}], narrate public|hidden}. "
       + "Total = dice + modifiers that hold, read each turn; quality is total >= target. outcome {quality, bands: margin, partial_margin} writes miss|weak|strong; "
-      + "twist {quality} marks matching dice. A transition check is attempted when the rest of its gate holds. A checkpoint check with when (a gate, declared keys, "
+      + "twist {quality} marks all dice equal. A transition check is attempted when the rest of its gate holds. A checkpoint check with when (a gate, declared keys, "
       + "not its own) stays pending until when holds, then rolls once a visit; a swipe takes it back. The next reply is told the outcome; public adds a chip. "
       + "A public modifier hint shows as help, no dice; hint_when gates it.",
   },
@@ -365,15 +374,6 @@ export const GUIDE_TOPICS = {
       + "Limits: name 60 chars, objective 400. Save as story keeps reached turning points. Pace: a way in also opens after 3 player turns, a beat after 2.",
   },
   ...LIVING_TOPICS,
-  branching: {
-    title: "Branches that follow the player",
-    fields: "features.branching, features.prefetch, stagecraft.branchingEnabled, stagecraft.prefetchEnabled, judge.uses.divergence",
-    text: "Authored turning points with exits and an anchor after them; never where the living director writes. Exits' extraction_hint says what fits. "
-      + "Once per player turn that moved nowhere, the judge reads whether it fits an exit; only a turn that commits to an action counts (questions, talk, OOC "
-      + "never do). 2 counted 'none' in a row at p>=0.8, or one at p>=0.97, is divergence: the director writes liv_b<n>_way, rejoining the next anchor. "
-      + "Refusals alone never branch. Prefetch writes one way out ahead. One branch per turning point; a swipe takes it back. "
-      + "features.branching or features.prefetch off declines it for the story.",
-  },
   poses: {
     title: "Poses and character layers",
     fields: "poses.use, poses.custom, id, label, tags, framing, props, text, keypoints.format, keypoints.canvas, " +
@@ -426,9 +426,9 @@ export const DIAGNOSTIC_GUIDE_TOPIC: Record<DiagnosticCode, GuideTopicId> = {
   "latching-enum-placeholder": "latching",
   "quality-rating-no-scale": "quality-reads",
   "quality-outcome-player-evidence": "quality-reads",
-  "house-rule-compound": "house-rules",
-  "checkpoint-inherits-author-note": "author-note",
-  "world-info-rests-off": "world-info",
+  "house-rule-compound": "house-rules", "checkpoint-inherits-author-note": "author-note",
+  "world-info-rests-off": "world-info", "world-info-until-unknown": "world-info", "lore-path-over-budget": "world-info",
+  "lore-while-shared-entry": "lore-while", "place-lore-over-cap": "requirements",
   "motive-member-unknown": "drives-motives", "motive-for-player": "drives-motives",
   "chapter-missing": "chapters", "chapter-unknown": "chapters", "chapter-unreachable": "chapters",
   "chapter-no-exit": "chapters", "chapter-reentry": "chapters", "story-dead-end": "chapters",
@@ -445,7 +445,7 @@ export const DIAGNOSTIC_GUIDE_TOPIC: Record<DiagnosticCode, GuideTopicId> = {
   "story-kind-invalid": "story-basics",
   "opener-uses-player-name": "player",
   "npc-reply-directs-player": "npc-replies",
-  "opening-narrator-only": "opening-scene",
+  "opening-narrator-only": "opening-scene", "exit-on-entry": "tension", "one-clue-exit": "stuck-leads",
   ...TALK_DIAGNOSTIC_TOPICS,
   "player-spoiler-risk": "player",
   "agenda-pace-no-chapters": "character-life",
@@ -457,5 +457,8 @@ export const DIAGNOSTIC_GUIDE_TOPIC: Record<DiagnosticCode, GuideTopicId> = {
   ...OBSERVATION_DIAGNOSTIC_TOPICS,
   "pattern-label-names-unknown-entity": "patterns", "pattern-label-claims-cause": "patterns", "pattern-never-completes": "patterns",
   ...OFFER_DIAGNOSTIC_TOPICS,
+  "consequence-write-conflict": "quest-consequences",
+  "quest-label-long": "quest-resolutions",
+  "quest-reads-unlatched-flag": "quest-resolutions", "pressure-fails-untaken-quest": "quest-pressures",
 };
 

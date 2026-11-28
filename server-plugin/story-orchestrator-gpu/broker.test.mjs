@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { EventEmitter } from 'node:events';
+import net from 'node:net';
 import { validateConfig } from './config.mjs';
 import { start, exit, init } from './index.mjs';
 import { createArbiter, controlRequest, leaseRequest, brokerState } from './broker/arbiter.mjs';
@@ -61,11 +62,13 @@ function fakeFetch({ comfy = true, procs } = {}) {
 }
 
 const superviseConfig = async (overrides = {}) => ({
-    adapter: 'supervise', listenPort: 20000 + Math.floor(Math.random() * 20000), stateDir: await tmp(),
+    adapter: 'supervise', listenPort: await freePort(), stateDir: await tmp(),
     text: { binary: abs('llama-server'), model: abs('model.gguf'), port: 41000 + Math.floor(Math.random() * 1000), profiles: { normal: { args: ['--ctx-size', '8192'] } } },
     comfy: { url: 'http://127.0.0.1:8188' },
     ...overrides,
 });
+
+const freePort = () => new Promise((resolve) => { const server = net.createServer().listen(0, '127.0.0.1', () => { const { port } = server.address(); server.close(() => resolve(port)); }); });
 
 const router = () => {
     const routes = new Map();
@@ -146,7 +149,7 @@ test('the broker state reads in plain words', () => {
 
 test('fail-open: no config means the none adapter, and a lease passes through', async () => {
     const r = router();
-    await start(r, { adapter: 'none', listenPort: 20000 + Math.floor(Math.random() * 20000) });
+    await start(r, { adapter: 'none', listenPort: await freePort() });
     try {
         const res = await call(r, 'POST /lease');
         assert.deepEqual([res.data.lease, res.data.brokered], [null, false]);
@@ -216,6 +219,22 @@ test('fail-open: an unreachable observed ComfyUI and unreadable telemetry with n
     assert.equal(open.brokered, false);
     assert.match(open.warning, /nvidia-smi missing/);
     await blind.stop();
+});
+
+test('images: false loads text with no ComfyUI call and refuses image leases', async () => {
+    const procs = fakeProcesses();
+    const { fetchImpl, calls } = fakeFetch({ procs });
+    const arbiter = createArbiter({ ...validateConfig(await superviseConfig({ reserves: { gpuMiB: 1024, ramMiB: 2048 } })).arbiter, images: false, comfySupervise: false },
+        { spawn: procs.spawn, killTree: procs.killTree, fetch: fetchImpl, memorySnapshot: async () => reading(), fastTelemetry: null, timers: false });
+    await arbiter.start();
+    await arbiter.control('load', {});
+    assert.equal((await arbiter.status()).state, 'text-loaded');
+    const lease = await arbiter.reserve({ workflowKey: 'scene', width: 1024, height: 1024 });
+    assert.equal(lease.brokered, false);
+    await assert.rejects(arbiter.control('start-comfy', {}), /Images are off/);
+    assert.deepEqual(calls.filter(([url]) => /:8188\//.test(url)), []);
+    assert.equal(procs.spawned.some((child) => child.bin.endsWith('python.exe') || child.bin.includes('python')), false);
+    await arbiter.stop();
 });
 
 test('a crashed supervised text server reads degraded, fails text with a reason and lets images through', async () => {

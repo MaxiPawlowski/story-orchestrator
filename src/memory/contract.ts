@@ -2,22 +2,31 @@ import { FACT_ENTRY_TYPES, MEMORY_EXPIRATIONS, SESSION_ENTRY_TYPES } from "./typ
 
 export const PROMISE_ARC_RULE = "Promises the player makes to a cast member are tracked separately as [promised] lines: never write them as arcs.";
 
-export function renderArcContractSection(openArcs: string[] = [], promisesTracked = false): string {
-  const existing = openArcs.length
-    ? ["EXISTING OPEN ARCS (read-only context — do not copy or re-output these):", ...openArcs.map((arc) => `[arc] ${arc}`), ""]
-    : [];
+export const renderExistingArcs = (openArcs: readonly string[]): string[] => (openArcs.length
+  ? ["EXISTING OPEN ARCS (read-only context — do not copy or re-output these):", ...openArcs.map((arc) => `[arc] ${arc}`)]
+  : []);
+
+export function renderArcContractSection(openArcs: string[] = [], promisesTracked = false, listedBelow = false, deferrable = openArcs.length > 0): string {
+  const existing = openArcs.length ? [...renderExistingArcs(openArcs), ""] : [];
   return [
     ...existing,
     "Track story arcs: open narrative threads still in motion — unresolved conflicts, unfulfilled promises, active goals, open mysteries, unplayed tensions. Report the few " +
       "that matter most, not every loose detail.",
     "Not arcs: tactical/logistical details, single-scene contingencies, or facts about events that already happened and are over.",
     "Output arc lines in exactly these formats:",
-    "[arc] <a NEW unresolved thread introduced in this window, not already listed above>",
+    `[arc] <a NEW unresolved thread introduced in this window, not already listed ${listedBelow ? "under EXISTING OPEN ARCS" : "above"}>`,
     "[resolved] <brief description of an existing open arc that this window explicitly closed>",
     "Only mark [resolved] when the window directly closes the thread (promise kept, mystery answered, conflict ended); a related revelation is not a resolution.",
     ...(promisesTracked ? [PROMISE_ARC_RULE] : []),
+    ...(deferrable ? DEFERRED_ARC_LINES : []),
   ].join("\n");
 }
+
+export const DEFERRED_ARC_LINES = [
+  "[deferred] <an existing open arc the player put off> | m=<message index> | \"<the player's exact words, copied character for character>\"",
+  "Only write [deferred] when a line the player wrote in this window puts that topic off for now (\"later\", \"not now\", \"let's leave that\"); "
+    + "a cast member saying later is not a deferral, and neither is the player simply not mentioning it.",
+];
 
 export const EPISTEMIC_MAX_ENTRIES = 20;
 export const EPISTEMIC_MAX_RETIRES = 12;
@@ -51,44 +60,114 @@ export function renderEpistemicContractSection(): string {
   ].join("\n");
 }
 
-export function renderLedgerContractSection(entities: string[] = []): string {
-  const known = entities.length ? [`Known entities: ${entities.join(", ")}.`] : [];
+const knownEntitiesLine = (entities: readonly string[]) => `Known entities: ${entities.join(", ")}.`;
+
+export interface MemoryTagRules {
+  keys?: boolean;
+  relations?: boolean;
+  durable?: boolean;
+}
+
+export const RELATION_RULES = [
+  "When the window shows a standing relation between two named people, groups or things, emit one relation line per pair:",
+  "[rel:Subject:relation] Object",
+  "relation is a short snake_case verb phrase (ally_of, enemy_of, married_to, serves, owes, trusts, distrusts, rival_of). One subject may hold the same "
+    + "relation to several objects: write one line each. When the window ends a relation, write [rel-end:Subject:relation] Object instead.",
+];
+
+export const KEYS_FIELD = ' [keys="k1,k2,k3"]';
+export const KEYS_RULE = "keys: up to 3 short lookup words someone may later use to ask about this memory (an object, place, nickname or theme), "
+  + "not names already in entity.";
+
+export function renderLedgerContractSection(entities: string[] = [], relations = false): string {
+  const known = entities.length ? [knownEntitiesLine(entities)] : [];
   return [
     ...known,
     "When an entity's current physical or operational state is explicitly shown, emit state lines:",
     "[state:EntityName:type] field=value | field=value",
     "type is one of character|object|place|faction. Include only fields explicitly stated or directly shown; omit anything unknown (never write field=unknown).",
+    ...(relations ? RELATION_RULES : []),
   ].join("\n");
 }
 
-export function renderMemoryContractAddendum(openArcs: string[] = [], capable = false, entities: string[] = [], promises: string | null = null): string {
+const TIER_TYPE_RULES = [
+  `Facts tier types (${FACT_ENTRY_TYPES.join(", ")}) — durable, cross-session:`,
+  "- fact: an established truth about a character or the world.",
+  "- relationship: the current state of the bond between participants.",
+  "- preference: something the user demonstrably enjoys (tone, pacing, content).",
+  "- event: a significant event that occurred and should be recalled.",
+  `Session tier types (${SESSION_ENTRY_TYPES.join(", ")}) — finer within-chapter specifics:`,
+  "- scene: a current/recent scene detail (location, atmosphere, time, layout).",
+  "- revelation: something revealed or discovered in this exchange.",
+  "- development: how a relationship or situation changed.",
+  "- detail: a specific fact, name, object, or physical detail mentioned.",
+];
+
+export const DURABLE_FIELD = " durable=<yes|no>";
+
+export const DURABLE_RULES = [
+  `Memory types (${[...FACT_ENTRY_TYPES, ...SESSION_ENTRY_TYPES].join(", ")}) only describe the item: fact, relationship, preference, event, scene, revelation, `
+    + "development or detail.",
+  "durable decides where it is kept. Ask: would a character need this in a later chapter to act or speak correctly?",
+  "- durable=yes: it stays true or keeps mattering after this scene: who someone is, a bond or its change, a promise or debt, an injury, an owned or lost "
+    + "object, a decision, a secret learned, a place's lasting state, a plan agreed.",
+  "- durable=no: it matters only now: where someone stands, a gesture, a passing mood, the current errand or route, the atmosphere, what is in a hand this moment.",
+  "Decide durable for each line on its own; a scene, revelation, development or detail can be durable=yes, an event can be durable=no.",
+];
+
+const memoryRules = (tags: MemoryTagRules = {}) => [
+  "Also extract memory notes worth keeping across turns, report scene breaks, and track story arcs.",
+  ...(tags.durable ? DURABLE_RULES : TIER_TYPE_RULES),
+  `Rate importance 1-3 (1=atmospheric/minor, 2=useful context, 3=critical/defining) and classify expiration as one of ${MEMORY_EXPIRATIONS.join("|")}.`,
+  "Optionally tag involved named entities (proper nouns only) as entity=\"Name1,Name2\". Add character=\"<roster id from the Cast line>\" only when the memory is private " +
+    "to that one cast member (only they saw, know or feel it); a tagged memory is shown to that member alone, so shared knowledge carries no character tag.",
+  PRIVATE_MEMORY_RULE,
+  CLAIM_RULE,
+  "Output additional lines in this exact format:",
+  `MEMORY type=<type>${tags.durable ? DURABLE_FIELD : ""} importance=<1|2|3> expiration=<scene|session|permanent> [entity="Name1,Name2"] [character="<roster id>"]${tags.keys ? KEYS_FIELD : ""} `
+    + 'text="memory text" evidence="exact quote from transcript"',
+  ...(tags.keys ? [KEYS_RULE] : []),
+  "Then report whether a scene break occurred in this window:",
+  "SCENE_BREAK at=<message index> reason=<time_skip|location|divider|cast>",
+  "If no scene break occurred, output SCENE_NONE.",
+  "",
+];
+
+export function renderMemoryContractAddendum(openArcs: string[] = [], capable = false, entities: string[] = [], promises: string | null = null,
+  tags: MemoryTagRules = {}): string {
   return [
-    "Also extract memory notes worth keeping across turns, report scene breaks, and track story arcs.",
-    `Facts tier types (${FACT_ENTRY_TYPES.join(", ")}) — durable, cross-session:`,
-    "- fact: an established truth about a character or the world.",
-    "- relationship: the current state of the bond between participants.",
-    "- preference: something the user demonstrably enjoys (tone, pacing, content).",
-    "- event: a significant event that occurred and should be recalled.",
-    `Session tier types (${SESSION_ENTRY_TYPES.join(", ")}) — finer within-chapter specifics:`,
-    "- scene: a current/recent scene detail (location, atmosphere, time, layout).",
-    "- revelation: something revealed or discovered in this exchange.",
-    "- development: how a relationship or situation changed.",
-    "- detail: a specific fact, name, object, or physical detail mentioned.",
-    `Rate importance 1-3 (1=atmospheric/minor, 2=useful context, 3=critical/defining) and classify expiration as one of ${MEMORY_EXPIRATIONS.join("|")}.`,
-    "Optionally tag involved named entities (proper nouns only) as entity=\"Name1,Name2\". Add character=\"<roster id from the Cast line>\" only when the memory is private " +
-      "to that one cast member (only they saw, know or feel it); a tagged memory is shown to that member alone, so shared knowledge carries no character tag.",
-    PRIVATE_MEMORY_RULE,
-    CLAIM_RULE,
-    "Output additional lines in this exact format:",
-    "MEMORY type=<type> importance=<1|2|3> expiration=<scene|session|permanent> [entity=\"Name1,Name2\"] [character=\"<roster id>\"] text=\"memory text\" evidence=\"exact quote from transcript\"",
-    "Then report whether a scene break occurred in this window:",
-    "SCENE_BREAK at=<message index> reason=<time_skip|location|divider|cast>",
-    "If no scene break occurred, output SCENE_NONE.",
-    "",
+    ...memoryRules(tags),
     renderArcContractSection(openArcs, promises !== null),
     ...(promises ? ["", promises] : []),
-    ...(capable ? ["", renderEpistemicContractSection(), "", renderLedgerContractSection(entities)] : []),
+    ...(capable ? ["", renderEpistemicContractSection(), "", renderLedgerContractSection(entities, tags.relations)] : []),
   ].join("\n");
+}
+
+export interface MemoryContractParts {
+  rules: string;
+  context: string[];
+}
+
+export interface PromiseContractParts {
+  rules: string;
+  open: string;
+}
+
+export function renderMemoryContractParts(openArcs: string[] = [], capable = false, entities: string[] = [], promises: PromiseContractParts | null = null,
+  tags: MemoryTagRules = {}): MemoryContractParts {
+  return {
+    rules: [
+      ...memoryRules(tags),
+      renderArcContractSection([], promises !== null, true, openArcs.length > 0),
+      ...(promises?.rules ? ["", promises.rules] : []),
+      ...(capable ? ["", renderEpistemicContractSection(), "", renderLedgerContractSection([], tags.relations)] : []),
+    ].join("\n"),
+    context: [
+      ...(openArcs.length ? [renderExistingArcs(openArcs).join("\n")] : []),
+      ...(promises?.open ? [promises.open] : []),
+      ...(capable && entities.length ? [knownEntitiesLine(entities)] : []),
+    ],
+  };
 }
 
 export const SUMMARY_TASK = "Write plain TEXT ONLY. Do NOT continue the roleplay or speak as any character.";
@@ -222,7 +301,7 @@ export function buildSceneReducePrompt(partsText: string): string {
   ].join("\n");
 }
 
-export function buildShortTermSummaryPrompt(previousSummary: string | null, recentText: string): string {
+export function buildShortTermSummaryPrompt(previousSummary: string | null, recentText: string, keep: readonly string[] = []): string {
   return [
     SUMMARY_TASK,
     "Maintain a rolling 3-5 sentence summary of recent play; it complements scene history during long scenes.",
@@ -231,6 +310,7 @@ export function buildShortTermSummaryPrompt(previousSummary: string | null, rece
       : "Write the summary from the messages below.",
     `Write in past tense, narrative style. ${NAMES_RULE} Output only the updated summary text. No notes, no commentary.`,
     SHARED_SUMMARY_PRIVACY_RULE,
+    ...(previousSummary && keep.length ? [`The last draft dropped names only the existing summary holds. Keep each of them: ${keep.join(", ")}.`] : []),
     ...(previousSummary ? ["", "EXISTING SUMMARY:", previousSummary] : []),
     "",
     "NEW MESSAGES:",
