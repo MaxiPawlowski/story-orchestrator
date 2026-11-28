@@ -67,10 +67,10 @@ describe("judge readiness (v2.3 plan 09)", () => {
     });
   });
 
-  it("reports every built use enabled by default, below its floor or unmeasured (owner decision 2026-10-09)", () => {
+  it("reports every built use enabled by default except loreExclusive (v3.0 70, owner 2026-11-28)", () => {
     const rows = judgeReadiness(defaultJudgeSettings());
     expect(rows).toHaveLength(JUDGE_USE_KEYS.length);
-    expect(rows.filter((row) => !row.enabled).map((row) => row.key)).toEqual([]);
+    expect(rows.filter((row) => !row.enabled).map((row) => row.key)).toEqual(["loreExclusive"]);
   });
 
   // v2.4 plan 07 (X22): sceneOoc and memoryRerank are removed, so every declared use is built,
@@ -94,8 +94,8 @@ describe("judge readiness (v2.3 plan 09)", () => {
     expect(remeasured(settings({ agencyCheck: true }, { model: "jev-2.0.0" })).find((row) => row.key === "agencyCheck")?.verdict).toBe("unproven");
   });
 
-  it("L5: exclusive lore selection is author-only, on by default, blocked without lore selection and unproven with it (below its X1 floor, v3.0 67)", () => {
-    expect(AUTHOR_JUDGE_USES.includes("loreExclusive") && defaultJudgeSettings().uses.loreExclusive === true).toBe(true);
+  it("L5: exclusive lore selection is author-only, off by default (v3.0 70), blocked without lore selection and unproven with it (below its X1 floor, v3.0 67)", () => {
+    expect(AUTHOR_JUDGE_USES.includes("loreExclusive") && defaultJudgeSettings().uses.loreExclusive === false).toBe(true);
     expect(judgeReadiness(settings({ loreExclusive: true, loreSelect: false }), JUDGE_USE_DEPENDENCIES).find((row) => row.key === "loreExclusive")).toMatchObject({ verdict: "blocked", blockedBy: "loreSelect" });
     expect(judgeReadiness(settings({ loreExclusive: true, loreSelect: true }), JUDGE_USE_DEPENDENCIES).find((row) => row.key === "loreExclusive")?.verdict).toBe("unproven");
   });

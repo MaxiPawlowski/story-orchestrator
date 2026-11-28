@@ -10,7 +10,7 @@ Read before working:
 4. `.claude/rules/gotchas.md` and `.claude/rules/debug-scripts.md`: before any live or browser work.
 5. `.claude/skills/debug/SKILL.md`: the live harness (`scripts/debug/*.mts`). `.claude/skills/st-*`: SillyTavern know-how.
 
-Current work (2026-11-28): **v3.0**, in build. Per-plan status: `docs/plans/v3.0/00-overview.md` §Plan status 2026-11-28 and
+Current work (2026-11-28): **v3.0**, in build; feature freeze until the owner playtests are triaged (plan 70 D2). Per-plan status: `docs/plans/v3.0/00-overview.md` §Plan status 2026-11-28 and
 `docs/plans/INVENTORY.md`; decisions: `docs/plans/v3.0/68-decisions-2026-11-28.md`; memory spike: `docs/plans/v3.0/66-memory-spike-log.md`;
 GPU queue (rented Vast box, `docs/plans/v3.0/vast-runbook.md`): `docs/plans/v3.0/gpu-queue-2026-10-30.md`. v2.8 and v2.9 never
 closed (v2.9 13 C1 playtest and C11 freeze open); v2.7 is wrapped (symbolic).
@@ -19,7 +19,8 @@ closed (v2.9 13 C1 playtest and C11 freeze open); v2.7 is wrapped (symbolic).
 
 - **A private plugin with one user, the owner.** Versions are symbolic and nothing is released. There is no
   backward compatibility and no migrations, and there is one build (no prod/dev split). Stories carry no version.
-- **Every built feature is on by default**, judge uses included, below its floor or unmeasured too. Only the owner
+- **Every built feature is on by default**, judge uses included, below its floor or unmeasured too, except one that costs GPU or prompt
+  every turn while below floor or unused (plan 70 D1: witness, promises, loreExclusive off). Only the owner
   switches one off. A floor is informational: record the miss, never retune it after the run.
 - **The owner wants thinking and the inner voice on.** Raise any fix that would switch them off before making it.
 - **English only**: no test material, sessions or floors in other languages.

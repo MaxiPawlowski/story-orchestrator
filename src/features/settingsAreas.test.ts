@@ -99,8 +99,8 @@ describe("one build (2026-10-07): the settings the release build used to strip a
     expect(fresh.memory.harvestReasoning).toBe(true);
     const chapters = chapterSettings(fresh.memory.chapters);
     expect([chapters.seal, chapters.storySoFar, chapters.fold]).toEqual([true, true, true]);
-    expect(FORMERLY_STRIPPED_USES.map((use) => fresh.judge.uses[use])).toEqual([true, true, true]);
-    expect(FORMERLY_STRIPPED_USES.filter((use) => JUDGE_USES_OFF_BY_DEFAULT.includes(use))).toEqual([]);
+    expect(FORMERLY_STRIPPED_USES.map((use) => fresh.judge.uses[use])).toEqual([false, true, true]);
+    expect(FORMERLY_STRIPPED_USES.filter((use) => JUDGE_USES_OFF_BY_DEFAULT.includes(use))).toEqual(["loreExclusive"]);
   });
 
   it("control: a measured use keeps its default on", () => {
