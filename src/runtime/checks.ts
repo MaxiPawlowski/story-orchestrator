@@ -5,6 +5,7 @@ import { PERSONA_BLOCK_CHECKS, PERSONA_DEGRADE_CHECKS, PERSONA_INFO_CHECKS } fro
 import { GAME_CHECKS } from "./checksGame";
 import { SPRITE_DEGRADE_CHECKS, SPRITE_INFO_CHECKS } from "./checksSprites";
 import { EXTENSION_DEGRADE_CHECKS, EXTENSION_INFO_CHECKS } from "./checksExtensions";
+import { TAVERNOS_CHECKS } from "./checksTavernOs";
 
 export type RepairArea = "memory-model" | "model-role" | "cast" | "lore" | "persona" | "save" | "chapter" | "privacy" | "thinking" | "group" | "image" | "quest"
   | "characters" | "display" | "extension" | "judge";
@@ -81,8 +82,8 @@ export interface CheckResult {
 const them = (names: string[], one: string, many: string) => (names.length === 1 ? one : many);
 
 const COPIER_SWITCHES: Readonly<Record<string, string>> = {
-  Summarize: "Summarize: pause it, or set its update interval to 0",
-  "Vector Storage": "Vector Storage: untick \"Enabled for chat messages\"",
+  Summarize: "Summarize: turn on \"Keep secrets out of Summarize and Vector Storage\" under Models, pause it, or set its update interval to 0",
+  "Vector Storage": "Vector Storage: turn on \"Keep secrets out of Summarize and Vector Storage\" under Models, or untick \"Enabled for chat messages\"",
 };
 
 export const SECRET_LEAK_CHECK: Check = {
@@ -98,7 +99,7 @@ export const SECRET_LEAK_CHECK: Check = {
     const switches = leaks.map((name) => COPIER_SWITCHES[name] ?? name).join("; ");
     return {
       consequence: "A character can learn what was kept from them: another extension puts the whole chat, secrets included, into every character's prompt.",
-      detail: `On: ${leaks.join(", ")}. Story Orchestrator keeps private knowledge out of its own blocks but cannot filter these. `
+      detail: `On: ${leaks.join(", ")}. Story Orchestrator keeps private knowledge out of its own blocks but does not filter these. `
         + `${snapshot.secretsHeld ? "A secret is held right now, so it can already reach a character it was kept from. " : "No secret is held yet; the first one would reach every character. "}`
         + `Switch ${them(leaks, "it", "them")} off while this story plays to keep secrets (${switches}).`,
       player: `${leaks.join(" and ")} ${them(leaks, "shares", "share")} the whole chat with every character, so a character can learn what was kept from them. `
@@ -155,7 +156,7 @@ export const CHECKS: readonly Check[] = [
   ...MODEL_CHECKS, STORY_NEEDS_GROUP_CHECK, ...REQUIREMENT_CHECKS, ...PERSONA_BLOCK_CHECKS,
   SECRET_LEAK_CHECK, THINKING_CHECK, ...EXTENSION_DEGRADE_CHECKS, ...PERSONA_DEGRADE_CHECKS, ...DEGRADING_SETUP_CHECKS,
   ...IMAGE_CHECKS, ...SPRITE_DEGRADE_CHECKS, ...GAME_CHECKS,
-  ...INFO_SETUP_CHECKS, ...SPRITE_INFO_CHECKS, ...PERSONA_INFO_CHECKS, ...EXTENSION_INFO_CHECKS,
+  ...INFO_SETUP_CHECKS, ...SPRITE_INFO_CHECKS, ...PERSONA_INFO_CHECKS, ...EXTENSION_INFO_CHECKS, ...TAVERNOS_CHECKS,
 ];
 
 const inScope = (check: Check, snapshot: RuntimeSnapshot): boolean => check.scope === "install" || Boolean(check.engineFree) || Boolean(snapshot.storyId);
@@ -178,8 +179,7 @@ export function runChecks(snapshot: RuntimeSnapshot, severity: CheckSeverity, ch
   return checks.filter((check) => check.severity === severity).map((check) => runCheck(check, snapshot)).filter((result): result is CheckResult => result !== null);
 }
 
-export const withDismissal = (dismissed: readonly string[], check: string, on: boolean): string[] =>
-  on ? [...new Set([...dismissed, check])] : dismissed.filter((id) => id !== check);
+export { withDismissal } from "./checkDismissal";
 
 export const isDismissed = (result: Pick<CheckResult, "check" | "dismissable">, dismissed: readonly string[] | undefined): boolean =>
   result.dismissable && Boolean(dismissed?.includes(result.check));

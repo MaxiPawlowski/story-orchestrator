@@ -1,5 +1,5 @@
 import { CHECKS, isDismissed, runCheck, withDismissal, type Check } from "./checks";
-import { beforeYouStart, installFindings, nextRepairStep, repairSteps, setupAlert, setupCounts, setupFindings, viewerRepairStep } from "./repair";
+import { beforeYouStart, installFindings, nextRepairStep, playFindings, repairSteps, setupAlert, setupCounts, setupFindings, viewerRepairStep } from "./repair";
 import { createSaveHealth } from "./saveHealth";
 import { loopbackUrl } from "./imageHealth";
 import { hudSetupText, hudSetupTitle } from "./pipeline";
@@ -45,19 +45,24 @@ const everything = (overrides: Record<string, unknown> = {}): RuntimeSnapshot =>
   spriteLookIssues: [{ name: "Arin", reason: "Choose a reference expression pack in Studio." }],
   spriteRecipe: { status: "missing", problem: "ComfyUI offers no Qwen Image 2.1 edit diffusion model.", source: null, waiting: ["Arin"] },
   spriteStage: { builtInExpressions: true, packIssues: [{ name: "Belle", reason: "no sprite pack on the card (so_sprites)" }], inventory: {} },
-  gameAuthor: { quests: [], scopeOverflow: ["met_cartographer"], widgets: [], discoveryOverflow: ["heard_debt"] },
+  gameAuthor: { quests: [], scopeOverflow: ["met_cartographer"], widgets: [], discoveryOverflow: ["heard_debt"], heldQuests: ["rescue"], consequenceConflicts: ["town_mood"] },
   sameCharacter: ["the captain"],
   patternsUnavailable: true,
   lifeAuthor: { rows: [], scopeOverflow: ["rel_arin_player_trust"], proposals: [] },
   wiGating: { mode: "scan", drift: [{ lorebook: "Ruins", comment: "CP2" }], missingKey: [] },
   globalStoryLore: ["Ruins Lore"],
+  loreWeightedGroups: ["weather"],
+  exampleDrops: ["Arin"],
+  loreBudget: { chatId: "c1", scans: 10, starved: [{ book: "Ruins Lore", uid: 3, comment: "Gate", via: "forced", count: 3 }], consumer: "Atlas", lastCut: [], cap: 0, storyTokens: 4000 },
   orphanedLorebooks: [{ name: "Story Orchestrator - Old - c0", detail: "4 memories", label: "the old chat" }],
   stylesMissing: true,
   stateSize: { blobChars: 9 * 1024 * 1024, libraryChars: 0 },
   libraryLost: { stories: ["ruins"], sessions: [], changed: [] },
   judgeRouteGaps: [{ key: "canonDraft", provider: "systemone-local", problem: "unmeasured" }],
-  extensionConflicts: ["stepped-thinking-separated", "presence", "prompt-inspector", "vectors-world-info", "cc-send-if-empty", "nemo-lorebook-spacing", "recast-autorun"],
+  extensionConflicts: ["stepped-thinking-separated", "presence", "prompt-inspector", "vectors-world-info", "cc-send-if-empty", "nemo-lorebook-spacing", "recast-autorun",
+    "worldsapart", "deslopper-rewrite-saved", "deep-swipe", "echocore", "ejs-template", "story-tracker", "ptmt-layout", "seeker-persona-stage"],
   tunnelVisionBooks: [{ name: "Ruins Lore", suppressesScan: true, canWrite: true }],
+  tavernOsRewrites: true,
   playerSetup: {
     storyId: "s", pending: false, needsPane: true, switched: true, record: { pending: false, avatarId: "mara.png", name: "Mara", lockFailed: "the chat did not take the persona lock" }, lockedName: "Mara",
     current: { avatarId: "belle.png", name: "Belle" }, castClash: "Belle", descriptionEmpty: true, injectOff: true, beforeFirstMessage: true,
@@ -74,7 +79,8 @@ const fired = (check: Check) => runCheck(check, everything(EXCLUSIVE_VARIANTS[ch
 const REPAIR_ORDER = [
   "memory-model", "model-role", "story-needs-group",
   "cast-absent", "cast-unbound", "cast-muted", "lore-absent", "lore-unscanned", "lore-hidden", "persona-absent", "persona-unselected", "memory-slot-taken", "save-unconfirmed", "persona-fit", "persona-lock",
-  "model-role-outage", "context-over-server", "transcript-copiers", "model-not-thinking", "tunnelvision-story-lore", "stepped-thinking-separated", "presence-hides-chat", "prompt-inspector-on", "two-polishers", "persona-switch", "persona-fit-cast", "library-lost-to-tab", "state-size-large", "chapter-unsummarized", "wi-gating-drift", "story-lore-global", "orphaned-lorebooks", "judge-route-uncalibrated", "styles-missing",
+  "model-role-outage", "context-over-server", "transcript-copiers", "model-not-thinking", "tunnelvision-story-lore", "stepped-thinking-separated", "presence-hides-chat", "prompt-inspector-on", "two-polishers",
+  "worldsapart-lore", "deslopper-rewrites-saved", "deep-swipe-rewinds", "echocore-appends", "ejs-template-runs", "persona-switch", "persona-fit-cast", "lore-budget-starved", "library-lost-to-tab", "state-size-large", "chapter-unsummarized", "wi-gating-drift", "story-lore-global", "orphaned-lorebooks", "judge-route-uncalibrated", "styles-missing",
   "images-on-no-service", "image-model-missing", "image-model-retired", "image-prompt-profile-missing", "story-workflow-missing", "stage-pack-missing", "quest-scope-overflow", "relationship-scope-overflow",
   "discovery-scope-overflow", "patterns-unavailable",
 ];
@@ -200,12 +206,21 @@ describe("v2.7 plan 04 C: dismissal (decision 4, F34)", () => {
 });
 
 describe("v2.7 plan 04 C: one surface", () => {
-  it("the HUD counts by severity, leaving the save row to its own line", () => {
+  it("the HUD counts by severity, leaving the save row to its own line and install-scope rows to Settings", () => {
     const counts = setupCounts(everything({ ui: { authorView: true } }));
-    expect(counts).toEqual({ blocks: 14, degrades: 27 });
-    expect(hudSetupText(counts)).toBe("fix setup (41)");
+    expect(counts).toEqual({ blocks: 14, degrades: 23 });
+    expect(hudSetupText(counts)).toBe("fix setup (37)");
     expect(hudSetupText({ blocks: 0, degrades: 2 })).toBe("check setup (2)");
     expect(hudSetupTitle({ blocks: 1, degrades: 2 })).toBe("1 thing stops the story. 2 things weaken it.");
+  });
+
+  it("Play keeps blocks but leaves install-scope degrades and info rows to Settings", () => {
+    const snapshot = everything({ ui: { authorView: true } });
+    const install = new Set(installFindings(snapshot).map((step) => step.check));
+    const play = playFindings(snapshot);
+    expect(install.size).toBeGreaterThan(0);
+    expect([...play.degrades, ...play.info].some((step) => install.has(step.check))).toBe(false);
+    expect(play.blocks).toEqual(setupFindings(snapshot).blocks);
   });
 
   it("Before you start lists this story's blocks findings in player copy", () => {

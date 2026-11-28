@@ -284,3 +284,39 @@ describe("v2.5 plan 02 C2: a save of ours that ST ran after the open chat change
     expect(saveWatcherRefusals().every((entry, index, all) => index === 0 || entry.seq > all[index - 1].seq)).toBe(true);
   });
 });
+
+describe("v3.0 64 A3: a chat save whose body is not text", () => {
+  beforeAll(() => installSaveWatcher());
+
+  it("is sent, never decoded, and its observation says the body was unreadable", async () => {
+    mockOpenChat = "chat-1";
+    const body = new Blob([JSON.stringify({ id: "chat-2", chat: [{ chat_metadata: {} }] })], { type: "application/gzip" });
+    const decoded = jest.fn();
+    Object.assign(body, { text: decoded, arrayBuffer: decoded, stream: decoded });
+    const refused = saveWatcherStats().refused;
+    const unreadable = saveWatcherStats().unreadable;
+    const watched = observeNextSave(2000, "chat-1");
+    const before = pending.length;
+    const save = fetch("/api/chats/group/save", { method: "POST", body });
+    await settle();
+    expect(pending.length).toBe(before + 1);
+    answer(200);
+    expect((await save).status).toBe(200);
+    expect(await watched).toMatchObject({ ok: true, requested: true, status: 200, unreadable: expect.stringContaining("not text") });
+    expect(decoded).not.toHaveBeenCalled();
+    expect(saveWatcherStats().refused).toBe(refused);
+    expect(saveWatcherStats().unreadable).toBe(unreadable + 1);
+  });
+
+  it("control: a text body carries no unreadable mark", async () => {
+    mockOpenChat = "chat-1";
+    const watched = observeNextSave(2000, "chat-1");
+    const save = fetch("/api/chats/group/save", { method: "POST", body: JSON.stringify({ id: "chat-1", chat: [{ chat_metadata: { integrity: "i-1" } }, { mes: "m" }] }) });
+    await settle();
+    answer(200);
+    await save;
+    const observation = await watched;
+    expect(observation).toMatchObject({ ok: true });
+    expect(observation.unreadable).toBeUndefined();
+  });
+});

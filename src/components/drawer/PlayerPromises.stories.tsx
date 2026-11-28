@@ -38,3 +38,11 @@ export const OnePromise: Story = {
     await expect(canvasElement.querySelector(".text-xs")).toBeNull();
   },
 };
+
+export const PastItsDay: Story = {
+  args: { promises: [{ id: "p4", promisee: "Mara", quote: "I'll bring him back", deadline: "by tomorrow", due: "overdue" }] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('agreed: "by tomorrow" · overdue')).toBeInTheDocument();
+  },
+};

@@ -21,7 +21,7 @@ v2.8 62 stage 1: the quantum-ogre continuity probe (contradiction, persistence, 
   run --out <dir> [--relay sol|none] [--cases id,id] [--keep-book]
                             on the lane the env points at (st-lanes.mts run <n> -- ...): create the lab lorebook, then
                             run every case scenario in a sandbox chat of "${QO_GROUP}". --relay sol (default) serves
-                            every streamed reply from Sol (opencode, openai/gpt-6.1-sol, tools off) and refuses side
+                            every streamed reply from Sol (opencode, openai/gpt-6.2-sol, tools off) and refuses side
                             calls; --relay none leaves replies to the lane's own model (the Artemis leg, Q1r).
                             Writes <dir>/run.json, <dir>/<case>.json (replies, transcript, relay calls).
   rate --run <dir> [--concurrency 3]

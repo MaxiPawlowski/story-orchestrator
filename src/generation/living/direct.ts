@@ -6,11 +6,17 @@ import { parseDirectorDraft } from "./parse";
 import { buildBranchOps, buildDirectorOps, checkDirectorOps, planChapter } from "./plan";
 import { renderBranchPrompt, renderDirectorCriticPrompt, renderDirectorPrompt, type BranchContext, type DirectorInput } from "./prompt";
 import { refusalOf } from "./refusal";
+import { buildDirectorCriticRequest, canonFacts, directorCriticVerdict, readDirectorCritic } from "@judge/livingCritic";
+import type { JudgeAnswer, JudgeRequest } from "@judge/types";
 import type { DirectorDraft, DirectorRefusal, LivingOpPayload, RefusalStage } from "./types";
 
 export const DIRECTOR_ATTEMPTS = 2;
 export const DIRECTOR_MAX_TOKENS = 1024;
 const UNREADABLE_VERDICTS = ["Invalid critic JSON", "Invalid critic verdict"];
+export const CRITIC_READS = 2;
+export const CRITIC_UNREADABLE = "the critic's verdict could not be read";
+
+export type DirectorJudge = (request: JudgeRequest) => Promise<Record<string, JudgeAnswer> | null>;
 
 export interface DirectorRun {
   story: NormalizedStory;
@@ -22,6 +28,7 @@ export interface DirectorRun {
   input: DirectorInput;
   guard: DraftGuardDeps;
   critic: boolean;
+  judgeCritic?: DirectorJudge;
 }
 
 export type DirectorOutcome =
@@ -64,7 +71,8 @@ export async function runDirector(run: DirectorRun, model: ModelCall, ask: Model
     if (plan.capped) return { status: "capped", reason: "the chapter cap for an install without chapter seals is reached" };
     const built = buildDirectorOps(run.story, run.frontierId, draft, plan);
     const scene = { signal: run.input.sceneTest, answer: { changed: draft.changed, advances: draft.advances }, threads: run.input.openThreads };
-    const checked = checkDirectorOps({ raw: run.raw, story: run.story, frontierId: run.frontierId, ops: built.ops, values: run.values, latched: run.latched, scene });
+    const candidate = run.input.choice ? { candidate: { expected: run.input.choice.id, answer: draft.candidate } } : {};
+    const checked = checkDirectorOps({ raw: run.raw, story: run.story, frontierId: run.frontierId, ops: built.ops, values: run.values, latched: run.latched, scene, ...candidate });
     const guarded = guardDraft(draft, run.guard);
     const issues = [...built.issues, ...checked.issues, ...guarded];
     if (issues.length) {
@@ -128,13 +136,31 @@ export async function runBranch(run: BranchRun, model: ModelCall, ask: ModelAsk)
   return { status: "refused", issues: retry, refusal: refusalOf(stage, retry), attempts: DIRECTOR_ATTEMPTS, raw };
 }
 
-async function critique(run: Pick<DirectorRun, "input" | "guard">, draft: DirectorDraft, model: ModelCall, ask: ModelAsk): Promise<string[]> {
+async function judged(run: Pick<DirectorRun, "input" | "guard" | "judgeCritic">, draft: DirectorDraft, player: string): Promise<string[] | null> {
+  if (!run.judgeCritic) return null;
+  const request = buildDirectorCriticRequest({
+    player, cast: run.input.cast.map((member) => member.name), frontier: `"${run.input.frontier.name}" — ${run.input.frontier.objective}`,
+    facts: canonFacts(run.input.canon), threads: run.input.openThreads, name: draft.anchor.name, objective: draft.anchor.objective,
+  });
+  const answers = await run.judgeCritic(request).catch(() => null);
+  const read = answers ? readDirectorCritic(answers) : null;
+  return read ? directorCriticVerdict(read).issues : null;
+}
+
+async function critique(run: Pick<DirectorRun, "input" | "guard" | "judgeCritic">, draft: DirectorDraft, model: ModelCall, ask: ModelAsk): Promise<string[]> {
+  const player = run.guard.playerNames.find((name) => name.trim()) ?? "the player";
+  const verdict = await judged(run, draft, player);
+  if (verdict) return verdict;
   const prompt = renderDirectorCriticPrompt({
     premise: run.input.premise, canon: run.input.canon, frontier: `"${run.input.frontier.name}" — ${run.input.frontier.objective}`,
     name: draft.anchor.name, objective: draft.anchor.objective,
-    player: run.guard.playerNames.find((name) => name.trim()) ?? "the player", cast: run.input.cast.map((member) => member.name),
+    player, cast: run.input.cast.map((member) => member.name),
   });
-  const verdict = parseCriticVerdict(await askText(model, prompt, { ...ask, pass: "critic", maxTokens: 384 }));
-  if (verdict.pass || UNREADABLE_VERDICTS.includes(verdict.issues.join(""))) return [];
-  return verdict.issues.length ? verdict.issues : ["the critic refused it"];
+  for (let read = 1; read <= CRITIC_READS; read += 1) {
+    const verdict = parseCriticVerdict(await askText(model, prompt, { ...ask, pass: "critic", maxTokens: 384 }));
+    if (verdict.pass) return [];
+    if (UNREADABLE_VERDICTS.includes(verdict.issues.join(""))) continue;
+    return verdict.issues.length ? verdict.issues : ["the critic refused it"];
+  }
+  return [CRITIC_UNREADABLE];
 }

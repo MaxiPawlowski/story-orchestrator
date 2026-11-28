@@ -1,6 +1,8 @@
 import type { GuideTopic } from "./guideTopics";
+import { CHECK_DICE_TOPICS } from "./guideTopicsChecks";
 
 export const OFFER_TOPICS = {
+  ...CHECK_DICE_TOPICS,
   offers: {
     title: "Offers",
     fields: "checkpoints[].offers[], id, text, visible_when, needs, reason",
@@ -10,4 +12,4 @@ export const OFFER_TOPICS = {
   },
 } as const satisfies Record<string, GuideTopic>;
 
-export const OFFER_DIAGNOSTIC_TOPICS = { "offer-names-unknown": "offers", "check-hint-names-unknown": "checks" } as const;
+export const OFFER_DIAGNOSTIC_TOPICS = { "offer-names-unknown": "offers", "check-hint-names-unknown": "checks", "check-cost-names-unknown": "check-dice" } as const;

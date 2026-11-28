@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { controlError, controlLine } from './controlLine.mjs';
+import { controlError, controlLine, textState } from './controlLine.mjs';
 
 const [action = 'status', argument] = process.argv.slice(2).filter((arg) => arg !== '--now');
 const now = process.argv.includes('--now');
@@ -27,6 +27,20 @@ if (action === 'start-st') {
 }
 if (action === 'start') {
     try { const response = await fetch(`${url}/status`, { signal: AbortSignal.timeout(1000) }); if (response.ok) { console.log('Local controller already running.'); process.exit(0); } } catch {}
+    for (const peer of config.exclusiveWith ?? []) {
+        if (peer.probe) {
+            const up = await fetch(`${peer.url}${peer.probe}`, { signal: AbortSignal.timeout(3000) }).then((response) => response.ok, () => false);
+            if (up) { console.error(`${peer.name} holds the GPU; stop it first.`); process.exit(1); }
+            continue;
+        }
+        const state = await fetch(`${peer.url}/status`, { signal: AbortSignal.timeout(3000) }).then((response) => (response.ok ? response.json() : null), () => null);
+        if (!state) continue;
+        const idle = !state.text?.pid && !state.text?.sleeping && !state.waitingText;
+        if (!peer.stopWhenIdle || !idle) { console.error(`${peer.name} is running on the same GPU${idle ? '' : ` with ${textState(state.text)}`}; stop it first.`); process.exit(1); }
+        const stopped = await fetch(`${peer.url}/control/stop`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(60000) }).then((response) => response.ok, () => false);
+        if (!stopped) { console.error(`${peer.name} is idle but did not stop; stop it first.`); process.exit(1); }
+        console.log(`${peer.name} was idle; stopped it.`);
+    }
     await fs.mkdir(config.stateDir, { recursive: true });
     const log = await fs.open(path.join(config.stateDir, 'controller.log'), 'a');
     const child = spawn(process.execPath, [fileURLToPath(new URL('./controller.mjs', import.meta.url)), configFile], { detached: true, windowsHide: true, stdio: ['ignore', log.fd, log.fd] });
@@ -105,6 +119,6 @@ const response = await fetch(action === 'status' ? `${url}/status` : `${url}/con
 const data = await response.json();
 if (!response.ok) throw new Error(controlError(action, data, force));
 if (action === 'status') {
-    console.log(`${data.phase}; ${data.text.profile ?? 'text unloaded'}; GPU free ${Math.round(data.telemetry.gpus[0].freeMiB)} MiB; RAM free ${Math.round(data.telemetry.host.availableMiB)} MiB; queue ${data.waitingText}`);
+    console.log(`${data.phase}; ${textState(data.text)}; GPU free ${Math.round(data.telemetry.gpus[0].freeMiB)} MiB; RAM free ${Math.round(data.telemetry.host.availableMiB)} MiB; queue ${data.waitingText}`);
     if (process.argv.includes('--json')) console.log(JSON.stringify(data, null, 2));
 } else console.log(controlLine(action, data));

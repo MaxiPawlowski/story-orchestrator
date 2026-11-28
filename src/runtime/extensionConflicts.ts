@@ -19,8 +19,17 @@ const hasNpcReplies = (story: NormalizedStory): boolean =>
 
 const hasLorebooks = (story: NormalizedStory): boolean => (story.requirements?.lorebooks ?? []).length > 0;
 
-const applies = (story: NormalizedStory, id: ExtensionConflict): boolean =>
-  id === "vectors-world-info" ? exclusiveLore(story) : id === "cc-send-if-empty" ? hasNpcReplies(story) : id === "nemo-lorebook-spacing" ? hasLorebooks(story) : true;
+const keepsClock = (story: NormalizedStory): boolean => Boolean(story.life?.clock);
+
+const STORY_NEEDS: Partial<Record<ExtensionConflict, (story: NormalizedStory) => boolean>> = {
+  "vectors-world-info": exclusiveLore,
+  "cc-send-if-empty": hasNpcReplies,
+  "nemo-lorebook-spacing": hasLorebooks,
+  worldsapart: hasLorebooks,
+  "story-tracker": keepsClock,
+};
+
+const applies = (story: NormalizedStory, id: ExtensionConflict): boolean => STORY_NEEDS[id]?.(story) ?? true;
 
 export const extensionConflictsFor = (story: NormalizedStory | null, found: readonly ExtensionConflict[]): ExtensionConflict[] =>
   story ? found.filter((id) => applies(story, id)) : [];

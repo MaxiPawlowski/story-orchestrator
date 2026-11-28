@@ -30,8 +30,8 @@ export class CompactionAttempts {
     return (this.refusals.get(key) ?? 0) <= RETRIES;
   }
 
-  refused(key: string) {
-    this.refusals.set(key, (this.refusals.get(key) ?? 0) + 1);
+  refused(key: string, exhausted = false) {
+    this.refusals.set(key, exhausted ? RETRIES + 1 : (this.refusals.get(key) ?? 0) + 1);
     if (this.refusals.size > 32) this.refusals.delete(this.refusals.keys().next().value as string);
   }
 

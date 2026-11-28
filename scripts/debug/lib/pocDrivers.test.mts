@@ -140,7 +140,7 @@ test('parseAuthoringRoute names the wizard route a journey asks for', () => {
   assert.equal(parseAuthoringRoute('default'), null);
   assert.deepEqual(parseAuthoringRoute('claude'), { harness: 'claude', model: 'claude-sonnet-5-5' });
   assert.deepEqual(parseAuthoringRoute('claude-opus'), { harness: 'claude', model: 'claude-opus-5-5' });
-  assert.deepEqual(parseAuthoringRoute('opencode'), { harness: 'opencode', model: 'openai/gpt-6.1-sol' });
+  assert.deepEqual(parseAuthoringRoute('opencode'), { harness: 'opencode', model: 'openai/gpt-6.2-sol' });
   assert.deepEqual(parseAuthoringRoute('claude:claude-opus-5-5'), { harness: 'claude', model: 'claude-opus-5-5' });
   assert.throws(() => parseAuthoringRoute('codex:default'), /--authoring takes/);
   assert.throws(() => parseAuthoringRoute('claude:'), /--authoring takes/);

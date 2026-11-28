@@ -5,12 +5,15 @@ import { TALK_CHAIN_MAX_CAP, TALK_CHAIN_MAX_DEFAULT } from "@engine/index";
 import { defaultJudgeSettings, sanitizeJudgeSettings, type JudgeSettings } from "@judge/settings";
 import { sanitizePassProfiles, sanitizeRoleRoutes } from "./passProfiles";
 import { isReplyEffort, sanitizeReasoningBudget } from "@utils/reasoningEffort";
+import { sanitizeReadPrompt } from "@extraction/sharedReadEntry";
 import type { CopilotRuntimeSettings, ExtractionRuntimeSettings, MemoryRuntimeSettings, PacingSettings, StagecraftSettings } from "./types";
 import { isRecord } from "@utils/guards";
 import { DEFAULT_MEANWHILE_ACCEPT_MODE, isMeanwhileAcceptMode } from "./agendaProposals";
 import { defaultImageSettings, sanitizeImageSettings, type ImageSettings } from "../image/settings";
 import { defaultSpriteSettings, sanitizeSpriteSettings, type SpriteSettings } from "../sprites/settings";
-import { defaultPresenceSettings, sanitizePresenceSettings, type PresenceSettings } from "./displayToggles";
+import type { BackdropSettings } from "@backdrop/types";
+import { defaultBackdropSettings, sanitizeBackdropSettings } from "@backdrop/settings";
+import { defaultChatElements, defaultPresenceSettings, sanitizeChatElements, sanitizePresenceSettings, type ChatElementSettings, type PresenceSettings } from "./displayToggles";
 import { deltaFrom, overDefaults } from "./settingsDelta";
 
 // The system default for answering one player message with several voices. A checkpoint's own
@@ -60,15 +63,18 @@ export const sanitizeInlineSettings = (value: unknown): InlineSettings => {
 // User/install lifetime (spec addendum §Configuration homes). Chat lifetime keeps only engine
 // state, rings and the per-chat overrides listed in ChatOverrides.
 export interface GlobalSettings {
-  featureSwitches?: Partial<Record<"agency" | "meanwhile" | "thinking", boolean>>;
+  featureSwitches?: Partial<Record<"agency" | "meanwhile" | "thinking" | "questResolutions" | "storyRecord" | "situations" | "situationPressures"
+    | "checkPush", boolean>>;
   extraction: ExtractionRuntimeSettings;
-  pacing: { hintEnabled: boolean };
+  pacing: { hintEnabled: boolean; pathArc: boolean; stuckLadder: boolean; engagement: boolean };
   display: {
-    announceTransitions: boolean; hudEnabled: boolean; yourMove: boolean; briefing: boolean; briefingDraft: boolean; playerSetup: boolean; inline: InlineSettings; presence: PresenceSettings;
+    announceTransitions: boolean; hudEnabled: boolean; yourMove: boolean; compactThoughts: boolean; regenerateOwnRows: boolean; inChat: ChatElementSettings;
+    briefing: boolean; briefingDraft: boolean; playerSetup: boolean; inline: InlineSettings; presence: PresenceSettings; backdrop: BackdropSettings;
   };
   copilot: CopilotRuntimeSettings;
   memory: MemoryRuntimeSettings;
-  talk: { enabled: boolean; chain: TalkChainSettings; keepLastQuestion: boolean };
+  talk: { enabled: boolean; chain: TalkChainSettings; keepLastQuestion: boolean; swipeContrast: boolean; skipAhead: boolean; crossVoiceTrim: boolean; dryNames: boolean;
+    gazeRepair: boolean; dashRepair: boolean };
   stagecraft: StagecraftSettings;
   judge: JudgeSettings;
   worldInfo: WorldInfoSettings;
@@ -87,10 +93,11 @@ export interface CharacterSettings {
   polishMaxPerHour: number;
   cues: boolean;
   echoes: boolean;
+  agendas: boolean;
 }
 
 export const defaultCharacterSettings = (): CharacterSettings => ({
-  delivery: true, deliveryRepetition: true, polish: true, polishMode: "shadow", polishMaxPerHour: 40, cues: true, echoes: true,
+  delivery: true, deliveryRepetition: true, polish: true, polishMode: "shadow", polishMaxPerHour: 40, cues: true, echoes: true, agendas: true,
 });
 
 const sanitizeCharacterSettings = (value: unknown): CharacterSettings => ({
@@ -101,6 +108,7 @@ const sanitizeCharacterSettings = (value: unknown): CharacterSettings => ({
   polishMaxPerHour: isRecord(value) && Number.isInteger(value.polishMaxPerHour) && Number(value.polishMaxPerHour) >= 0 ? Number(value.polishMaxPerHour) : 40,
   cues: !(isRecord(value) && value.cues === false),
   echoes: !(isRecord(value) && value.echoes === false),
+  agendas: !(isRecord(value) && value.agendas === false),
 });
 
 export interface HelpSettings {
@@ -132,6 +140,7 @@ export const sanitizeHelpSettings = (value: unknown): HelpSettings => ({
 export const SPIKE_FLAGS = [
   "swipeBackCache", "sp6Complications",
   "reasoningEffect", "editReread", "thoughtCarry",
+  "checkClocks", "relationGraph", "selfEditMemory", "promptCompress", "phraseBans", "cpuReranker",
 ] as const;
 
 export type SpikeFlag = (typeof SPIKE_FLAGS)[number];
@@ -161,6 +170,19 @@ export interface WorldInfoSettings {
   keptGlobal: string[];
   lateLore: boolean;
   lateLoreDepth: number;
+  lorePins: boolean;
+  seededChance: boolean;
+  budgetEvidence: boolean;
+  lexicalFallback: boolean;
+  lexicalPrefilter: boolean;
+  lexicalTiebreak: boolean;
+  holdRound: boolean;
+  preferKnown: boolean;
+  loreLifetime: boolean;
+  loreWhile: boolean;
+  loreState: boolean;
+  loreAliases: boolean;
+  editorMerge: boolean;
 }
 
 export const DEFAULT_LATE_LORE_DEPTH = 4;
@@ -171,7 +193,9 @@ export const clampLateLoreDepth = (value: unknown, fallback: number = DEFAULT_LA
   typeof value === "number" && Number.isFinite(value) ? Math.min(LATE_LORE_DEPTH_MAX, Math.max(LATE_LORE_DEPTH_MIN, Math.round(value))) : fallback;
 
 export const defaultWorldInfoSettings = (): WorldInfoSettings => ({
-  gatingMode: "scan", normalized: {}, normalizedFrom: {}, scanMemory: true, keptGlobal: [], lateLore: true, lateLoreDepth: DEFAULT_LATE_LORE_DEPTH,
+  gatingMode: "scan", normalized: {}, normalizedFrom: {}, scanMemory: true, keptGlobal: [], lateLore: true, lateLoreDepth: DEFAULT_LATE_LORE_DEPTH, lorePins: true, seededChance: true,
+  budgetEvidence: true, lexicalFallback: true, lexicalPrefilter: false, lexicalTiebreak: true, holdRound: true, preferKnown: true,
+  loreLifetime: true, loreWhile: true, loreState: true, loreAliases: true, editorMerge: true,
 });
 
 const sanitizeProvenance = (value: unknown): Record<string, NormalizedFrom[]> => {
@@ -208,6 +232,19 @@ const sanitizeWorldInfoSettings = (value: unknown): WorldInfoSettings => {
       : [],
     lateLore: typeof value.lateLore === "boolean" ? value.lateLore : defaultWorldInfoSettings().lateLore,
     lateLoreDepth: clampLateLoreDepth(value.lateLoreDepth),
+    lorePins: value.lorePins !== false,
+    seededChance: value.seededChance !== false,
+    budgetEvidence: value.budgetEvidence !== false,
+    lexicalFallback: value.lexicalFallback !== false,
+    lexicalPrefilter: value.lexicalPrefilter === true,
+    lexicalTiebreak: value.lexicalTiebreak !== false,
+    holdRound: value.holdRound !== false,
+    preferKnown: value.preferKnown !== false,
+    loreLifetime: value.loreLifetime !== false,
+    loreWhile: value.loreWhile !== false,
+    loreState: value.loreState !== false,
+    loreAliases: value.loreAliases !== false,
+    editorMerge: value.editorMerge !== false,
   };
 };
 
@@ -231,22 +268,43 @@ export const defaultMemorySettings = (): MemoryRuntimeSettings => ({
   witness: true,
   rumors: true,
   patterns: true,
+  deferrals: true,
+  deferredOutOfPrompt: false,
+  historyNotes: true,
+  outwardNarration: true,
+  compactionTokens: true,
+  summaryGuard: true,
+  supersedeVerdicts: true,
+  placeFold: true,
+  recapOutsideWindow: true,
+  mentionLedger: true,
+  strengthRetention: true,
+  retrievalQuery: true,
+  neighbourRead: true,
+  readKeys: true,
+  relationRows: true,
+  socialActs: true,
+  copierFilter: true,
+  durableField: false,
 });
 
 export const defaultStagecraftSettings = (): StagecraftSettings => ({
-  curatorEnabled: true, acceptMode: "review", wardenEnabled: true, wardenAcceptMode: "review", agencyAcceptMode: "auto",
-  meanwhileAcceptMode: DEFAULT_MEANWHILE_ACCEPT_MODE, livingEnabled: true, branchingEnabled: true, prefetchEnabled: true, createEnabled: true, createRequireMeasured: false,
+  curatorEnabled: true, acceptMode: "auto", wardenEnabled: true, wardenAcceptMode: "review", agencyAcceptMode: "auto",
+  meanwhileAcceptMode: DEFAULT_MEANWHILE_ACCEPT_MODE, livingEnabled: true, branchingEnabled: true, prefetchEnabled: true, livingLeads: true, livingCandidates: true,
+  createEnabled: true, createRequireMeasured: false,
 });
 
 export const defaultGlobalSettings = (): GlobalSettings => ({
   extraction: defaultExtractionSettings(),
-  pacing: { hintEnabled: true },
+  pacing: { hintEnabled: true, pathArc: true, stuckLadder: true, engagement: true },
   display: {
-    announceTransitions: false, hudEnabled: true, yourMove: true, briefing: true, briefingDraft: true, playerSetup: true, inline: defaultInlineSettings(), presence: defaultPresenceSettings(),
+    announceTransitions: false, hudEnabled: true, yourMove: true, compactThoughts: true, regenerateOwnRows: true, inChat: defaultChatElements(),
+    briefing: true, briefingDraft: true, playerSetup: true, inline: defaultInlineSettings(), presence: defaultPresenceSettings(), backdrop: defaultBackdropSettings(),
   },
-  copilot: { enabled: true, ask: true },
+  copilot: { enabled: true, ask: true, askStarters: true, tryLine: true, regexLint: true, situationRecipes: true },
   memory: defaultMemorySettings(),
-  talk: { enabled: true, chain: { enabled: true, max: TALK_CHAIN_MAX_DEFAULT }, keepLastQuestion: true },
+  talk: { enabled: true, chain: { enabled: true, max: TALK_CHAIN_MAX_DEFAULT }, keepLastQuestion: true, swipeContrast: false, skipAhead: false, crossVoiceTrim: true, dryNames: true,
+    gazeRepair: true, dashRepair: true },
   stagecraft: defaultStagecraftSettings(),
   judge: defaultJudgeSettings(),
   worldInfo: defaultWorldInfoSettings(),
@@ -265,6 +323,17 @@ const sanitizeInnerVoice = (memory: MemoryRuntimeSettings, defaults: MemoryRunti
   if (typeof memory.witness !== "boolean") memory.witness = defaults.witness;
   if (typeof memory.rumors !== "boolean") memory.rumors = defaults.rumors;
   if (typeof memory.patterns !== "boolean") memory.patterns = defaults.patterns;
+  if (typeof memory.deferrals !== "boolean") memory.deferrals = defaults.deferrals;
+  if (typeof memory.deferredOutOfPrompt !== "boolean") memory.deferredOutOfPrompt = defaults.deferredOutOfPrompt;
+  memory.historyNotes = memory.historyNotes !== false;
+  memory.outwardNarration = memory.outwardNarration !== false;
+  for (const key of ["compactionTokens", "summaryGuard", "supersedeVerdicts", "placeFold"] as const) memory[key] = memory[key] !== false;
+  memory.recapOutsideWindow = memory.recapOutsideWindow !== false;
+  memory.mentionLedger = memory.mentionLedger !== false;
+  memory.strengthRetention = memory.strengthRetention !== false;
+  memory.retrievalQuery = memory.retrievalQuery !== false;
+  for (const key of ["neighbourRead", "readKeys", "relationRows", "socialActs", "copierFilter"] as const) memory[key] = memory[key] !== false;
+  memory.durableField = memory.durableField === true;
   return memory;
 };
 
@@ -281,21 +350,31 @@ const sanitizeTalkChain = (value: unknown): TalkChainSettings => {
 
 const sanitizeTalkSettings = (value: unknown): GlobalSettings["talk"] => {
   const source = isRecord(value) ? value : {};
-  return { enabled: source.enabled !== false, chain: sanitizeTalkChain(source.chain), keepLastQuestion: source.keepLastQuestion !== false };
+  return { enabled: source.enabled !== false, chain: sanitizeTalkChain(source.chain), keepLastQuestion: source.keepLastQuestion !== false, swipeContrast: source.swipeContrast === true,
+    skipAhead: source.skipAhead === true, crossVoiceTrim: source.crossVoiceTrim !== false, dryNames: source.dryNames !== false,
+    gazeRepair: source.gazeRepair !== false, dashRepair: source.dashRepair !== false };
 };
 
-const LIVING_FLAGS = ["livingEnabled", "branchingEnabled", "prefetchEnabled"] as const;
+const LIVING_FLAGS = ["livingEnabled", "branchingEnabled", "prefetchEnabled", "livingLeads", "livingCandidates"] as const;
 
 const livingFlags = (value: unknown): Record<(typeof LIVING_FLAGS)[number], boolean> => {
   const stored = isRecord(value) ? value : {};
   return Object.fromEntries(LIVING_FLAGS.map((key) => [key, typeof stored[key] === "boolean" ? stored[key] : true])) as Record<(typeof LIVING_FLAGS)[number], boolean>;
 };
 
+const switchOn = (value: unknown, key: string): boolean => (isRecord(value) ? value[key] !== false : true);
+
+const sanitizeCopilot = (value: unknown): CopilotRuntimeSettings => ({
+  enabled: switchOn(value, "enabled"), ask: switchOn(value, "ask"), askStarters: switchOn(value, "askStarters"), tryLine: switchOn(value, "tryLine"),
+  regexLint: switchOn(value, "regexLint"), situationRecipes: switchOn(value, "situationRecipes"),
+});
+
 export const sanitizeGlobalSettings = (value: unknown): GlobalSettings => {
   const defaults = defaultGlobalSettings();
   if (!isRecord(value)) return defaults;
   const {
-    profiles: rawProfiles, routes: rawRoutes, reasoningBudget: rawBudget, fallbackProfileId: rawFallback, replyEffort, reconciliationMultiplier: _fixedReconciliation, ...extraction
+    profiles: rawProfiles, routes: rawRoutes, reasoningBudget: rawBudget, fallbackProfileId: rawFallback, replyEffort, reconciliationMultiplier: _fixedReconciliation,
+    readLayout, promiseAddressee, ...extraction
   }: Record<string, unknown> =
     isRecord(value.extraction) ? value.extraction : {};
   const fallbackProfileId = typeof rawFallback === "string" ? rawFallback.trim() : "";
@@ -306,7 +385,8 @@ export const sanitizeGlobalSettings = (value: unknown): GlobalSettings => {
   const display = isRecord(value.display) ? value.display : {};
   const memory = isRecord(value.memory) ? value.memory : {};
   const switches = isRecord(value.featureSwitches) ? value.featureSwitches : {};
-  const featureSwitches = Object.fromEntries(["agency", "meanwhile", "thinking"].flatMap((id) => typeof switches[id] === "boolean" ? [[id, switches[id]]] : []));
+  const switchIds = ["agency", "meanwhile", "thinking", "questResolutions", "storyRecord", "situations", "situationPressures", "checkPush"];
+  const featureSwitches = Object.fromEntries(switchIds.flatMap((id) => typeof switches[id] === "boolean" ? [[id, switches[id]]] : []));
   return {
     ...(Object.keys(featureSwitches).length ? { featureSwitches } : {}),
     extraction: {
@@ -321,15 +401,20 @@ export const sanitizeGlobalSettings = (value: unknown): GlobalSettings => {
       ...(reasoningBudget ? { reasoningBudget } : {}),
       ...(fallbackProfileId ? { fallbackProfileId } : {}),
       ...(isReplyEffort(replyEffort) ? { replyEffort } : {}),
+      ...sanitizeReadPrompt({ readLayout, promiseAddressee }),
     },
-    pacing: { hintEnabled: pacing.hintEnabled !== false },
+    pacing: { hintEnabled: pacing.hintEnabled !== false, pathArc: pacing.pathArc !== false, stuckLadder: pacing.stuckLadder !== false, engagement: pacing.engagement !== false },
     display: {
-      announceTransitions: display.announceTransitions === true, hudEnabled: display.hudEnabled !== false, yourMove: display.yourMove !== false, briefing: display.briefing !== false,
+      announceTransitions: display.announceTransitions === true, hudEnabled: display.hudEnabled !== false, yourMove: display.yourMove !== false, compactThoughts: display.compactThoughts !== false,
+      regenerateOwnRows: display.regenerateOwnRows !== false,
+      inChat: sanitizeChatElements(display.inChat),
+      briefing: display.briefing !== false,
       briefingDraft: display.briefingDraft !== false, playerSetup: display.playerSetup !== false,
       inline: sanitizeInlineSettings(display.inline),
       presence: sanitizePresenceSettings(display.presence),
+      backdrop: sanitizeBackdropSettings(display.backdrop),
     },
-    copilot: { enabled: isRecord(value.copilot) ? value.copilot.enabled !== false : true, ask: isRecord(value.copilot) ? value.copilot.ask !== false : true },
+    copilot: sanitizeCopilot(value.copilot),
     memory: sanitizeInnerVoice({
       ...defaults.memory, ...memory, injectionDepths: { ...defaults.memory.injectionDepths, ...(isRecord(memory.injectionDepths) ? memory.injectionDepths : {}) },
     } as MemoryRuntimeSettings, defaults.memory),

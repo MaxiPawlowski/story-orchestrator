@@ -28,7 +28,7 @@ describe("rig fit to real-art landmarks", () => {
   });
 
   test("the vision request asks for both ears or none, matching the landmark validator", () => {
-    const request = visionRigRequest({ sha256: "a".repeat(64) }, "iVBOR", { id: "openai/gpt-6.1-sol", context: 1, image: true }, new AbortController().signal);
+    const request = visionRigRequest({ sha256: "a".repeat(64) }, "iVBOR", { id: "openai/gpt-6.2-sol", context: 1, image: true }, new AbortController().signal);
     expect(request.prompt).toContain("leave the ears key out entirely when either ear is hidden");
     expect(request.prompt).not.toContain("ears may be omitted");
   });

@@ -121,10 +121,10 @@ const fakeExec = (stdout: string, code = 0) => {
 test('label writers: Sol through opencode with tools off, Claude through claude -p with tools off; -fast and DeepSeek refused', async () => {
   const work = await testTempDir('so-e0-run-');
   const sol = fakeExec(`${JSON.stringify({ type: 'text', part: { text: '{"questions":[]}' } })}\n`);
-  assert.deepEqual(await askSol('p', work, sol.exec), { text: '{"questions":[]}', model: 'openai/gpt-6.1-sol' });
+  assert.deepEqual(await askSol('p', work, sol.exec), { text: '{"questions":[]}', model: 'openai/gpt-6.2-sol' });
   assert.deepEqual(sol.runs[0].args.slice(0, 2), ['run', '--standalone']);
   assert.match(sol.runs[0].env.OPENCODE_CONFIG_CONTENT, /"tools":\{"\*":false\}/);
-  await assert.rejects(() => askSol('p', work, sol.exec, 'openai/gpt-6.1-sol-fast'), /refused/);
+  await assert.rejects(() => askSol('p', work, sol.exec, 'openai/gpt-6.2-sol-fast'), /refused/);
   await assert.rejects(() => askSol('p', work, sol.exec, 'deepseek/deepseek-chat'), /refused/);
   const claude = fakeExec(JSON.stringify({ result: '{"answers":{}}', modelUsage: { 'claude-x': {} } }));
   assert.deepEqual(await askClaude('p', work, claude.exec), { text: '{"answers":{}}', model: 'claude-x' });

@@ -1,4 +1,4 @@
-import { anchorOpening, questStatus, valueReader, type ApplyQueueEntry, type BoundaryLogEntry, type NormalizedStory, type PrimitiveValue } from "@engine/index";
+import { anchorOpening, questEnding, questStatus, valueReader, type ApplyQueueEntry, type BoundaryLogEntry, type NormalizedStory, type PrimitiveValue } from "@engine/index";
 import { questMoveText } from "@features/gameCopy";
 import type { SharedReadAudit, ReconciliationEvent } from "@extraction/index";
 import type { JudgeCallRecord } from "@judge/index";
@@ -18,6 +18,8 @@ import type { JournalRecord } from "./journal";
 import { EMPTY_REPLY_PLAYER_TEXT } from "./emptyReply";
 import { gameLayer } from "@engine/validate/gameLayer";
 import type { SceneTestRecord } from "@generation/living/sceneTest";
+import { choiceItems, type DirectorChoiceRecords } from "./inlineDirector";
+import { boundaryDigests, type BoundaryDigest } from "./boundaryDigest";
 
 export type InlineState = "live" | "pending" | "applied" | "refused";
 
@@ -47,6 +49,13 @@ export interface InlineView {
   categories: Partial<Record<InlineCategory, boolean>>;
   newestMessageId: number;
   byMessage: Record<number, InlineItem[]>;
+  boundaries?: Record<number, BoundaryDigest[]>;
+  prompts?: Record<number, MessagePrompt>;
+}
+
+export interface MessagePrompt {
+  reason: string;
+  blocks: Array<{ key: string; depth: number; chars: number }>;
 }
 
 export interface InlineSources {
@@ -79,6 +88,7 @@ export interface InlineSources {
   emptyReplies?: number[];
   enabled?: readonly string[];
   sceneTests?: readonly SceneTestRecord[];
+  directorChoices?: DirectorChoiceRecords;
   patternCompletions?: ReadonlyArray<{ patternId: string; boundary: number; messageId: number; label?: string; refs: ReadonlyArray<{ kind: string; id: string }> }>;
   cueReceipts?: ReadonlyArray<{ key: string; recipient: string; messageId: number; boundary: number }>;
   echoLandings?: ReadonlyArray<{ echoId: string; recipient: string; landedAt?: { boundary: number; messageId: number } }>;
@@ -114,7 +124,7 @@ function questItems(sources: InlineSources): Draft[] {
     const from = questStatus(quest, valueReader(entry.before.blackboard.values));
     const to = questStatus(quest, valueReader(entry.after.blackboard.values));
     if (from === to || to === "hidden") return [];
-    const text = questMoveText(to, quest.title, quest.labels);
+    const text = questMoveText(to, quest.title, questEnding(quest, to)?.label);
     return [{ id: `progress:quest:${entry.boundary}:${quest.id}`, messageId: entry.context.lastMessageId, category: "progress", level: 1, state: "applied", text }];
   }));
 }
@@ -455,11 +465,20 @@ function healthItems(sources: InlineSources, newest: number): Draft[] {
   return drafts;
 }
 
+const messagePrompts = (captures: PayloadCapture[], from: number, to: number): Record<number, MessagePrompt> => {
+  const out: Record<number, MessagePrompt> = {};
+  for (const capture of captures) {
+    if (typeof capture.messageId !== "number" || capture.messageId < from || capture.messageId > to || out[capture.messageId]) continue;
+    out[capture.messageId] = { reason: capture.reason, blocks: capture.blocks.map((block) => ({ key: block.key, depth: block.depth, chars: block.value.length })) };
+  }
+  return out;
+};
+
 export function composeInlineTimeline(sources: InlineSources): InlineView {
   const newest = sources.chatLength - 1;
   const oldest = newest - Math.max(1, sources.settings.window) + 1;
   const drafts = [
-    ...progressItems(sources), ...sceneTestItems(sources), ...patternItems(sources), ...questItems(sources), ...revealItems(sources), ...memoryItems(sources),
+    ...progressItems(sources), ...sceneTestItems(sources), ...choiceItems(sources.directorChoices), ...patternItems(sources), ...questItems(sources), ...revealItems(sources), ...memoryItems(sources),
     ...threadItems(sources), ...loreItems(sources),
     ...castItems(sources), ...cueItems(sources), ...echoItems(sources), ...pacingItems(sources, newest), ...callItems(sources, newest), ...healthItems(sources, newest),
   ];
@@ -478,6 +497,10 @@ export function composeInlineTimeline(sources: InlineSources): InlineView {
     categories: sources.settings.categories,
     newestMessageId: newest,
     byMessage,
+    ...(sources.authorView ? {
+      boundaries: boundaryDigests(sources.story, sources.boundaryLog, Math.max(0, oldest), newest),
+      prompts: messagePrompts(sources.payloadCaptures, Math.max(0, oldest), newest),
+    } : {}),
   };
 }
 

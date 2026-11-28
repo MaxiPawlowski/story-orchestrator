@@ -5,6 +5,7 @@ import {
   clearStoryExtensionPrompt, getContext, loadPersonasModule, loadPersonaWrites, noteHostSettingsLoaded, readPersonas,
   getActiveGroup, installDraftGuard,
   isUserStoppedReply, onGroupEdited, onLorebookListChanged, setStoryExtensionPrompt, settingsReady, startSaveWatcherSurface, subscribeToHostEvents, watchPendingWorldSaves,
+  loadHostOverrides,
 } from "@services/STAPI";
 import { registerRuntimeMacros } from "./macros";
 import { startMirrorReaper } from "./mirrorReaperHost";
@@ -15,7 +16,7 @@ import { installPersonaHost } from "./playerSetupPort";
 import { livePersonaHost } from "./personaHostLive";
 import { startEmptyReplyRecovery } from "./emptyReplyHost";
 import { runtimeManager } from "./runtimeManager";
-import { DIRECTOR_WINDOW_MESSAGES } from "./talkControl";
+import { DIRECTOR_WINDOW_MESSAGES } from "./talkChain";
 import { GenerationLifecycle } from "./generationLifecycle";
 import { settledWindowAccess } from "./settledWindow";
 import { readableLastId } from "./stoppedReply";
@@ -29,7 +30,8 @@ import { onWizardSessionSave } from "./wizardSessions";
 import { startScheduler } from "./wiring/scheduler";
 import { startJudge, startScene } from "./wiring/judgeScene";
 import { startLore } from "./wiring/lore";
-import { startKeepLastQuestion, startTalk } from "./wiring/talk";
+import type { CopierFilter } from "./copierFilterHost";
+import { startKeepLastQuestion, startPromptTrials, startTalk } from "./wiring/talk";
 import { attachGenerationObservers, subscribeGenerationEvents } from "./wiring/generation";
 import { publishSpikeDebug } from "./spikeDebug";
 import type { Disposers, LiveParts, WindowAccess } from "./wiring/types";
@@ -164,6 +166,7 @@ export const RUNTIME_GLOBALS = [
   "storyOrchestratorScheduler", "storyOrchestratorLoreEvidence", "storyOrchestratorLore", "storyOrchestratorJudge",
   "storyOrchestratorLiveSuite", "storyOrchestratorScanGating", "storyOrchestratorStoryLore",
   "storyOrchestratorSpikes", "storyOrchestratorTalk", "storyOrchestratorAgendaProposals", "storyOrchestratorPrefixDrift",
+  "storyOrchestratorCopierFilter",
 ] as const;
 
 export function startRuntime() {
@@ -171,6 +174,11 @@ export function startRuntime() {
   started = true;
   runtimeDisposers.push(startSaveWatcherSurface());
   runtimeDisposers.push(watchPendingWorldSaves());
+  void loadHostOverrides().then(({ installHostOverrides }) => {
+    const undo = installHostOverrides({ editorMerge: () => getGlobalSettings().worldInfo.editorMerge, regenerateOwnRows: () => getGlobalSettings().display.regenerateOwnRows });
+    if (started) runtimeDisposers.push(...undo);
+    else undo.forEach((dispose) => dispose());
+  }).catch((error: unknown) => log.warn("the SillyTavern overrides did not load", error));
   runtimeDisposers.push(readGatingModeWith(() => getGlobalSettings().worldInfo.gatingMode));
   startScheduler(live, runtimeDisposers);
   void loadInlineComposer().then(() => { if (started) runtimeManager.notify(); });
@@ -191,9 +199,20 @@ export function startRuntime() {
   startScene(live, runtimeDisposers, judgeRuntime, access);
   const generation = new GenerationLifecycle(isTurnMessageType);
   const lore = startLore(runtimeDisposers, judgeRuntime, generation, access);
-  startTalk(live, judgeRuntime, access, lore.onIntercept);
+  const copiers: { filter: CopierFilter | null; stopped: boolean } = { filter: null, stopped: false };
+  runtimeDisposers.push(() => { copiers.stopped = true; copiers.filter?.dispose(); copiers.filter = null; });
+  void import("./copierFilterHost").then(({ startCopierFilter }) => {
+    if (copiers.stopped) return;
+    copiers.filter = startCopierFilter(() => (runtimeManager.getEffectiveSettings().memory.copierFilter === false ? null : runtimeManager.copierView()));
+    globalThis.storyOrchestratorCopierFilter = { intercept: () => copiers.filter?.intercept() };
+  });
+  startTalk(live, judgeRuntime, access, async (type, aborted) => {
+    if (!aborted) copiers.filter?.intercept();
+    await lore.onIntercept(type, aborted);
+  });
   runtimeDisposers.push(installDraftGuard(() => Boolean(getActiveGroup())));
   startKeepLastQuestion(runtimeDisposers);
+  startPromptTrials(runtimeDisposers);
   globalThis.storyOrchestratorTalk = { chainPending: () => live.talk?.chainPending() ?? false };
   runtimeDisposers.push(watchVoiceChain(() => live.talk?.chainPending() ?? false));
   void import("./agendaProposalsHost").then(({ attachAgendaProposals }) => { if (started) globalThis.storyOrchestratorAgendaProposals = attachAgendaProposals(runtimeManager); });
@@ -208,6 +227,7 @@ export function startRuntime() {
       mediaLoaded = true;
       void import("../image/start").then(({ startImage }) => { if (started) startImage(runtimeManager); }).catch((error: unknown) => featureFailed("Illustrations", error));
       void import("../sprites/start").then(({ startSprites }) => { if (started) startSprites(runtimeManager); }).catch((error: unknown) => featureFailed("Sprites", error));
+      void import("../backdrop/start").then(({ startBackdrop }) => { if (started) startBackdrop(runtimeManager); }).catch((error: unknown) => featureFailed("Animated backdrop", error));
     }
     void Promise.all([import("./pluginVersionCheck"), import("./pluginVersionCheckHost")]).then(([check, host]) => (started
       ? check.checkPluginVersions(host.pluginVersionHostDeps((summary, detail) => runtimeManager.noteRecap(summary, detail, "status")))
@@ -224,6 +244,7 @@ export function stopRuntime() {
   if (mediaLoaded) {
     void import("../image/start").then(({ stopImage }) => stopImage());
     void import("../sprites/start").then(({ stopSprites }) => stopSprites());
+    void import("../backdrop/start").then(({ stopBackdrop }) => stopBackdrop());
   }
   mediaLoaded = false;
   bridge?.stop();

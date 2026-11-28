@@ -12,7 +12,7 @@ const life = (patch: Partial<LifeAuthorView> = {}): LifeAuthorView => ({
         { key: "rel_arin_player_trust", toward: "player", axis: "trust", value: 2, range: [-3, 3] },
         { key: "rel_arin_narrator_respect", toward: "narrator", axis: "respect", value: -1, range: [-3, 3] },
       ],
-      agendas: [{ id: "debt", goal: "Repay the smuggler before the festival", done: 1, of: 3, next: "met the smuggler at the docks" }],
+      agendas: [{ id: "debt", goal: "Repay the smuggler before the festival", done: 1, of: 3, next: "met the smuggler at the docks", method: null, left: [], end: null, paused: false }],
     },
     { id: "narrator", name: "DM Narrator", away: null, mood: null, relationships: [], agendas: [] },
   ],
@@ -80,9 +80,10 @@ export const PromisesToThePlayer: Story = {
   args: {
     life: life({
       commitments: [
-        { member: "arin", id: "gate", what: "get past the north gate together", state: "made", at: 2, overdue: true, heard: true },
-        { member: "arin", id: "debt", what: "repay the debt from the river", state: "kept", at: 5, overdue: false, heard: true },
-        { member: "arin", id: "ledger", what: "hide the ledger until the fair", state: "waiting", at: null, overdue: false, heard: false },
+        { member: "arin", to: "player", id: "gate", what: "get past the north gate together", state: "made", at: 2, overdue: true, heard: true },
+        { member: "arin", to: "player", id: "debt", what: "repay the debt from the river", state: "kept", at: 5, overdue: false, heard: true },
+        { member: "arin", to: "player", id: "ledger", what: "hide the ledger until the fair", state: "waiting", at: null, overdue: false, heard: false },
+        { member: "arin", to: "narrator", id: "map", what: "bring back the harbour map", state: "made", at: 3, overdue: false, heard: true },
       ],
     }),
   },
@@ -91,6 +92,29 @@ export const PromisesToThePlayer: Story = {
     await expect(canvasElement.querySelector('[data-so="life-commitment"][data-state="made"]')).toHaveTextContent("made at boundary 2 · overdue");
     await expect(canvasElement.querySelector('[data-so="life-commitment"][data-state="kept"]')).toHaveTextContent("kept at boundary 5");
     await expect(canvasElement.querySelector('[data-so="life-commitment"][data-state="waiting"]')).toHaveTextContent("not made yet · out of the player's hearing");
+    await expect(canvasElement.querySelector('[data-so="life-commitment"][data-to="narrator"]')).toHaveTextContent("promised DM Narrator: bring back the harbour map");
+  },
+};
+
+export const AdaptiveAgendas: Story = {
+  args: {
+    life: life({
+      rows: [{
+        id: "arin", name: "Arin", away: null, mood: null, relationships: [],
+        agendas: [
+          { id: "debt", goal: "Repay the smuggler before the festival", done: 0, of: 2, next: "borrowed from the moneylender", method: "borrow", left: ["sell"], end: null, paused: false },
+          { id: "leave", goal: "Leave the city", done: 1, of: 2, next: null, method: null, left: [], end: "Stayed for good", paused: false },
+          { id: "favour", goal: "Win the captain's favour", done: 1, of: 2, next: null, method: "gift", left: [], end: null, paused: true },
+        ],
+      }],
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText("Character life")).toBeInTheDocument();
+    await expect(canvasElement.querySelector('[data-agenda="debt"]')).toHaveTextContent("way borrow, 0 of 2");
+    await expect(canvasElement.querySelector('[data-agenda="debt"] [data-so="life-agenda-left"]')).toHaveTextContent("gave up: sell");
+    await expect(canvasElement.querySelector('[data-agenda="leave"] [data-so="life-agenda-end"]')).toHaveTextContent("ended: Stayed for good");
+    await expect(canvasElement.querySelector('[data-agenda="favour"] [data-so="life-agenda-paused"]')).toBeInTheDocument();
   },
 };
 

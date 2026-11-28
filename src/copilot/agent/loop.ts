@@ -10,6 +10,7 @@ import type { ProvisioningOp } from "@wizard/index";
 import { applyOp, applyOps, applyOpsChecked, BRIEFING_SPOILER_REFUSAL, diffProposal, isProvisioningOp, provisioningFollowUpOps, type OpAction, type OpDescription } from "../index";
 import { renderPlanPrompt, renderStepPrompt } from "./prompt";
 import { runReadTool } from "./readTools";
+import { SITUATIONS_OFF, SITUATION_TOOL_NAMES } from "./situationOps";
 import type { AgentAudit, AgentRoute, RouteAnswer } from "./route";
 import { checkRequirementsOp, resolveCastOp } from "./requirements";
 import { checkToolCall, type ReadToolName } from "./tools";
@@ -135,6 +136,7 @@ export interface AgentContext {
   draft: Story;
   environment: ProvisioningEnvironment;
   lookup: AgentLookup;
+  situationRecipes?: boolean;
 }
 
 export interface StepMeta {
@@ -305,6 +307,7 @@ const runReply = (session: AgentSession, held: AgentStep | null, target: number 
   const check = checkToolCall(reply.call);
   if (!check.ok) return record({ family: null, status: "refused", observation: `Refused: ${check.message}` });
   const { spec, op } = check;
+  if (context.situationRecipes === false && SITUATION_TOOL_NAMES.has(spec.name)) return record({ family: null, status: "refused", observation: `Refused: ${SITUATIONS_OFF}` });
   if (spec.family === "read" || spec.family === "simulate" || spec.family === "lookup") {
     const reread = guideReread(session, reply.call);
     if (reread) return record({ family: spec.family, status: "refused", observation: `Refused: ${reread}` });

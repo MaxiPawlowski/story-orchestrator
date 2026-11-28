@@ -6,11 +6,17 @@ import { isRecord } from "@utils/guards";
 import { addError, asString, isOneOf, isPrimitive } from "./common";
 import { gameLayer } from "./gameLayer";
 import { readRecapFields } from "./recap";
+import { actLeafGate, isActLeaf, readActLeaf } from "../socialActs";
 
 export const readGate = (value: unknown, path: string, errors: ValidationError[]): GateNode | null => {
   if (!isRecord(value)) {
     addError(errors, path, "gate must be an object");
     return null;
+  }
+
+  if (isActLeaf(value)) {
+    const leaf = readActLeaf(value, path, errors);
+    return leaf ? actLeafGate(leaf) : null;
   }
 
   if ("q" in value || "op" in value || "v" in value) {
@@ -61,6 +67,8 @@ export const readTransition = (value: unknown, path: string, errors: ValidationE
   if (isRecord(value.effects)) transition.effects = value.effects as Transition["effects"];
   if (typeof value.extractor_trigger === "string") transition.extractor_trigger = value.extractor_trigger;
   if (typeof value.extraction_hint === "string") transition.extraction_hint = value.extraction_hint;
+  if (value.urgent !== undefined && typeof value.urgent !== "boolean") addError(errors, `${path}.urgent`, "urgent must be true or false");
+  if (value.urgent === true) transition.urgent = true;
   const check = value.check === undefined ? null : gameLayer()?.readCheck(value.check, `${path}.check`, errors) ?? null;
   return check ? { ...transition, check } : transition;
 };

@@ -12,11 +12,12 @@ import { parseSharedReadResponse } from "./parse";
 import { inputBudget, tailFit } from "./inputBudget";
 import { maxTokensCap } from "./callBudget";
 import { sharedReadWindow, transcriptPrefixCost } from "./sharedReadEntry";
+import { readMemoryParts, resolveReadLines, screenActs, type ReadMemory, type ReadMemoryParts } from "./readMemory";
 import { deriveScope } from "./scope";
 import type { ScopeSourceContext } from "./scopeSources";
 import type { RequestBudget } from "./tokenMeter";
 import type {
-  ChatWindowReader, ExtraGateSource, JudgedTypedRead, ParsedDelta, ParsedFact, ParsedSharedRead, ReadBudgetRecord, ScopedQuality,
+  ChatWindowReader, ExtraGateSource, JudgedTypedRead, ParsedDelta, ParsedFact, ParsedSharedRead, ReadBudgetRecord, ReadPromptOptions, ScopedQuality,
   SharedReadAudit, SharedReadContract, SharedReadResult, SharedReadWindow, TypedJudge,
 } from "./types";
 
@@ -120,18 +121,30 @@ export interface RunSharedReadOptions {
   entities?: string[];
   judgeTyped?: TypedJudge | null;
   deltasOnly?: boolean;
+  readPrompt?: ReadPromptOptions;
   model: ModelCall;
   ask: ModelAsk;
   readWindow?: ChatWindowReader;
+  readMemory?: ReadMemory | null;
 }
 
 const createId = (parts: unknown) => fnv1a(stableStringify(parts));
+
+type PromiseKit = typeof import("@memory/promises/contract");
+
+const promiseSections = (kit: PromiseKit, open: readonly OpenPromiseRef[], prompt: ReadPromptOptions | undefined): Pick<SharedReadContract, "promiseSection" | "promiseOpen"> => {
+  const options = { addressee: prompt?.promiseAddressee === true };
+  if (prompt?.readLayout !== "stable-first") return { promiseSection: kit.renderPromiseContractSection(open, options) };
+  const promiseOpen = kit.renderOpenPromises(open);
+  return { promiseSection: kit.renderPromiseRules(options), ...(promiseOpen ? { promiseOpen } : {}) };
+};
 
 
 const scopeOf = (options: RunSharedReadOptions): ScopedQuality[] =>
   options.scope ?? deriveScope(options.story, options.state.activeCheckpointId, options.state.blackboard, options.extraGateSources ?? [], options.cardScope);
 
-export type ReadContractOptions = Pick<RunSharedReadOptions, "story" | "state" | "firedTransitions" | "facts" | "openArcs" | "openPromises" | "epistemicLedgerCapable" | "entities" | "deltasOnly">;
+export type ReadContractOptions = Pick<RunSharedReadOptions,
+  "story" | "state" | "firedTransitions" | "facts" | "openArcs" | "openPromises" | "epistemicLedgerCapable" | "entities" | "deltasOnly" | "readPrompt">;
 
 export const readContract = (options: ReadContractOptions, window: SharedReadWindow, qualities: ScopedQuality[]): SharedReadContract => ({
   storyTitle: options.story.title,
@@ -147,6 +160,8 @@ export const readContract = (options: ReadContractOptions, window: SharedReadWin
   ...(options.deltasOnly ? { deltasOnly: true } : {}),
   ...(options.story.rumorNet?.rumors.length ? { hearsay: true } : {}),
   counted: runningTotals(qualities, options.state.blackboard.values),
+  ...(options.readPrompt?.readLayout ? { layout: options.readPrompt.readLayout } : {}),
+  ...(options.readPrompt?.promiseAddressee ? { promiseAddressee: true } : {}),
 });
 
 export function rosterCharacterId(roster: NormalizedStory["roster"], raw: string | undefined): string | undefined {
@@ -161,8 +176,8 @@ const castMemory = (line: ParsedMemoryLine, roster: NormalizedStory["roster"]): 
   return id ? { ...rest, characterId: id } : rest;
 };
 
-export const sharedReadOverhead = (options: RunSharedReadOptions): string =>
-  renderSharedReadPrompt(readContract(options, { from: 0, to: -1, messages: [] }, scopeOf(options)));
+export const sharedReadOverhead = (options: RunSharedReadOptions, memory: ReadMemoryParts["contract"] = {}): string =>
+  renderSharedReadPrompt({ ...readContract(options, { from: 0, to: -1, messages: [] }, scopeOf(options)), ...memory });
 
 interface FittedRead {
   window: SharedReadWindow;
@@ -207,7 +222,7 @@ async function reaskPlayerOnly(
   const qualities = residual.filter((entry) => keys.includes(entry.key));
   const prompt = renderPlayerOnlyReask({ ...contract, qualities }, pending.map((entry) => entry.line));
   const reply = await options.model(prompt, { ...options.ask, maxTokens });
-  const parsed = parseSharedReadResponse(reply.text, options.story, options.state.blackboard.values);
+  const parsed = parseSharedReadResponse(reply.text, options.story, options.state.blackboard.values, { durableField: contract.readTags?.durable === true });
   const refused = refusal(reply, parsed, maxTokens);
   if (refused) return { keys, rawResponse: reply.text, accepted: [], rejected: [{ line: reply.text.slice(0, 500), reason: refused }] };
   const screened = screenDeltas(parsed, qualities, answered, contract.window);
@@ -238,7 +253,8 @@ const loadWitness = async (options: RunSharedReadOptions) => {
 export async function runSharedRead(options: RunSharedReadOptions): Promise<SharedReadResult> {
   const scope = scopeOf(options);
   const witnessKit = await loadWitness(options);
-  const overhead = sharedReadOverhead(options);
+  const memoryParts = readMemoryParts(options.readMemory, sharedReadWindow(options), scope, { deltasOnly: options.deltasOnly, capable: options.epistemicLedgerCapable });
+  const overhead = sharedReadOverhead(options, memoryParts.contract);
   const fitted = await fitReadWindow(sharedReadWindow(options), overhead, options.ask.budget, options.ask.maxTokens ?? DEFAULT_RESPONSE_TOKENS);
   const { window } = fitted;
   const silent = onlyOutOfCharacter(window);
@@ -256,21 +272,22 @@ export async function runSharedRead(options: RunSharedReadOptions): Promise<Shar
     : null;
   const answered = new Set(judged?.answered ?? []);
   const residual = scope.filter((entry) => !answered.has(entry.key));
-  const promiseSection = options.openPromises ? (await import("@memory/promises/contract")).renderPromiseContractSection(options.openPromises) : undefined;
-  const contract = { ...readContract(options, window, residual), ...(promiseSection ? { promiseSection } : {}) };
+  const promises = options.openPromises ? promiseSections(await import("@memory/promises/contract"), options.openPromises, options.readPrompt) : {};
+  const contract = { ...readContract(options, window, residual), ...promises, ...memoryParts.contract };
   const prompt = renderSharedReadPrompt(contract);
   const ask = (maxTokens: number): Promise<ExtractionReply> => (scope.length && !silent
     ? options.model(prompt, { ...options.ask, maxTokens })
     : Promise.resolve({ text: "NO_DELTA", finish: "stop" }));
   let responseTokens = options.ask.maxTokens ?? DEFAULT_RESPONSE_TOKENS;
   let reply = await ask(responseTokens);
-  let parsed = parseSharedReadResponse(reply.text, options.story, options.state.blackboard.values);
+  const lineOptions = { durableField: memoryParts.contract.readTags?.durable === true };
+  let parsed = parseSharedReadResponse(reply.text, options.story, options.state.blackboard.values, lineOptions);
   if (refusal(reply, parsed, responseTokens)) {
     const larger = Math.max(responseTokens * 2, 1024);
     const fits = !fitted.record || fitted.record.tokens <= inputBudget(fitted.record.contextLimit, larger).input;
     if (reply.finish === "length" && fits) responseTokens = larger;
     reply = await ask(responseTokens);
-    parsed = parseSharedReadResponse(reply.text, options.story, options.state.blackboard.values);
+    parsed = parseSharedReadResponse(reply.text, options.story, options.state.blackboard.values, lineOptions);
   }
   const rawResponse = reply.text;
   const refused = refusal(reply, parsed, responseTokens);
@@ -280,7 +297,11 @@ export async function runSharedRead(options: RunSharedReadOptions): Promise<Shar
     : screenDeltas(parsed, residual, answered, window);
   const pending = answeredLater(first, window);
   const reask = pending.length ? await reaskPlayerOnly(options, contract, residual, answered, pending, responseTokens) : null;
-  const screened = reask ? { accepted: [...first.accepted, ...reask.accepted], rejected: [...first.rejected, ...reask.rejected] } : first;
+  const joined = reask ? { accepted: [...first.accepted, ...reask.accepted], rejected: [...first.rejected, ...reask.rejected] } : first;
+  const acted = screenActs(joined.accepted, options.story, window);
+  const screened = { accepted: acted.accepted, rejected: [...joined.rejected, ...acted.notes] };
+  const lines = resolveReadLines(parsed.facts.map((fact) => attributed(fact, window)),
+    parsed.memory.map((line) => attributed(castMemory(line, options.story.roster), window)), memoryParts.rows);
   const audit: SharedReadAudit = {
     id: createId({ prompt, rawResponse, at: Date.now() }),
     createdAt: new Date().toISOString(),
@@ -292,7 +313,7 @@ export async function runSharedRead(options: RunSharedReadOptions): Promise<Shar
     prompt,
     rawResponse,
     acceptedDeltas: [...(judged?.deltas ?? []), ...screened.accepted],
-    rejected: [...parsed.rejected, ...screened.rejected],
+    rejected: [...parsed.rejected, ...screened.rejected, ...(refused ? [] : lines.rejected)],
     ...(parsed.sceneBreak ? { sceneBreak: parsed.sceneBreak } : {}),
     ...(judged ? { judged: { keys: judged.answered, model: judged.model, confidences: judged.confidences, ...(judged.fallback ? { fallback: judged.fallback } : {}) } } : {}),
     ...(failure.message !== undefined ? { judged: { keys: [], model: null, confidences: {}, fallback: "error", error: failure.message } } : {}),
@@ -310,8 +331,8 @@ export async function runSharedRead(options: RunSharedReadOptions): Promise<Shar
   if (refused) return { audit, facts: [], memory: [], arcs: [], epistemic: [], ledger: [] };
   return {
     audit,
-    facts: parsed.facts.map((fact) => attributed(fact, window)),
-    memory: parsed.memory.map((line) => attributed(castMemory(line, options.story.roster), window)),
+    facts: lines.facts,
+    memory: lines.memory,
     arcs: parsed.arcs,
     epistemic: parsed.epistemic,
     ledger: parsed.ledger,

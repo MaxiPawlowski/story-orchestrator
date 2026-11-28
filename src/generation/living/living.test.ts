@@ -9,7 +9,7 @@ import { parseDirectorDraft } from "./parse";
 import { findFrontier, livingAutonomy } from "./frontier";
 import { buildDirectorOps, checkDirectorOps, planChapter } from "./plan";
 import { renderDirectorPrompt, type DirectorInput } from "./prompt";
-import { runDirector } from "./direct";
+import { CRITIC_UNREADABLE, runDirector } from "./direct";
 import { createLivingState, LIVING_PACE_TURNS, LIVING_STUB_TURNS, type DirectorDraft, type LivingOp, type LivingOpPayload, type LivingRuntimeState } from "./types";
 
 const fixture = (name: string): Record<string, unknown> => JSON.parse(readFileSync(join(__dirname, "../../../test/fixtures", `${name}.story.json`), "utf8"));
@@ -263,7 +263,7 @@ describe("Save as story", () => {
 
   it("drops the unreached anchor and what names it, and ends the reached anchor in a stub (R3-12)", () => {
     const { raw, story } = build(2);
-    const out = projectLivingExport(raw, story, { reached: new Set(["liv_open", "liv_1"]), includeUnreached: false, id: "coast-run", title: "Coast run" });
+    const out = projectLivingExport(raw, story, { reached: new Set(["liv_open", "liv_1"]), includeUnreached: false, id: "coast-run", title: "Coast run", scrub: (text) => text });
     expect(out.ok).toBe(true);
     if (!out.ok) return;
     const ids = out.raw.checkpoints.map((checkpoint) => checkpoint.id);
@@ -280,7 +280,7 @@ describe("Save as story", () => {
 
   it("keeps unreached anchors when the author asks", () => {
     const { raw, story } = build(2);
-    const out = projectLivingExport(raw, story, { reached: new Set(["liv_open"]), includeUnreached: true, id: "x", title: "x" });
+    const out = projectLivingExport(raw, story, { reached: new Set(["liv_open"]), includeUnreached: true, id: "x", title: "x", scrub: (text) => text });
     expect(out.ok && out.raw.checkpoints.map((checkpoint) => checkpoint.id)).toContain("liv_2");
   });
 
@@ -295,7 +295,7 @@ describe("Save as story", () => {
     const path = ["liv_open", ...Array.from({ length: 6 }, (_, index) => `liv_${index + 1}`)];
     for (let cut = 1; cut <= path.length; cut += 1) {
       const reached = new Set(path.slice(0, cut));
-      const out = projectLivingExport(raw, story, { reached, includeUnreached: false, id: "x", title: "x" });
+      const out = projectLivingExport(raw, story, { reached, includeUnreached: false, id: "x", title: "x", scrub: (text) => text });
       expect({ cut, ok: out.ok }).toEqual({ cut, ok: true });
       if (!out.ok) continue;
       const excluded = excludedCheckpoints(story, reached, false);
@@ -328,6 +328,38 @@ describe("runDirector", () => {
     expect(outcome.status).toBe("ok");
     expect(model.prompts[1]).toContain("narrates the player's own act");
     expect(outcome.status === "ok" && outcome.anchorId).toBe("liv_1");
+  });
+
+  it("defect: an unreadable critic verdict fails closed: one re-read, then the draft is retried and refused", async () => {
+    const run = { story, raw, frontierId: "liv_open", values: {}, latched: {}, sealsOn: true, input, guard: { playerNames: [], restatesSecret: () => false }, critic: true };
+    const model = scripted([good, "not a verdict", "[1, 2]", good, "garbled", "still garbled"]);
+    const outcome = await runDirector(run, model, { role: "authoring", pass: "living" });
+    expect(outcome.status).toBe("refused");
+    expect(outcome.status === "refused" && outcome.issues).toEqual([CRITIC_UNREADABLE]);
+    expect(outcome.status === "refused" && outcome.refusal.stage).toBe("critic");
+    expect(model.prompts).toHaveLength(6);
+    expect(model.prompts[3]).toContain(CRITIC_UNREADABLE);
+    const reread = await runDirector(run, scripted([good, "garbled", JSON.stringify({ pass: true, issues: [] })]), { role: "authoring", pass: "living" });
+    expect(reread.status).toBe("ok");
+  });
+
+  it("repairs JSON syntax locally before spending a retry, and still retries an unrepairable answer", async () => {
+    const run = { story, raw, frontierId: "liv_open", values: {}, latched: {}, sealsOn: true, input, guard: { playerNames: [], restatesSecret: () => false }, critic: false };
+    const broken = `Here is the anchor:\n\`\`\`json\n${good.slice(0, -1)},\n\`\`\`\nDone {ok}`;
+    const repairable = scripted([broken]);
+    const fixed = await runDirector(run, repairable, { role: "authoring", pass: "living" });
+    expect(fixed.status).toBe("ok");
+    expect(repairable.prompts).toHaveLength(1);
+    expect(fixed.status === "ok" && fixed.draft.repaired?.[0]).toMatch(/^JSON syntax repaired locally: /);
+    const truncated = scripted([good.slice(0, 40), good]);
+    const retried = await runDirector(run, truncated, { role: "authoring", pass: "living" });
+    expect(retried.status).toBe("ok");
+    expect(truncated.prompts).toHaveLength(2);
+    expect(truncated.prompts[1]).toContain("the answer was not one JSON object");
+    const guarded = scripted([`${good.slice(0, -1)},`, good]);
+    const refusedByGuard = await runDirector({ ...run, guard: { playerNames: [], restatesSecret: (value: string) => value.includes("harbourmaster") } }, guarded, { role: "authoring", pass: "living" });
+    expect(guarded.prompts).toHaveLength(2);
+    expect(refusedByGuard.status).toBe("refused");
   });
 
   it("returns refused after the attempts, and capped without a model call when the chapter cap is reached", async () => {

@@ -5,10 +5,17 @@ import {
 } from "@engine/index";
 import type { ParsedDelta } from "@extraction/index";
 import {
-  OPENING_LINE, asksPlayerDirection, composeGuidanceBlock, encounterOfferLine, leadLengthLine, getSteeringHint, pullLine, quietRead, tensionEvidenceFresh, updateEma, type EncounterOffer,
+  OPENING_LINE, asksPlayerDirection, composeGuidanceBlock, encounterOfferLine, leadLengthLine, getSteeringHint, pullLine, quietRead, stuckLine, stuckRead, tensionEvidenceFresh, updateEma,
+  type EncounterOffer,
 } from "@pacing/index";
+import { relaxActive } from "@pacing/arc";
+import {
+  AFTERMATH_LINE, holdsPush, pressureLine, readEngagement, recordEngagement, rollbackEngagement, stuckInfoLine, type EngagementReading,
+} from "@pacing/engagement";
+import { playerTurnsOf, type EngagementSignals } from "../engagementSignals";
 import { PACING_HINT_DEPTH, PACING_HINT_EXTENSION_KEY } from "@constants/defaults";
 import { INJECTION_REGISTRY } from "@constants/injectionRegistry";
+import { withoutCarriedClauses } from "../promptDedupe";
 
 const GUIDANCE = INJECTION_REGISTRY.checkpointGuidance;
 import { computeExpectedTension } from "../snapshot";
@@ -34,7 +41,12 @@ export interface PacingCoordinatorDeps {
   hosts: { prompt: PromptHost; chat?: Pick<ChatHost, "chatRows"> };
   ended?: () => boolean;
   onHoldChange?: () => void;
-  leadLength?: () => { rosterId: string; name: string; words: number } | null;
+  leadLength?: () => { rosterId: string; name: string; words: number; settle?: boolean } | null;
+  pathArc?: () => boolean;
+  stuckLadder?: () => boolean;
+  leadSafe?: (text: string) => boolean;
+  engagement?: () => boolean;
+  engagementSignals?: () => EngagementSignals | null;
 }
 
 // Tension is written twice: optimistically while extractor deltas are queued (so the smoothed
@@ -48,6 +60,7 @@ export class PacingCoordinator {
   private direction: OneShotDirection | null = null;
   private asking: OneShotDirection | null = null;
   private answered: OneShotDirection | null = null;
+  private readings: EngagementReading[] = [];
 
   constructor(private readonly deps: PacingCoordinatorDeps) {}
 
@@ -60,6 +73,7 @@ export class PacingCoordinator {
     this.sampled = null;
     this.direction = null;
     this.asking = null;
+    this.readings = [];
   }
 
   applyExtractorTension(acceptedDeltas: ParsedDelta[], windowTo: number): { accepted: ParsedDelta[]; levels: TensionLevel[] } {
@@ -119,7 +133,25 @@ export class PacingCoordinator {
       });
     });
     this.deps.setTension(tension);
+    const kept = rollbackEngagement(this.readings, (log.at(-1)?.context.lastMessageId ?? -1) + 1);
     this.reset();
+    this.readings = kept;
+  }
+
+  engagement(): EngagementReading | null {
+    return this.deps.getStory() && this.deps.getState() ? this.readings.at(-1) ?? null : null;
+  }
+
+  private readEngagementNow(rows: readonly unknown[]): EngagementReading | null {
+    const state = this.deps.getState();
+    const signals = this.deps.engagement?.() ? this.deps.engagementSignals?.() : null;
+    if (!state || !signals) return null;
+    const reading = readEngagement({
+      ...signals, log: this.deps.getStateLog(), tension: this.deps.getTension().history, lastMessageId: state.lastMessageId,
+      playerTurns: playerTurnsOf(rows).filter((turn) => turn.id > state.checkpointStartedMessageId),
+    });
+    this.readings = recordEngagement(this.readings, reading);
+    return reading;
   }
 
   private effectiveShape(): ArcTemplate | null {
@@ -127,7 +159,12 @@ export class PacingCoordinator {
   }
 
   expectedTension(): number | null {
-    return computeExpectedTension(this.deps.getStory(), this.deps.getState(), this.deps.getTensionTarget(), this.effectiveShape());
+    const state = this.deps.getState();
+    const arc = this.deps.pathArc?.() ? {
+      mode: "path" as const, playerTurns: playerTurnsInCheckpoint(state, this.deps.hosts.chat?.chatRows() ?? []),
+      relax: relaxActive(this.deps.getTension().history, this.deps.getStateLog()),
+    } : undefined;
+    return computeExpectedTension(this.deps.getStory(), state, this.deps.getTensionTarget(), this.effectiveShape(), arc);
   }
 
   updateSteering() {
@@ -141,8 +178,6 @@ export class PacingCoordinator {
     const activeId = this.deps.getState()?.activeCheckpointId ?? null;
     const policy = agencyForCheckpoint(story, activeId);
     const hint = getSteeringHint(this.deps.getTension().smoothed, this.expectedTension(), undefined, policy);
-    if (this.deps.getPacing().hintEnabled && hint) prompt.setStoryExtensionPrompt(PACING_HINT_EXTENSION_KEY, hint.text, PACING_HINT_DEPTH);
-    else prompt.clearStoryExtensionPrompt(PACING_HINT_EXTENSION_KEY);
     const active = activeId ? story.checkpointById[activeId] : null;
     const rows = this.deps.hosts.chat?.chatRows() ?? [];
     const turns = active?.stretch ? playerTurnsInCheckpoint(this.deps.getState(), rows) : 0;
@@ -151,6 +186,8 @@ export class PacingCoordinator {
     if (oneShot && direction && direction !== this.answered && asksPlayerDirection(oneShot.text)) this.asking = direction;
     const guidance = composeGuidanceBlock(active, policy, objectiveLineApplies(story, active, turns), this.memberLine(story, active), this.stretchLine(story, active, rows, turns),
       oneShot, this.lengthLine());
+    if (this.deps.getPacing().hintEnabled && hint) prompt.setStoryExtensionPrompt(PACING_HINT_EXTENSION_KEY, withoutCarriedClauses(hint.text, guidance), PACING_HINT_DEPTH);
+    else prompt.clearStoryExtensionPrompt(PACING_HINT_EXTENSION_KEY);
     if (guidance) prompt.setStoryExtensionPrompt(GUIDANCE.key, guidance, GUIDANCE.depth);
     else this.clearGuidance();
   }
@@ -158,10 +195,33 @@ export class PacingCoordinator {
   private stretchLine(story: NormalizedStory, active: Checkpoint | null, rows: readonly unknown[], turns: number): string | null {
     const stretch = openStretch(active);
     if (!active) return null;
-    if (!stretch) return openPhase(active, turns) ? OPENING_LINE : null;
-    const quiet = offersEncounters(active) ? quietRead({ story, state: this.deps.getState(), log: this.deps.getStateLog(), playerTurnIds: playerTurnIds(rows) }) : null;
+    const reading = this.readEngagementNow(rows);
+    if (!stretch) return openPhase(active, turns) ? OPENING_LINE : this.stuckLine(story, active, rows, reading);
+    const held = holdsPush(reading);
+    const quiet = offersEncounters(active) && !held ? quietRead({ story, state: this.deps.getState(), log: this.deps.getStateLog(), playerTurnIds: playerTurnIds(rows) }) : null;
     const offer = quiet?.holds ? encounterOfferLine(this.deps.getEncounters?.(active.id) ?? []) : "";
-    return [pullLine(pullStage(stretch, turns), stretchDestination(story, active.id)), offer].filter(Boolean).join("\n");
+    const stage = pullStage(stretch, turns);
+    const pressure = reading?.pressure?.label ?? null;
+    const shown = held ? null : stage;
+    const answer = stage ? this.answerLine(reading) : null;
+    return [pullLine(shown, stretchDestination(story, active.id), pressure, reading !== null), answer, offer].filter(Boolean).join("\n");
+  }
+
+  private answerLine(reading: EngagementReading | null): string | null {
+    if (reading?.kind === "aftermath") return AFTERMATH_LINE;
+    return reading?.kind === "pressure-advancing" && reading.pressure ? pressureLine(reading.pressure) : null;
+  }
+
+  private stuckLine(story: NormalizedStory, active: Checkpoint, rows: readonly unknown[], reading: EngagementReading | null): string | null {
+    if (!this.deps.stuckLadder?.()) return null;
+    const read = stuckRead({ story, state: this.deps.getState(), log: this.deps.getStateLog(), playerTurnIds: playerTurnIds(rows) });
+    const safe = this.deps.leadSafe ?? (() => true);
+    const leads = (active.leads ?? []).filter(safe);
+    if (!read) return null;
+    if (read.rung < 1 || !reading || reading.kind === "repeating" || reading.kind === null) return stuckLine(read.rung, leads);
+    if (reading.kind === "exploring-relationship") return null;
+    if (reading.kind === "uncertain") return stuckInfoLine(leads[Math.min(read.rung, leads.length) - 1] ?? null);
+    return this.answerLine(reading);
   }
 
   private memberLine(story: NormalizedStory, active: Checkpoint | null) {
@@ -179,7 +239,7 @@ export class PacingCoordinator {
 
   private lengthLine(): string | null {
     const lead = this.withheld ? null : this.deps.leadLength?.() ?? null;
-    return lead && this.drafted === lead.rosterId ? leadLengthLine(lead.name, lead.words) : null;
+    return lead && this.drafted === lead.rosterId ? leadLengthLine(lead.name, lead.words, lead.settle === true) : null;
   }
 
   armDirection(member: string, text: string, scope: "call" | "draft" = "call"): (() => void) | null {

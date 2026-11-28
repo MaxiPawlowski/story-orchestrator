@@ -1,6 +1,6 @@
 import type { EngineState, NormalizedStory, NormalizedTransition } from "@engine/index";
-import { maxTokensFor, maxTokensForInput } from "@extraction/callBudget";
-import { acceptCompaction, CompactionAttempts, compactionKey } from "@memory/compactionGate";
+import { maxTokensForInput } from "@extraction/callBudget";
+import { askShortTerm, CompactionAttempts, compactionKey } from "../shortTermVerdict";
 import { defaultContextLimit } from "@extraction/inputBudget";
 import { isLapse } from "@extraction/modelError";
 import { askText } from "@extraction/modelRoute";
@@ -9,14 +9,14 @@ import { compactableEnd, readCoverageEnd } from "@extraction/readCursor";
 import { reconciliationKeySet, reconciliationTargets, type ReconciliationPlan } from "@extraction/reconcile";
 import { deriveScope } from "@extraction/scope";
 import type { ScopeSourceContext } from "@extraction/scopeSources";
-import { runSharedRead, sharedReadWindow } from "@extraction/sharedReadEntry";
+import { readPromptOptions, runSharedRead, sharedReadWindow } from "@extraction/sharedReadEntry";
 import { createTokenMeter } from "@extraction/tokenMeter";
 import type {
   ExtraGateSource, ModelCall, ParsedDelta, ParsedFact, ReadOwnership, RequestBudget, PassRole, SchedulerJob,
   SharedReadAudit,
 } from "@extraction/index";
 import {
-  innerRender, loadInnerRender, detectSceneBreakHeuristic, fitShortTerm,
+  innerRender, loadInnerRender, detectSceneBreakHeuristic, fitShortTerm, rowTags,
   generateMemoryId, parseEpistemicLine, parseEpistemicRetire, parseLedgerLine, provenance, summarizeScene, type ArcEntry,
   type MemoryEntry, type ParsedArcSignal, type ParsedEpistemicSignal, type ParsedLedgerSignal, type ParsedMemoryLine,
 } from "@memory/index";
@@ -40,6 +40,7 @@ import { buildVerifyRequest, readVerify, verifyVerdict } from "@judge/memory";
 import { STALL_TIMEOUT_MS, VERIFY_MAX_LINES_PER_CALL, VERIFY_TIMEOUT_MS } from "@judge/policy";
 import { log } from "@utils/log";
 import { withoutStaleReasoning } from "../reasoningRevision";
+import { arcReadOf } from "../arcRead";
 
 export const TYPED_READ_WINDOW = 3;
 
@@ -252,12 +253,12 @@ export class ExtractionCoordinator {
     const memory = this.deps.memory;
     const newMemoryEntries: MemoryEntry[] = [
       ...facts.map((fact) => this.newEntry({ provenance: this.provenanceFor({ to: fact.messageId ?? audit.window.to }), tier: "facts",
-          text: fact.text, type: fact.type ?? "fact", importance: fact.importance, expiration: "permanent", entities: fact.entities ?? [],
+          text: fact.text, type: fact.type ?? "fact", importance: fact.importance, expiration: "permanent", entities: fact.entities ?? [], ...rowTags(fact),
           evidence: fact.evidence, characterId: fact.characterId, messageId: fact.messageId ?? audit.window.to })),
       ...memoryLines.map((line) => this.newEntry({ provenance: this.provenanceFor({ to: line.messageId ?? audit.window.to }), tier: line.tier,
           text: line.text, type: line.type, importance: line.importance, expiration: line.expiration,
           entities: line.entities, evidence: line.evidence, characterId: line.characterId,
-          messageId: line.messageId ?? audit.window.to })),
+          messageId: line.messageId ?? audit.window.to, ...rowTags(line) })),
     ];
     const memoryEnabled = memory.enabled;
     // The main extraction write path. `verifyEntries` is a judge pass, so it can be slow, and
@@ -281,12 +282,16 @@ export class ExtractionCoordinator {
     if (!run.stillOwns()) return;
     memory.recordVerifyDrops(verified.dropped);
     const arcs = this.deps.promises?.apply(audit, arcSignals) ?? arcSignals;
-    const resolvedArcs = memoryEnabled && arcs.length ? memory.applyArcSignals(arcs, audit.window.to) : [];
+    const arcRead = () => arcReadOf(this.deps.hosts.chat, this.deps.getStory()?.id, audit.window);
+    const threads = memoryEnabled && (arcs.length || memory.deferredOpen) ? memory.applyArcSignals(arcs, audit.window.to, arcRead) : null;
+    if (threads?.refused.length) audit.rejected = [...audit.rejected, ...threads.refused];
+    const resolvedArcs = threads?.resolved ?? [];
     if (memory.capable && ledgerSignals.length) memory.applyLedger(ledgerSignals, audit.window.to);
     if (!this.state.audits.some((entry) => entry.id === audit.id)) this.state.audits = [...this.state.audits, audit].slice(-20);
     if (audit.reason.startsWith("reconcile:")) this.resolveReconciliation(audit);
     this.state.lastReadBoundary = boundary;
-    if (memoryEnabled && (newMemoryEntries.length || arcs.length || epistemicSignals.length || ledgerSignals.length || audit.promiseLines?.length)) memory.updateInjection();
+    const touched = newMemoryEntries.length || arcs.length || threads?.reopened.length || epistemicSignals.length || ledgerSignals.length;
+    if (memoryEnabled && (touched || audit.promiseLines?.length)) memory.updateInjection();
     if (resolvedArcs.length) this.deps.emitArcsResolved(resolvedArcs);
     await this.save();
     if (memoryEnabled && audit.sceneBreak) this.deps.emitSceneBreak(audit, sceneWork);
@@ -350,6 +355,7 @@ export class ExtractionCoordinator {
       witnessPresent: this.deps.witness?.present() ?? null,
       epistemicLedgerCapable: memory.capable,
       entities: memory.getEntities(),
+      ...readPromptOptions(this.state.settings),
       model: this.deps.model,
       ask: { role: "read", pass: "read", budget: this.budget(), signal: read.signal, debugResponse: debugResponse ?? null },
     }).catch((error: unknown) => { if (isLapse(error)) return null; throw error; }).finally(() => read.release());
@@ -438,20 +444,19 @@ export class ExtractionCoordinator {
     const fit = await fitShortTerm(window.messages, previous?.text ?? null, this.budget("synthesis"));
     const key = compactionKey(window, previous?.id ?? null, fit.text);
     if (!run.stillOwns() || !this.compactions.admits(key)) return;
-    const prompt = buildShortTermSummaryPrompt(previous?.text ?? null, fit.text);
-    const maxTokens = maxTokensFor("shortTerm", fit.tokens);
-    const summary = stripChannelNoise(await askText(this.deps.model, prompt, { role: "synthesis", pass: "shortTerm", maxTokens, signal: run.signal, refuseIncomplete: true }));
-    if (!run.stillOwns()) return;
+    const asked = await askShortTerm({ model: this.deps.model, memory, previous: previous?.text ?? null, fit, run, build: buildShortTermSummaryPrompt,
+      count: (text) => this.budget("synthesis").meter.count(text) });
+    if (!asked) return;
+    const { summary, verdict } = asked;
     const span = { from: fit.from, to: window.to };
-    const verdict = acceptCompaction({ summary, previous: previous?.text ?? null, window: fit.text, budgetTokens: maxTokens, count: (text) => this.budget("synthesis").meter.count(text) });
     if (!verdict.ok) {
-      this.compactions.refused(key);
+      this.compactions.refused(key, asked.retried);
       return this.deps.journal?.("compaction-refused", `messages ${span.from}-${span.to}: the summary was ${verdict.reason}; the previous short-term entry is kept`);
     }
     this.compactions.accepted(key);
     const entry = this.newEntry({ provenance: this.provenanceFor(span, "short-term-compaction"), tier: "short_term",
-        text: summary, type: "scene", importance: 2, expiration: "session", entities: [], evidence: fit.text,
-        messageId: span.to });
+        text: summary, type: "scene", importance: 2, expiration: "session", entities: verdict.entities,
+        evidence: fit.text, messageId: span.to });
     await memory.replaceShortTerm(entry, span);
     memory.updateInjection();
     await this.save();

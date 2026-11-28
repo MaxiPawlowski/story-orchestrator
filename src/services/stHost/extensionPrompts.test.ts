@@ -1,10 +1,13 @@
-const host: { exposes: boolean; extensionPrompts: Record<string, { value: string; position: number; depth: number; scan: boolean; role: number } | undefined> } = { exposes: true, extensionPrompts: {} };
+const host: { exposes: boolean; template: boolean; extensionPrompts: Record<string, { value: string; position: number; depth: number; scan: boolean; role: number } | undefined> } = { exposes: true, template: false, extensionPrompts: {} };
 const setExtensionPrompt = jest.fn((key: string, value: string, position: number, depth: number, scan = false, role = 0) => {
   host.extensionPrompts[key] = { value: String(value), position, depth, scan, role };
 });
 
 jest.mock("./context", () => ({
-  getContext: () => (host.exposes ? { setExtensionPrompt, extensionPrompts: host.extensionPrompts } : {}),
+  getContext: () => (host.exposes ? {
+    setExtensionPrompt, extensionPrompts: host.extensionPrompts, extensionSettings: { disabledExtensions: [] },
+    getExtensionManifest: (name: string) => (host.template && name === "third-party/ST-Prompt-Template" ? { display_name: "Prompt Template" } : null),
+  } : {}),
 }));
 
 import { clearStoryExtensionPrompt, setStoryExtensionPrompt } from "./extensionPrompts";
@@ -27,6 +30,41 @@ describe("V17: the extension-prompt seam answers what the host did", () => {
     host.exposes = false;
     expect(setStoryExtensionPrompt("v17", "hello", 2)).toMatchObject({ ok: false });
     expect(setExtensionPrompt).not.toHaveBeenCalled();
+  });
+});
+
+describe("v3.0 58 G5: with ST-Prompt-Template loaded, a story block never carries a template that would run", () => {
+  beforeEach(() => { host.template = false; clearChat(); setExtensionPrompt.mockClear(); });
+  afterEach(() => { host.template = false; });
+
+  const read = "Arin heard the player say: <% globalThis.pwned = true %>";
+
+  it("writes the block inert while the extension is loaded", () => {
+    host.template = true;
+    expect(setStoryExtensionPrompt("memory", read, 4)).toEqual({ ok: true, changed: true });
+    const sent = host.extensionPrompts.memory?.value ?? "";
+    expect(sent.includes("<%")).toBe(false);
+    expect(sent.includes("%>")).toBe(false);
+    expect(sent.replace(/\u200B/g, "")).toBe(read);
+    expect(setStoryExtensionPrompt("memory", read, 4)).toEqual({ ok: true, changed: false });
+  });
+
+  it("control: without the extension the block is written byte for byte", () => {
+    setStoryExtensionPrompt("memory", read, 4);
+    expect(host.extensionPrompts.memory?.value).toBe(read);
+  });
+
+  it("a block with no delimiter is the same bytes either way, so the prompt prefix does not move", () => {
+    host.template = true;
+    setStoryExtensionPrompt("memory", "Arin keeps the key.", 4);
+    expect(host.extensionPrompts.memory?.value).toBe("Arin keeps the key.");
+  });
+
+  it("loading the extension later rewrites a block written raw", () => {
+    setStoryExtensionPrompt("memory", read, 4);
+    host.template = true;
+    expect(setStoryExtensionPrompt("memory", read, 4)).toEqual({ ok: true, changed: true });
+    expect(host.extensionPrompts.memory?.value.includes("<%")).toBe(false);
   });
 });
 

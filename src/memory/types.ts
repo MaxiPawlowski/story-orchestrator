@@ -1,3 +1,4 @@
+import type { SourceSpan } from "./audience";
 import type { Provenance } from "./provenance";
 
 export const MEMORY_TIERS = ["facts", "session_details", "short_term", "scene_history"] as const;
@@ -29,8 +30,22 @@ export const ARC_STATUSES = ["open", "resolved"] as const;
 export type ArcStatus = typeof ARC_STATUSES[number];
 
 export interface ParsedArcSignal {
-  kind: "open" | "resolved";
+  kind: "open" | "resolved" | "deferred";
   text: string;
+  messageId?: number;
+  quote?: string;
+  source?: SourceSpan;
+}
+
+export const ARC_EVENT_KINDS = ["deferred", "reopened"] as const;
+export type ArcEventKind = typeof ARC_EVENT_KINDS[number];
+
+export interface ArcEvent {
+  kind: ArcEventKind;
+  boundary: number;
+  messageId: number;
+  span: SourceSpan;
+  quote: string;
 }
 
 export interface ArcEntry {
@@ -48,6 +63,7 @@ export interface ArcEntry {
   originChapter?: string;
   resolvedBy?: string;
   foldedInto?: string;
+  history?: ArcEvent[];
 }
 
 export const CHAPTER_DISPOSITIONS = ["carry", "closed-offscreen", "abandoned"] as const;
@@ -139,6 +155,12 @@ export interface ParsedLedgerSignal {
   entityType: string;
   field: string;
   value: string;
+  object?: string;
+}
+
+export interface NeighbourTag {
+  kind: "same" | "update";
+  id: string;
 }
 
 export interface LedgerEntry {
@@ -156,6 +178,8 @@ export interface LedgerEntry {
   pinned?: boolean;
   /** Where this version came from and whether it is still valid. */
   provenance: Provenance;
+  relation?: string;
+  object?: string;
 }
 
 export interface LedgerView {
@@ -164,6 +188,8 @@ export interface LedgerView {
   value: string;
   bound: boolean;
   turn: number;
+  relation?: string;
+  object?: string;
   cardWriter?: "authored" | "read" | "manual";
 }
 
@@ -182,6 +208,8 @@ export interface ParsedMemoryLine {
   text: string;
   evidence: string;
   messageId?: number;
+  keys?: string[];
+  neighbour?: NeighbourTag;
 }
 
 export interface MemoryEntry {
@@ -205,6 +233,10 @@ export interface MemoryEntry {
    *  scalar loses the older confirmation when the same fact is confirmed twice, so rollback could
    *  only subtract the newest increment and `rollback ≡ replay` would diverge. */
   confirmedAt?: Array<{ messageId: number; boundary?: number }>;
+  keys?: string[];
+  neighbour?: NeighbourTag;
+  usedAt?: Array<{ messageId: number; boundary: number }>;
+  evictedAt?: { messageId: number; boundary: number };
   foldedInto?: string;
   contradicted?: boolean;
   characterId?: string;

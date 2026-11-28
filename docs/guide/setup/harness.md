@@ -4,7 +4,7 @@ The harness plugin lets a task run through a coding-agent login on the SillyTave
 or **opencode**, using the subscription you are already logged into there. Text goes in, text comes out; every tool
 of the agent is off. It is useful for heavier tasks such as summaries or the wizard.
 
-It offers nothing until its config file says so. Once it offers opencode with `openai/gpt-6.1-sol` and the agent
+It offers nothing until its config file says so. Once it offers opencode with `openai/gpt-6.2-sol` and the agent
 bridge, the wizard (and Ask) use it by default when you have not picked a model for **Wizard and road ahead**;
 every other task uses it only when you route that task to it. Claude Code is the other wizard route: pick
 `Claude Code · claude-sonnet-5-5` (or `claude-opus-5-5`) for **Wizard and road ahead** and the wizard runs on your

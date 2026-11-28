@@ -7,6 +7,7 @@ import { parseCardCount, runAgentCards, type AgentCardKind } from './lib/agentCa
 import { writeJSON, writeScreenshot } from './lib/output.mts';
 import { runCli, hasHelpFlag } from './lib/cli.mts';
 import { helpShowMeAudit } from './lib/helpShowMeAudit.mts';
+import { toggleSetting } from './lib/settingToggle.mts';
 
 export const MEMORY_QUEUE_ACTIONS = ['keep', 'lock', 'reread', 'dismiss', 'reconfirm', 'discard'];
 
@@ -33,8 +34,8 @@ export async function openExtensionSettings(page) {
   if (await page.locator('#so-studio-modal[open]').count()) await closeCheckpointStudio(page);
   const workspace = page.locator('#so-workspace-modal[open]');
   if (await workspace.count()) {
-    await workspace.getByRole('button', { name: 'Orchestrator', exact: true }).click();
-    await workspace.locator('#so-workspace-page-connections').click();
+    await workspace.locator('#so-workspace-context-orchestrator').click();
+    await workspace.locator('#so-workspace-page-models').click();
     return { alreadyOpen: true, navWasOpen: true };
   }
 
@@ -51,7 +52,7 @@ export async function openExtensionSettings(page) {
   await launcher.waitFor({ state: 'visible', timeout: 5000 });
   await launcher.click();
   await workspace.waitFor({ state: 'visible', timeout: 10000 });
-  await workspace.locator('#so-workspace-page-connections').click();
+  await workspace.locator('#so-workspace-page-models').click();
   return { alreadyOpen: false, navWasOpen };
 }
 
@@ -111,12 +112,12 @@ export async function assignedRoleProfiles(page): Promise<Record<string, { id: s
   });
 }
 
-export async function revealSettingsControl(page, selector: string, { timeoutMs = 15000, pollMs = 250 } = {}) {
-  const deadline = Date.now() + timeoutMs;
+const sleepMs = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+export async function revealSettingsControl(page, selector: string, { timeoutMs = 15000, pollMs = 250, now = Date.now, sleep = sleepMs } = {}) {
+  const deadline = now() + timeoutMs;
   for (;;) {
     const state = await evaluateInST(page, (wanted) => {
-      const memory = document.querySelector('#so-area-memory') as HTMLDetailsElement | null;
-      if (memory && memory.tagName === 'DETAILS' && !memory.open) memory.open = true;
       const node = document.querySelector(wanted);
       if (!node) return { found: false, opened: 0 };
       let opened = 0;
@@ -128,8 +129,8 @@ export async function revealSettingsControl(page, selector: string, { timeoutMs 
       }
       return { found: true, opened };
     }, selector);
-    if (state.found || Date.now() >= deadline) return state;
-    await new Promise((done) => setTimeout(done, pollMs));
+    if (state.found || now() >= deadline) return state;
+    await sleep(pollMs);
   }
 }
 
@@ -153,11 +154,11 @@ export async function selectMemoryProfile(page, wanted = process.env.ST_DEBUG_PR
   const roles = await assignedRoleProfiles(page);
   const dangling = Object.entries(roles).filter(([, entry]) => entry.label === null);
   if (dangling.length) throw new Error(`Models per task: ${dangling.map(([role, entry]) => `${role} -> ${entry.id}`).join(', ')} is set to a profile the panel does not offer; every assigned role's profile has to be live.`);
-  await page.locator('#so-workspace-page-defaults').click();
-  await page.locator('[data-feature="reading"]').click();
-  const enable = page.locator('#so-feature-reading-enabled');
-  if (!(await enable.isChecked())) await enable.check();
-  const result = { profile: label, kept, previous: current || null, available: labels, enabled: await enable.isChecked(), roles };
+  await page.locator('#so-workspace-page-features').click();
+  await page.locator('#so-feature-reading-enabled').waitFor({ state: 'visible', timeout: 10000 });
+  const enable = await toggleSetting(page, '#so-feature-reading-enabled', true);
+  if (!enable.ok) throw new Error(`Story reading could not be switched on: ${enable.reason ?? 'unknown'}`);
+  const result = { profile: label, kept, previous: current || null, available: labels, enabled: enable.on === true, roles };
   await page.locator('#so-workspace-modal').getByRole('button', { name: 'Close Story Orchestrator' }).click();
   // Leave the nav as we found it: an open Extensions drawer hides #options_button and #send_but,
   // so anything that plays the chat afterwards would time out.
@@ -246,8 +247,8 @@ export async function saveStudioDraft(page, choice = null, options: { title?: st
   // from two steps earlier and reported "expected invalidating, got compatible" while the product
   // had classified it correctly (2026-09-20).
   const lastUpdateAt = await evaluateInST(page, () => globalThis.storyOrchestratorRuntime?.getLastStoryUpdate?.()?.at ?? null).catch(() => null);
-  const save = modal.locator('button', { hasText: /^Save$/ });
-  if (!(await save.count())) throw new Error('Studio Save button not found.');
+  const save = modal.locator('#so-studio-save');
+  if (!(await save.count())) throw new Error('Studio Save button (#so-studio-save) not found.');
   await save.first().click();
   if (choice) {
     const popup = page.locator('dialog[open]:not(#so-studio-modal)');
@@ -278,7 +279,7 @@ export async function saveStudioDraft(page, choice = null, options: { title?: st
   await page.waitForTimeout(250);
   return evaluateInST(page, () => {
     const container = document.getElementById('so-studio-modal');
-    const feedback = container?.querySelector('.st-alert-success, .st-alert-error')?.textContent?.trim() ?? null;
+    const feedback = container?.querySelector('[data-so="studio-feedback"] .so-callout')?.textContent?.trim() ?? null;
     const snapshot = globalThis.storyOrchestratorRuntime?.getSnapshot?.() ?? null;
     return {
       feedback,
@@ -441,7 +442,7 @@ export async function applyWizardProvisioning(page, index: number | 'all' = 0, {
 async function showStagecraftRing(page) {
   await openStoryDrawer(page);
   try {
-    await switchDrawerTab(page, 'Scheduler');
+    await switchDrawerTab(page, 'Proposals');
     return null;
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
@@ -577,7 +578,7 @@ export async function getStagecraftState(page, { minOps = 0, timeoutMs = 15000 }
   const tabError = await showStagecraftRing(page);
   const state = await evaluateInST(page, () => {
     const root = document.getElementById('so-stagecraft');
-    if (!root) return { visible: false, reason: 'author view is off, or the Scheduler tab is not open' };
+    if (!root) return { visible: false, reason: 'author view is off, or the Proposals section is not open' };
     return {
       visible: true,
       header: root.querySelector('.opacity-70')?.textContent?.trim() ?? null,
@@ -606,7 +607,7 @@ async function showDrawerTab(page, label) {
 }
 
 export async function getNextTurnState(page) {
-  const tabError = await showDrawerTab(page, 'Payload');
+  const tabError = await showDrawerTab(page, 'Prompt');
   const state = await evaluateInST(page, () => {
     const snapshot = globalThis.storyOrchestratorRuntime?.getSnapshot?.() ?? null;
     const root = document.getElementById('so-next-turn');
@@ -623,9 +624,9 @@ export async function getNextTurnState(page) {
   return tabError ? { ...state, tabError } : state;
 }
 
-// v2.5 plan 07 A5: the author Calls list (Scheduler tab) next to the snapshot rows that rendered it.
+// v2.5 plan 07 A5: the author Calls list (Pipeline section) next to the snapshot rows that rendered it.
 export async function getModelCallsState(page) {
-  const tabError = await showDrawerTab(page, 'Scheduler');
+  const tabError = await showDrawerTab(page, 'Pipeline');
   const state = await evaluateInST(page, () => {
     const text = (node) => node?.textContent?.trim() ?? null;
     const root = document.querySelector('#drawer-manager [data-so="model-calls"]');
@@ -750,7 +751,7 @@ export async function getStudioState(page) {
     if (!container) return { open: false };
     const title = (container.querySelector('input[aria-label="Story title"]') as HTMLInputElement | null)?.value ?? '';
     const activeTab = container.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim() ?? '';
-    const footer = container.querySelector('.st-panel-header:last-child')?.textContent ?? '';
+    const footer = container.querySelector('.so-studio-tools')?.textContent ?? '';
     const errorsBadge = Array.from(container.querySelectorAll('span')).find((s) => /\d+ errors/.test(s.textContent ?? ''))?.textContent?.trim() ?? null;
     const issuesBadge = Array.from(container.querySelectorAll('span')).find((s) => /\d+ issues/.test(s.textContent ?? ''))?.textContent?.trim() ?? null;
     return { open: true, title, activeTab, footer: footer.trim().slice(0, 120), errorsBadge, issuesBadge };
@@ -766,25 +767,39 @@ export async function getStudioDiagnostics(page) {
   return await evaluateInST(page, () => {
     const rows = Array.from(document.querySelectorAll('#so-studio-modal [data-so="diagnostic"]')).map((row) => ({
       severity: row.getAttribute('data-severity'),
-      code: row.querySelector('.st-pill')?.textContent?.trim() ?? null,
+      code: row.querySelector('[data-so="repair-code"]')?.textContent?.trim() ?? null,
       message: row.querySelector('span + span')?.textContent?.trim() ?? null,
       path: row.querySelector('.st-muted')?.textContent?.trim() ?? null,
     }));
-    const clean = document.querySelector('#so-studio-modal .st-alert-success')?.textContent?.trim() ?? null;
+    const clean = document.querySelector('#so-studio-modal [data-so="diagnostics-clean"]')?.textContent?.trim() ?? null;
     return { rows, clean, codes: rows.map((row) => row.code) };
   });
 }
 
+export const STUDIO_TAB_ALIASES: Record<string, string> = {
+  story: 'story', graph: 'graph', checkpoints: 'checkpoints', transitions: 'transitions', chapters: 'chapters', qualities: 'qualities', game: 'game',
+  'story rules': 'rules', rules: 'rules', roster: 'roster', characters: 'roster', sprites: 'sprites', world: 'world', presentation: 'presentation',
+  'story features': 'features', features: 'features', wizard: 'copilot', assistant: 'copilot', diagnostics: 'diagnostics', validation: 'diagnostics', flow: 'graph',
+};
+
+export const studioTabTarget = (label: string): { tab: string } | { text: string } => {
+  const tab = STUDIO_TAB_ALIASES[label.trim().toLowerCase()];
+  return tab ? { tab } : { text: label.trim() };
+};
+
 export async function switchStudioTab(page, label) {
   const modal = page.locator('#so-studio-modal');
   if (!(await modal.count())) throw new Error('Studio modal is not open.');
-  const task = { Story: 'Story setup', Graph: 'Flow', Checkpoints: 'Flow', Transitions: 'Flow', Chapters: 'Flow',
-    Qualities: 'State and rules', Game: 'State and rules', 'Story rules': 'State and rules', Roster: 'Characters', Sprites: 'Characters',
-    World: 'World', Presentation: 'Presentation', 'Story features': 'Story features', Wizard: 'Assistant', Diagnostics: 'Validation' }[label];
-  if (task) await modal.locator('nav[aria-label="Studio tasks"]').getByRole('button', { name: task, exact: true }).click();
-  const tab = modal.locator('[role="tab"]', { hasText: label });
+  const target = studioTabTarget(label);
+  const tab = 'tab' in target ? modal.locator(`#so-studio-tab-${target.tab}`) : modal.locator('[role="tab"][data-member]', { hasText: target.text });
   if (!(await tab.count())) throw new Error(`Studio tab "${label}" not found.`);
-  await tab.first().click();
+  if (await tab.first().isVisible()) {
+    await tab.first().click();
+  } else {
+    const select = modal.locator('#so-studio-section');
+    const value = 'tab' in target ? target.tab : `roster:${await tab.first().getAttribute('data-member')}`;
+    await select.selectOption(value);
+  }
   return { tab: label };
 }
 
@@ -802,20 +817,25 @@ export async function closeCharacterPanel(page) {
   });
 }
 
-const LAZY_DRAWER_TABS = ['blackboard', 'scheduler', 'payload'];
+export const AUTHOR_SECTIONS = ['Health', 'State', 'Memory', 'Prompt', 'Proposals', 'Activity', 'Pipeline'];
+export const DRAWER_TAB_ALIASES: Record<string, string> = { Overview: 'Health', Blackboard: 'State', Payload: 'Prompt', Scheduler: 'Pipeline', Review: 'Proposals' };
+const LAZY_DRAWER_TABS = ['state', 'prompt', 'proposals', 'activity', 'pipeline'];
 
-export async function switchDrawerTab(page, label, { open = openStoryDrawer }: { open?: (page: any) => Promise<unknown> } = {}) {
+export const authorSectionLabel = (label: string): string => DRAWER_TAB_ALIASES[label.trim()] ?? label.trim();
+
+export async function switchDrawerTab(page, requested, { open = openStoryDrawer }: { open?: (page: any) => Promise<unknown> } = {}) {
+  const label = authorSectionLabel(requested);
   const drawer = page.locator('#drawer-manager');
   await closeCharacterPanel(page);
   await open(page);
   if (!(await drawer.count())) throw new Error('Drawer (#drawer-manager) is not mounted.');
-  const tab = drawer.locator('[role="tablist"] button', { hasText: label });
-  if (!(await tab.count())) throw new Error(`Drawer tab "${label}" not found.`);
+  const tab = drawer.locator('[role="tablist"] [role="tab"]', { hasText: label });
+  if (!(await tab.count())) throw new Error(`Drawer tab "${label}" not found${label === requested ? '' : ` (asked for "${requested}")`}.`);
   try {
     await tab.first().click({ timeout: 15000 });
   } catch (error) {
     const layout = await evaluateInST(page, (text: string) => {
-      const button = [...document.querySelectorAll('#drawer-manager [role="tablist"] button')].find((candidate) => candidate.textContent?.includes(text));
+      const button = [...document.querySelectorAll('#drawer-manager [role="tablist"] [role="tab"]')].find((candidate) => candidate.textContent?.includes(text));
       const box = (element: Element | null) => { const r = element?.getBoundingClientRect(); return r ? [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)] : null; };
       const rect = button?.getBoundingClientRect();
       const top = rect ? document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) : null;
@@ -828,7 +848,7 @@ export async function switchDrawerTab(page, label, { open = openStoryDrawer }: {
   const lazyTab = label.trim().toLowerCase();
   if (LAZY_DRAWER_TABS.includes(lazyTab)) await drawer.locator(`[data-so-tab="${lazyTab}"]`).waitFor({ timeout: 15000 });
   const selected = await tab.first().getAttribute('aria-selected');
-  return { tab: label, selected: selected === 'true' };
+  return { tab: label, ...(label === requested ? {} : { alias: requested }), selected: selected === 'true' };
 }
 
 export async function getDrawerState(page) {
@@ -968,7 +988,7 @@ export const PLAYER_FORBIDDEN_SELECTORS = [
   '#so-inner-voice', '[data-so="inner-voice-row"]', '[data-so="inner-voice-beat"]', '#so-inner-voice-settings', '#so-inner-harvest', '#so-inner-beat', '#so-inner-fanout',
   '#so-inner-harvest-idle',
   // CR-U (v2.6 plan 15): the author half of every v2.6 surface.
-  '#so-inline-level option[value="3"]', '#so-inline-level option[value="4"]',
+  '#so-inline-level [data-value="3"]', '#so-inline-level [data-value="4"]',
   '#so-chapter-seal', '#so-chapter-fold', '#so-chapter-story-so-far', '#so-chapter-budget', '#so-chapters',
   '[data-so="chapters"]', '[data-so^="chapter-"]:not([data-so^="chapter-card"])',
   '[data-so="model-call-route"]', '[data-so="model-call-result"]',
@@ -1029,7 +1049,7 @@ export function rawValueFindings(texts: Array<{ tab: string; surface: string; te
   });
 }
 
-// v2.6 plan 08: the inline timeline's author half. Player levels (1-2) render chips, counts and player
+// v2.6 plan 08: the inline timeline's author half. Player levels (1-2) render one line of words and player
 // copy only; details, actions, the inspector button and any level-3/4 row are author view.
 export const INLINE_PLAYER_FORBIDDEN_SELECTORS = [
   '[data-so="inline-inspect"]', '[data-so="inline-action"]', '[data-so="inline-item-detail"]', '[data-so="roll-chip"][data-source="quality"]', '[data-so="roll-chip"][data-source="npc"]', '[data-so="roll-chip"][data-source="talk"]',
@@ -1043,8 +1063,9 @@ export function inlineTextFindings(texts: Array<{ mesid: string; text: string }>
   ]);
 }
 
-// Reads every strip under the chat, opening each chip in turn so the rows a player would see are
-// read, then closes what it opened. `nodes` is the strip's element count (the ≤30 per message floor at L1).
+// Reads every strip under the chat, opening its one line so the rows a player would see are read
+// (grouped per category, reported as `chips` for older callers), then closes what it opened.
+// `nodes` is the strip's element count before opening (the ≤30 per message floor at L1).
 export async function getInlineState(page, { messageId = null as number | null } = {}) {
   return evaluateInST(page, async (wanted) => {
     const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
@@ -1052,18 +1073,19 @@ export async function getInlineState(page, { messageId = null as number | null }
       .filter((strip) => wanted === null || strip.getAttribute('data-mesid') === String(wanted));
     const rows = [];
     for (const strip of strips) {
-      const chips = [];
       const nodes = strip.querySelectorAll('*').length;
-      for (const chip of Array.from(strip.querySelectorAll('[data-so="inline-chip"]')) as HTMLElement[]) {
-        const opened = chip.getAttribute('aria-expanded') !== 'true';
-        if (opened) { chip.click(); await settle(); }
-        const items = Array.from(strip.querySelectorAll('[data-so="inline-expanded"] [data-so="inline-item"]')).map((item) => ({
+      const line = strip.querySelector('[data-so="inline-line"]') as HTMLElement | null;
+      const opened = Boolean(line) && line?.getAttribute('aria-expanded') !== 'true';
+      if (opened) { line?.click(); await settle(); }
+      const chips = Array.from(strip.querySelectorAll('[data-so="inline-part"]')).map((part) => {
+        const category = part.getAttribute('data-category');
+        const items = Array.from(strip.querySelectorAll(`[data-so="inline-expanded"] [data-so="inline-group"][data-category="${category}"] [data-so="inline-item"]`)).map((item) => ({
           state: item.getAttribute('data-state'), level: Number(item.getAttribute('data-level')), text: (item as HTMLElement).innerText.trim(),
         }));
-        chips.push({ category: chip.getAttribute('data-category'), label: chip.getAttribute('aria-label'), items });
-        if (opened) { chip.click(); await settle(); }
-      }
-      rows.push({ mesid: strip.getAttribute('data-mesid'), level: Number(strip.getAttribute('data-level')), nodes, inspect: Boolean(strip.querySelector('[data-so="inline-inspect"]')), chips });
+        return { category, label: `${part.getAttribute('title')}: ${part.getAttribute('data-count')}`, text: (part as HTMLElement).innerText.trim(), items };
+      });
+      if (opened) { line?.click(); await settle(); }
+      rows.push({ mesid: strip.getAttribute('data-mesid'), level: Number(strip.getAttribute('data-level')), nodes, line: line?.innerText.trim() ?? null, inspect: Boolean(strip.querySelector('[data-so="inline-inspect"]')), chips });
     }
     const view = globalThis.storyOrchestratorRuntime?.getSnapshot?.().inline ?? null;
     const times = globalThis.storyOrchestratorInline?.attachTimes?.() ?? [];
@@ -1088,7 +1110,7 @@ export async function setInlineLevel(page, level: number) {
 
 async function inlinePlayerSweep(page, tokens: string[] = []) {
   const state = await getInlineState(page);
-  const texts = state.strips.map((strip) => ({ mesid: String(strip.mesid), text: strip.chips.flatMap((chip) => chip.items.map((item) => item.text)).join('\n') }));
+  const texts = state.strips.map((strip) => ({ mesid: String(strip.mesid), text: [strip.line ?? '', ...strip.chips.flatMap((chip) => chip.items.map((item) => item.text))].join('\n') }));
   const hits = await evaluateInST(page, (selectors) => selectors.flatMap((selector) => Array.from(document.querySelectorAll(`#chat ${selector}`)).map(() => selector)), INLINE_PLAYER_FORBIDDEN_SELECTORS);
   const raw = rawValueFindings(texts.map(({ mesid, text }) => ({ tab: `inline ${mesid}`, surface: 'inline', text })), tokens);
   return [...inlineTextFindings(texts), ...raw, ...(hits ?? []).map((selector) => ({ tab: 'inline', needle: `${selector} reachable under a message` }))];
@@ -1216,9 +1238,9 @@ export async function assertPlayerClean(page) {
   const { alreadyOpen } = await openStoryDrawer(page);
   const authorView = await evaluateInST(page, () => globalThis.storyOrchestratorRuntime?.getSnapshot?.().ui?.authorView ?? null);
   if (authorView !== false) throw new Error(`assert-player-clean requires player mode (authorView=${authorView}). Turn Author view off first.`);
-  const tabs = await page.locator('#so-workspace-modal nav button').allTextContents();
+  const tabs = (await page.locator('#so-workspace-nav .so-nav-item').allTextContents()).map((tab) => tab.trim());
   const findings = [];
-  const authorOnlyTabs = tabs.filter((tab) => ['Blackboard', 'Scheduler', 'Payload'].includes(tab));
+  const authorOnlyTabs = tabs.filter((tab) => ['Blackboard', 'Scheduler', 'Payload', 'Health', 'State', 'Prompt', 'Proposals', 'Activity', 'Pipeline'].includes(tab));
   if (authorOnlyTabs.length) findings.push({ tab: authorOnlyTabs.join(', '), needle: 'author-only tab offered in player mode' });
   const sweep = [];
   const recoveryControls = [];
@@ -1238,7 +1260,7 @@ export async function assertPlayerClean(page) {
     return found;
   };
   for (const tab of tabs) {
-    await page.locator('#so-workspace-modal nav').getByRole('button', { name: tab, exact: true }).click();
+    await page.locator('#so-workspace-nav').getByRole('button', { name: tab, exact: true }).click();
     const hits = await evaluateInST(page, collect, { surfaces: PLAYER_SELECTOR_SURFACES, selectors: PLAYER_FORBIDDEN_SELECTORS });
     for (const hit of hits ?? []) {
       findings.push({ tab, needle: `${hit.selector} reachable in ${hit.surface}` });
@@ -1247,15 +1269,24 @@ export async function assertPlayerClean(page) {
     const recovery = await evaluateInST(page, collect, { surfaces: PLAYER_SELECTOR_SURFACES, selectors: PLAYER_RECOVERY_CONTROLS });
     for (const control of recovery ?? []) recoveryControls.push({ tab, ...control });
     records.push(await recordPlayerSurfaces(page, tab));
-    if (tab === 'Features') {
-      const ids = await page.locator('#so-workspace-modal button[data-feature]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-feature')));
-      for (const id of ids) {
-        await page.locator(`#so-workspace-modal button[data-feature="${id}"]`).click();
-        const hits = await evaluateInST(page, collect, { surfaces: PLAYER_SELECTOR_SURFACES, selectors: PLAYER_FORBIDDEN_SELECTORS });
-        for (const hit of hits ?? []) findings.push({ tab: `Features/${id}`, needle: `${hit.selector} reachable in ${hit.surface}` });
-        records.push(await recordPlayerSurfaces(page, `Features/${id}`));
-        await page.locator('#so-workspace-modal').getByRole('button', { name: '← All features' }).click();
+    if (tab === 'Play') {
+      const storyTabs = page.locator('#so-workspace-modal #so-story-tabs [role="tab"]');
+      for (let index = 0; index < await storyTabs.count(); index += 1) {
+        const storyTab = storyTabs.nth(index);
+        const label = `Play/${((await storyTab.textContent()) ?? '').trim()}`;
+        await storyTab.click();
+        await page.waitForTimeout(300);
+        const tabHits = await evaluateInST(page, collect, { surfaces: PLAYER_SELECTOR_SURFACES, selectors: PLAYER_FORBIDDEN_SELECTORS });
+        for (const hit of tabHits ?? []) findings.push({ tab: label, needle: `${hit.selector} reachable in ${hit.surface}` });
+        records.push(await recordPlayerSurfaces(page, label));
       }
+    }
+    if (tab === 'Settings' || tab === 'Story settings') {
+      const toggles = page.locator('#so-workspace-modal [data-so="feature-row"] button[aria-expanded="false"][id$="-toggle"]');
+      for (let left = await toggles.count(); left > 0; left = await toggles.count()) await toggles.first().click();
+      const hits = await evaluateInST(page, collect, { surfaces: PLAYER_SELECTOR_SURFACES, selectors: PLAYER_FORBIDDEN_SELECTORS });
+      for (const hit of hits ?? []) findings.push({ tab: 'Settings/features expanded', needle: `${hit.selector} reachable in ${hit.surface}` });
+      records.push(await recordPlayerSurfaces(page, 'Settings/features expanded'));
     }
   }
   findings.push(...recoveryControlFindings(recoveryControls));
@@ -1282,7 +1313,7 @@ export async function assertPlayerClean(page) {
   findings.push(...playerSurfaceFindings(records, tokens));
   findings.push(...await inlinePlayerSweep(page, tokens));
   findings.push(...messageTextFindings(await soNodesInMessageText(page)));
-  if (tabs.includes('Overview')) await switchDrawerTab(page, 'Overview');
+  if (tabs.includes('Health')) await switchDrawerTab(page, 'Health');
   const closedWorkspace = alreadyOpen ? false : await closeWorkspaceModal(page);
   return { ok: findings.length === 0, closedWorkspace, tabs, ask, surfaces: PLAYER_TEXT_SURFACES, selectorSurfaces: PLAYER_SELECTOR_SURFACES, selectorsChecked: PLAYER_FORBIDDEN_SELECTORS.length, findings, sweep, recoveryControls, records, tokens };
 }
@@ -1313,7 +1344,7 @@ export async function openStoryDrawer(page) {
   const alreadyOpen = await workspace.count() > 0;
   if (!alreadyOpen) await toggle.click();
   await workspace.waitFor({ state: 'visible', timeout: 10000 });
-  await workspace.getByRole('button', { name: 'This story', exact: true }).click();
+  await workspace.locator('#so-workspace-context-story').click();
   const author = await evaluateInST(page, () => globalThis.storyOrchestratorRuntime?.getCachedSnapshot().ui.authorView === true);
   if (author) await workspace.locator('#so-workspace-page-author').click();
   return { alreadyOpen };
@@ -1441,7 +1472,7 @@ export async function agentNewGoal(page) {
   return getAgentState(page);
 }
 
-const USAGE = `Usage: node so-ui.mts <all|settings|drawer|open-drawer|open-settings|open-studio|studio|studio-tab|studio-save|drawer-tab|pipeline|briefing|briefing-dismiss|player-setup|player-setup-choose|assert-player-clean|wizard|open-wizard|new-story-wizard|wizard-run|wizard-answer|wizard-apply|agent-mode|agent-goal|agent-go|agent-continue|agent-new-goal|agent-state|agent-accept|agent-apply|stagecraft|curator-accept|curator-reject|memory-queue|model-calls|gate-replay|gate-replay-history|hit-test|help-showme-audit|branch-continue|inline|inline-level|screenshot> [label]
+const USAGE = `Usage: node so-ui.mts <all|settings|drawer|open-drawer|open-settings|open-studio|studio|studio-tab|studio-save|drawer-tab|pipeline|briefing|briefing-dismiss|player-setup|player-setup-choose|assert-player-clean|wizard|open-wizard|new-story-wizard|wizard-run|wizard-answer|wizard-apply|agent-mode|agent-goal|agent-go|agent-continue|agent-new-goal|agent-state|agent-accept|agent-apply|stagecraft|curator-accept|curator-reject|memory-queue|model-calls|gate-replay|gate-replay-history|hit-test|setting-toggle|help-showme-audit|branch-continue|inline|inline-level|screenshot> [label]
 
 all: print settings + drawer state.
 settings: print settings panel state.
@@ -1450,14 +1481,14 @@ open-drawer: open the Story Orchestrator top-bar drawer.
 open-settings: expand the settings panel.
 open-studio: open Checkpoint Studio modal.
 studio: print Checkpoint Studio modal state (title, active tab, error/issue badges).
-studio-tab <Graph|Story|Qualities|Checkpoints|Transitions|Roster|Diagnostics>: switch the studio tab.
+studio-tab <Graph|Story|Qualities|Checkpoints|Transitions|Roster|Diagnostics|...|character name>: switch the studio page (sidebar tab, or the section select on a narrow screen).
 studio-save [keep|restart|cancel]: click Save and answer the invalidation popup if one appears.
-drawer-tab <Overview|Memory|Blackboard|Scheduler|Payload>: switch the drawer tab.
+drawer-tab <Health|State|Memory|Prompt|Proposals|Activity|Pipeline>: switch the Author console section (old Overview/Blackboard/Payload/Scheduler/Review are aliases).
 pipeline: print the pipeline state (snapshot + status line + HUD chip).
 briefing: read the "Before you start" briefing modal (open, title, sections, blocks, onboarding) and the chat's pending flag.
 briefing-dismiss [--dont-show]: close the open briefing with its start button, optionally ticking "Don't show briefings".
 player-setup: read the "Who you are in this story" pane (role, current persona, choices, pending) and the chat's persona lock.
-player-setup-choose keep|pick <name>|create [name]|skip: make that choice in the pane (skip = the start button); every choice leaves the chat locked.
+player-setup-choose keep|pick <name>|create [name]|skip: wait up to 8 s for the identity step in the open start dialog, pick that mode and press Start (skip = the header close); every choice leaves the chat locked. No step: says why (display.playerSetup off, no player profile, already settled).
 assert-player-clean: walk the player-mode drawer and fail on anything the spoiler checklist forbids, or on raw error text on a player surface.
 wizard: print the wizard state (stage, pending questions, provisioning cards, created assets).
 open-wizard: open the Studio on the Wizard tab for the story this chat plays.
@@ -1473,7 +1504,7 @@ agent-new-goal: press New goal (drops the agent session for this draft).
 agent-accept [n|all]: accept the agent's waiting edit cards one at a time (default all), waiting for the agent between cards; stops at a provisioning card.
 agent-apply [n]: press "Create it" on the agent's waiting provisioning card (default 1), waiting for the agent after each; stops at an edit card or a refused step.
 agent-state: print the agent pane (status, mode, steps, the pending card, controls on screen).
-stagecraft: print the World Info curator review ring from the drawer (author view, Scheduler tab).
+stagecraft: print the World Info curator review ring from the drawer (author view, Proposals section).
 curator-accept [index|text-first] [text]: accept one proposed change, optionally replacing its text first. text-first picks the
   newest proposal's first pending text change (text applied) or, with none, its first pending switch.
 curator-reject [index|text-first]: decline one proposed change.
@@ -1482,11 +1513,12 @@ memory-queue [action] [--key <conflictKey>] [--side <n>] [--index <n>]: the reco
   Actions: keep|lock (--key, --side), reread|dismiss (--key), reconfirm|discard (--index into the quarantined list).
   It clicks the panel's own control, then re-reads, so the result shows what the author would see after the click.
 hit-test <selector>: ask which element is topmost at the target's own centre. Exits 1 when a real pointer would not land on it.
+setting-toggle <selector> on|off: set a settings toggle; a role=switch is clicked directly, a checkbox through its label. Exits 1 when it cannot.
 help-showme-audit: open Help, click every offered Show me in turn and check its target lands topmost in the workspace. Prints offered/reached
   with each miss; exits 1 when offered != reached (v2.9 plan 09). Run per view (player, author), per story state and per viewport.
 inline [mesid]: read the inline timeline under the chat (every chip opened in turn), the effective level and the attach-time median (v2.6 plan 08).
 inline-level <0-4>: set the install-wide inline level; prints requested vs effective (Author view caps it at 2).
-model-calls: the author Calls list (Scheduler tab): each row's kind, route ("route not recorded" for LLM passes until plan 13 H4) and result (v2.5 plan 07 A5).
+model-calls: the author Calls list (Pipeline section): each row's kind, route ("route not recorded" for LLM passes until plan 13 H4) and result (v2.5 plan 07 A5).
 gate-replay [transitionIndex]: the Studio's gate replay panel for one transition (open the Studio from the drawer first) (v2.5 plan 07 A3).
 gate-replay-history --out <file>: write this chat's {storyId, pinnedStory, engineHistory} for the offline A3 correctness check.
 branch-continue: open the drawer Overview, hit-test #so-branch-continue, click it with a real pointer and wait for #so-branch-notice to go (v2.4 plan 02).
@@ -1566,7 +1598,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
     if (subcommand === 'drawer-tab') {
       const label = process.argv[3];
-      if (!label) throw new Error('drawer-tab requires a tab label (Overview|Blackboard|Memory|Scheduler|Payload)');
+      if (!label) throw new Error('drawer-tab requires a section label (Health|State|Memory|Prompt|Proposals|Activity|Pipeline)');
       const result = await switchDrawerTab(page, label);
       console.log('Switched drawer tab:', JSON.stringify(result));
     }
@@ -1737,6 +1769,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       console.log(JSON.stringify(await setInlineLevel(page, level), null, 2));
     }
 
+    if (subcommand === 'setting-toggle') {
+      const selector = process.argv[3];
+      if (!selector || !['on', 'off'].includes(process.argv[4] ?? '')) throw new Error('setting-toggle needs a selector and on|off');
+      const result = await toggleSetting(page, selector, process.argv[4] === 'on');
+      console.log(JSON.stringify(result, null, 2));
+      if (!result.ok) process.exitCode = 1;
+    }
+
     if (subcommand === 'hit-test') {
       const selector = process.argv[3];
       if (!selector) throw new Error('hit-test needs a selector');
@@ -1792,7 +1832,7 @@ export const BRANCH_NOTICE = '#so-branch-notice';
 
 const openOverview = async (page) => {
   await openStoryDrawer(page);
-  await switchDrawerTab(page, 'Overview');
+  await switchDrawerTab(page, 'Health');
 };
 
 // v2.4 plan 02 §10: "Continue from here" on a branch, pressed the way a player presses it — a pointer at

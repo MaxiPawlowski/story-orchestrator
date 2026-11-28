@@ -1,3 +1,4 @@
+import { log } from "./log";
 export type SamplerApi = "textgen" | "chat";
 
 export type SamplerValues = Record<string, number>;
@@ -108,4 +109,39 @@ export function applySamplerOverlay(payload: Record<string, unknown>, values: Sa
     applied.push(key);
   }
   return { applied, skipped };
+}
+
+export const DRY_BREAKERS_KEY = "dry_sequence_breakers";
+
+export const DRY_MAX_BREAKERS = 64;
+
+export function appendSequenceBreakers(payload: Record<string, unknown>, names: readonly string[], limit = DRY_MAX_BREAKERS): { added: string[]; dropped: string[]; form: "array" | "json" | null } {
+  const current = payload[DRY_BREAKERS_KEY];
+  let list: unknown[] | null = null;
+  let form: "array" | "json" | null = null;
+  if (Array.isArray(current)) {
+    list = current;
+    form = "array";
+  } else if (typeof current === "string") {
+    try {
+      const parsed: unknown = JSON.parse(current);
+      if (Array.isArray(parsed)) {
+        list = parsed;
+        form = "json";
+      }
+    } catch (error) {
+      log.debug("the DRY sequence breakers are not a JSON list; names not added", error);
+    }
+  }
+  if (!list || !form) return { added: [], dropped: [], form: null };
+  const present = new Set(list.filter((item): item is string => typeof item === "string"));
+  const distinct = new Set(list.map((item) => (typeof item === "string" ? item : JSON.stringify(item)))).size;
+  const fresh = [...new Set(names.map((name) => name.trim()).filter((name) => name && !present.has(name)))];
+  const room = Math.max(0, limit - distinct);
+  const added = fresh.slice(0, room);
+  const dropped = fresh.slice(room);
+  if (!added.length) return { added, dropped, form };
+  const next = [...list, ...added];
+  payload[DRY_BREAKERS_KEY] = form === "array" ? next : JSON.stringify(next);
+  return { added, dropped, form };
 }

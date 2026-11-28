@@ -1,4 +1,5 @@
 import { fnv1a } from "@runtime/hash";
+import { foldedFind } from "@utils/foldedFind";
 import { commitmentVerdict } from "@extraction/commitGuard";
 import { contentWords, restatesWords, sharedCount } from "../words";
 import type { SourceSpan } from "../audience";
@@ -117,13 +118,20 @@ const spanOf = (ctx: PromiseApplyContext, message: PromiseWindowMessage, from: n
   speaker: message.speaker, isUser: message.isUser, span: [from, to], inputRange: { from: ctx.window.from, to: ctx.window.to },
 });
 
-const locate = (message: PromiseWindowMessage, quote: string): { from: number; quote: string } | null => {
-  for (const form of [quote, quote.replace(/\\"/g, "\"")]) {
-    const from = message.text.indexOf(form);
+const locateIn = (text: string, quote: string): { from: number; quote: string } | null => {
+  const forms = [quote, quote.replace(/\\"/g, "\"")];
+  for (const form of forms) {
+    const from = text.indexOf(form);
     if (from >= 0) return { from, quote: form };
+  }
+  for (const form of forms) {
+    const span = foldedFind(text, form);
+    if (span) return { from: span[0], quote: text.slice(span[0], span[1]) };
   }
   return null;
 };
+
+const locate = (message: PromiseWindowMessage, quote: string) => locateIn(message.text, quote);
 
 const leadInAddressee = (cast: readonly PromiseCastMember[], text: string, sentenceStart: number): PromiseCastMember[] => {
   if (sentenceStart <= 0) return [];
@@ -191,11 +199,12 @@ const acceptPromise = (state: PromisesState, line: ParsedPromiseLine, ctx: Promi
 const deadlineFor = (line: ParsedPromiseLine, message: PromiseWindowMessage, answered: PromiseWindowMessage | undefined, member: PromiseCastMember,
   ctx: PromiseApplyContext): PromiseDeadline | null => {
   if (!line.deadline) return null;
-  const holder = [message, ...(answered && sameName(answered.speaker, member.names) ? [answered] : [])].find((entry) => entry.text.includes(line.deadline as string));
-  if (!holder) return null;
-  const at = holder.text.indexOf(line.deadline);
-  const dueDay = typeof ctx.storyDay === "number" ? resolveDueDay(line.deadline, ctx.storyDay) : undefined;
-  return { text: line.deadline, source: spanOf(ctx, holder, at, at + line.deadline.length), ...(dueDay !== undefined ? { dueDay } : {}) };
+  const asked = line.deadline;
+  const holder = [message, ...(answered && sameName(answered.speaker, member.names) ? [answered] : [])].find((entry) => locateIn(entry.text, asked));
+  const found = holder && locateIn(holder.text, asked);
+  if (!holder || !found) return null;
+  const dueDay = typeof ctx.storyDay === "number" ? resolveDueDay(found.quote, ctx.storyDay) : undefined;
+  return { text: found.quote, source: spanOf(ctx, holder, found.from, found.from + found.quote.length), ...(dueDay !== undefined ? { dueDay } : {}) };
 };
 
 const acceptEvent = (state: PromisesState, line: ParsedPromiseLine, ctx: PromiseApplyContext, questStatus?: QuestStatusOf): Outcome<{ row: PromiseRow; event: PromiseEvent }> => {

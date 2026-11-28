@@ -28,7 +28,8 @@ function referenceEye(eye: Eye, part: string, x: number, y: number, open: number
     const step = raw(u + tap * 5 / (eye.x1 - eye.x0));
     moves[0] += step[0] * weight / 9; moves[1] += step[1] * weight / 9;
   }
-  if (part === "lash") return sampled(eye.top, u) + moves[0] - (sampled(eye.top, u) - y) * (1 - 0.3 * Math.min(1, Math.max(0, 1 - open)));
+  const shut = Math.min(1, Math.max(0, (1 - open - 0.75) / 0.22)), line = shut * shut * (3 - 2 * shut);
+  if (part === "lash") return sampled(eye.top, u) + moves[0] - (sampled(eye.top, u) - y) * (1 - 0.3 * Math.min(1, Math.max(0, 1 - open))) * (1 - line);
   if (part === "low") return y + moves[1];
   if (part === "crease") return y + moves[0] * 0.22;
   return y;
@@ -43,7 +44,7 @@ function referenceDeform(rig: Rig, x: number, y: number, p: HeadParameters): Poi
   const top = Math.min(...rig.eyes.flatMap((eye) => eye.top)), height = Math.max(...rig.eyes.map((eye) => sampled(eye.bot, 0.5) - sampled(eye.top, 0.5)));
   const brow = weight(face.brow) * (1 - band(face.brow.band, y)) * (1 - smooth(top - 2 - Math.max(3, height * 0.6), top - 2, y));
   py -= p.browY * 7 * brow;
-  py += (x - face.brow.cx) * Math.sin(p.browAngle * 0.12 * brow);
+  py += (face.brow.rx * 0.5 - Math.abs(x - face.brow.cx)) * Math.sin(p.browAngle * 0.12 * brow);
   py += p.mouthOpen * 3.5 * weight(face.jaw) * band(face.jaw.band, y);
   px += ax * (8 * weight(face.nose) + 5 * weight(face.mouth))
     + (x - face.eyeA.cx) * 0.12 * ax * weight(face.eyeA) - (x - face.eyeB.cx) * 0.12 * ax * weight(face.eyeB)

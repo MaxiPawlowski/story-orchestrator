@@ -1,12 +1,13 @@
 import { evaluateGate } from "../gates";
 import {
-  CLOCK_TIME_KEY, PARTY_LOCATION_KEY, TURN_OOC_KEY, agendaChapterKey, agendaRepeatsKey, agendaStepKey, agendaWaitKey,
+  AGENDA_NO_METHOD, CLOCK_TIME_KEY, PARTY_LOCATION_KEY, TURN_OOC_KEY, agendaChapterKey, agendaEndKey, agendaLeftKey, agendaMethodKey, agendaWaitKey,
   moodAgeKey, moodKey, moodSceneKey, moodWasKey,
-  type Agenda, type AgendaStep, type LifeMember, type NormalizedStory, type PrimitiveValue,
+  type Agenda, type LifeMember, type NormalizedStory, type PrimitiveValue,
 } from "../schema";
 import type { DerivedQualityView } from "../engine";
 import { latestPlayerLineIsOoc } from "../ooc";
 import { clockWrites } from "./clock";
+import { abandonsNow, agendaEnd, agendaTracks, firstEnd, isAdaptive, methodLeft, pickMethod, storedMethod, trackNext } from "./agendaPlan";
 
 type Write = { q: string; v: PrimitiveValue };
 type Values = Readonly<Record<string, PrimitiveValue>>;
@@ -17,22 +18,37 @@ const num = (value: PrimitiveValue | undefined): number => (typeof value === "nu
 
 export const sceneMarker = (values: Values): string => `${String(values[PARTY_LOCATION_KEY] ?? "")}|${String(values[CLOCK_TIME_KEY] ?? "")}`;
 
-export const nextAgendaStep = (agenda: Agenda, values: Values, member: string): { step: AgendaStep; repeat: boolean } | null => {
-  const done = num(values[agendaStepKey(member, agenda.id)]);
-  if (done < agenda.steps.length) return { step: agenda.steps[done], repeat: false };
-  const last = agenda.steps.at(-1);
-  return last?.repeat ? { step: last, repeat: true } : null;
-};
-
-const agendaWrites = (member: string, agenda: Agenda, values: Values, chapter: string, ooc: boolean): Write[] => {
+const stepWrites = (member: string, agenda: Agenda, values: Values, chapter: string, ooc: boolean): Write[] => {
   const waitKey = agendaWaitKey(member, agenda.id);
   const wait = num(values[waitKey]) + (ooc ? 0 : 1);
-  const next = nextAgendaStep(agenda, values, member);
+  const method = isAdaptive(agenda) ? storedMethod(member, agenda, values) : null;
+  const track = agendaTracks(member, agenda).find((entry) => entry.method === method) ?? null;
+  const next = track ? trackNext(track, values) : null;
   const paced = agenda.pace === "per_chapter" ? values[agendaChapterKey(member, agenda.id)] !== chapter : wait >= (agenda.every ?? 1);
-  const ready = next && !ooc && paced && (!next.step.when || evaluateGate(next.step.when, reader(values)));
-  if (!next || !ready) return values[waitKey] === wait ? [] : [{ q: waitKey, v: wait }];
-  const counter = next.repeat ? agendaRepeatsKey(member, agenda.id) : agendaStepKey(member, agenda.id);
+  const ready = track && next && !ooc && paced && (!next.step.when || evaluateGate(next.step.when, reader(values)));
+  if (!track || !next || !ready) return values[waitKey] === wait ? [] : [{ q: waitKey, v: wait }];
+  const counter = next.repeat ? track.repeatsKey : track.stepKey;
   return [{ q: counter, v: num(values[counter]) + 1 }, { q: waitKey, v: 0 }, { q: agendaChapterKey(member, agenda.id), v: chapter }];
+};
+
+const methodWrites = (member: string, agenda: Agenda, values: Values, boundary: number): Write[] => {
+  const key = agendaMethodKey(member, agenda.id);
+  const current = agenda.methods?.find((method) => method.id === values[key]);
+  const leaving = current && !methodLeft(member, agenda, current, values) && abandonsNow(current, values) ? [{ q: agendaLeftKey(member, agenda.id, current.id), v: boundary }] : [];
+  const after = Object.fromEntries([...Object.entries(values), ...leaving.map((write) => [write.q, write.v])]) as Values;
+  const chosen = pickMethod(member, agenda, after)?.id ?? AGENDA_NO_METHOD;
+  return [...leaving, ...(chosen !== values[key] ? [{ q: key, v: chosen }] : [])];
+};
+
+const agendaWrites = (member: string, agenda: Agenda, values: Values, chapter: string, ooc: boolean, boundary: number, on: boolean): Write[] => {
+  if (agendaEnd(member, agenda, values)) return [];
+  const adaptive = isAdaptive(agenda);
+  if (adaptive && !on) return [];
+  const end = on ? firstEnd(agenda, values) : null;
+  if (end) return [{ q: agendaEndKey(member, agenda.id), v: end.id }];
+  const switched = adaptive ? methodWrites(member, agenda, values, boundary) : [];
+  const after = switched.length ? Object.fromEntries([...Object.entries(values), ...switched.map((write) => [write.q, write.v])]) as Values : values;
+  return [...switched, ...stepWrites(member, agenda, after, chapter, ooc)];
 };
 
 const moodWrites = (member: LifeMember, values: Values, versions: Values): Write[] => {
@@ -53,10 +69,11 @@ export const deriveLife = (story: NormalizedStory, view: DerivedQualityView, cha
   const versions = (view.versions ?? {}) as Values;
   const ooc = latestPlayerLineIsOoc(chat, view.lastMessageId);
   const chapter = story.chapterByCheckpoint?.[view.activeCheckpointId] ?? "";
+  const on = view.agendas !== false;
   return [
     ...(story.qualityByKey[TURN_OOC_KEY] ? [{ q: TURN_OOC_KEY, v: ooc }] : []),
     ...life.members.flatMap((member) => [
-      ...member.agenda.flatMap((agenda) => agendaWrites(member.id, agenda, values, chapter, ooc)),
+      ...member.agenda.flatMap((agenda) => agendaWrites(member.id, agenda, values, chapter, ooc, view.boundary + 1, on)),
       ...moodWrites(member, values, versions),
     ]),
     ...(life.clock ? clockWrites(life.clock, life.calendar, view) : []),

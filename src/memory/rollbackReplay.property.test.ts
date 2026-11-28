@@ -17,16 +17,20 @@
 
 import { decodeDelete, messageKeys } from "@runtime/messageIdentity";
 import { applyConsolidation, type ConsolidationResult, type MatchSets } from "./consolidate";
+import { applyVerdicts } from "./supersedeVerdicts";
 import { disappearingEntries, recordDerived, type DerivedRecord } from "./derived";
 import { applyEpistemicSignals } from "./epistemic";
 import { pushBeat } from "./innerRender";
 import { applyLedgerSignals, buildLedgerView } from "./ledger";
 import { reverseMemoryState, type MemoryRollbackState, type SealSkip } from "./reverse";
-import { addMemoryEntries, createMemoryState, excludeEntry, hashMemoryText, rollingShortTerm, type ShortTermPlacement } from "./stores";
+import { addMemoryEntries, capTier, createMemoryState, excludeEntry, hashMemoryText, rollingShortTerm, type ShortTermPlacement } from "./stores";
+import { isEvicted, stampUsed } from "./strength";
 import type { ArcEntry, ChapterDisposition, ChapterRecord, ChronicleState, EpistemicEntry, InnerBeat, LedgerEntry, MemoryEntry } from "./types";
 import { foldChapter, foldEpistemic } from "./chapterFold";
 import { commitRecordBridge, markRecapSeen, pendingBridge, pushSealSkip, unfoldAt } from "./chapterUnfold";
 import { eraCandidates, eraMessageId, fallbackEraText } from "./chronicle";
+import { arcDeferred, deferArc, withArcEvent } from "./arcThreads";
+import type { SourceSpan } from "./audience";
 
 const ITERATIONS = 400;
 const SEEDS = [1, 7, 20260921, 424242];
@@ -45,12 +49,13 @@ const FIELDS = ["condition", "location"];
 const TAGS = ["knows", "believes", "suspects", "intends"] as const;
 
 interface Op {
-  kind: "read" | "ledger" | "epistemic" | "intend" | "beat" | "consolidate" | "exclude" | "compact" | "seal" | "arc" | "resolve" | "bridge" | "skip" | "recap" | "hide";
+  kind: "read" | "ledger" | "epistemic" | "intend" | "beat" | "consolidate" | "exclude" | "compact" | "seal" | "arc" | "resolve" | "bridge" | "skip" | "recap" | "hide" | "defer" | "reopen"
+    | "use" | "cap" | "verdict";
   messageId: number;
   index: number;
 }
 
-const KINDS: Op["kind"][] = ["read", "read", "ledger", "epistemic", "consolidate", "exclude", "compact", "seal"];
+const KINDS: Op["kind"][] = ["read", "read", "ledger", "epistemic", "consolidate", "exclude", "compact", "seal", "verdict"];
 const INNER_KINDS: Op["kind"][] = [
   "read", "read", "ledger", "epistemic", "intend", "beat", "consolidate", "exclude", "compact", "seal", "seal", "arc", "arc", "resolve", "bridge", "skip", "recap", "hide", "hide",
 ];
@@ -209,6 +214,16 @@ const stepWith = (shape: ShortTermPlacement) => (world: World, op: Op): World =>
     const derived = recordDerived(world.derived, { kind: "short_term", inputs, outputId: summary.id, range: { from, to: op.messageId }, removed: disappearingEntries(world.entries, entries), boundary: op.messageId, messageId: op.messageId });
     return { ...world, entries, shortTermSummaryEnd: op.messageId, derived };
   }
+  if (op.kind === "verdict") {
+    const subject = SUBJECTS[op.index % SUBJECTS.length];
+    const open = world.entries.filter((entry) => entry.entities.includes(subject) && !entry.supersededBy && !entry.foldedInto);
+    if (open.length < 2) return world;
+    const pair = { existingId: open[open.length - 2].id, candidateId: open[open.length - 1].id };
+    const plan = op.index % 2 ? { supersede: [pair], independent: [] } : { supersede: [], independent: [pair] };
+    const applied = applyVerdicts(world, plan, { messageId: op.messageId, boundary: op.messageId });
+    const derived = applied.superseded.length ? recordDerived(world.derived, { kind: "dedup", inputs: [pair.candidateId, pair.existingId], removed: [], boundary: op.messageId, messageId: op.messageId }) : world.derived;
+    return { ...world, ...applied.state, derived };
+  }
   // Consolidate: the newest fact supersedes the ones sharing its subject, which is M1's link.
   const subject = SUBJECTS[op.index % SUBJECTS.length];
   const matching = world.entries.filter((entry) => entry.entities.includes(subject));
@@ -231,7 +246,7 @@ const rollbackTo = (world: World, messageId: number, boundary: number): World =>
 
 /** The ledger read model, which is what a player and the prompt actually see. */
 const ledgerView = (ledger: LedgerEntry[]) => buildLedgerView(ledger, [], {}, {}).map((row) => `${row.entity}|${row.field}=${row.value}`);
-const entryView = (entries: MemoryEntry[]) => entries.map((entry) => `${entry.id}${entry.supersededBy ? `->${entry.supersededBy}` : ""}${entry.foldedInto ? `@${entry.foldedInto}` : ""}|recall=${entry.recallCount}|confirmed=${(entry.confirmedAt ?? []).map((at) => at.messageId).join(",")}`).sort();
+const entryView = (entries: MemoryEntry[]) => entries.map((entry) => `${entry.id}${entry.supersededBy ? `->${entry.supersededBy}` : ""}${entry.foldedInto ? `@${entry.foldedInto}` : ""}|recall=${entry.recallCount}|confirmed=${(entry.confirmedAt ?? []).map((at) => at.messageId).join(",")}|used=${(entry.usedAt ?? []).map((at) => at.messageId).join(",")}|evicted=${entry.evictedAt?.messageId ?? ""}`).sort();
 const beliefView = (entries: EpistemicEntry[]) => entries.map((entry) => `${entry.subject}|${entry.tag}|${entry.content}${entry.supersededBy ? "|retired" : ""}|${entry.affirmedAt?.at(-1)?.messageId ?? ""}${entry.foldedInto ? `@${entry.foldedInto}` : ""}`).sort();
 const beatView = (beats: InnerBeat[] | undefined) => (beats ?? []).map((beat) => `${beat.memberId}@${beat.basedOnMessageId}`);
 const beliefKey = (beliefs: EpistemicEntry[], id: string) => {
@@ -262,12 +277,11 @@ const expectWorldsEqual = (where: string, rolled: World, replayed: World, full: 
   expect({ where, skip: rolled.chapterSealSkip ?? null }).toEqual({ where, skip: replayed.chapterSealSkip ?? null });
 };
 
-const randomCuts = (seed: number, step: (world: World, op: Op) => World) => {
+const randomCuts = (seed: number, step: (world: World, op: Op) => World, kinds: Op["kind"][] = INNER_KINDS) => {
   {
     const random = rng(seed);
     const ops: Op[] = [];
     const full = emptyWorld();
-    const kinds = INNER_KINDS;
 
     for (let index = 0; index < 60; index += 1) {
       // Message ids ascend, so every op has a position on the timeline a mutation could reach.
@@ -359,5 +373,61 @@ describe("v2.6 plan 07: rollback is replay across chapter seals", () => {
     expect(worlds.some((world) => world.chapterSealSkip)).toBe(true);
     expect(all((world) => world.epistemic).some((entry) => entry.foldedInto)).toBe(true);
     expect(all((world) => world.chapters).some((record) => record.chapterId.startsWith("era-"))).toBe(true);
+  });
+});
+
+const playerSpan = (messageId: number): SourceSpan => ({ chatId: "c", messageId, revision: { swipeId: null, hash: `h${messageId}` }, speaker: "Player", isUser: true, span: [0, 5] });
+
+const threadStep = (world: World, op: Op): World => {
+  if (op.kind !== "defer" && op.kind !== "reopen") return step(world, op);
+  const at = { boundary: op.messageId, messageId: op.messageId };
+  const target = world.arcs.find((arc) => arc.status === "open" && (op.kind === "defer" ? !arcDeferred(arc) : arcDeferred(arc)));
+  if (!target) return world;
+  const next = op.kind === "defer"
+    ? deferArc(target, playerSpan(op.messageId), "later", at)
+    : withArcEvent(target, { kind: "reopened", ...at, span: playerSpan(op.messageId), quote: `thread ${op.index}` });
+  return "reason" in next ? world : { ...world, arcs: world.arcs.map((arc) => (arc === target ? next : arc)) };
+};
+
+const retentionStep = (world: World, op: Op): World => {
+  if (op.kind === "use") {
+    const live = world.entries.filter((entry) => !entry.foldedInto && !entry.supersededBy);
+    const target = live[op.index % Math.max(1, live.length)];
+    return target ? { ...world, ...stampUsed(world, [target.id], { messageId: op.messageId, boundary: op.messageId }) } : world;
+  }
+  if (op.kind === "cap") return { ...world, ...capTier(world, "facts", 3, { messageId: op.messageId, boundary: op.messageId }) };
+  return step(world, op);
+};
+
+const RETENTION_KINDS: Op["kind"][] = ["read", "read", "read", "use", "use", "cap", "cap", "consolidate", "exclude", "compact", "seal", "ledger"];
+
+describe("v3.0 41 B3: rollback is replay across use stamps and strength eviction", () => {
+  it.each(SEEDS)("holds across random use and cap cycles (seed %i)", (seed) => randomCuts(seed, retentionStep, RETENTION_KINDS));
+
+  it("control: the generator stamps uses, evicts into the archive and evicts a row that was used", () => {
+    const worlds = SEEDS.map((seed) => {
+      const random = rng(seed);
+      return Array.from({ length: 60 }, (_, index): Op => ({ kind: RETENTION_KINDS[Math.floor(random() * RETENTION_KINDS.length)], messageId: index, index })).reduce(retentionStep, emptyWorld());
+    });
+    const entries = worlds.flatMap((world) => world.entries);
+    expect(entries.some((entry) => entry.usedAt?.length)).toBe(true);
+    expect(entries.some(isEvicted)).toBe(true);
+    expect(entries.some((entry) => !isEvicted(entry) && entry.usedAt?.length && !entry.foldedInto)).toBe(true);
+  });
+});
+
+const THREAD_KINDS: Op["kind"][] = ["read", "arc", "arc", "defer", "defer", "reopen", "reopen", "resolve", "seal", "bridge", "recap", "skip"];
+
+describe("v3.0 33: rollback is replay across put-off and picked-up threads", () => {
+  it.each(SEEDS)("holds across random defer and reopen cycles (seed %i)", (seed) => randomCuts(seed, threadStep, THREAD_KINDS));
+
+  it("control: the generator defers, reopens and defers again, and seals over a put-off thread", () => {
+    const worlds = SEEDS.map((seed) => {
+      const random = rng(seed);
+      return Array.from({ length: 60 }, (_, index): Op => ({ kind: THREAD_KINDS[Math.floor(random() * THREAD_KINDS.length)], messageId: index, index })).reduce(threadStep, emptyWorld());
+    });
+    const histories = worlds.flatMap((world) => world.arcs).map((arc) => (arc.history ?? []).map((event) => event.kind).join(","));
+    expect(histories.some((kinds) => kinds.startsWith("deferred,reopened,deferred"))).toBe(true);
+    expect(worlds.flatMap((world) => world.arcs).some((arc) => arc.status === "resolved" && arc.history?.length)).toBe(true);
   });
 });

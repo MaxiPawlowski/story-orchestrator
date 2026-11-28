@@ -1,6 +1,14 @@
 {
   "$comment": "v2.3 plan 03. Every place in src/runtime, src/wizard, src/extraction and src/generation (V3) that writes AFTER an await — methods, function declarations, and since V3 arrow functions (named by where they live) and property assignments, and what has been done about it. Generated set, hand-classified status. The guard in src/runtime/ownership.guard.test.ts fails when this file and the code disagree, in EITHER direction: a new site nobody classified, a row whose site is gone, a \"checked\" row with no token check in its body, or a \"todo\" row that has quietly acquired one (flip it to checked). Statuses: checked (verifies a RunToken before writing) | delegate (awaits a censused site that owns the check) | local (writes nothing that outlives the call) | todo (owed work). WHAT \"checked\" MEANS, PRECISELY: the body contains a token check -- NOT that every write is preceded by one. The detector is a body-level scan, so it cannot see the interleaving, and a body that gains a fifth host step can escape the checks that guard the other four (found 2026-09-22 in EffectsApplier.applyCheckpoint: the preset sat below the Author Note await and the background below applyCastChanges per-member awaits). Per-write checking is proven by TESTS in the case files (effectsOwnership.review.test.ts pins each check with a case that reaches it), which is also the file-level rule: a check without a case is a check a mutation can delete.",
   "rows": {
+    "src/runtime/boundaryWork.ts#run.run": {
+      "status": "local",
+      "note": "v3.0 41 A3: the consolidation job awaits MemoryCoordinator.runConsolidation (checked), then only queues its uncertain pairs in the in-memory verdict slot and schedules the idle ask job; neither outlives the page nor reaches chat state. The ask and the apply check their own run (supersedeVerdicts.ts). Tests: runtime/supersedeVerdicts.review.test.ts."
+    },
+    "src/runtime/supersedeVerdicts.ts#askVerdicts": {
+      "status": "checked",
+      "note": "v3.0 41 A3: mints a RunToken before the memory-route call and re-checks it after; a lapsed run writes nothing but the in-memory asking flag. The verdict it parks carries the run, and applyReadyVerdicts re-checks it at the boundary before any store write (case 'a verdict from a chat that is gone' in runtime/supersedeVerdicts.review.test.ts)."
+    },
     "src/sprites/defaultRecipeHost.ts#startDefaultRecipe.run": {
       "status": "partial",
       "note": "Visual bridge stage 1: after the awaited model discovery and fingerprints it publishes the install-wide default Qwen recipe only while the sprite stage that started it is still running (stop flag). No RunToken: the state is install-wide and chat-independent, and every render that uses it re-checks the models (recipeProblems + comfyFingerprint) and its own run. Tests: sprites/defaultRecipe.test.ts."
@@ -120,6 +128,18 @@
     "src/sprites/builder/onDemand.ts#OnDemandLooks.edit": {
       "status": "checked",
       "note": "v2.7 20: mints a chat/story RunGuard before discovery, checks it together with the applied look before render, upload and stage application. Cached files are applied under the same check. The builder has its own upload guard."
+    },
+    "src/runtime/spikes/cpuReranker.ts#createRerankClient": {
+      "status": "local",
+      "note": "Clears its own timeout in finally; the request is a read of a local reranker and the result is returned, nothing reaches a chat, store or host. Tests: spikes/cpuReranker.test.ts."
+    },
+    "src/runtime/spikes/cpuReranker.ts#createRerankClient>anonymous": {
+      "status": "local",
+      "note": "Same call as createRerankClient (the returned arrow): clears its own timer only. Tests: spikes/cpuReranker.test.ts."
+    },
+    "src/runtime/spikes/cpuReranker.ts#recordRerank": {
+      "status": "local",
+      "note": "Fills a score map and failure list allocated inside this call for an offline arm; no chat, store or host write. Tests: spikes/cpuReranker.test.ts."
     },
     "src/runtime/spikes/editReread.ts#EditReread.cycle": {
       "status": "checked",
@@ -425,9 +445,9 @@
       "status": "partial",
       "note": "PARTIAL: guarded entirely from its CALLER. It only formats the checkpoint line and awaits announceText (partial, same reason); commitBoundary checks ownsOpenChat before calling it. Any new caller must do the same."
     },
-    "src/runtime/effectsApplier.ts#EffectsApplier.announceText": {
-      "status": "partial",
-      "note": "PARTIAL: guarded entirely from its CALLER (was announceTransition's body until v2.6 plan 07 split it out for the chapter title card). The only write after its await is the journal line saying the note was refused; the /comment itself is the host call. commitBoundary and ChapterSeal.run check ownsOpenChat / their run before calling it. Any new caller must do the same."
+    "src/runtime/wiring/generation.ts#subscribeGenerationEvents.onStarted": {
+      "status": "local",
+      "note": "v3.0 HF-REGEN: awaits the queued transition notes (EffectsApplier.postPendingNotes, which re-checks chat, anchor row and checkpoint at post time) before feeding the generation lifecycle reducer. apply writes only that in-memory reducer and its dispatch, as before the await was added; nothing reaches a chat or a store from this body."
     },
     "src/runtime/chapterSeal.ts#ChapterSeal.run": {
       "status": "checked",
@@ -513,6 +533,14 @@
       "status": "checked",
       "note": "v2.3 plan 03: the only effect that SPEAKS — fireReply posts a message into whatever chat is open, so a late fire is visible in the transcript. One await per reply, so the check is inside the loop. Limit: beginRun mints at entry, so it detects the world moving DURING the sequence, not before; the caller owns that decision. Live-proven 2026-09-20: plan02-runtime scenario green twice against a group with the required cast, npcFired=1 — the guard does not suppress a real scripted reply. The trigger (generating) branch is still unproven live. v2.4 follow-up (2026-09-25): the row said checked while the write after the LAST reply's await (`extras.lastSelfInjectionMessageId = lastMessageId()`, the open chat's id into the entry chat's extras) had no check after it, because the loop-top check guards only the NEXT reply; a check now sits between the await and that write (npcRepliesOwnership.review.test.ts, generating-reply case + control). v2.5 plan 02 C1 step 2 (2026-09-25): an llm reply now goes through EffectsApplier.speak, which stops the in-flight /trigger generation when the world moves while it streams, only when it is provably the trigger's own (see that row). Built ahead of its live step 0; the generating branch is still unproven live."
     },
+    "src/runtime/skipRuntime.ts#runSkip": {
+      "status": "checked",
+      "note": "v3.0 32: the player's Skip ahead. One awaited narrator reply (speakGenerated, its own row); after the await `stillOwns` (a RunToken minted in skipRuntimeHost.runSkipOnHost from the manager's ownership) is checked before the cue, journal and persist writes; a lapsed run only settles its speech reservation empty (the budget records nothing after a chat switch). Test: skip.review.test.ts \"a run that lapsed while the reply was written\"."
+    },
+    "src/runtime/skipPort.ts#createSkipPort.run": {
+      "status": "local",
+      "note": "v3.0 32: after the awaited skip it only clears its own in-closure `running` flag and calls notify (subscribers re-read the snapshot); every chat or store write is runSkip's, which checks its run token."
+    },
     "src/runtime/npcSpeak.ts#speakGenerated": {
       "status": "checked",
       "note": "v2.5 plan 02 C1 step 2: one NPC reply, awaited. `fireReply` is the reply itself (its caller, fireNpcReplies, checks the run before it and after it); after the await it removes its own abort listener and releases its stream guard. v2.5 C1 fix (D1): an llm reply arms guardHostStream(openChatId()) (stHost/streamGuard.ts), which wraps the streaming processor's onProgressStreaming, the one write path for every tick and for the finish (script.js:3886-3896, :3756, :3808-3815), and refuses any write whose open chat id or chat[messageId] object is not the one the stream started in: it marks the stream stopped+finished and aborts its fetch, so onFinishStreaming never runs and nothing is saved (npcStreamLanding.review.test.ts). release() then gives the send button back (activateSendButtons) only when it halted a stream, because the halted Generate never unblocks by itself; that host call after the await is deliberate, the halted stream belongs to no chat. On lapse, halt() stops the live stream through the guard; only when no streaming processor exists (non-streaming, or before the request) does the old stop run, and only if exactly one outermost generation opened since the trigger and ST still generates (npcTriggerStop.review.test.ts). v2.6 plan 04 C1r: the same stop (once, via a `stopped` flag) also runs from watchHostChatMove the moment the open chat id stops matching the reply's, before CHAT_CHANGED, so a non-streaming reply or late headers cannot land in the loaded next chat (npcLateLanding.review.test.ts); unwatch runs in the finally with the other releases. v3.0 19 (2026-10-26): moved to npcSpeak.ts speakGenerated (the file budget); it also arms the reply's one-shot direction before the /trigger and releases it in the same finally (pacing state, nothing that outlives the call). v3.0 19 stage 3: the /trigger is now the guarded voice starter (npcVoice.ts startNpcVoice -> startVoice); a run token minted at the top is checked (with the open chat id) after every wait poll and before the start, so a reply whose chat moved while it waited for the floor never starts (effectsApplier.test.ts stage 3, npcVoice.test.ts)."
@@ -548,6 +576,10 @@
     "src/runtime/loreSelect.ts#LoreSelector.forced": {
       "status": "checked",
       "note": "v2.3 plan 11 §Fault matrix: split out of select() so a refused force is reported instead of discarded, and so the token check sits where the write is. Both callers (the fresh path and the cached re-force) minted the run and pass it in, so the cached path — which had NO token check at all before this — is covered too. The story swap that the cached path could not see is fixed in the CACHE KEY, not here: a token minted at the start of a call can never notice that a cache entry was built under a story the chat has since left."
+    },
+    "src/runtime/loreSelect.ts#LoreSelector.lexicalFallback": {
+      "status": "delegate",
+      "note": "v3.0 42a G5: the word-match fallback when no judge chunk answered; it awaits LoreSelector.forced, which owns the token check where the force is, and records no complete selection and no cache (loreSelectLexical.test.ts)."
     },
     "src/runtime/loreSelect.ts#LoreSelector.select": {
       "status": "checked",
@@ -1057,7 +1089,7 @@
       "status": "checked",
       "note": "Plan 33: RunGuard and current-stage checks precede renders, saves and application. Tests: sprites/poses/bodyRenderer.test.ts."
     },
-    "src/sprites/SpriteGroup.tsx#SpriteGroup>anonymous": {
+    "src/sprites/RemoveStorySprites.tsx#RemoveStorySprites.run": {
       "status": "local",
       "note": "v2.8 review fixes (2026-10-14), census widened to .tsx: the author's confirmed removal of one story's generated sprite files (install-wide media, keyed by the story id named in the confirm), then the component's own notice. Not chat- or draft-scoped, so no run token applies (releaseGlobalStoryLore precedent)."
     },
@@ -1129,9 +1161,9 @@
       "status": "delegate",
       "note": "awaits provisionOwned, which re-checks draftOwnership after applyProvisioning and before the follow-up ops; the environment refresh runs only when it still owns. Tests: studio/components/ownedProvisioning.test.ts."
     },
-    "src/studio/components/StudioGraph.tsx#StudioGraph.handleCopyMermaid": {
+    "src/studio/components/StudioToolbar.tsx#StudioToolbar.handleCopyMermaid": {
       "status": "local",
-      "note": "Copies the graph text to the clipboard and sets the component's copied flag; no draft, chat or host state."
+      "note": "Copies the graph text to the clipboard and sets toolbar feedback; no draft, chat or host state."
     },
     "src/studio/components/StudioToolbar.tsx#StudioToolbar.handleFile": {
       "status": "local",
@@ -1240,6 +1272,34 @@
     "src/runtime/openingSequence.ts#OpeningSequence.post": {
       "status": "delegate",
       "note": "v3.0 19 (replaces EffectsApplier.openNewChat): posts the chat's opening lines. `posting` is in-memory state of this object, reset in the finally; it awaits EffectsApplier.fireNpcReplies, which checks the run before and after each reply."
+    },
+    "src/runtime/lorePins.ts#pinLore": {
+      "status": "checked",
+      "note": "v3.0 34 S2: mints a run before loading the scannable entries and checks it (plus the story identity) after the await and again immediately before the one host effect, the force for the next scan. Nothing is written to a lorebook. Tests: runtime/lorePins.test.ts \"a run that lapses while the entries load forces nothing\"."
+    },
+    "src/runtime/wiring/lore.ts#startLore.pin": {
+      "status": "local",
+      "note": "After pinLore (which owns its run) it records the forced picks in the in-memory lore evidence ring for the current generation slot; nothing reaches a chat, a store or the host."
+    },
+    "src/runtime/wiring/talk.ts#armSwipeContrast": {
+      "status": "local",
+      "note": "v3.0 31 S2: caches the lazily loaded swipe-contrast host after the chunk import; the stop flag is checked after the await. The arm itself runs synchronously inside the interceptor, in the chat that is generating. Tests: runtime/swipeContrast.test.ts."
+    },
+    "src/sprites/showcase/AnimatedCharacterDemo.tsx#AnimatedCharacterDemo>anonymous": {
+      "status": "partial",
+      "note": "Guide-site demo page (not in the extension bundle): the look loader sets state only while its effect is live (cleared on character or look change); a live flag, no RunToken, since the page has no chat or store. Tests: sprites/showcase/demoFrames.test.ts."
+    },
+    "src/sprites/showcase/AnimatedCharacterDemo.tsx#loadExpressions": {
+      "status": "local",
+      "note": "Guide-site demo: returns patched data URLs built in canvases allocated by this call; the caller's live check decides whether they land."
+    },
+    "src/sprites/showcase/AnimatedCharacterDemo.tsx#patchedArt": {
+      "status": "local",
+      "note": "Guide-site demo: draws into two canvases created inside this call and returns a data URL; nothing reaches a chat, a store or the host."
+    },
+    "src/sprites/showcase/demoEntry.tsx#start": {
+      "status": "local",
+      "note": "Guide-site demo boot: renders into its own #demo-root once after fetching demo.json; runs once per page load, no ST host on that page."
     }
   }
 }

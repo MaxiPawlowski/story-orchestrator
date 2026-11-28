@@ -75,7 +75,9 @@ describe("checkpoint check without when: unchanged", () => {
     turns.forEach((deltas) => play.turn(deltas));
     const run = play.engine.stateLog.map((entry) => ({ boundary: entry.boundary, cp: entry.after.activeCheckpointId, values: entry.after.blackboard.values }));
     expect(story.qualities.some((quality) => quality.key === ROLLED)).toBe(false);
-    expect(sha(story)).toBe("f4ad5abdf7461dadff2c9c11c46712ee7bf2659fd18834bcde3f155ad523e331");
+    expect(story.qualities.filter((quality) => quality.key === "check_climb_pushed")).toHaveLength(1);
+    expect(sha({ ...story, qualities: story.qualities.filter((quality) => quality.key !== "check_climb_pushed"),
+      qualityByKey: Object.fromEntries(Object.entries(story.qualityByKey).filter(([key]) => key !== "check_climb_pushed")) })).toBe("f4ad5abdf7461dadff2c9c11c46712ee7bf2659fd18834bcde3f155ad523e331");
     expect(sha(run)).toBe("e697b4d6fee2098464daf358a08e5a0ce902f674c5bf55ba312938eeba9354fd");
     expect(play.checks().records).toEqual([
       { checkId: "climb", boundary: 1, messageId: 2, visit: 0, draws: [1], modifiers: [], total: 1, target: 5, outcome: "miss" },

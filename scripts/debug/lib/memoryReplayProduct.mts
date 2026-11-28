@@ -1,0 +1,185 @@
+// v3.0 66 stage 1: the product's own read path, loaded from src for the offline replay driver. The prompt comes from
+// runSharedRead itself (a capturing model answers NO_DELTA), so the driver renders exactly what the product renders.
+
+import { register } from 'node:module';
+import { join, resolve, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { arcsBefore, entriesBefore, epistemicBefore, firedAt, ledgerBefore, scopeKeysNear, stateAt, storeClock, windowReadAt, type MemoryEntryJson, type ReadSettings, type RecordedRead, type RecordedSession, type StoreClock } from './memoryReplay.mts';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+
+export interface ReadInputs {
+  story: unknown;
+  state: Record<string, any>;
+  window: { from: number; to: number };
+  chat: unknown[];
+  scopeKeys: string[] | null;
+  judged?: string[];
+  facts: Array<{ text: string; evidence: string; importance: number; boundary: number; messageId?: number }>;
+  firedTransitions: unknown[];
+  openArcs: string[];
+  openPromises: Array<{ id: string; promisee: string; quote: string }> | null;
+  epistemicLedgerCapable: boolean;
+  entities: string[];
+  readPrompt: { readLayout?: string; promiseAddressee?: boolean };
+  readMemory: { entries: MemoryEntryJson[]; neighbours: boolean; keys: boolean; relations: boolean; acts: boolean; durable?: boolean } | null;
+  deltasOnly?: boolean;
+}
+
+export interface BuiltRead { prompt: string; scope: string[]; window: { from: number; to: number }; messages: number }
+
+export type Product = Awaited<ReturnType<typeof loadProduct>>;
+
+export async function loadProduct() {
+  register(pathToFileURL(join(ROOT, 'scripts/spike/typesafe/lib/loader.mts')).href);
+  const load = (path: string) => import(pathToFileURL(join(ROOT, path)).href);
+  const [engine, chatRows, sharedRead, scope, memory, promises, roster, parse, sources] = await Promise.all([
+    load('src/engine/index.ts'), load('src/extraction/chatRows.ts'), load('src/extraction/sharedRead.ts'), load('src/extraction/scope.ts'),
+    load('src/memory/index.ts'), load('src/memory/promises/state.ts'), load('src/runtime/roster.ts'), load('src/extraction/parse.ts'), load('src/extraction/scopeSources.ts'),
+  ]);
+  await Promise.all([load('src/engine/storyParser.ts').then((kit) => kit.loadStoryParser()), load('src/engine/validate/gameLayer.ts').then((kit) => kit.loadGameLayer())]);
+  const storyCache = new WeakMap<object, any>();
+  const parseStory = (raw: unknown) => {
+    const key = raw as object;
+    if (!storyCache.has(key)) storyCache.set(key, engine.parseStoryOrThrow(raw));
+    return storyCache.get(key);
+  };
+
+  const scopeFor = (story: any, state: Record<string, any>, keys: string[] | null) => {
+    if (!keys) return scope.deriveScope(story, state.activeCheckpointId, state.blackboard, [], {});
+    const uncapped = sources.SCOPE_SOURCES.map((source: object) => ({ ...source, cap: null }));
+    const hinted = scope.deriveScopeWithSources(story, state.activeCheckpointId, state.blackboard, [], {}, uncapped).scope;
+    const byKey = new Map<string, unknown>(scope.deriveFullScope(story, state.blackboard).map((entry: { key: string }) => [entry.key, entry]));
+    for (const entry of hinted) byKey.set(entry.key, { key: entry.key, quality: entry.quality, hints: entry.hints });
+    return keys.map((key) => byKey.get(key)).filter(Boolean);
+  };
+
+  /** The typed judge as recorded: it answered exactly these keys (no delta is replayed; only the residual scope matters here). */
+  const replayedJudge = (keys: readonly string[]) => async ({ qualities }: { qualities: Array<{ key: string }> }) =>
+    ({ deltas: [], answered: qualities.map((quality) => quality.key).filter((key) => keys.includes(key)), model: 'replay', confidences: {} });
+
+  async function buildRead(inputs: ReadInputs): Promise<BuiltRead> {
+    const story = parseStory(inputs.story);
+    const window = chatRows.windowOf(inputs.chat, inputs.window.from, inputs.window.to);
+    const qualities = scopeFor(story, inputs.state, inputs.scopeKeys);
+    const result = await sharedRead.runSharedRead({
+      story, state: inputs.state, priority: 1, reason: 'replay', window, scope: qualities,
+      firedTransitions: inputs.firedTransitions, facts: inputs.facts, openArcs: inputs.openArcs, openPromises: inputs.openPromises,
+      epistemicLedgerCapable: inputs.epistemicLedgerCapable, entities: inputs.entities,
+      ...(Object.keys(inputs.readPrompt).length ? { readPrompt: inputs.readPrompt } : {}),
+      ...(inputs.deltasOnly ? { deltasOnly: true } : {}),
+      readMemory: inputs.readMemory,
+      ...(inputs.judged?.length ? { judgeTyped: replayedJudge(inputs.judged) } : {}),
+      model: async () => ({ text: 'NO_DELTA', finish: 'stop' }),
+      ask: { role: 'read', pass: 'read' },
+    });
+    return { prompt: result.audit.prompt, scope: result.audit.scope, window: result.audit.window, messages: window.messages.length };
+  }
+
+  const memberNames = (story: any): string[] => story.roster.flatMap((member: { id: string }) => roster.namesForRosterId(story, member.id));
+
+  const clocks = new WeakMap<RecordedSession, StoreClock>();
+  const clockOf = (session: RecordedSession) => {
+    if (!clocks.has(session)) clocks.set(session, storeClock(session));
+    return clocks.get(session) as StoreClock;
+  };
+
+  /** The held secrets as they stood at time `t`, with intents lapsed by `boundary` (disclosures from rumors are not replayed). */
+  const heldAt = (session: RecordedSession, boundary: number, t: number = clockOf(session).boundaryAt(boundary + 1) - 1) => {
+    const story = parseStory(session.story);
+    if (!session.settings.memory.epistemicLedgerCapable) return [];
+    const knowledge = memory.withoutLapsedIntents(epistemicBefore(session.memory.epistemic, clockOf(session), t), { boundary, derived: session.memory.derived });
+    return memory.heldSecrets(knowledge, memberNames(story), []);
+  };
+
+  const ledgerLines = new WeakMap<RecordedRead, Array<{ entity: string }>>();
+  const ledgerOf = (read: RecordedRead) => {
+    if (!ledgerLines.has(read)) ledgerLines.set(read, read.rawResponse ? parse.parseSharedReadResponse(parse.stripReasoningBlocks(read.rawResponse), { qualityByKey: {} }, {}).ledger : []);
+    return ledgerLines.get(read) as Array<{ entity: string }>;
+  };
+
+  /**
+   * Ledger entity names in the order they reached the store before `t`: stored rows by the store clock, plus the ledger lines of every
+   * audit applied before `t` (a row a later rollback or cap removed leaves no stored trace, but its audit still names the entity).
+   */
+  const ledgerNamesBefore = (session: RecordedSession, clock: StoreClock, t: number) => [
+    ...session.reads.filter((read) => read.at < t).flatMap((read) => ledgerOf(read).map((line) => ({ entity: line.entity, at: read.at, rank: 0 }))),
+    ...ledgerBefore(session.memory.ledger, clock, t).map((row) => ({ entity: String(row.entity ?? ''), at: clock.ledgerAt(row), rank: 1 })),
+  ].sort((a, b) => a.at - b.at || a.rank - b.rank);
+
+  /**
+   * Every input of one shared read, rebuilt from the recorded session as it stood at time `t`: engine `state` from the history,
+   * the store replayed to `t` by the store clock (66 K5: each write dated by the call that made it).
+   */
+  function rebuildInputs(session: RecordedSession, state: Record<string, any>, window: { from: number; to: number }, scopeKeys: string[] | null, t: number, { settings = session.settings }: { settings?: ReadSettings } = {}): ReadInputs {
+    const story = parseStory(session.story);
+    const boundary = Number(state.boundary ?? 0);
+    const clock = clockOf(session);
+    const entries = entriesBefore(session.memory, clock, t);
+    const live = entries.filter((entry) => memory.isLive(entry));
+    const facts = live.filter((entry) => entry.tier === 'facts').map((entry) => ({ text: entry.text, evidence: entry.evidence ?? '', importance: entry.importance ?? 1, boundary: entry.createdAt, messageId: entry.messageId }));
+    const memorySettings = settings.memory;
+    const on = memorySettings.enabled !== false;
+    const arcs = memory.withoutExcludedThreads(arcsBefore(session.memory.arcs, clock, t), session.memory.derived.filter((record) => clock.derivedAt(record) < t));
+    const flags = { neighbours: on && memorySettings.neighbourRead !== false, keys: on && memorySettings.readKeys !== false, relations: on && memorySettings.relationRows !== false, acts: memorySettings.socialActs !== false };
+    const resting = () => {
+      const view = memory.sharedTierView(entries, heldAt(session, boundary, t), null);
+      return view.entries.filter((entry: { id: string }) => !view.withheld.has(entry.id));
+    };
+    const promisesOn = Boolean(session.promises) && memorySettings.promises !== false;
+    return {
+      story: session.story,
+      state,
+      window,
+      chat: session.chat,
+      scopeKeys,
+      facts,
+      firedTransitions: firedAt(session.history, boundary),
+      openArcs: on ? memory.openArcTexts(arcs, memory.ARC_OPEN_INJECT_LIMIT) : [],
+      openPromises: promisesOn ? promises.openPromiseRefs(promises.rollbackPromises(session.promises, window.to + 1), (id: string) => roster.nameForRosterId(story, id)) : null,
+      epistemicLedgerCapable: on && memorySettings.epistemicLedgerCapable === true,
+      entities: memory.storyEntities(story, ledgerNamesBefore(session, clock, t), roster.rosterMemberName),
+      readPrompt: { ...(settings.extraction.readLayout ? { readLayout: settings.extraction.readLayout } : {}), ...(settings.extraction.promiseAddressee === true ? { promiseAddressee: true } : {}) },
+      readMemory: Object.values(flags).some(Boolean) ? { ...flags, entries: flags.neighbours ? resting() : [] } : null,
+    };
+  }
+
+  /** A recorded read rebuilt from the state at its start (parity): the store replayed to that moment, its recorded judge outcome replayed. */
+  function readInputsFor(session: RecordedSession, read: RecordedRead): ReadInputs {
+    const state = stateAt(session.history, { lastMessageId: read.messageId, at: read.startedAt });
+    const inputs = rebuildInputs(session, state, read.window, [...new Set([...read.scope, ...read.judged])].sort(), read.startedAt);
+    return { ...inputs, judged: read.judged };
+  }
+
+  /**
+   * The read the product would send for an eval window: state once the window's last message is committed (plus the stability
+   * lag), scope keys of the nearest recorded read. No judge is replayed, so judged keys are asked of the model.
+   */
+  function windowInputsFor(session: RecordedSession, window: { from: number; to: number }): ReadInputs {
+    const lag = Math.max(0, Number(session.settings.extraction.stabilityLag ?? 1));
+    const state = stateAt(session.history, { lastMessageId: window.to + lag });
+    return rebuildInputs(session, state, window, scopeKeysNear(session.reads, { to: window.to }), windowReadAt(session, state as { boundary: number }));
+  }
+
+  /** The held list as text (holder, kept from, content) for a re-ask prompt: the protecting epistemic rows standing at time `t`. */
+  const heldListAt = (session: RecordedSession, boundary: number, t: number) => {
+    if (!session.settings.memory.epistemicLedgerCapable) return [];
+    const standing = memory.withoutLapsedIntents(epistemicBefore(session.memory.epistemic, clockOf(session), t), { boundary, derived: session.memory.derived });
+    return memory.activeEpistemic(standing).filter(memory.protectsSecret)
+      .map((row: { subject: string; hiddenFrom?: string; content: string }) => ({ holder: row.subject, ...(row.hiddenFrom ? { hiddenFrom: row.hiddenFrom } : {}), content: row.content }));
+  };
+
+  const parseRows = (raw: string, options: { durableField?: boolean } = {}) => {
+    const parsed = parse.parseSharedReadResponse(parse.stripReasoningBlocks(raw), { qualityByKey: {} }, {}, options);
+    return [
+      ...parsed.facts.map((fact: { text: string; type?: string; characterId?: string }) => ({ text: fact.text, tier: 'facts', type: fact.type ?? 'fact', characterId: fact.characterId, state: 'raw' as const })),
+      ...parsed.memory.map((line: { text: string; tier: string; type: string; characterId?: string }) => ({ text: line.text, tier: line.tier, type: line.type, characterId: line.characterId, state: 'raw' as const })),
+      ...parsed.epistemic.map((line: { tag: string; subject: string; content: string }) => ({ text: `${line.subject} ${line.content}`, tier: `epistemic:${line.tag}`, characterId: line.tag === 'hiding' ? line.subject : undefined, state: 'raw' as const })),
+      ...parsed.arcs.map((line: { kind?: string; text: string }) => ({ text: line.text, tier: 'arc', type: line.kind, state: 'raw' as const })),
+      ...parsed.ledger.map((line: { entity: string; field: string; value: string }) => ({ text: `${line.entity} ${line.field} ${line.value}`, tier: 'ledger', state: 'raw' as const })),
+      ...parsed.rejected.map((line: { line: string; reason: string }) => ({ text: line.line, tier: 'rejected', type: line.reason, state: 'rejected' as const })),
+    ];
+  };
+
+  return { parseStory, buildRead, rebuildInputs, readInputsFor, windowInputsFor, heldAt, heldListAt, clockOf, parseRows, clean: parse.stripReasoningBlocks as (raw: string) => string, keptFrom: memory.keptFrom as (text: string, secrets: unknown[], member: string[] | null) => boolean, withoutSecrets: memory.withoutSecrets as (text: string, secrets: unknown[], member: string[] | null) => string };
+}

@@ -3,18 +3,22 @@ import { askHost } from "@runtime/askEntry";
 import { Lazy, LAZY_FAILED_TEXT } from "@components/Lazy";
 import { lazyRetry } from "@utils/lazyRetry";
 import {
-  currentChatOwner, getAllCharacterNames, listBackgrounds, listPersonas, mountInlineHosts, openGroupMemberList,
+  currentChatOwner, fillChatInput, getAllCharacterNames, listBackgrounds, listPersonas, mountInlineHosts, openGroupMemberList,
   readProfileContextLimit, readProfilePresetName, showConfirmPopup, subscribeToHostEvents, toggleNavbarDrawer,
   type InlineHostSet,
 } from "@services/STAPI";
 import { workspaceNavigation } from "@runtime/workspaceNavigation";
-import { connectionsIntent, inspectorIntent, repairIntent, storyPlayIntent } from "@runtime/workspaceRoutes";
+import { modelsIntent, repairIntent, resumeIntent, storyPlayIntent } from "@runtime/workspaceRoutes";
+import { readLastPage } from "@runtime/lastPage";
+import { setInspectTarget } from "./components/drawer/inspectTarget";
 import { revealSetting } from "@runtime/settingReveal";
 import { storyPageFor } from "@runtime/drawerTab";
 import type { WidgetDrawerTab } from "@engine/index";
 import { inlinePresence } from "@runtime/presence";
-import { createPresenceUi, openChatPanel, openPlay, setPanel } from "./presenceUi";
-import { castPanelShown, chatPanelsShown } from "@runtime/chatPanels";
+import { createPresenceUi, openChatPanel, openPlay, openSheet, setPanel, toggleSheet, useSheet } from "./presenceUi";
+import { castPanelShown } from "@runtime/chatPanels";
+import { sheetTabs, type SheetTab } from "@runtime/storySheet";
+import type { InlineLevel } from "@runtime/settingsModel";
 import { requestGuide } from "@guide/request";
 import { onTourRequest } from "@guide/tour/request";
 import { contextLimitInvalidators, createContextLimitCache } from "@runtime/contextLimitCache";
@@ -24,6 +28,7 @@ import ExtensionsBlock from "./components/settings/ExtensionsBlock";
 import { DEFAULT_MAX_TOKENS, inputBudget } from "@extraction/index";
 import { startRuntime, stopRuntime } from "@runtime/index";
 import { loadGameLayer } from "@engine/validate/gameLayer";
+import { loadStoryParser } from "@engine/storyParser";
 import { loadRecapKit } from "@runtime/recapPort";
 import { loadPatternsKit } from "@runtime/patternsPort";
 import { loadStylesheet } from "@runtime/stylesheet";
@@ -32,10 +37,13 @@ import { loadPersistedRuntime } from "@runtime/persistence";
 import { branchFromOldest, continueFromBranch } from "@runtime/chatIdentity";
 import { jumpToMessage } from "@runtime/messageJumpHost";
 import { spriteInventory } from "@runtime/spriteStageHealth";
+import { createLoreTokenSource } from "@runtime/loreTokenSource";
 import type { RuntimeSnapshot, StoryLibraryRecord } from "@runtime/types";
 import { chatUpdateOutcome, NO_CHAT_OPEN, type ChatSaveAnswer } from "@runtime/librarySave";
 import { rekeyWizardSession } from "@runtime/wizardSessions";
-import { provisionableMissing, type OneClickFix, type ShowMe } from "@runtime/repair";
+import type { OneClickFix, ShowMe } from "@runtime/repair";
+import { loadRepairKit } from "@runtime/repairPort";
+import { loadTalkKit } from "@runtime/talkPort";
 import type { StudioOpenIntent } from "./studio/StudioModal";
 import type { WizardHost } from "./studio/components/StudioCopilot";
 import { type DriverController } from "@components/drawer/DriverPanel";
@@ -45,14 +53,24 @@ import type { StoryDraft } from "./studio/draft";
 import { buildReplaySource, type GateReplaySource } from "./studio/replaySource";
 import type { FeatureWhere } from "@features/registry";
 import { log } from "@utils/log";
+import { applyHostStyle } from "@runtime/hostStyle";
 
+const storyParser = loadStoryParser().catch((error) => log.warn("the story reader did not load", error));
+const repairKit = loadRepairKit().catch((error) => log.warn("the setup checks did not load", error));
+const talkKit = loadTalkKit().catch((error) => log.warn("speaker direction did not load", error));
 await loadStylesheet(() => import("./styles.css" as string), (message, error) => log.warn(message, error));
 await loadGameLayer().catch((error) => log.warn("quests, checks and story panels did not load", error));
 await loadRecapKit().catch((error) => log.warn("the consequences recap did not load", error));
 await loadPatternsKit().catch((error) => log.warn("story patterns did not load", error));
+await storyParser;
+await repairKit;
+await talkKit;
 const manager = startRuntime();
 const loadDraft = () => import("./studio/draft");
 const ui = createMountRegistry();
+const syncHostStyle = () => applyHostStyle(document.documentElement, manager.getCachedSnapshot().ui);
+syncHostStyle();
+ui.add(manager.subscribe(syncHostStyle));
 
 const contextLimits = createContextLimitCache({ limit: readProfileContextLimit, presetOf: readProfilePresetName });
 ui.add(subscribeToHostEvents(contextLimitInvalidators(contextLimits)));
@@ -84,8 +102,15 @@ const setStudioOpen = (next: boolean, intent?: StudioOpenIntent) => {
   studioListeners.forEach((listener) => listener());
 };
 
+const loreTokens = createLoreTokenSource(
+  (lorebook) => import("@runtime/loreTokenHost").then(({ readLoreTokens }) => readLoreTokens(lorebook)),
+  () => { void loadDraft().then(({ setDiagnosticsContext }) => setDiagnosticsContext(studioDiagnostics())); },
+);
+
 const studioDiagnostics = () => ({
   worldInfoGating: getGlobalSettings().worldInfo.gatingMode,
+  loreLifetime: getGlobalSettings().worldInfo.loreLifetime,
+  loreEntries: loreTokens.entries,
   characterNames: getAllCharacterNames,
   backgroundNames: listBackgrounds,
   personaNames: listPersonas,
@@ -104,6 +129,7 @@ const openStudio = async (intent?: StudioOpenIntent, storyId?: string) => {
     if (source) store.loadDraft(source, active?.hash ?? null);
     else store.newDraft();
   }
+  loreTokens.clear();
   setDiagnosticsContext(studioDiagnostics());
   setStudioOpen(true, intent);
 };
@@ -124,7 +150,7 @@ const openWizardForRequirements = async () => {
   await openStudio({
     tab: "copilot",
     stage: "provisioning",
-    missing: provisionableMissing(requirements),
+    missing: (await loadRepairKit()).provisionableMissing(requirements),
   });
 };
 
@@ -188,16 +214,6 @@ const readReplaySource = (): GateReplaySource | null => {
   return source ? { ...source, jump: (messageId) => { setStudioOpen(false); void jumpToChatMessage(messageId); } } : null;
 };
 
-const inspectListeners = new Set<() => void>();
-let inspectTarget: number | null = null;
-const setInspectTarget = (messageId: number | null) => {
-  inspectTarget = messageId;
-  inspectListeners.forEach((listener) => listener());
-};
-const useInspectTarget = () => useSyncExternalStore(
-  (listener) => { inspectListeners.add(listener); return () => { inspectListeners.delete(listener); }; },
-  () => inspectTarget,
-);
 
 const inlineActions: InlineActions = {
   run: (action) => {
@@ -209,12 +225,18 @@ const inlineActions: InlineActions = {
   },
   inspect: (messageId) => {
     setInspectTarget(messageId);
-    workspaceNavigation.open(inspectorIntent());
+    setPanel("inspector", true);
   },
 };
 
 const StudioModal = lazyRetry(() => import("./studio/StudioModal"));
 const InlineLayer = lazyRetry(() => import("./components/inline/InlineLayer"));
+const InChatLayer = lazyRetry(() => import("./components/inchat/InChatLayer"));
+let chipFilled = "";
+const inChatActions = {
+  fill: (text: string) => { const result = fillChatInput(text, chipFilled); if (result.ok) chipFilled = text; return result; },
+  openSheet: (tab: "people" | "ideas") => openSheet(tab),
+};
 const ImageChatPanel = lazyRetry(() => import("./image/ImageChatPanel"));
 const CastScenePanel = lazyRetry(() => import("./image/CastScenePanel"));
 const BriefingHost = lazyRetry(() => import("./components/briefing/BriefingHost"));
@@ -274,6 +296,7 @@ const settingsHost: SettingsHost = {
   openGroup,
   openStory: () => openStoryWindow(),
   openAuthorView: () => void toggleAuthorView(true).then(() => openStoryWindow()),
+  setAuthorView: (on) => void toggleAuthorView(on),
   showFeature: (where) => showFeature(where),
   makeGroup,
   fixGroupWithWizard: (storyId, missing) => void openStudio({ tab: "copilot", stage: "provisioning", missing: { personas: [], members: missing, lorebooks: [] } }, storyId),
@@ -319,7 +342,6 @@ const Workspace = lazyRetry(() => import("./components/workspace/Workspace"));
 const WorkspaceHost = () => {
   const intent = useSyncExternalStore(workspaceNavigation.subscribe, workspaceNavigation.read);
   const snapshot = useRuntimeSnapshot();
-  const inspecting = useInspectTarget();
   if (!intent) return null;
   return <Lazy quiet><Workspace intent={intent} snapshot={snapshot} manager={manager} settingsHost={settingsHost} onClose={workspaceNavigation.close}
     onContinueBranch={continueBranch}
@@ -331,7 +353,6 @@ const WorkspaceHost = () => {
       onFixWithWizard: launch(openWizardForRequirements), onOpenRepair: openRepairStep, onNewStory: launch(openWizard),
       onShowMe: showSetupTarget, onFix: (action) => fixSetup(action),
       onBranchFromOldest: (messageId) => { workspaceNavigation.close(); void branchAtFloor(messageId); }, onJumpToMessage: (messageId) => void jumpToChatMessage(messageId),
-      inspect: inspecting === null ? null : { messageId: inspecting, onClose: () => setInspectTarget(null), actions: inlineActions },
     }} /></Lazy>;
 };
 
@@ -342,6 +363,7 @@ const jumpToChatMessage = async (messageId: number) => {
 };
 
 const openStoryWindow = (tab?: WidgetDrawerTab) => workspaceNavigation.open(tab ? storyPageFor(tab) : storyPlayIntent());
+const resumeStoryWindow = () => workspaceNavigation.open(resumeIntent(readLastPage(), manager.getCachedSnapshot().ui.authorView));
 
 // The one missing setup step is always in one place (made settings install-wide), so the
 // player surface points straight at it instead of describing it: ST's Extensions drawer, then our
@@ -359,7 +381,7 @@ const openInlinePanel = (panel: HTMLElement | null, block: ScrollLogicalPosition
   window.setTimeout(() => panel?.scrollIntoView({ block, behavior: "smooth" }), 100);
 };
 
-const openStorySettings = () => workspaceNavigation.open(connectionsIntent());
+const openStorySettings = () => workspaceNavigation.open(modelsIntent());
 
 const showFeature = (where: FeatureWhere) => {
   if (where.workspace) { workspaceNavigation.open(where.workspace); return; }
@@ -377,12 +399,15 @@ const openRepairStep = () => workspaceNavigation.open(repairIntent());
 
 const HudMount = () => {
   const snapshot = useRuntimeSnapshot();
+  const sheet = useSheet();
   const card = {
-    panels: chatPanelsShown(snapshot).filter((panel): panel is "journal" | "suggestions" => panel === "journal" || panel === "suggestions"),
-    openPanel: (panel: "journal" | "suggestions") => openChatPanel(panel, manager.getCachedSnapshot()),
-    openMemory: () => openStoryWindow("memory"),
+    tabs: sheetTabs(snapshot),
+    openTab: (tab: SheetTab) => openSheet(tab),
+    onRetry: () => manager.retryExtraction(),
+    setLevel: (level: InlineLevel) => manager.setInlineSettings({ level }),
+    skip: () => { void manager.skipAhead(); },
   };
-  return <HudStrip snapshot={snapshot} onOpenStory={() => openStoryWindow()} onOpenSettings={openRepairStep} card={card} />;
+  return <HudStrip snapshot={snapshot} onOpenStory={() => openStoryWindow()} onOpenSettings={openRepairStep} card={card} sheet={{ open: sheet.open, toggle: () => toggleSheet() }} />;
 };
 
 const mountTopBarDrawer = () => {
@@ -404,8 +429,8 @@ const mountTopBarDrawer = () => {
   const rightNav = document.getElementById("rightNavHolder");
   if (rightNav && rightNav.parentElement === holder) holder.insertBefore(drawer, rightNav);
   else holder.appendChild(drawer);
-  ui.listen(toggle, "click", () => openStoryWindow());
-  ui.listen(toggle, "keydown", (event) => { if (event instanceof KeyboardEvent && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); openStoryWindow(); } });
+  ui.listen(toggle, "click", () => resumeStoryWindow());
+  ui.listen(toggle, "keydown", (event) => { if (event instanceof KeyboardEvent && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); resumeStoryWindow(); } });
   return true;
 };
 
@@ -423,12 +448,16 @@ const InlineMount = ({ hosts }: { hosts: InlineHostSet }) => {
   const snapshot = useRuntimeSnapshot();
   if (!snapshot.ready) return null;
   const presence = inlinePresence(snapshot.inline.level, snapshot.ui.authorView, snapshot.presence, snapshot.rolls);
-  return <Lazy quiet><InlineLayer view={snapshot.inline} hosts={hosts} actions={inlineActions} presence={presence} /></Lazy>;
+  return <Lazy quiet>
+    <InlineLayer view={snapshot.inline} hosts={hosts} actions={inlineActions} presence={presence} />
+    {snapshot.inChat && <InChatLayer view={snapshot.inChat} hosts={hosts} actions={inChatActions} />}
+  </Lazy>;
 };
 
 const presenceUi = createPresenceUi({
-  manager, useSnapshot: useRuntimeSnapshot, showFeature: (where) => showFeature(where), openDrawer: openStoryWindow,
+  manager, useSnapshot: useRuntimeSnapshot, showFeature: (where) => showFeature(where), openDrawer: openStoryWindow, openLast: resumeStoryWindow,
   jumpToMessage: (messageId) => void jumpToChatMessage(messageId),
+  inspectActions: inlineActions, onOpenAuthor: () => workspaceNavigation.open({ context: "story", page: "author" }),
 });
 
 const mountInline = () => {

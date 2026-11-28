@@ -1,12 +1,12 @@
 import type { Feature } from "./registry";
 import { authorGuideDoc } from "./guideLinks";
-import { drawerAt } from "./where";
+import { drawerAt, featureAt } from "./where";
 
 
 export const GAME_FEATURES: readonly Feature[] = [
   {
     id: "journal", name: "Journal", area: "play", audience: "player",
-    oneLine: "A movable panel with your quests and a log of what happened, for stories that keep quests.",
+    oneLine: "A story sheet page with your quests and a log of what happened, for stories that keep quests.",
     what: "The main line lists the places you have reached and what you are doing now. Side quests show once you find them, with their steps and progress, "
       + "and a quest you leave behind stays in the list. The log names what you did, where the story moved and the public checks. A swipe takes all of it back.",
     where: drawerAt("#so-open-journal", "Journal"),
@@ -15,7 +15,7 @@ export const GAME_FEATURES: readonly Feature[] = [
   },
   {
     id: "stat-sheet", name: "Stat sheet", area: "play", audience: "player",
-    oneLine: "A movable panel with what you carry and the meters the story shows in the open.",
+    oneLine: "A story sheet page with what you carry and the meters the story shows in the open.",
     what: "Only what the author made public shows: items once you have them, counts, meters and words such as \"Hurt\". Nothing hidden is ever sent to the panel.",
     where: drawerAt("#so-open-stat-sheet", "Stat sheet"),
     settings: ["display.presence.statSheet"], doc: "player/drawer-and-hud.md", status: "shipped", needs: ["story"],
@@ -38,6 +38,54 @@ export const GAME_FEATURES: readonly Feature[] = [
     where: drawerAt("#so-open-widgets", "Story panels"),
     settings: ["display.presence.htmlWidgets"], doc: "player/drawer-and-hud.md", status: "shipped", needs: ["story"],
     isOn: (settings) => settings.display.presence.htmlWidgets,
+  },
+  {
+    id: "quest-resolutions", name: "Quest resolutions", area: "authoring", audience: "author",
+    oneLine: "A quest closes on the ending the story names, and each ending can bring its own consequences.",
+    what: "An author can give a quest several endings besides done and failed, each with its own gate, and consequences that apply once when it closes, some only if a method clause holds. "
+      + "When two endings could close at once, the story's precedence decides, never the order they were written in. The player sees only the ending reached and the consequences it applied. "
+      + "Off, only done_when, failed_when and the reward count; authored endings and consequences are ignored and nothing is applied in their place. A swipe takes a close back.",
+    where: featureAt("questResolutions", "enabled", "Quest resolutions"),
+    settings: [], guideTopic: "quest-resolutions", doc: authorGuideDoc("quest-resolutions"), status: "experimental", needs: ["story"],
+  },
+  {
+    id: "story-record", name: "Story record", area: "authoring", audience: "author",
+    oneLine: "An author's list of what happened at each reply, why, who heard and what is still open.",
+    what: "Author view's Record tab lists each change the story made: a place reached, a quest closed and on which ending, a consequence applied, a faction move, an echo or a rumor that landed. "
+      + "Each row names the player's line that decided it when exactly one did, otherwise the cause is unknown; the host effects it switched on; who was told; and what it opened or closed. "
+      + "It is built from what the chat already keeps, nothing new is saved, and a swipe changes it like everything else. Players never see it.",
+    where: featureAt("storyRecord", "enabled", "Story record"),
+    settings: [], guideTopic: "quest-resolutions", doc: authorGuideDoc("quest-resolutions"), status: "experimental", needs: ["story"],
+  },
+  {
+    id: "situations", name: "Quest situations", area: "authoring", audience: "author",
+    oneLine: "A quest can say what is at stake and who wants what, so the world around it has a will of its own.",
+    what: "An author can give a quest stakes, stakeholders (a cast member or a faction, each with what they want) and the codex facts that belong to it. "
+      + "Each stakeholder's want reaches only that character's private notes (a faction's, its members'), "
+      + "and the story director reads the stakes and wants through the same secret filter as everything it reads. "
+      + "Players never see stakes or wants. Off, none of it reaches a prompt; the quest plays as before.",
+    where: featureAt("situations", "enabled", "Quest situations"),
+    settings: [], guideTopic: "situations", doc: authorGuideDoc("situations"), status: "experimental", needs: ["story"],
+  },
+  {
+    id: "situation-pressures", name: "Quest pressures", area: "authoring", audience: "author",
+    oneLine: "Something around a quest gets worse while nobody resolves it, on events and story time, never on talk alone.",
+    what: "A quest pressure counts up each time an authored event happens (a gate becoming true) or as story time passes, and down on its own recede rules. "
+      + "At each threshold the world moves on once: it can switch lorebook entries, set code qualities, change the cast or have a character speak, and gates can read the value. "
+      + "A threshold never makes a promise or fails a quest the player did not take up. The player sees a pressure only on a clock panel the author binds to it. Off, pressures stay where they are.",
+    where: featureAt("situationPressures", "enabled", "Quest pressures"),
+    settings: [], guideTopic: "quest-pressures", doc: authorGuideDoc("quest-pressures"), status: "experimental", needs: ["story"],
+  },
+  {
+    id: "check-push", name: "Push a missed check", area: "play", audience: "player",
+    oneLine: "After a public check misses, a Push chip lets the player try once more, at a cost the story names.",
+    what: "When a public check misses, the chips under the last reply add \"Push: <check>\", with the cost when the story names one. "
+      + "A click puts a fixed line in the box where the player types; nothing is sent. "
+      + "If the player sends that line while the check still stands missed in the same visit, the next reply's turn rolls the check once more, with seeded dice of its own; "
+      + "the new result replaces the miss from then on. What the miss already caused stays. Once per check per visit, never for a hidden check, no model call. "
+      + "A second miss costs what the story names for a push, or its weak-success cost; never a stat by default. A swipe takes a push back.",
+    where: featureAt("checkPush", "enabled", "Push a missed check"),
+    settings: [], guideTopic: "check-dice", doc: authorGuideDoc("check-dice"), status: "experimental", needs: ["story"],
   },
   {
     id: "codex", name: "People and Places", area: "play", audience: "player",

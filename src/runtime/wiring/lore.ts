@@ -3,6 +3,8 @@ import { transcriptCopiersOn } from "@services/stHost/transcriptCopiers";
 import { readCopiersWith } from "../transcriptCopiers";
 import { tunnelVisionBooksWith } from "@services/stHost/tunnelVision";
 import { readTunnelVisionWith } from "../tunnelVision";
+import { TAVERNOS_FETCH_MARKER, tavernOsOnWith } from "@services/stHost/tavernOs";
+import { readTavernOsWith } from "../tavernOs";
 import { readExtensionConflictsWith } from "../extensionConflicts";
 import { LoreSelector } from "../loreSelect";
 import { loreSelectTiming, type LoreSelectTrigger } from "../loreSelectTiming";
@@ -14,11 +16,27 @@ import { startLoreEvidence } from "../worldInfoEvidenceHost";
 import { startSamplerOverlay } from "../samplerOverlayHost";
 import { startScanGating } from "../worldInfoScanHost";
 import { startStoryLore } from "../storyLoreHost";
-import { stagedPath } from "../worldInfoGates";
+import { setLoreLifetimeReader, setLoreWhileReader, stagedPath } from "../worldInfoGates";
 import type { Disposers, WindowAccess } from "./types";
+import type { LorePinDeps } from "../lorePins";
 import { log } from "@utils/log";
+import { isRecord } from "@utils/guards";
 
 const chatId = () => getContext().chatId ?? null;
+
+const lorePinDeps = (): LorePinDeps => ({
+  enabled: () => runtimeManager.getEffectiveSettings().worldInfo.lorePins,
+  chatId,
+  ownedChat: () => runtimeManager.getLoadedChatId(),
+  story: () => runtimeManager.getStory(),
+  values: () => runtimeManager.getEngineState()?.blackboard.values ?? null,
+  log: () => runtimeManager.getBoundaryLog(),
+  rows: () => getContext().chat ?? [],
+  scannable: getScannableEntries,
+  force: forceActivateEntries,
+  restatesSecret: (text) => text.trim() !== "" && runtimeManager.memoryActions.restingText(text).trim() !== text.trim(),
+  ownership: runtimeManager.getOwnership(),
+});
 
 const innermostType = (generation: GenerationLifecycle) => {
   const open = generation.snapshot();
@@ -42,6 +60,7 @@ const startGating = (disposers: Disposers, exclusive: Parameters<typeof startSca
       },
       values: () => runtimeManager.getEngineState()?.blackboard.values ?? {},
       mirrorBook: () => runtimeManager.getMirrorBook(),
+      loreRoll: (book, uid) => runtimeManager.chance.loreRoll(book, uid),
       exclusive,
       ownership: runtimeManager.getOwnership(),
       journal: (summary, note) => runtimeManager.noteRecap(summary, note, "lore"),
@@ -59,6 +78,9 @@ const startReplyEffort = (disposers: Disposers, generation: GenerationLifecycle)
   void import("../replyEffortLive").then(({ startLiveReplyEffort }) => {
     if (!disposed) stop = startLiveReplyEffort(generation);
   });
+  void import("../dryNamesLive").then(({ startLiveDryNames }) => {
+    if (!disposed) disposers.push(startLiveDryNames(generation));
+  });
   void import("../cardOverlayHost").then(({ startCardOverlay }) => {
     if (!disposed) disposers.push(startCardOverlay(runtimeManager));
   });
@@ -71,6 +93,10 @@ const startReplyEffort = (disposers: Disposers, generation: GenerationLifecycle)
 };
 
 export const startLore = (disposers: Disposers, judgeRuntime: JudgeRuntime, generation: GenerationLifecycle, { chatLastId, recentWindow }: WindowAccess) => {
+  setLoreLifetimeReader(() => runtimeManager.getEffectiveSettings().worldInfo.loreLifetime);
+  disposers.push(() => setLoreLifetimeReader(() => true));
+  setLoreWhileReader(() => runtimeManager.getEffectiveSettings().worldInfo.loreWhile);
+  disposers.push(() => setLoreWhileReader(() => true));
   const lore = new LoreSelector({
     judge: () => judgeRuntime,
     getStory: () => runtimeManager.getStory(),
@@ -83,6 +109,33 @@ export const startLore = (disposers: Disposers, judgeRuntime: JudgeRuntime, gene
     getScanBuffer: readScanBuffer,
     getDrafted: draftedCardName,
     getMember: draftedLoreMember,
+    lexical: () => {
+      const settings = runtimeManager.getEffectiveSettings().worldInfo;
+      return { fallback: settings.lexicalFallback, prefilter: settings.lexicalPrefilter, tiebreak: settings.lexicalTiebreak, hold: settings.holdRound, preferKnown: settings.preferKnown };
+    },
+    getPlayerTurn: () => {
+      const rows = getContext().chat ?? [];
+      for (let index = rows.length - 1; index >= 0; index -= 1) {
+        const row = rows[index];
+        if (isRecord(row) && row.is_user === true) return index;
+      }
+      return null;
+    },
+    getUnknownNames: async () => {
+      const story = runtimeManager.getStory();
+      const values = runtimeManager.getEngineState()?.blackboard.values;
+      if (!story || !values) return [];
+      const { knownEntities, unknownEntityNames } = await import("@engine/codex");
+      return unknownEntityNames(story, knownEntities(story, values, runtimeManager.getEnabledCharacterIds()));
+    },
+    getLoreState: async () => {
+      const story = runtimeManager.getStory();
+      const values = runtimeManager.getEngineState()?.blackboard.values;
+      if (!story || !values || !runtimeManager.getEffectiveSettings().worldInfo.loreState) return null;
+      const { readLoreState } = await import("../loreStateRead");
+      return readLoreState(story, values, runtimeManager.getEnabledCharacterIds());
+    },
+    aliases: () => runtimeManager.getEffectiveSettings().worldInfo.loreAliases,
     ownership: runtimeManager.getOwnership(),
   });
   globalThis.storyOrchestratorLore = { selector: lore, willAddUserMessage };
@@ -121,6 +174,10 @@ export const startLore = (disposers: Disposers, judgeRuntime: JudgeRuntime, gene
     const context = getContext();
     return tunnelVisionBooksWith({ settings: context.extensionSettings, manifest: context.getExtensionManifest });
   }));
+  disposers.push(readTavernOsWith(() => {
+    const context = getContext();
+    return tavernOsOnWith({ settings: context.extensionSettings, manifest: context.getExtensionManifest, marker: Reflect.get(globalThis, TAVERNOS_FETCH_MARKER) });
+  }));
   const scanGating = startGating(disposers, {
     useActive: () => judgeRuntime.active("loreExclusive"),
     messageId: chatLastId,
@@ -128,11 +185,57 @@ export const startLore = (disposers: Disposers, judgeRuntime: JudgeRuntime, gene
     selection: () => lore.completeSelection(),
   });
 
+  const forcedThisRun = { picks: [] as Array<{ world: string; uid: number; comment: string }>, all: [] as Array<{ world: string; uid: number }> };
+  const budget = { stop: null as (() => void) | null, disposed: false };
+  disposers.push(() => { budget.disposed = true; budget.stop?.(); });
+  void import("../loreBudgetHost").then(({ startLoreBudget }) => {
+    if (budget.disposed) return;
+    budget.stop = startLoreBudget({
+      enabled: () => runtimeManager.getEffectiveSettings().worldInfo.budgetEvidence,
+      chatId,
+      ownedChat: () => runtimeManager.getLoadedChatId(),
+      story: () => runtimeManager.getStory(),
+      loud: () => generation.snapshot().outermost !== null && !withholds(innermostType(generation)),
+      forced: () => forcedThisRun.all,
+      notify: () => runtimeManager.notify(),
+    });
+  });
+  const examples = { stop: null as (() => void) | null, disposed: false };
+  disposers.push(() => { examples.disposed = true; examples.stop?.(); });
+  void import("../exampleDropHost").then(({ startExampleDrop }) => {
+    if (examples.disposed) return;
+    examples.stop = startExampleDrop({
+      chatId,
+      ownedChat: () => runtimeManager.getLoadedChatId(),
+      playing: () => runtimeManager.getStory() !== null,
+      loud: () => generation.snapshot().outermost !== null && !withholds(innermostType(generation)),
+      notify: () => runtimeManager.notify(),
+    });
+  }).catch((error) => log.warn("the example dialogue watch did not start", error));
   const select = (trigger: LoreSelectTrigger, generationType?: string) => lore.select(trigger, generationType)
-    .then((selection) => { if (selection) loreWatch.forced(selection.picks); })
+    .then((selection) => { if (selection) { forcedThisRun.picks = selection.picks; forcedThisRun.all = selection.picks; loreWatch.forced(selection.picks); } })
     .catch((error) => log.warn("lore-select failed", error));
-  const { onGenerationStarted, onIntercept, onMessageSent } = loreSelectTiming({ active: () => lore.active(), willAddUserMessage, select });
-  return { loreWatch, scanGating, storyLore, onGenerationStarted, onIntercept, onMessageSent };
+  const timing = loreSelectTiming({ active: () => lore.active(), willAddUserMessage, select });
+  const pin = async (type: string) => {
+    const { pinLore } = await import("../lorePins");
+    const plan = await pinLore(lorePinDeps(), withholds(type));
+    if (plan?.pinned.length) {
+      forcedThisRun.all = [...forcedThisRun.picks, ...plan.pinned];
+      loreWatch.forced([...forcedThisRun.picks, ...plan.pinned]);
+    }
+  };
+  const onGenerationStarted: typeof timing.onGenerationStarted = async (type, params, dryRun) => {
+    if (!dryRun) {
+      forcedThisRun.picks = [];
+      forcedThisRun.all = [];
+    }
+    await timing.onGenerationStarted(type, params, dryRun);
+  };
+  const onIntercept = async (type: string, aborted: boolean) => {
+    await timing.onIntercept(type, aborted);
+    if (!aborted) await pin(type).catch((error) => log.warn("lore pins failed", error));
+  };
+  return { loreWatch, scanGating, storyLore, onGenerationStarted, onIntercept, onMessageSent: timing.onMessageSent };
 };
 
 export type LoreWiring = ReturnType<typeof startLore>;

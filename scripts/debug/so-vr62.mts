@@ -17,7 +17,7 @@ const USAGE = `Usage:
 v2.8 plan 21 §6.2 (plan 43 R-Gate2), offline, R1 on the presence proxy, ranked by E0's winner (d). Declarations:
 plan 21 §6.2 private run (2026-10-17).
 sessions     E0's selector, then a held secret and 3+ non-player speakers. Counts and session ids only.
-label-write  Sol (opencode, openai/gpt-6.1-sol, tools off) writes 3 positives + 3 exclusions per session (--top-up: 2 + 2
+label-write  Sol (opencode, openai/gpt-6.2-sol, tools off) writes 3 positives + 3 exclusions per session (--top-up: 2 + 2
              into written-topup/). Resumes.
 label-check  claude -p checks blind (no gold, no witnessed): answer ids and whether the member perceived them. Resumes.
 label-merge  applies src/memory/vr62.ts rules, adds a private nonce per exclusion, writes labels.json and labels-report.json

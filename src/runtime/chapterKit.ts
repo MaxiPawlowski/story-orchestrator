@@ -3,7 +3,10 @@ import { estimateTokens } from "@memory/budget";
 import { renderChronicle } from "@memory/chronicle";
 import type { ArcEntry, ChapterRecord, EraLine, MemoryEntry } from "@memory/types";
 import { recallCandidates, recallMentions, renderRecall, selectRecall } from "@memory/archiveRecall";
-import { ARC_OPEN_INJECT_LIMIT, DEFAULT_DEDUP_THRESHOLDS, labelMemoryBlock, memoryExtensionKey, openArcTexts, withoutExcludedThreads, type ScoreContext } from "@memory/index";
+import {
+  ARC_OPEN_INJECT_LIMIT, DEFAULT_DEDUP_THRESHOLDS, injectedThreads, isEvicted, labelMemoryBlock, memoryExtensionKey, openArcTexts, recencyWeights, withoutExcludedThreads,
+  type QueryPart, type ScoreContext,
+} from "@memory/index";
 import { buildChapterView, chapterNumber, chapterOf, chapterSettings, eraTarget, isEraId, jumpSeal, liveSkip, playerTitleOf, sealTarget, type ChapterSettings, type SealSkip } from "./chapters";
 import { sealAtState, type ChapterHost, type ChapterPort } from "./chapterPort";
 import { withholds } from "./generationLifecycle";
@@ -25,6 +28,8 @@ export { chronicleMarkdown };
 export { buildChapterView };
 
 export { restingRecords };
+
+export { compact, primeCompaction } from "./compactHistory";
 
 export async function chapterSlash(manager: RuntimeManager, command: string, arg: string | undefined, dump: (text: string) => string, show: (text: string) => string): Promise<string> {
   const snapshot = manager.getSnapshot();
@@ -104,13 +109,29 @@ export const recallText = (chat: readonly unknown[], objective: string): string 
   return [turn?.mes ?? "", objective].filter((part) => part.trim()).join("\n");
 };
 
-export async function recallBand(host: VectorHost, query: string, candidates: readonly MemoryEntry[]): Promise<Set<string> | null> {
+export const RECALL_WINDOW = 3;
+export const RECALL_OBJECTIVE_WEIGHT = 0.15;
+
+export const recallParts = (chat: readonly unknown[], objective: string): QueryPart[] => {
+  const rows = chat.filter((row): row is { mes: string } => Boolean(row) && (row as { is_system?: unknown }).is_system !== true
+    && typeof (row as { mes?: unknown }).mes === "string" && Boolean((row as { mes: string }).mes.trim())).slice(-RECALL_WINDOW);
+  const weights = recencyWeights(rows.length);
+  const share = objective.trim() ? 1 - RECALL_OBJECTIVE_WEIGHT : 1;
+  return [...rows.map((row, index) => ({ text: row.mes, weight: weights[index] * share })), ...(objective.trim() ? [{ text: objective, weight: RECALL_OBJECTIVE_WEIGHT }] : [])];
+};
+
+export async function recallBand(host: VectorHost, query: string | readonly QueryPart[], candidates: readonly MemoryEntry[]): Promise<Map<string, number> | null> {
   if (!candidates.length || (await host.capabilityState("vectors")) === "absent") return null;
+  const parts = typeof query === "string" ? [{ text: query, weight: 1 }] : query;
   const collectionId = `so_recall_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
   try {
     await host.vectorInsert(collectionId, candidates.map((entry, index) => ({ hash: index, text: entry.text, index })), host.source);
-    const matches = await host.vectorQuery(collectionId, query, candidates.length, DEFAULT_DEDUP_THRESHOLDS.cosineSameTopic, host.source);
-    return new Set(matches.flatMap((match) => (candidates[match.index] ? [candidates[match.index].id] : [])));
+    const band = new Map<string, number>();
+    for (const part of parts) {
+      const matches = await host.vectorQuery(collectionId, part.text, candidates.length, DEFAULT_DEDUP_THRESHOLDS.cosineSameTopic, host.source);
+      matches.forEach((match) => { const entry = candidates[match.index]; if (entry) band.set(entry.id, (band.get(entry.id) ?? 0) + part.weight); });
+    }
+    return band;
   } catch (error) {
     log.warn("chapters: archive recall vectors unavailable, using keyword overlap", error);
     return null;
@@ -136,18 +157,24 @@ export async function recall(port: ChapterPort, chat: readonly unknown[], type: 
   const story = host.deps.getStory();
   const state = host.deps.getState();
   const settings = settingsOf(host);
-  if (!story || !state || !(settings.archiveRecall || settings.fold) || !memory.settings.enabled || withholds(type) || !recordsOf(host).length) return 0;
-  const text = recallText(chat, story.checkpointById[state.activeCheckpointId]?.objective ?? "");
+  const evicted = memory.settings.strengthRetention !== false && memory.entries.some(isEvicted);
+  if (!story || !state || !(settings.archiveRecall || settings.fold || evicted) || !memory.settings.enabled || withholds(type) || !(recordsOf(host).length || evicted)) return 0;
+  const objective = story.checkpointById[state.activeCheckpointId]?.objective ?? "";
+  const parts = memory.settings.retrievalQuery !== false ? recallParts(chat, objective) : null;
+  const text = parts ? parts.map((part) => part.text).join("\n") : recallText(chat, objective);
   const shown = (entries: MemoryEntry[]) => host.coordinator.injector.restingEntries(recallCandidates(entries, text));
   const candidates = shown(memory.entries);
   if (!candidates.length) return 0;
   const run = beginRun(host.deps.ownership);
-  const semantic = await recallBand(host.deps.hosts.vectors, text, candidates);
+  const bandKey = JSON.stringify([story.id, host.deps.hosts.vectors.source, text, candidates.map((entry) => [entry.id, entry.text])]);
+  const semantic = port.recallBand?.key === bandKey ? port.recallBand.band : await recallBand(host.deps.hosts.vectors, parts ?? text, candidates);
   if (!run.stillOwns()) return 0;
+  port.recallBand = { key: bandKey, band: semantic };
   const live = host.memory();
   const context: ScoreContext = {
     boundary: state.boundary, lastMessageId: state.lastMessageId, turnText: text, turnEntities: recallMentions(live.entries, text),
     openArcs: openArcTexts(live.arcs, ARC_OPEN_INJECT_LIMIT), weights: live.settings.scoreWeights,
+    ...(parts ? { queryParts: parts } : {}), ...(live.settings.strengthRetention !== false ? { useRecency: true } : {}),
   };
   const lines = selectRecall(shown(live.entries), recordsOf(host), context, { tokens: settings.recallTokens, semantic });
   if (!lines.length) return 0;
@@ -194,7 +221,7 @@ export function storySoFar(host: ChapterHost): string {
   const resting = host.coordinator.injector.restingFilter();
   const canon = memory.canon && !memory.canon.stale ? resting(memory.canon.text) : "";
   return story ? storySoFarText({ records: recordsOf(host), eras: memory.chronicle?.eras ?? [], canon, resting,
-    chapterTitle: chapter ? playerTitleOf(chapter) : null, threads: withoutExcludedThreads(memory.arcs, memory.derived).filter((arc) => arc.status === "open"), settings: settingsOf(host) }) : "";
+    chapterTitle: chapter ? playerTitleOf(chapter) : null, threads: injectedThreads(withoutExcludedThreads(memory.arcs, memory.derived), memory.settings), settings: settingsOf(host) }) : "";
 }
 
 export function inject(port: ChapterPort, prompt: PromptHost, on: boolean): Map<string, string> {
@@ -279,12 +306,12 @@ export interface StorySoFarInput {
   chapterTitle: string | null;
   threads: readonly ArcEntry[];
   settings: ChapterSettings;
-  resting?: Resting;
+  resting: Resting;
 }
 
 export function storySoFarText(input: StorySoFarInput): string {
   const { settings } = input;
-  const resting = input.resting ?? ((text: string) => text);
+  const { resting } = input;
   const parts: string[] = [];
   const chronicle = input.records.length ? resting(renderChronicle(input.records, input.eras, settings.chronicleTokens).text) : "";
   if (chronicle) parts.push(`[The story so far]\n${chronicle}`);
@@ -322,28 +349,47 @@ export interface FoldOutcome {
 }
 
 export function foldRange(records: readonly ChapterRecord[], story: NormalizedStory | null, foldEras = false): Array<{ from: number; to: number }> {
-  return records.filter((record) => (isEraId(story, record.chapterId) ? foldEras : story?.chapterById?.[record.chapterId]?.seal?.fold_messages !== false)).map((record) => {
-    const tail = story?.chapterById?.[record.chapterId]?.seal?.keep_tail ?? 6;
-    return { from: record.range.from, to: record.range.to - tail };
-  }).filter((range) => range.to >= range.from);
+  const folds = (record: ChapterRecord) => (isEraId(story, record.chapterId) ? foldEras : story?.chapterById?.[record.chapterId]?.seal?.fold_messages !== false);
+  const chain: ChapterRecord[] = [];
+  for (const record of [...records].sort((left, right) => left.range.from - right.range.from)) {
+    if (!folds(record) || (chain.length && record.range.from > Math.max(...chain.map((held) => held.range.to)) + 1)) break;
+    chain.push(record);
+  }
+  if (!chain.length) return [];
+  const from = chain[0].range.from;
+  const to = Math.max(...chain.map((record) => record.range.to - (story?.chapterById?.[record.chapterId]?.seal?.keep_tail ?? 6)));
+  return to >= from ? [{ from, to }] : [];
 }
 
 export function foldRows(rows: FoldRow[], idOf: (row: FoldRow) => number | null, ranges: ReadonlyArray<{ from: number; to: number }>): FoldOutcome {
   const outcome: FoldOutcome = { folded: 0, kept: 0, missing: 0 };
-  rows.forEach((row, index) => {
-    const id = idOf(row);
-    if (id === null) {
-      outcome.missing += 1;
-      return;
-    }
-    if (!ranges.some((range) => id >= range.from && id <= range.to)) {
-      outcome.kept += 1;
-      return;
-    }
+  const ignore = (index: number) => {
+    const row = rows[index];
     const extra = typeof row.extra === "object" && row.extra !== null ? row.extra : {};
     rows[index] = { ...row, extra: { ...extra, [IGNORE]: true } };
     outcome.folded += 1;
+  };
+  let pending: number[] = [];
+  let leading = true;
+  rows.forEach((row, index) => {
+    const id = idOf(row);
+    if (id === null) {
+      if (leading) pending.push(index);
+      else outcome.missing += 1;
+      return;
+    }
+    if (leading && ranges.some((range) => id >= range.from && id <= range.to)) {
+      pending.forEach(ignore);
+      pending = [];
+      ignore(index);
+      return;
+    }
+    leading = false;
+    outcome.missing += pending.length;
+    pending = [];
+    outcome.kept += 1;
   });
+  outcome.missing += pending.length;
   return outcome;
 }
 

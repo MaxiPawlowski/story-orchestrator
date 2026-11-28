@@ -20,6 +20,8 @@ jest.mock("@services/STAPI", () => ({
   loadScanLorebook: async () => null,
   listGlobalLorebooks: () => [],
   deactivateGlobalLorebook: async () => ({ ok: true, name: "" }),
+  observeWorldInfoScanDone: () => () => undefined,
+  readWorldInfoBudgetCap: () => null,
   observeWorldInfoScans: (observers: { activated?: (entries: unknown[]) => void }) => {
     mockScans.activated = observers.activated;
     return { reassert: () => undefined, ordered: false, dispose: () => { mockScans.activated = undefined; } };
@@ -35,6 +37,7 @@ jest.mock("@services/STAPI", () => ({
   unregisterHostMacro: () => {},
   startSaveWatcherSurface: () => () => {},
   watchPendingWorldSaves: () => () => {},
+  loadHostOverrides: async () => ({ installHostOverrides: () => [] }),
   installDraftGuard: () => () => {},
   subscribeToHostEventFirst: () => ({ off: () => {}, place: () => {} }),
   subscribeToHostEvents: (entries: Array<{ eventName: string; handler: (...args: unknown[]) => unknown }>) => {
@@ -59,6 +62,7 @@ jest.mock("@services/STAPI", () => ({
   readPromptBudget: () => ({ ok: false, reason: "no host in this test" }),
   readPromptBuckets: () => ({ ok: false, reason: "no host in this test" }),
   readReasoningTags: () => [],
+  rearmHostMacros: () => 0,
   showTextPopup: async () => undefined,
   noteHostSettingsLoaded: () => {},
 }));
@@ -159,5 +163,16 @@ describe("runtime/index.ts generation wiring (v2.4 plan 01 T6)", () => {
     await emit("GENERATION_STOPPED");
     expect(spies.clear).toHaveBeenCalledTimes(1);
     expect(spies.commit).toHaveBeenCalledWith(false, undefined);
+    expect(spies.nudge).not.toHaveBeenCalled();
+  });
+
+  it("harvest 2026-11-08: the author nudge waits through an ENDED with no reply and is spent by the reply that renders", async () => {
+    await emit("GENERATION_STARTED", "normal", {}, false);
+    await emit("GENERATION_ENDED", 4);
+    expect(spies.clear).toHaveBeenCalledTimes(1);
+    expect(spies.nudge).not.toHaveBeenCalled();
+    await emit("GENERATION_STARTED", "normal", {}, false);
+    await emit("MESSAGE_RECEIVED", 4, "normal");
+    expect(spies.nudge).toHaveBeenCalledTimes(1);
   });
 });

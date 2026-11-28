@@ -4,18 +4,21 @@ export const LANE_ST_BASE = 8100;
 export const LANE_CDP_BASE = 9300;
 
 export const RESERVED_PORTS: Readonly<Record<number, string>> = {
-  6006: 'Storybook',
+  6006: 'Storybook dev (npm run storybook)',
   8000: "the owner's SillyTavern",
   8095: 'the local judge',
   8096: 'the local landmarks server',
   8188: 'ComfyUI',
   8765: 'the showcase server',
   9222: 'the shared CDP browser',
+  18020: 'HyperQwen (vLLM in WSL, opencode)',
   18078: 'the replay backend (so-replay.mts)',
   18079: "offline lanes' closed port",
   18080: 'the pod tunnel',
+  18885: 'the HyperQwen LAN control (C:/dev/tools/hyperqwen, tenazas only)',
   18888: 'the local controller',
   18889: 'the local controller',
+  18890: 'the Vast controller tunnel (scripts/remote/ctl-tunnel.sh)',
 };
 
 export const isLaneNumber = (n: number): boolean => Number.isInteger(n) && n >= LANE_MIN && n <= LANE_MAX;

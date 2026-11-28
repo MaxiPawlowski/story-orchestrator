@@ -36,6 +36,8 @@ const sampled = (values: number[], u: number): number => {
 };
 
 const TAP_STEPS = [-2, -1, 0, 1, 2], TAP_WEIGHTS = [1, 2, 3, 2, 1];
+export const LID_LINE = Object.freeze([0.75, 0.97] as const);
+export const lidLineShown = (blink: number): number => smooth(LID_LINE[0], LID_LINE[1], blink);
 const LID_BANDS = new WeakMap<Rig, [number, number]>();
 
 export function lidGuard(rig: Rig): [number, number] {
@@ -68,7 +70,7 @@ export function eyeVertexY(eye: Eye, part: string, x: number, y: number, open: n
     lift += (closed - top) * lead * TAP_WEIGHTS[k] / 9;
     drop += (b > 0 ? (closed - bot) * b * smile : 0) * TAP_WEIGHTS[k] / 9;
   }
-  if (part === "lash") return sampled(eye.top, u) + lift - (sampled(eye.top, u) - y) * (1 - 0.3 * Math.min(1, Math.max(0, 1 - open)));
+  if (part === "lash") return sampled(eye.top, u) + lift - (sampled(eye.top, u) - y) * (1 - 0.3 * Math.min(1, Math.max(0, b))) * (1 - lidLineShown(b));
   if (part === "low") return y + drop;
   return y + lift * 0.22;
 }
@@ -80,7 +82,7 @@ export function deformInto(rig: Rig, x: number, y: number, p: HeadParameters, ou
   if (p.browY !== 0 || p.browAngle !== 0) {
     const brow = browWeight(rig, x, y);
     py -= p.browY * 7 * brow;
-    py += (x - face.brow.cx) * Math.sin(p.browAngle * 0.12 * brow);
+    py += (face.brow.rx * 0.5 - Math.abs(x - face.brow.cx)) * Math.sin(p.browAngle * 0.12 * brow);
   }
   if (p.mouthOpen !== 0) py += p.mouthOpen * 3.5 * gaussian(x, y, face.jaw) * smooth(face.jaw.band[0], face.jaw.band[1], y);
   if (ax !== 0) {
@@ -187,7 +189,7 @@ export function deformWeighted(rig: Rig, rest: Float32Array, weights: Float64Arr
     if (brows) {
       const brow = weights[k];
       py -= p.browY * 7 * brow;
-      py += (x - face.brow.cx) * Math.sin(p.browAngle * 0.12 * brow);
+      py += (face.brow.rx * 0.5 - Math.abs(x - face.brow.cx)) * Math.sin(p.browAngle * 0.12 * brow);
     }
     if (p.mouthOpen !== 0) py += jaw * weights[k + 1] * weights[k + 2];
     if (ax !== 0) {

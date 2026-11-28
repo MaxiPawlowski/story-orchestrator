@@ -1,0 +1,79 @@
+{
+  "model": "none",
+  "_note": "v3.0 65 N1 (no-model lane): a 48 quest close feeds EngagementSignals.resolutions, so the engagement reading after the close is aftermath; before the close it is not, and three boundaries later it has lapsed. No model call: extraction is pinned to SCENE_NONE. Run: node scripts/debug/so-scenario.mts run test/scenarios/v30-65-n1-resolution-aftermath.json --sandbox --group 'Group: Arin, DM Narrator', twice.",
+  "requires": {
+    "lane": "no-model",
+    "group": "Group: Arin, DM Narrator",
+    "members": [
+      "Arin",
+      "DM Narrator"
+    ],
+    "judge": "off",
+    "briefingDraft": "off",
+    "innerBeat": "off",
+    "authorView": true
+  },
+  "steps": [
+    {
+      "eval": "for (const key of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[key]; globalThis.storyOrchestratorDebugExtractionResponse = 'SCENE_NONE'; const ctx = SillyTavern.getContext(); for (let id = ctx.chat.length - 1; id >= 0; id -= 1) await ctx.deleteMessage(id, undefined, false); return { cleared: ctx.chat.length === 0 };"
+    },
+    {
+      "import_story": {
+        "file": "v30-48-resolutions.story.json"
+      }
+    },
+    {
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); const until = async (test, ms, what) => { const end = Date.now() + ms; for (;;) { const value = await test(); if (value) return value; if (Date.now() > end) throw new Error('timed out after ' + ms + ' ms: ' + what); await pause(200); } }; rt.setUiSettings({ authorView: true }); rt.setExtractionSettings({ cadence: 0, stabilityLag: 0 }); const quest = (status) => (rt.getSnapshot().gameAuthor?.quests ?? []).find((q) => q.id === 'rescue' && q.status === status); const reading = async (what) => { const ctx = SillyTavern.getContext(); const last = ctx.chat.length - 1; return until(() => { const now = rt.getSnapshot().tension?.engagement; return now && now.at === last ? now : null; }, 15000, 'a reading at ' + last + ' (' + what + ')'); }; globalThis.__n1 = { pause, until, quest, reading }; if (rt.getGlobalSettings().pacing.engagement !== true) throw new Error('pacing.engagement is off on this lane'); return { at: rt.getSnapshot().activeCheckpointId };"
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" The miller wrings his hands at the door."
+    },
+    {
+      "slash": "/cp set asked true"
+    },
+    {
+      "slash": "/cp set taken true"
+    },
+    {
+      "log": true,
+      "eval": "const p = globalThis.__n1; await p.until(() => p.quest('active'), 10000, 'the quest taken up'); return { active: true };"
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" The party searches the mill yard."
+    },
+    {
+      "log": true,
+      "eval": "const r = await globalThis.__n1.reading('control, no close yet'); if (r.kind === 'aftermath' || r.matched.includes('aftermath')) throw new Error('aftermath before any close: ' + JSON.stringify(r)); return { control: r.kind, matched: r.matched };"
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" The cellar door gives way and the boy stumbles out."
+    },
+    {
+      "slash": "/cp set freed true"
+    },
+    {
+      "log": true,
+      "eval": "const p = globalThis.__n1; await p.until(() => p.quest('freed'), 10000, 'the close on freed'); return { closed: 'freed' };"
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" The boy blinks in the evening light."
+    },
+    {
+      "log": true,
+      "eval": "const r = await globalThis.__n1.reading('after the close'); if (r.kind !== 'aftermath') throw new Error('the close did not read as aftermath: ' + JSON.stringify(r)); return { afterClose: r.kind, at: r.at };"
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" The miller counts out the silver."
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" Supper is laid on the long table."
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" Night settles over the mill."
+    },
+    {
+      "log": true,
+      "eval": "const r = await globalThis.__n1.reading('three boundaries later'); if (r.matched.includes('aftermath')) throw new Error('aftermath did not lapse: ' + JSON.stringify(r)); delete globalThis.__n1; return { later: r.kind, matched: r.matched };"
+    }
+  ]
+}

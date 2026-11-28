@@ -1,0 +1,135 @@
+{
+  "title": "Situation recipe fixture: Investigation with a contested truth",
+  "description": "An invented story holding one situation recipe on a fresh draft.",
+  "qualities": [
+    {
+      "key": "truth_asked",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Whether someone has asked the player to find out who opened the sluice gate."
+    },
+    {
+      "key": "truth_looking",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Whether the player has started looking into who opened the gate."
+    },
+    {
+      "key": "truth_finding",
+      "type": "enum",
+      "source": "extractor",
+      "rubric": "What the player did with what they found: proved (showed what really happened), blamed (named the suspect people already blamed), buried (kept what they found to themselves).",
+      "values": [
+        "proved",
+        "blamed",
+        "buried"
+      ]
+    },
+    {
+      "key": "truth_proof",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Whether the player showed proof, not just an accusation."
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "start",
+      "name": "Start",
+      "objective": "Begin.",
+      "type": "anchor",
+      "start": true
+    }
+  ],
+  "transitions": [],
+  "roster": [],
+  "id": "situation-contested-truth",
+  "quests": [
+    {
+      "id": "truth",
+      "title": "Who opened the sluice gate",
+      "kind": "side",
+      "offered_when": {
+        "q": "truth_asked",
+        "op": "==",
+        "v": true
+      },
+      "visible_when": {
+        "q": "truth_looking",
+        "op": "==",
+        "v": true
+      },
+      "steps": [
+        {
+          "text": "Find out who opened the sluice gate",
+          "done_when": {
+            "q": "truth_finding",
+            "op": "in",
+            "v": [
+              "proved",
+              "blamed",
+              "buried"
+            ]
+          }
+        }
+      ],
+      "author_note": "From the investigation with a contested truth recipe. Stakeholders: who brings the situation to the player: (not cast yet); the person everyone already blames: (not cast yet); the person the truth would hurt: (not cast yet). Pressure if ignored: Each day the convenient story hardens, and the blamed person pays for it.",
+      "resolutions": [
+        {
+          "id": "proved",
+          "label": "Showed what really happened",
+          "when": {
+            "q": "truth_finding",
+            "op": "==",
+            "v": "proved"
+          },
+          "consequences": [
+            {
+              "id": "known",
+              "label": "Everyone knows who did it now"
+            },
+            {
+              "id": "proof",
+              "label": "The proof was shown in public",
+              "when": {
+                "q": "truth_proof",
+                "op": "==",
+                "v": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "blamed",
+          "label": "Named the usual suspect",
+          "when": {
+            "q": "truth_finding",
+            "op": "==",
+            "v": "blamed"
+          },
+          "consequences": [
+            {
+              "id": "wronged",
+              "label": "Someone innocent was blamed"
+            }
+          ]
+        },
+        {
+          "id": "buried",
+          "label": "Kept the truth to yourself",
+          "when": {
+            "q": "truth_finding",
+            "op": "==",
+            "v": "buried"
+          },
+          "consequences": [
+            {
+              "id": "secret",
+              "label": "You know more than you said"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

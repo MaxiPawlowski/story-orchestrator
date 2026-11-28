@@ -30,7 +30,7 @@ It reads this guide (`readGuide`) and can check reachability and walk the story 
 agent** steers its next step; **Continue** resumes after it finishes.
 
 The agent runs on the model chosen for **Wizard and road ahead** under **Models per task**. Left on its default it
-takes opencode `openai/gpt-6.1-sol` through the [harness plugin](../setup/harness.md) when the plugin offers it (for
+takes opencode `openai/gpt-6.2-sol` through the [harness plugin](../setup/harness.md) when the plugin offers it (for
 subscription users), else the first DeepSeek profile (the pay-per-token fallback), else the memory model; see
 [Choosing models](../setup/models.md). To run it on a Claude subscription instead, pick `Claude Code · claude-sonnet-5-5` (or `claude-opus-5-5`) there.
 On the harness (opencode or Claude Code), and on a DeepSeek profile, the agent calls its tools natively.
@@ -68,7 +68,8 @@ The wizard only ever **creates**; it never edits or deletes a card, lorebook or 
 
 - Each card, lorebook and group is proposed as its own card. You read it and press **Create it**. Nothing is
   created by "accept all".
-- It never creates a persona; personas are yours.
+- It may propose a new persona, as its own card, only when the story needs a named one your install lacks. It is
+  created unselected; the player still picks a persona at the start. It never edits, selects or deletes a persona.
 - A group it builds holds only this story's cast.
 - A story's lorebooks are switched on only in the chats that play that story, never for every chat.
 

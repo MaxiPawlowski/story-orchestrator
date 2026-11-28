@@ -4,7 +4,7 @@
 
 This guide is for the person who writes the story: the premise, the turning points, the cast and what has to be true to move on. It covers every field a story can carry, what each one does while someone plays, what a good one looks like, what a bad one looks like, and what goes wrong when it is missing or mistaken.
 
-You do not need to read it top to bottom. The Studio shows the matching section under "How to write this" on each editor, and the wizard's agent reads the same sections through its `readGuide` tool. Each field section is one guide topic with a short id (`gates`, `roster`), the name the Studio and the wizard use for it.
+You do not need to read it top to bottom. The Studio lists the matching sections under "How to write this" in each page's header, and the wizard's agent reads the same sections through its `readGuide` tool. Each field section is one guide topic with a short id (`gates`, `roster`), the name the Studio and the wizard use for it.
 
 Where the guide says "the reading model" it means the memory model that reads the chat after each turn and fills in the story's qualities. Where it says "the judge" it means the small judgment model, which picks from lists. Where it says "the narrator" it means the model that writes the replies the player reads.
 
@@ -27,7 +27,7 @@ Where the guide says "the reading model" it means the memory model that reads th
 
 ## Story fields
 
-Every field a story can carry: 76 topics on 8 pages, from the story as a whole down to the game layer.
+Every field a story can carry: 88 topics on 8 pages, from the story as a whole down to the game layer.
 
 - [The story as a whole](fields/story.md)
   - [Story feature policies](fields/story.md#feature-policies) (`feature-policies`)
@@ -45,6 +45,7 @@ Every field a story can carry: 76 topics on 8 pages, from the story as a whole d
   - [Speaker direction](fields/characters.md#talk-control) (`talk-control`)
   - [Pacing profiles and speech budget](fields/characters.md#talk-pacing) (`talk-pacing`)
   - [Character life](fields/characters.md#character-life) (`character-life`)
+  - [Adaptive agendas](fields/characters.md#adaptive-agendas) (`adaptive-agendas`)
   - [Factions and standing](fields/characters.md#factions) (`factions`)
   - [Rumors and gossip](fields/characters.md#rumors) (`rumors`)
   - [Relationship labels](fields/characters.md#relationship-labels) (`relationship-labels`)
@@ -67,13 +68,17 @@ Every field a story can carry: 76 topics on 8 pages, from the story as a whole d
   - [Objectives and player agency](fields/scenes.md#objective-agency) (`objective-agency`)
   - [Open stretches](fields/scenes.md#open-stretches) (`open-stretches`)
   - [Tension targets](fields/scenes.md#tension) (`tension`)
+  - [Leads for a stuck player](fields/scenes.md#stuck-leads) (`stuck-leads`)
   - [The opening scene](fields/scenes.md#opening-scene) (`opening-scene`)
 - [What a scene changes](fields/scene-effects.md)
   - [Narrator guidance](fields/scene-effects.md#guidance) (`guidance`)
   - [Author's note](fields/scene-effects.md#author-note) (`author-note`)
   - [Beat lore](fields/scene-effects.md#world-info) (`world-info`)
+  - [Lore while a gate holds](fields/scene-effects.md#lore-while) (`lore-while`)
   - [Preset](fields/scene-effects.md#preset) (`preset`)
   - [Background](fields/scene-effects.md#background) (`background`)
+  - [Stage transition](fields/scene-effects.md#stage-transition) (`stage-transition`)
+  - [Animated backdrop](fields/scene-effects.md#backdrop) (`backdrop`)
   - [Scenario](fields/scene-effects.md#scenario) (`scenario`)
   - [Cast changes](fields/scene-effects.md#cast-changes) (`cast-changes`)
   - [NPC replies](fields/scene-effects.md#npc-replies) (`npc-replies`)
@@ -86,6 +91,7 @@ Every field a story can carry: 76 topics on 8 pages, from the story as a whole d
   - [Branches that follow the player](fields/moving-on.md#branching) (`branching`)
   - [Living stories](fields/moving-on.md#living-director) (`living-director`)
   - [Scene test](fields/moving-on.md#scene-test) (`scene-test`)
+  - [What the world answers now](fields/moving-on.md#director-candidates) (`director-candidates`)
 - [Lore and memory](fields/lore-and-memory.md)
   - [Curator scope](fields/lore-and-memory.md#stagecraft) (`stagecraft`)
   - [Lore select](fields/lore-and-memory.md#lore-select) (`lore-select`)
@@ -102,7 +108,13 @@ Every field a story can carry: 76 topics on 8 pages, from the story as a whole d
   - [Illustrations and display](fields/game-layer.md#presentation) (`presentation`)
   - [Visual packs](fields/game-layer.md#visual-packs) (`visual-packs`)
   - [Quests and milestones](fields/game-layer.md#quests) (`quests`)
+  - [Quest resolutions](fields/game-layer.md#quest-resolutions) (`quest-resolutions`)
+  - [Quest consequences](fields/game-layer.md#quest-consequences) (`quest-consequences`)
+  - [Quest situations](fields/game-layer.md#situations) (`situations`)
+  - [Quest pressures](fields/game-layer.md#quest-pressures) (`quest-pressures`)
+  - [Situation recipes](fields/game-layer.md#situation-recipes) (`situation-recipes`)
   - [Checks](fields/game-layer.md#checks) (`checks`)
+  - [Check costs, advantage and pushes](fields/game-layer.md#check-dice) (`check-dice`)
   - [Offers](fields/game-layer.md#offers) (`offers`)
   - [Stats and story panels](fields/game-layer.md#widgets) (`widgets`)
   - [Clue walls and maps](fields/game-layer.md#clues-and-maps) (`clues-and-maps`)

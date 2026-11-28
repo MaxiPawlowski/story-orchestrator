@@ -42,8 +42,8 @@ Current work: **v3.0**. GPU and CPU queue: `docs/plans/v3.0/gpu-queue-2026-10-30
 - **Play replies:** Artemis 31B v1.1 (Gemma 4), Text Completion, thinking on; preset `Artemis v1.1 RP`.
   - Locally it runs on the 3090 through the local controller, at 32,768 context at most.
   - On a pod it runs on the RTX PRO 4500.
-- **Authoring, the wizard, Ask, rating:** opencode `openai/gpt-6.1-sol`, the owner's subscription and the default. Never use
-  a `-fast` variant, Terra or Astra. DeepSeek is pay-per-token past its quota and is the fallback only. Never use Artemis
+- **Authoring, the wizard, Ask, rating:** opencode `openai/gpt-6.2-sol`, the owner's subscription and the default. Never use
+  a `-fast` variant or Astra; Terra (`openai/gpt-6.1-terra`) only where the owner names it (2026-10-30: the HF-FOLD Chat Completion check, instead of DeepSeek). DeepSeek is pay-per-token past its quota and is the fallback only. Never use Artemis
   for the wizard.
 - **Judge:** TypeSafe (Jev) through `plugins/story-orchestrator-judge`, key in ST secrets. The local judge (decider-4b) is
   calibrated for memory-pairs only and is not routed by default.
@@ -58,7 +58,7 @@ Current work: **v3.0**. GPU and CPU queue: `docs/plans/v3.0/gpu-queue-2026-10-30
   - Its data, lane 0 and the 3090 belong to the owner.
   - Never stage into ST, run scenarios against it, or use the GPU while the owner plays.
   - Live checks run on lanes (`node scripts/debug/st-lanes.mts`, lanes 30+), which are copies.
-  - Do not update ST (no `git pull`, no launcher pull).
+  - Updating ST is allowed (owner 2026-11-01: "never was" a rule). It changes the owner's install: say so, back up first, re-verify host facts after.
 - **The repo** is `C:\dev\story-orchestrator`, outside ST. ST's extension slot holds a staged copy:
   `npm run build && npm run stage`, then `npm run plugins:install` (restart ST when it reports `restartNeeded`).
   - Restart: kill the process on port 8000, then `node scripts/local/cli.mjs start-st`.
@@ -70,6 +70,9 @@ Current work: **v3.0**. GPU and CPU queue: `docs/plans/v3.0/gpu-queue-2026-10-30
 - **Disk:** C: has run out before. Check `df -h /c` before large work, and never delete a junctioned `node_modules` in a
   worktree.
 - **Nothing is deleted from the owner's ST data**; a move goes to `C:\dev\backups\story-orchestrator\`.
+- **Lane tooling never writes the owner's data**: every lane writer goes through `scripts/lib/laneSafety.mjs`, which follows
+  junctions/symlinks and refuses the owner's ST data or anything outside the lanes root (guard `laneWriters.guard.test.mjs`).
+  Never junction `data/` or `data/default-user` into an ST copy.
 
 ## Working rules
 

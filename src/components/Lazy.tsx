@@ -1,6 +1,7 @@
 import { Component, Suspense, type ErrorInfo, type ReactNode } from "react";
 import { resetFailedLazies } from "@utils/lazyRetry";
 import { log } from "@utils/log";
+import { Skeleton } from "@components/ui/Skeleton";
 
 export const LAZY_FAILED_TEXT = "Couldn't load — reload SillyTavern";
 
@@ -31,17 +32,17 @@ export class LazyBoundary extends Component<BoundaryProps, { failed: boolean }> 
     if (!this.state.failed) return this.props.children;
     if (this.props.quiet) return null;
     return (
-      <div data-so="lazy-failed" role="alert" className="flex flex-wrap items-center gap-2 text-xs so-error-text">
-        <span>{LAZY_FAILED_TEXT}</span>
-        <button type="button" data-so="lazy-retry" className="menu_button" onClick={this.retry}>Retry</button>
+      <div data-so="lazy-failed" role="alert" className="so-status-text so-lazy-failed" data-tone="error">
+        {LAZY_FAILED_TEXT}
+        <button type="button" data-so="lazy-retry" className="so-btn" onClick={this.retry}>Retry</button>
       </div>
     );
   }
 }
 
-export const Lazy = ({ children, fallback = null, onError, quiet }: { children: ReactNode; fallback?: ReactNode; onError?: (error: unknown) => void; quiet?: boolean }) => (
+export const Lazy = ({ children, fallback, onError, quiet }: { children: ReactNode; fallback?: ReactNode; onError?: (error: unknown) => void; quiet?: boolean }) => (
   <LazyBoundary onError={onError} quiet={quiet}>
-    <Suspense fallback={fallback}>{children}</Suspense>
+    <Suspense fallback={fallback === undefined ? (quiet ? null : <Skeleton />) : fallback}>{children}</Suspense>
   </LazyBoundary>
 );
 

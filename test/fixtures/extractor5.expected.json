@@ -8,6 +8,7 @@
   ],
   "rejected": [],
   "facts": {
+    "tier": "any",
     "minCount": 1,
     "mustContain": [
       "torch"

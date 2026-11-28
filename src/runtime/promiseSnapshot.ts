@@ -1,4 +1,4 @@
-import { questStatus, valueReader, type NormalizedStory } from "@engine/index";
+import { CLOCK_DAY_KEY, questStatus, valueReader, type NormalizedStory } from "@engine/index";
 import { playerPromises } from "@memory/promises/state";
 import type { PlayerPromise, PromisesState } from "@memory/promises/types";
 import { nameForRosterId } from "./roster";
@@ -20,5 +20,5 @@ export const promisesSlice = (story: NormalizedStory | null, extras: Pick<Runtim
   return playerPromises(extras.promises, (id) => nameForRosterId(story, id), (id) => {
     const found = quest(id);
     return found ? questStatus(found, reader) : null;
-  }, (id) => quest(id)?.title);
+  }, (id) => quest(id)?.title, story.qualityByKey[CLOCK_DAY_KEY] && typeof values[CLOCK_DAY_KEY] === "number" ? values[CLOCK_DAY_KEY] as number : null);
 };

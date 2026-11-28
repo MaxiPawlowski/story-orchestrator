@@ -9,12 +9,14 @@ import {
   readExtensionPromptBlocks,
   readPromptBudget,
   readReasoningTags,
+  rearmHostMacros,
   setStoryExtensionPrompt,
   subscribeToHostEvents,
   tokenizerIdentity,
   EXTENSION_SETTINGS_LOADED_EVENT,
   type HostSubscriptionEntry,
 } from "@services/STAPI";
+import { log } from "@utils/log";
 import { runtimeManager } from "../runtimeManager";
 import { busyWork } from "../busy";
 import { WITHHOLD_CAP_MS, withholds, type GenerationIntent, type GenerationLifecycle } from "../generationLifecycle";
@@ -22,6 +24,7 @@ import { generationWatch } from "../generationWatch";
 import { promptCost } from "../promptCost";
 import { attachPromptBuckets } from "../promptBucketsHost";
 import { attachPrefixDrift } from "../prefixDriftHost";
+import { attachPromptWindow } from "../promptWindowHost";
 import { roleHealth } from "../roleHealth";
 import { roleDefaultFrom, setRoleDefault } from "../passProfiles";
 import { modelCallLog } from "../modelCallLog";
@@ -73,13 +76,11 @@ const intentHandlers = (live: LiveParts, lore: LoreWiring) => ({
     runtimeManager.setGenerationOpen(false);
     awayNotice.closed();
     previously.closed();
-    if (intent.reason !== "chat-changed") {
-      runtimeManager.clearPrivateInjection();
-      runtimeManager.clearCopilotNudge();
-    }
+    if (intent.reason !== "chat-changed") runtimeManager.clearPrivateInjection();
     live.talk?.onGenerationEnded();
   },
   settled: (intent: IntentOf<"settled">) => {
+    if (intent.rendered) runtimeManager.clearCopilotNudge();
     runtimeManager.commitContinuityNote(settledOnReply(intent.rendered, intent.messageId, getContext().chat as unknown[] | undefined, residueTags(readReasoningTags())), intent.messageId);
     lore.loreWatch.settled(intent.rendered);
   },
@@ -110,6 +111,7 @@ export const attachGenerationObservers = (live: LiveParts, disposers: Disposers,
   disposers.push(modelCallLog.attach((record) => runtimeManager.recordModelCall(record)));
   disposers.push(attachPromptBuckets(() => runtimeManager.notify()));
   disposers.push(attachPrefixDrift(() => generation.snapshot()));
+  disposers.push(attachPromptWindow(() => generation.snapshot()));
   disposers.push(promptCost.attach({
     count: countTokens, budget: readPromptBudget, notify: () => runtimeManager.notify(), busy: () => generation.snapshot().outermost !== null, tokenizer: tokenizerIdentity,
   }));
@@ -134,6 +136,9 @@ export const subscribeGenerationEvents = (live: LiveParts, generation: Generatio
     lore.loreWatch.reassert();
     lore.scanGating.reassert();
     lore.storyLore.reassert();
+    const rearmed = rearmHostMacros();
+    if (rearmed) log.warn(`SillyTavern's macro engine changed; ${rearmed} story macros were registered with the engine now in use`);
+    await runtimeManager.postNotes(args[0], args[2]);
     apply(generation.started(args, chatLastId() + 1));
     await lore.onGenerationStarted(typeof args[0] === "string" ? args[0] : undefined, args[1] as Record<string, unknown> | undefined, args[2] === true);
   };

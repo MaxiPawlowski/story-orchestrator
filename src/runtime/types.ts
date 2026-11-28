@@ -1,6 +1,6 @@
 import type { AgencyPolicy, ArcTemplate, EngineHistory, EngineState, NormalizedStory, PrimitiveValue, TensionLevel, ValidationError } from "@engine/index";
 import type { JudgeCallRecord, JudgeMeterView, JudgeRuntimeState, SceneReadRecord } from "@judge/index";
-import type { ExtractionHealth, ReconciliationEvent, SharedReadAudit } from "@extraction/index";
+import type { ExtractionHealth, ReadLayout, ReconciliationEvent, SharedReadAudit } from "@extraction/index";
 import type { ExpansionRuntimeState } from "@generation/index";
 import type {
   CastVoice, ConflictPair, ArcEntry, ChapterRecord, ChronicleState, DerivedRecord, EpistemicEntry, InnerBeat, LedgerEntry, LedgerView, MemoryEntry, MemoryInjectionView,
@@ -14,7 +14,7 @@ import type { PlayerSetupRecord, PlayerSetupView } from "./playerSetup";
 import type { ContextOverServer } from "./replyContext";
 import type { DeferredOpener } from "./openerDeferral";
 import type { DriverContext } from "@copilot/index";
-import type { SteeringHint } from "@pacing/index";
+import type { EngagementReading, SteeringHint } from "@pacing/index";
 import type { RepetitionReport } from "@stagecraft/index";
 import type { JournalRecord } from "./journal";
 import type { NarrativeStatus, RollbackNotice, RollbackUnavailable } from "./narrative";
@@ -155,16 +155,15 @@ export interface BranchOrigin {
   at: string;
 }
 
-export interface CopilotRuntimeSettings {
-  enabled: boolean;
-  ask: boolean;
-}
+export interface CopilotRuntimeSettings { enabled: boolean; ask: boolean; askStarters: boolean; tryLine: boolean; regexLint: boolean; situationRecipes: boolean }
 
 export interface UiRuntimeSettings {
   authorView: boolean;
   announceTransitions: boolean;
   hudEnabled: boolean;
   yourMove?: boolean;
+  compactThoughts?: boolean;
+  inChat?: import("./displayToggles").ChatElementSettings;
   briefing?: boolean;
   briefingDraft?: boolean;
   playerSetup?: boolean;
@@ -193,6 +192,24 @@ export interface MemoryRuntimeSettings {
   witness?: boolean;
   rumors?: boolean;
   patterns?: boolean;
+  deferrals?: boolean;
+  deferredOutOfPrompt?: boolean;
+  historyNotes?: boolean;
+  outwardNarration?: boolean;
+  compactionTokens?: boolean;
+  summaryGuard?: boolean;
+  supersedeVerdicts?: boolean;
+  placeFold?: boolean;
+  recapOutsideWindow?: boolean;
+  mentionLedger?: boolean;
+  strengthRetention?: boolean;
+  retrievalQuery?: boolean;
+  neighbourRead?: boolean;
+  readKeys?: boolean;
+  relationRows?: boolean;
+  socialActs?: boolean;
+  copierFilter?: boolean;
+  durableField?: boolean;
   chapters?: Partial<ChapterSettings>;
 }
 
@@ -324,6 +341,8 @@ export interface ExtractionRuntimeSettings {
   replyEffort?: ReplyEffort;
   cadence: number;
   stabilityLag: number;
+  readLayout?: ReadLayout;
+  promiseAddressee?: boolean;
 }
 
 export interface ExtractionRuntimeState {
@@ -333,7 +352,7 @@ export interface ExtractionRuntimeState {
   audits: SharedReadAudit[];
   reconciliationEvents: ReconciliationEvent[];
   lastReadBoundary: number;
-  scheduler: { queueDepth: number; inFlight: boolean; lastError: string | null; rereadReason?: string | null };
+  scheduler: { queueDepth: number; inFlight: boolean; lastError: string | null; rereadReason?: string | null; inFlightSince?: number | null; yielding?: boolean };
   judgedReads: JudgedReadRecord[];
 }
 
@@ -470,6 +489,10 @@ export interface RuntimeSnapshot {
   loreEvidence?: LoreEvidenceView;
   /** Spike (author only): the last gated scan, per gated entry; null unless scan gating is active. */
   scanGate?: ScanGateView | null;
+  loreWeightedGroups?: string[];
+  /** Cast members whose card example dialogue the last loud Text Completion prompt left out (author only). */
+  exampleDrops?: string[];
+  loreBudget?: import("./loreBudget").LoreBudgetView;
   /** Lorebook gating mode, ledger summary and drift (install-wide). */
   wiGating?: WiGatingStatus | null;
   globalStoryLore?: string[];
@@ -479,6 +502,7 @@ export interface RuntimeSnapshot {
   /** Other extensions switched on in a way that works against the playing story (empty with no story). */
   extensionConflicts?: ExtensionConflict[];
   tunnelVisionBooks?: import("./tunnelVision").TunnelVisionBook[];
+  tavernOsRewrites?: boolean;
   /** Transcript copiers switched on while a group plays a story, held secret or not: the player alert must not reveal that one is held. */
   secretLeaks?: string[];
   /** Author only: a `[hiding]`/`[unaware]` secret is held right now. Never read by player copy. */
@@ -502,7 +526,7 @@ export interface RuntimeSnapshot {
     level: TensionLevel | null;
     smoothed: number | null;
     expected: number | null;
-    hint: SteeringHint | null;
+    hint: SteeringHint | null; engagement?: EngagementReading | null;
   };
   /** The agency policy in effect for the active checkpoint, defaults included, so
    *  the drawer's author view can show what steering is being told to respect. */
@@ -545,6 +569,7 @@ export interface RuntimeSnapshot {
   lore: LoreRuntimeState;
   /** The inline timeline: every item anchored under the message it is about, before the level filter. */
   inline: InlineView;
+  inChat?: import("./inChatTypes").InChatView | null;
   /** One roll store: quality rolls reconstructed from the seed, NPC and talk draws from the ring. Author-only surfaces. */
   rolls?: RollRecord[];
   presence?: PresenceView;
@@ -554,6 +579,7 @@ export interface RuntimeSnapshot {
   gameAuthor?: GameAuthorView | null;
   lifeAuthor?: LifeAuthorView | null;
   living?: LivingView | null;
+  consoleAuthor?: import("./authorConsole").ConsoleAuthorView | null;
 }
 
 export interface LoadedStory {

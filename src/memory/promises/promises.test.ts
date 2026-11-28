@@ -171,6 +171,16 @@ describe("plan 47 acceptance: the quote resolves to a player span that commits a
     expect(result.state.rows[0]?.deadline).toMatchObject({ text: "by tomorrow", dueDay: 3, source: { messageId: 3 } });
   });
 
+  it("v3.0 56 A3: the player's card says due today, then overdue, from the story day", () => {
+    const messages = [msg(3, "Mara", "Bring him back by tomorrow."), msg(4, "Rin", "I promise I'll bring him back.")];
+    const { state } = made(messages, [promise("Mara", 4, "I promise I'll bring him back.", "by tomorrow")], { storyDay: 1 });
+    const card = (day: number | null) => playerPromises(state, (id) => id, undefined, undefined, day)[0];
+    expect(card(1)).not.toHaveProperty("due");
+    expect(card(2)).toMatchObject({ deadline: "by tomorrow", due: "today" });
+    expect(card(3)).toMatchObject({ due: "overdue" });
+    expect(card(null)).not.toHaveProperty("due");
+  });
+
   it("resolves relative deadlines against the day only when it can", () => {
     expect(resolveDueDay("in three days", 4)).toBe(7);
     expect(resolveDueDay("by nightfall", 4)).toBe(4);

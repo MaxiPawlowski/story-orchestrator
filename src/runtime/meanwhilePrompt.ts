@@ -1,4 +1,6 @@
-import { PLAYER_REF, agendaStepKey, type NormalizedStory, type PrimitiveValue } from "@engine/index";
+import { PLAYER_REF, agendaStepKey, type Agenda, type LifeMember, type NormalizedStory, type PrimitiveValue } from "@engine/index";
+import { renderGateText } from "@engine/gates";
+import { agendaPlan, isAdaptive } from "@engine/life/agendaPlan";
 
 export const MEANWHILE_TEXT_MAX = 200;
 const LINE = /^MEANWHILE:\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*(.+?)\s*$/;
@@ -10,6 +12,13 @@ export interface ParsedMeanwhile {
   text: string;
 }
 
+export interface MeanwhileTarget {
+  methodId?: string;
+  step: number;
+}
+
+type Values = Readonly<Record<string, PrimitiveValue>>;
+
 export interface MeanwhileParse {
   proposals: ParsedMeanwhile[];
   refused: Array<{ line: string; reason: string }>;
@@ -17,15 +26,46 @@ export interface MeanwhileParse {
 
 interface WindowLine { speaker: string; text: string }
 
-const openAgendas = (story: NormalizedStory, values: Readonly<Record<string, PrimitiveValue>>) => (story.life?.members ?? []).flatMap((member) =>
-  member.agenda.map((agenda) => {
-    const done = Math.min(agenda.steps.length, Number(values[agendaStepKey(member.id, agenda.id)] ?? 0));
-    return { member, agenda, done: agenda.steps.slice(0, done).map((step) => step.text), next: agenda.steps[done]?.text ?? null };
+interface PromptAgenda {
+  member: LifeMember;
+  agenda: Agenda;
+  done: string[];
+  next: string | null;
+  way: string[];
+}
+
+const plainAgenda = (member: LifeMember, agenda: Agenda, values: Values): PromptAgenda => {
+  const done = Math.min(agenda.steps.length, Number(values[agendaStepKey(member.id, agenda.id)] ?? 0));
+  return { member, agenda, done: agenda.steps.slice(0, done).map((step) => step.text), next: agenda.steps[done]?.text ?? null, way: [] };
+};
+
+const adaptiveAgenda = (member: LifeMember, agenda: Agenda, values: Values, on: boolean): PromptAgenda | null => {
+  const plan = agendaPlan(member.id, agenda, values, on);
+  if (plan.ended || plan.paused || !plan.method) return null;
+  const way = [`  the way it takes now: ${plan.method.id}`, ...(plan.method.when ? [`  this way holds while: ${renderGateText(plan.method.when)}`] : [])];
+  return { member, agenda, done: plan.done.map((step) => step.text), next: plan.next?.step.text ?? null, way };
+};
+
+export const meanwhileTarget = (story: NormalizedStory, values: Values, memberId: string, agendaId: string, on = true): MeanwhileTarget | null => {
+  const member = story.life?.members.find((entry) => entry.id === memberId);
+  const agenda = member?.agenda.find((entry) => entry.id === agendaId);
+  if (!member || !agenda) return null;
+  const plan = agendaPlan(member.id, agenda, values, on);
+  if (plan.ended || plan.paused || (plan.adaptive && !plan.method)) return null;
+  const step = plan.track ? Number(values[plan.track.stepKey] ?? 0) : 0;
+  return { ...(plan.method ? { methodId: plan.method.id } : {}), step };
+};
+
+const openAgendas = (story: NormalizedStory, values: Values, on: boolean): PromptAgenda[] => (story.life?.members ?? []).flatMap((member) =>
+  member.agenda.flatMap((agenda) => {
+    if (!isAdaptive(agenda) && !agendaPlan(member.id, agenda, values, on).ended) return [plainAgenda(member, agenda, values)];
+    return isAdaptive(agenda) ? adaptiveAgenda(member, agenda, values, on) ?? [] : [];
   }));
 
-export const buildMeanwhilePrompt = (story: NormalizedStory, values: Readonly<Record<string, PrimitiveValue>>, window: readonly WindowLine[]): string => {
-  const agendas = openAgendas(story, values).map(({ member, agenda, done, next }) => [
+export const buildMeanwhilePrompt = (story: NormalizedStory, values: Values, window: readonly WindowLine[], on = true): string => {
+  const agendas = openAgendas(story, values, on).map(({ member, agenda, done, next, way }) => [
     `- ${member.id} | ${agenda.id} | goal: ${agenda.goal}`,
+    ...way,
     ...(done.length ? [`  done so far: ${done.join("; ")}`] : []),
     ...(next ? [`  the author's next step: ${next}`] : []),
   ].join("\n"));
@@ -47,7 +87,7 @@ const refuseText = (text: string): string | null => {
   return null;
 };
 
-export const parseMeanwhile = (reply: string, story: NormalizedStory): MeanwhileParse => {
+export const parseMeanwhile = (reply: string, story: NormalizedStory, closed: (memberId: string, agendaId: string) => boolean = () => false): MeanwhileParse => {
   const proposals: ParsedMeanwhile[] = [];
   const refused: MeanwhileParse["refused"] = [];
   for (const raw of reply.split("\n").map((line) => line.trim()).filter(Boolean)) {
@@ -59,7 +99,8 @@ export const parseMeanwhile = (reply: string, story: NormalizedStory): Meanwhile
     }
     const [, memberId, agendaId, text] = match;
     const member = story.life?.members.find((entry) => entry.id === memberId);
-    const reason = !member ? "no such member" : !member.agenda.some((agenda) => agenda.id === agendaId) ? "no such agenda" : refuseText(text)
+    const reason = !member ? "no such member" : !member.agenda.some((agenda) => agenda.id === agendaId) ? "no such agenda"
+      : closed(memberId, agendaId) ? "that plan has ended or has no way open" : refuseText(text)
       ?? (proposals.some((entry) => entry.memberId === memberId) ? "a second event for one member" : null);
     if (reason) refused.push({ line: raw, reason });
     else proposals.push({ memberId, agendaId, text });

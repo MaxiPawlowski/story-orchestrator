@@ -11,12 +11,15 @@ import { readCheckpoint, readRoster } from "./validate/checkpoints";
 import { resolveGuidanceMembers } from "./checkpointGuidance";
 import { addBuiltinTensionQuality, addProgressQualities, readQuality } from "./validate/qualities";
 import { readArcBridges, readStoryOptions } from "./validate/storyOptions";
+import { checkLoreBindings } from "./validate/loreBindings";
 import { indexChapters, readChapters, readMemoryOptions } from "./validate/chapters";
 import { indexCardFields, validateCardEffects } from "./cardFields";
 import { readPlayer } from "./validate/player";
 import { GAME_LAYER_LOADING, gameLayer, usesGameLayer, type GameLayer } from "./validate/gameLayer";
+import { addActQualities } from "./socialActs";
 import { checkRecapGates } from "./validate/recap";
 import { checkPackBindings } from "./validate/illustrations";
+import { compileDwell } from "./validate/dwell";
 
 export { readChapters };
 
@@ -97,9 +100,10 @@ const orderOutgoing = (checkpoints: Checkpoint[], normalizedTransitions: Normali
 const readList = <T,>(value: unknown, prefix: string, read: (entry: unknown, path: string, errors: ValidationError[]) => T | null, errors: ValidationError[]) =>
   (value as unknown[]).map((entry, index) => read(entry, `${prefix}.${index}`, errors)).filter((entry): entry is T => entry !== null);
 
-type GameFields = Pick<NormalizedStory, "quests" | "milestones" | "widgets" | "codex" | "observations" | "life" | "patterns" | "echoes">;
+type GameFields = Pick<NormalizedStory, "quests" | "milestones" | "widgets" | "codex" | "observations" | "life" | "patterns" | "echoes" | "lore_while">;
 
-const gameFields = ({ quests, milestones, widgets, codex, observations, life, patterns, echoes }: GameFields): Partial<NormalizedStory> => ({
+const gameFields = ({ quests, milestones, widgets, codex, observations, life, patterns, echoes, lore_while }: GameFields): Partial<NormalizedStory> => ({
+  ...(lore_while ? { lore_while } : {}),
   ...(quests ? { quests } : {}), ...(milestones ? { milestones } : {}), ...(widgets ? { widgets } : {}), ...(codex ? { codex } : {}), ...(observations ? { observations } : {}),
   ...(life?.clock ? { clock: life.clock } : {}), ...(life ? { life } : {}), ...(patterns ? { patterns } : {}), ...(echoes ? { echoes } : {}),
 });
@@ -126,7 +130,7 @@ export const parseStory = (json: unknown): NormalizedStory | ValidationError[] =
   if (!layer && usesGameLayer(json)) return [{ path: "$", message: GAME_LAYER_LOADING }];
 
   const { living, checkpoints, baseQualities } = readLivingParts(layer, json, errors);
-  const transitions = readList(json.transitions, "transitions", readTransition, errors);
+  const authoredTransitions = readList(json.transitions, "transitions", readTransition, errors);
   const quests = layer?.readQuests(json.quests, errors);
   const milestones = layer?.readMilestones(json.milestones, errors);
   const codex = layer?.codex.readCodex(json.codex, errors);
@@ -139,8 +143,10 @@ export const parseStory = (json: unknown): NormalizedStory | ValidationError[] =
   const rumorNet = layer?.rumors.readRumors(json, errors);
   const rewarded = layer ? layer.codex.addCodexQualities(layer.life.addLifeQualities(layer.addRewardQualities(builtin, quests, errors), life, errors), codex, errors) : builtin;
   const coded = layer ? layer.observations.addObservationQualities(rewarded, observations, errors) : rewarded;
-  const lived = layer ? layer.addCheckQualities(coded, checkpoints, errors) : coded;
-  const qualities = layer ? layer.factions.addFactionQualities(lived, factions, (json.roster as unknown[]).filter(isRecord), errors) : lived;
+  const lived = layer ? layer.addCheckQualities(coded, checkpoints, errors, authoredTransitions) : coded;
+  const factioned = layer ? layer.factions.addFactionQualities(lived, factions, (json.roster as unknown[]).filter(isRecord), errors) : lived;
+  const acted = addActQualities(factioned, life, json, errors);
+  const { transitions, qualities } = compileDwell(checkpoints, authoredTransitions, acted.qualities, errors);
   const options = readStoryOptions(json, errors);
   const features = readFeaturePolicies(json.features, (path, message) => addError(errors, path, message));
   const roster = readRoster(json.roster as Story["roster"], errors, layer?.delivery.deliveryNames(json));
@@ -176,9 +182,12 @@ export const parseStory = (json: unknown): NormalizedStory | ValidationError[] =
   checkRecapGates({ transitions, quests: game, milestones }, qualityByKey, errors, validateGate);
   layer?.life.checkLife(life, roster, qualityByKey, errors, Boolean(chapters?.length), checkpoints, startCheckpointId);
   layer?.factions.checkFactions({ factions, roster, qualityByKey, quests: game }, errors);
+  layer?.situations.checkSituations({ quests: game, qualityByKey, roster, factions, codex, hasClock: Boolean(life?.clock) }, errors);
   layer?.rumors.checkRumors(rumorNet, { roster, qualityByKey, hasClock: Boolean(life?.clock), life }, errors);
-  const widgets = layer?.readWidgets(json.widgets, { qualityByKey, qualities, checkpointIds: new Set(Object.keys(checkpointById)), checkpoints, transitions, roster, factions }, errors);
+  const widgets = layer?.readWidgets(json.widgets, { qualityByKey, qualities, checkpointIds: new Set(Object.keys(checkpointById)), checkpoints, transitions, roster, factions, quests: game }, errors);
   layer?.codex.checkCodex(codex, { checkpointById, qualityByKey, roster }, errors);
+  checkLoreBindings(options.requirements, { qualityByKey, codex }, errors);
+  const loreWhile = layer?.loreWhile.checkLoreWhile(layer.loreWhile.readLoreWhile(json.lore_while, errors), qualityByKey, errors);
   layer?.observations.checkObservations(observations, { checkpointById, qualityByKey, roster, codex }, errors);
   const carried = layer?.carry.readCarry(json, { storyId, qualityByKey, qualities, roster, transitions, checkpoints, quests: game, milestones, factions }, errors);
   layer?.living.checkLiving(living, checkpointById, roster, qualityByKey, errors);
@@ -210,15 +219,16 @@ export const parseStory = (json: unknown): NormalizedStory | ValidationError[] =
     ...(options.lore_select ? { lore_select: options.lore_select } : {}),
     ...(options.house_rules ? { house_rules: options.house_rules } : {}),
     ...(options.talk_defaults ? { talk_defaults: options.talk_defaults } : {}),
+    ...(options.backdrop_defaults ? { backdrop_defaults: options.backdrop_defaults } : {}),
     ...(options.objective_block ? { objective_block: options.objective_block } : {}),
     ...(options.display ? { display: options.display } : {}),
     ...(chapters ? { chapters } : {}),
     ...(memoryOptions ? { memory: memoryOptions } : {}),
     ...(options.kind ? { kind: options.kind } : {}),
-    ...gameFields({ quests: game, milestones, widgets, codex, observations, life, patterns, echoes }), ...polish,
-    ...(living ? { living } : {}),
-    ...(factions ? { factions } : {}),
+    ...gameFields({ quests: game, milestones, widgets, codex, observations, life, patterns, echoes, lore_while: loreWhile }), ...polish,
+    ...(living ? { living } : {}), ...(factions ? { factions } : {}),
     ...(rumorNet ? { rumorNet } : {}),
+    ...(acted.windows.length ? { socialActWindows: acted.windows } : {}),
     ...carried,
     startCheckpointId,
     checkpointById,

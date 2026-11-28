@@ -1,0 +1,213 @@
+{
+  "model": "any",
+  "name": "v30-59d2-live-arm-a",
+  "objective": "v3.0 59 D2 live before/after, arm A: the same 25 scripted player turns in a fresh group chat with the gaze and dash repairs OFF (install-wide switches set in memory for the run, restored at the end). The last eval keeps every reply in the run record for so-prose-measures counts (text stays in the lane debug dir, never the repo).",
+  "requires": {
+    "lane": "model",
+    "group": "Group: Arin, DM Narrator",
+    "members": [
+      "Arin",
+      "DM Narrator"
+    ],
+    "judge": "off",
+    "briefingDraft": "off",
+    "why": "real replies from Artemis 31B on the Vast text server 127.0.0.1:18892 (lane 42 rewired); judge and briefing draft are remote and not under test"
+  },
+  "steps": [
+    {
+      "eval": "for (const name of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[name]; return { cleared: true };"
+    },
+    {
+      "import_story": {
+        "file": "../../examples/sun-ruins/quest-for-the-sun-ruins.json"
+      }
+    },
+    {
+      "eval": "const ctx = SillyTavern.getContext(); const root = ctx.extensionSettings['story-orchestrator']; root.settings ??= {}; const talk = { ...(root.settings.talk ?? {}) }; delete talk.gazeRepair; delete talk.dashRepair; talk.gazeRepair = false; talk.dashRepair = false; root.settings.talk = talk; const eff = globalThis.storyOrchestratorRuntime.getGlobalSettings().talk; if (eff.gazeRepair !== false || eff.dashRepair !== false) throw new Error(`arm switches wrong: ${JSON.stringify({ gaze: eff.gazeRepair, dash: eff.dashRepair })}`); if (ctx.mainApi !== 'textgenerationwebui' || !/127\\.0\\.0\\.1:18892/.test(ctx.getTextGenServer('llamacpp'))) throw new Error(`reply connection is ${ctx.mainApi} ${ctx.getTextGenServer?.('llamacpp')}`); return { gaze: eff.gazeRepair, dash: eff.dashRepair };",
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "I walk into the guild hall and look around for the job board.",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "I head over to the board and read the notices pinned there.",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "Arin, which of these jobs looks worth our time?",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "I pull the Sun Ruins notice off the board. What does it say about the pay?",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "I ask the clerk who posted this mission and how long ago.",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "Tell me what you know about the Sun Ruins, Arin.",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "We should buy supplies before we go. Where is the nearest market?",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "I pick up rope, a lantern and two days of food.",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "A boy has been following us since the market. I turn and ask him what he wants.",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "I tell Luke he can come along if he stays behind us and does what he is told.",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "We leave through the city gate at first light.",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "I check the road ahead for tracks or anything unusual.",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "We make camp at dusk. I take the first watch.",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "Something moves at the edge of the firelight. I wake Arin quietly.",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "I raise the lantern and call out to whoever is there.",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "In the morning we climb the last ridge. What do we see below?",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "I study the entrance of the ruins before we go any closer.",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "A sphinx blocks the doorway. I greet it politely and ask what it wants.",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "Ask me the riddle, then. I am listening.",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "I think it over out loud with Arin before answering.",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "My answer is: the sun. Is that right?",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "We step inside. I look for traps along the floor and walls.",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "Arin, stay close. Luke, keep the lantern high.",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "I approach the pedestal and look at the artifact without touching it yet.",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "I lift the Sun's Heart carefully and wrap it in my cloak. Let's head back to the guild.",
+        "timeoutMs": 900000
+      },
+      "log": true
+    },
+    {
+      "eval": "const ctx = SillyTavern.getContext(); const rows = ctx.chat.filter((m) => !m.is_system).map((m) => ({ name: m.name, is_user: !!m.is_user, mes: String(m.mes ?? '') })); return { arm: 'a', chatId: ctx.chatId, rows };",
+      "keep": true
+    },
+    {
+      "eval": "const ctx = SillyTavern.getContext(); const root = ctx.extensionSettings['story-orchestrator']; const talk = { ...(root.settings?.talk ?? {}) }; delete talk.gazeRepair; delete talk.dashRepair; if (root.settings) root.settings.talk = talk; const eff = globalThis.storyOrchestratorRuntime.getGlobalSettings().talk; if (!eff.gazeRepair || !eff.dashRepair) throw new Error('switches not restored'); return { restored: true };",
+      "log": true
+    }
+  ]
+}

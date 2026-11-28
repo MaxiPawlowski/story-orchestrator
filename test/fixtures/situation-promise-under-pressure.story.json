@@ -1,0 +1,131 @@
+{
+  "title": "Situation recipe fixture: A promise under pressure",
+  "description": "An invented story holding one situation recipe on a fresh draft.",
+  "qualities": [
+    {
+      "key": "vow_asked",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Whether someone has asked the player to carry a letter to the harbour."
+    },
+    {
+      "key": "vow_promised",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Whether the player has promised to deliver the letter."
+    },
+    {
+      "key": "vow_choice",
+      "type": "enum",
+      "source": "extractor",
+      "rubric": "What the player did with the promise: kept (delivered the letter), broken (gave it up or handed it over), changed (agreed new terms with the one they promised).",
+      "values": [
+        "kept",
+        "broken",
+        "changed"
+      ]
+    },
+    {
+      "key": "vow_told",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Whether the player told the one they promised what happened."
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "start",
+      "name": "Start",
+      "objective": "Begin.",
+      "type": "anchor",
+      "start": true
+    }
+  ],
+  "transitions": [],
+  "roster": [],
+  "id": "situation-promise-under-pressure",
+  "quests": [
+    {
+      "id": "vow",
+      "title": "The letter for the harbour",
+      "kind": "side",
+      "offered_when": {
+        "q": "vow_asked",
+        "op": "==",
+        "v": true
+      },
+      "visible_when": {
+        "q": "vow_promised",
+        "op": "==",
+        "v": true
+      },
+      "steps": [
+        {
+          "text": "Carry the letter to the harbour",
+          "done_when": {
+            "q": "vow_choice",
+            "op": "==",
+            "v": "kept"
+          }
+        }
+      ],
+      "author_note": "From the a promise under pressure recipe. Stakeholders: the one the player promised: (not cast yet); who or what makes the promise hard to keep: (not cast yet). Pressure if ignored: The pressure grows until the player must choose; waiting is itself a choice.",
+      "resolutions": [
+        {
+          "id": "done",
+          "label": "Kept your word",
+          "when": {
+            "q": "vow_choice",
+            "op": "==",
+            "v": "kept"
+          },
+          "consequences": [
+            {
+              "id": "trust",
+              "label": "Your word is trusted"
+            }
+          ]
+        },
+        {
+          "id": "failed",
+          "label": "Broke your word",
+          "when": {
+            "q": "vow_choice",
+            "op": "==",
+            "v": "broken"
+          },
+          "consequences": [
+            {
+              "id": "doubt",
+              "label": "Your word counts for less now"
+            },
+            {
+              "id": "honest",
+              "label": "You told them yourself",
+              "when": {
+                "q": "vow_told",
+                "op": "==",
+                "v": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "changed",
+          "label": "Agreed new terms",
+          "when": {
+            "q": "vow_choice",
+            "op": "==",
+            "v": "changed"
+          },
+          "consequences": [
+            {
+              "id": "new",
+              "label": "The promise was changed"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

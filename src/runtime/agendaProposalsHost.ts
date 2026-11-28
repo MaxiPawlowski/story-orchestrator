@@ -1,6 +1,7 @@
 import { getContext } from "@services/STAPI";
 import { AgendaProposalCoordinator } from "./coordinators/agendaProposalCoordinator";
 import type { RuntimeManager } from "./runtimeManager";
+import { agendasOn } from "./agendaSwitch";
 
 interface ChatRow { name?: unknown; mes?: unknown; is_system?: unknown }
 
@@ -13,7 +14,7 @@ export const attachAgendaProposals = (manager: RuntimeManager): AgendaProposalCo
   const coordinator = new AgendaProposalCoordinator({
     getStory: () => manager.getStory(), getState: () => manager.getEngineState(), getProposals: slice.get, setProposals: slice.set,
     window: chatWindow, model: () => manager.model, ownership: slice.ownership,
-    journal: (summary, note) => manager.noteRecap(summary, note, "author"), persist: slice.persist, notify: slice.notify,
+    journal: (summary, note) => manager.noteRecap(summary, note, "author"), persist: slice.persist, notify: slice.notify, agendas: agendasOn,
   });
   manager.meanwhile.attach(coordinator);
   return coordinator;

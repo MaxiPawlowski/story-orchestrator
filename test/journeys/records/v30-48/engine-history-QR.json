@@ -1,0 +1,1190 @@
+{
+  "kind": "engine-history",
+  "label": "QR",
+  "capturedAt": "2026-11-28T02:01:07.661Z",
+  "chats": [
+    {
+      "chatId": "2026-11-27@22h14m03s963ms",
+      "kind": "group",
+      "source": "page",
+      "blobChatId": "2026-11-27@22h14m03s963ms",
+      "selectedStoryId": "so-v30-48-resolutions",
+      "stories": [
+        {
+          "storyId": "so-v30-48-resolutions",
+          "engineState": {
+            "blackboard": {
+              "values": {
+                "asked": true,
+                "taken": true,
+                "tension_current": 0.30495,
+                "fled": true,
+                "quest_rescue_closed": "abandoned"
+              },
+              "versions": {
+                "asked": 1,
+                "taken": 1,
+                "tension_current": 5,
+                "fled": 1,
+                "quest_rescue_closed": 1
+              },
+              "latched": {
+                "asked": true,
+                "taken": true,
+                "fled": true,
+                "quest_rescue_closed": true
+              }
+            },
+            "activeCheckpointId": "mill",
+            "visitedAnchors": [
+              "mill"
+            ],
+            "visitedPath": [
+              "mill"
+            ],
+            "boundary": 11,
+            "checkpointStartedBoundary": 0,
+            "checkpointStartedAt": 1795830888145,
+            "checkpointStartedMessageId": -1,
+            "lastMessageId": 16,
+            "chatLength": 17
+          },
+          "engineHistory": {
+            "from": {
+              "boundary": 0,
+              "messageId": -1
+            },
+            "base": {
+              "blackboard": {
+                "values": {},
+                "versions": {},
+                "latched": {}
+              },
+              "activeCheckpointId": "mill",
+              "visitedAnchors": [
+                "mill"
+              ],
+              "visitedPath": [
+                "mill"
+              ],
+              "boundary": 0,
+              "checkpointStartedBoundary": 0,
+              "checkpointStartedAt": 1795830888145,
+              "checkpointStartedMessageId": -1,
+              "lastMessageId": -1,
+              "chatLength": 0
+            },
+            "log": [
+              {
+                "at": 1795830915915,
+                "boundary": 1,
+                "before": {
+                  "blackboard": {
+                    "values": {},
+                    "versions": {},
+                    "latched": {}
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 0,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": -1,
+                  "chatLength": 0
+                },
+                "after": {
+                  "blackboard": {
+                    "values": {},
+                    "versions": {},
+                    "latched": {}
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 1,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 1,
+                  "chatLength": 2
+                },
+                "fired": null,
+                "source": "gate",
+                "context": {
+                  "lastMessageId": 1,
+                  "chatLength": 2,
+                  "lastPlayerMessageId": 0
+                },
+                "queue": {
+                  "applied": [],
+                  "discarded": []
+                },
+                "evaluated": {}
+              },
+              {
+                "at": 1795830916204,
+                "boundary": 2,
+                "before": {
+                  "blackboard": {
+                    "values": {},
+                    "versions": {},
+                    "latched": {}
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 1,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 1,
+                  "chatLength": 2
+                },
+                "after": {
+                  "blackboard": {
+                    "values": {},
+                    "versions": {},
+                    "latched": {}
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 2,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 2,
+                  "chatLength": 3
+                },
+                "fired": null,
+                "source": "gate",
+                "context": {
+                  "lastMessageId": 2,
+                  "chatLength": 3,
+                  "lastPlayerMessageId": 0
+                },
+                "queue": {
+                  "applied": [],
+                  "discarded": []
+                },
+                "evaluated": {}
+              },
+              {
+                "at": 1795830954739,
+                "boundary": 3,
+                "before": {
+                  "blackboard": {
+                    "values": {},
+                    "versions": {},
+                    "latched": {}
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 2,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 2,
+                  "chatLength": 3
+                },
+                "after": {
+                  "blackboard": {
+                    "values": {
+                      "asked": true,
+                      "taken": true,
+                      "tension_current": 0
+                    },
+                    "versions": {
+                      "asked": 1,
+                      "taken": 1,
+                      "tension_current": 1
+                    },
+                    "latched": {
+                      "asked": true,
+                      "taken": true
+                    }
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 3,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 4,
+                  "chatLength": 5
+                },
+                "fired": null,
+                "source": "gate",
+                "context": {
+                  "lastMessageId": 4,
+                  "chatLength": 5,
+                  "lastPlayerMessageId": 3
+                },
+                "queue": {
+                  "applied": [
+                    {
+                      "source": "extractor",
+                      "origin": "e5853f89",
+                      "blackboardVersionSum": 0,
+                      "turnRange": {
+                        "from": 0,
+                        "to": 2
+                      },
+                      "deltas": [
+                        {
+                          "q": "asked",
+                          "v": true,
+                          "source": "extractor",
+                          "evidenceAt": 2
+                        },
+                        {
+                          "q": "taken",
+                          "v": true,
+                          "source": "extractor",
+                          "evidenceAt": 0
+                        },
+                        {
+                          "q": "tension_current",
+                          "v": 0,
+                          "source": "extractor",
+                          "evidenceAt": 2
+                        }
+                      ],
+                      "tensionLevels": [
+                        "calm"
+                      ],
+                      "outcomes": [
+                        {
+                          "ok": true,
+                          "key": "asked",
+                          "value": true,
+                          "version": 1
+                        },
+                        {
+                          "ok": true,
+                          "key": "taken",
+                          "value": true,
+                          "version": 1
+                        },
+                        {
+                          "ok": true,
+                          "key": "tension_current",
+                          "value": 0,
+                          "version": 1
+                        }
+                      ]
+                    }
+                  ],
+                  "discarded": []
+                },
+                "evaluated": {
+                  "asked": true,
+                  "taken": true,
+                  "tension_current": 0
+                }
+              },
+              {
+                "at": 1795831007608,
+                "boundary": 4,
+                "before": {
+                  "blackboard": {
+                    "values": {
+                      "asked": true,
+                      "taken": true,
+                      "tension_current": 0
+                    },
+                    "versions": {
+                      "asked": 1,
+                      "taken": 1,
+                      "tension_current": 1
+                    },
+                    "latched": {
+                      "asked": true,
+                      "taken": true
+                    }
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 3,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 4,
+                  "chatLength": 5
+                },
+                "after": {
+                  "blackboard": {
+                    "values": {
+                      "asked": true,
+                      "taken": true,
+                      "tension_current": 0.15
+                    },
+                    "versions": {
+                      "asked": 1,
+                      "taken": 1,
+                      "tension_current": 2
+                    },
+                    "latched": {
+                      "asked": true,
+                      "taken": true
+                    }
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 4,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 6,
+                  "chatLength": 7
+                },
+                "fired": null,
+                "source": "gate",
+                "context": {
+                  "lastMessageId": 6,
+                  "chatLength": 7,
+                  "lastPlayerMessageId": 5
+                },
+                "queue": {
+                  "applied": [
+                    {
+                      "source": "extractor",
+                      "origin": "b658ba15",
+                      "blackboardVersionSum": 3,
+                      "turnRange": {
+                        "from": 3,
+                        "to": 4
+                      },
+                      "deltas": [
+                        {
+                          "q": "tension_current",
+                          "v": 0.15,
+                          "source": "extractor",
+                          "evidenceAt": 4
+                        }
+                      ],
+                      "tensionLevels": [
+                        "tense"
+                      ],
+                      "outcomes": [
+                        {
+                          "ok": true,
+                          "key": "tension_current",
+                          "previous": 0,
+                          "value": 0.15,
+                          "version": 2
+                        }
+                      ]
+                    }
+                  ],
+                  "discarded": []
+                },
+                "evaluated": {
+                  "asked": true,
+                  "taken": true,
+                  "tension_current": 0.15
+                }
+              },
+              {
+                "at": 1795831007922,
+                "boundary": 5,
+                "before": {
+                  "blackboard": {
+                    "values": {
+                      "asked": true,
+                      "taken": true,
+                      "tension_current": 0.15
+                    },
+                    "versions": {
+                      "asked": 1,
+                      "taken": 1,
+                      "tension_current": 2
+                    },
+                    "latched": {
+                      "asked": true,
+                      "taken": true
+                    }
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 4,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 6,
+                  "chatLength": 7
+                },
+                "after": {
+                  "blackboard": {
+                    "values": {
+                      "asked": true,
+                      "taken": true,
+                      "tension_current": 0.15
+                    },
+                    "versions": {
+                      "asked": 1,
+                      "taken": 1,
+                      "tension_current": 2
+                    },
+                    "latched": {
+                      "asked": true,
+                      "taken": true
+                    }
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 5,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 7,
+                  "chatLength": 8
+                },
+                "fired": null,
+                "source": "gate",
+                "context": {
+                  "lastMessageId": 7,
+                  "chatLength": 8,
+                  "lastPlayerMessageId": 5
+                },
+                "queue": {
+                  "applied": [],
+                  "discarded": []
+                },
+                "evaluated": {
+                  "asked": true,
+                  "taken": true,
+                  "tension_current": 0.15
+                }
+              },
+              {
+                "at": 1795831079019,
+                "boundary": 6,
+                "before": {
+                  "blackboard": {
+                    "values": {
+                      "asked": true,
+                      "taken": true,
+                      "tension_current": 0.15
+                    },
+                    "versions": {
+                      "asked": 1,
+                      "taken": 1,
+                      "tension_current": 2
+                    },
+                    "latched": {
+                      "asked": true,
+                      "taken": true
+                    }
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 5,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 7,
+                  "chatLength": 8
+                },
+                "after": {
+                  "blackboard": {
+                    "values": {
+                      "asked": true,
+                      "taken": true,
+                      "tension_current": 0.255,
+                      "fled": true,
+                      "quest_rescue_closed": "abandoned"
+                    },
+                    "versions": {
+                      "asked": 1,
+                      "taken": 1,
+                      "tension_current": 3,
+                      "fled": 1,
+                      "quest_rescue_closed": 1
+                    },
+                    "latched": {
+                      "asked": true,
+                      "taken": true,
+                      "fled": true,
+                      "quest_rescue_closed": true
+                    }
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 6,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 9,
+                  "chatLength": 10
+                },
+                "fired": null,
+                "source": "gate",
+                "context": {
+                  "lastMessageId": 9,
+                  "chatLength": 10,
+                  "lastPlayerMessageId": 8
+                },
+                "queue": {
+                  "applied": [
+                    {
+                      "source": "extractor",
+                      "origin": "2c664ca2",
+                      "blackboardVersionSum": 4,
+                      "turnRange": {
+                        "from": 5,
+                        "to": 7
+                      },
+                      "deltas": [
+                        {
+                          "q": "fled",
+                          "v": true,
+                          "source": "extractor",
+                          "evidenceAt": 5
+                        },
+                        {
+                          "q": "tension_current",
+                          "v": 0.255,
+                          "source": "extractor",
+                          "evidenceAt": 6
+                        }
+                      ],
+                      "tensionLevels": [
+                        "tense"
+                      ],
+                      "outcomes": [
+                        {
+                          "ok": true,
+                          "key": "fled",
+                          "value": true,
+                          "version": 1
+                        },
+                        {
+                          "ok": true,
+                          "key": "tension_current",
+                          "previous": 0.15,
+                          "value": 0.255,
+                          "version": 3
+                        }
+                      ]
+                    }
+                  ],
+                  "discarded": []
+                },
+                "evaluated": {
+                  "asked": true,
+                  "taken": true,
+                  "tension_current": 0.255,
+                  "fled": true,
+                  "quest_rescue_closed": "abandoned"
+                }
+              },
+              {
+                "at": 1795831079437,
+                "boundary": 7,
+                "before": {
+                  "blackboard": {
+                    "values": {
+                      "asked": true,
+                      "taken": true,
+                      "tension_current": 0.255,
+                      "fled": true,
+                      "quest_rescue_closed": "abandoned"
+                    },
+                    "versions": {
+                      "asked": 1,
+                      "taken": 1,
+                      "tension_current": 3,
+                      "fled": 1,
+                      "quest_rescue_closed": 1
+                    },
+                    "latched": {
+                      "asked": true,
+                      "taken": true,
+                      "fled": true,
+                      "quest_rescue_closed": true
+                    }
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 6,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 9,
+                  "chatLength": 10
+                },
+                "after": {
+                  "blackboard": {
+                    "values": {
+                      "asked": true,
+                      "taken": true,
+                      "tension_current": 0.255,
+                      "fled": true,
+                      "quest_rescue_closed": "abandoned"
+                    },
+                    "versions": {
+                      "asked": 1,
+                      "taken": 1,
+                      "tension_current": 3,
+                      "fled": 1,
+                      "quest_rescue_closed": 1
+                    },
+                    "latched": {
+                      "asked": true,
+                      "taken": true,
+                      "fled": true,
+                      "quest_rescue_closed": true
+                    }
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 7,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 10,
+                  "chatLength": 11
+                },
+                "fired": null,
+                "source": "gate",
+                "context": {
+                  "lastMessageId": 10,
+                  "chatLength": 11,
+                  "lastPlayerMessageId": 8
+                },
+                "queue": {
+                  "applied": [],
+                  "discarded": []
+                },
+                "evaluated": {
+                  "asked": true,
+                  "taken": true,
+                  "tension_current": 0.255,
+                  "fled": true,
+                  "quest_rescue_closed": "abandoned"
+                }
+              },
+              {
+                "at": 1795831171887,
+                "boundary": 8,
+                "before": {
+                  "blackboard": {
+                    "values": {
+                      "asked": true,
+                      "taken": true,
+                      "tension_current": 0.255,
+                      "fled": true,
+                      "quest_rescue_closed": "abandoned"
+                    },
+                    "versions": {
+                      "asked": 1,
+                      "taken": 1,
+                      "tension_current": 3,
+                      "fled": 1,
+                      "quest_rescue_closed": 1
+                    },
+                    "latched": {
+                      "asked": true,
+                      "taken": true,
+                      "fled": true,
+                      "quest_rescue_closed": true
+                    }
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 7,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 10,
+                  "chatLength": 11
+                },
+                "after": {
+                  "blackboard": {
+                    "values": {
+                      "asked": true,
+                      "taken": true,
+                      "tension_current": 0.3285,
+                      "fled": true,
+                      "quest_rescue_closed": "abandoned"
+                    },
+                    "versions": {
+                      "asked": 1,
+                      "taken": 1,
+                      "tension_current": 4,
+                      "fled": 1,
+                      "quest_rescue_closed": 1
+                    },
+                    "latched": {
+                      "asked": true,
+                      "taken": true,
+                      "fled": true,
+                      "quest_rescue_closed": true
+                    }
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 8,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 12,
+                  "chatLength": 13
+                },
+                "fired": null,
+                "source": "gate",
+                "context": {
+                  "lastMessageId": 12,
+                  "chatLength": 13,
+                  "lastPlayerMessageId": 11
+                },
+                "queue": {
+                  "applied": [
+                    {
+                      "source": "extractor",
+                      "origin": "885b5945",
+                      "blackboardVersionSum": 7,
+                      "turnRange": {
+                        "from": 8,
+                        "to": 10
+                      },
+                      "deltas": [
+                        {
+                          "q": "tension_current",
+                          "v": 0.3285,
+                          "source": "extractor",
+                          "evidenceAt": 10
+                        }
+                      ],
+                      "tensionLevels": [
+                        "tense"
+                      ],
+                      "outcomes": [
+                        {
+                          "ok": true,
+                          "key": "tension_current",
+                          "previous": 0.255,
+                          "value": 0.3285,
+                          "version": 4
+                        }
+                      ]
+                    }
+                  ],
+                  "discarded": []
+                },
+                "evaluated": {
+                  "asked": true,
+                  "taken": true,
+                  "tension_current": 0.3285,
+                  "fled": true,
+                  "quest_rescue_closed": "abandoned"
+                }
+              },
+              {
+                "at": 1795831172959,
+                "boundary": 9,
+                "before": {
+                  "blackboard": {
+                    "values": {
+                      "asked": true,
+                      "taken": true,
+                      "tension_current": 0.3285,
+                      "fled": true,
+                      "quest_rescue_closed": "abandoned"
+                    },
+                    "versions": {
+                      "asked": 1,
+                      "taken": 1,
+                      "tension_current": 4,
+                      "fled": 1,
+                      "quest_rescue_closed": 1
+                    },
+                    "latched": {
+                      "asked": true,
+                      "taken": true,
+                      "fled": true,
+                      "quest_rescue_closed": true
+                    }
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 8,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 12,
+                  "chatLength": 13
+                },
+                "after": {
+                  "blackboard": {
+                    "values": {
+                      "asked": true,
+                      "taken": true,
+                      "tension_current": 0.3285,
+                      "fled": true,
+                      "quest_rescue_closed": "abandoned"
+                    },
+                    "versions": {
+                      "asked": 1,
+                      "taken": 1,
+                      "tension_current": 4,
+                      "fled": 1,
+                      "quest_rescue_closed": 1
+                    },
+                    "latched": {
+                      "asked": true,
+                      "taken": true,
+                      "fled": true,
+                      "quest_rescue_closed": true
+                    }
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 9,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 13,
+                  "chatLength": 14
+                },
+                "fired": null,
+                "source": "gate",
+                "context": {
+                  "lastMessageId": 13,
+                  "chatLength": 14,
+                  "lastPlayerMessageId": 11
+                },
+                "queue": {
+                  "applied": [],
+                  "discarded": []
+                },
+                "evaluated": {
+                  "asked": true,
+                  "taken": true,
+                  "tension_current": 0.3285,
+                  "fled": true,
+                  "quest_rescue_closed": "abandoned"
+                }
+              },
+              {
+                "at": 1795831264499,
+                "boundary": 10,
+                "before": {
+                  "blackboard": {
+                    "values": {
+                      "asked": true,
+                      "taken": true,
+                      "tension_current": 0.3285,
+                      "fled": true,
+                      "quest_rescue_closed": "abandoned"
+                    },
+                    "versions": {
+                      "asked": 1,
+                      "taken": 1,
+                      "tension_current": 4,
+                      "fled": 1,
+                      "quest_rescue_closed": 1
+                    },
+                    "latched": {
+                      "asked": true,
+                      "taken": true,
+                      "fled": true,
+                      "quest_rescue_closed": true
+                    }
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 9,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 13,
+                  "chatLength": 14
+                },
+                "after": {
+                  "blackboard": {
+                    "values": {
+                      "asked": true,
+                      "taken": true,
+                      "tension_current": 0.30495,
+                      "fled": true,
+                      "quest_rescue_closed": "abandoned"
+                    },
+                    "versions": {
+                      "asked": 1,
+                      "taken": 1,
+                      "tension_current": 5,
+                      "fled": 1,
+                      "quest_rescue_closed": 1
+                    },
+                    "latched": {
+                      "asked": true,
+                      "taken": true,
+                      "fled": true,
+                      "quest_rescue_closed": true
+                    }
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 10,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 15,
+                  "chatLength": 16
+                },
+                "fired": null,
+                "source": "gate",
+                "context": {
+                  "lastMessageId": 15,
+                  "chatLength": 16,
+                  "lastPlayerMessageId": 14
+                },
+                "queue": {
+                  "applied": [
+                    {
+                      "source": "extractor",
+                      "origin": "e6b445b1",
+                      "blackboardVersionSum": 8,
+                      "turnRange": {
+                        "from": 11,
+                        "to": 13
+                      },
+                      "deltas": [
+                        {
+                          "q": "tension_current",
+                          "v": 0.30495,
+                          "source": "extractor",
+                          "evidenceAt": 12
+                        }
+                      ],
+                      "tensionLevels": [
+                        "stirring"
+                      ],
+                      "outcomes": [
+                        {
+                          "ok": true,
+                          "key": "tension_current",
+                          "previous": 0.3285,
+                          "value": 0.30495,
+                          "version": 5
+                        }
+                      ]
+                    }
+                  ],
+                  "discarded": []
+                },
+                "evaluated": {
+                  "asked": true,
+                  "taken": true,
+                  "tension_current": 0.30495,
+                  "fled": true,
+                  "quest_rescue_closed": "abandoned"
+                }
+              },
+              {
+                "at": 1795831265179,
+                "boundary": 11,
+                "before": {
+                  "blackboard": {
+                    "values": {
+                      "asked": true,
+                      "taken": true,
+                      "tension_current": 0.30495,
+                      "fled": true,
+                      "quest_rescue_closed": "abandoned"
+                    },
+                    "versions": {
+                      "asked": 1,
+                      "taken": 1,
+                      "tension_current": 5,
+                      "fled": 1,
+                      "quest_rescue_closed": 1
+                    },
+                    "latched": {
+                      "asked": true,
+                      "taken": true,
+                      "fled": true,
+                      "quest_rescue_closed": true
+                    }
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 10,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 15,
+                  "chatLength": 16
+                },
+                "after": {
+                  "blackboard": {
+                    "values": {
+                      "asked": true,
+                      "taken": true,
+                      "tension_current": 0.30495,
+                      "fled": true,
+                      "quest_rescue_closed": "abandoned"
+                    },
+                    "versions": {
+                      "asked": 1,
+                      "taken": 1,
+                      "tension_current": 5,
+                      "fled": 1,
+                      "quest_rescue_closed": 1
+                    },
+                    "latched": {
+                      "asked": true,
+                      "taken": true,
+                      "fled": true,
+                      "quest_rescue_closed": true
+                    }
+                  },
+                  "activeCheckpointId": "mill",
+                  "visitedAnchors": [
+                    "mill"
+                  ],
+                  "visitedPath": [
+                    "mill"
+                  ],
+                  "boundary": 11,
+                  "checkpointStartedBoundary": 0,
+                  "checkpointStartedAt": 1795830888145,
+                  "checkpointStartedMessageId": -1,
+                  "lastMessageId": 16,
+                  "chatLength": 17
+                },
+                "fired": null,
+                "source": "gate",
+                "context": {
+                  "lastMessageId": 16,
+                  "chatLength": 17,
+                  "lastPlayerMessageId": 14
+                },
+                "queue": {
+                  "applied": [],
+                  "discarded": []
+                },
+                "evaluated": {
+                  "asked": true,
+                  "taken": true,
+                  "tension_current": 0.30495,
+                  "fled": true,
+                  "quest_rescue_closed": "abandoned"
+                }
+              }
+            ]
+          },
+          "visitedPath": [
+            "mill"
+          ],
+          "boundary": 11
+        }
+      ]
+    }
+  ]
+}

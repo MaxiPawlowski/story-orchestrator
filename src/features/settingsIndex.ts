@@ -1,0 +1,168 @@
+import { STORY_FEATURE_IDS } from "@engine/featurePolicy";
+import { FEATURE_CONTROLS } from "@runtime/featureControls";
+import { DEVICE_SETTING_PATHS } from "@runtime/deviceSettings";
+import type { WorkspaceIntent } from "@runtime/workspaceNavigation";
+import { FEATURE_INSTALL_HOMES, settingIntent, WORKSPACE_PAGES, workspaceCrumb } from "@runtime/workspaceRoutes";
+import { deviceControlId } from "@runtime/deviceSettings";
+import { AUTHOR_JUDGE_USES, BUILT_JUDGE_USES } from "@judge/settings";
+import { JUDGE_USE_COPY } from "@judge/useCopy";
+import { judgeUseControlId } from "@judge/useRows";
+import { SETTING_COPY, type SettingCopy } from "./settingsCopy";
+
+export interface SettingsSearchEntry {
+  id: string;
+  label: string;
+  description: string;
+  crumb: string;
+  intent: WorkspaceIntent;
+  text: string;
+}
+
+export const SETTING_CONTROLS: Record<string, string> = {
+  "copilot.ask": "so-copilot-ask",
+  "copilot.askStarters": "so-copilot-ask-starters",
+  "copilot.tryLine": "so-copilot-try-line",
+  "copilot.regexLint": "so-copilot-regex-lint",
+  "copilot.situationRecipes": "so-copilot-situation-recipes",
+  "copilot.enabled": "so-copilot-enabled",
+  "display.announceTransitions": "so-announce-transitions",
+  "display.briefing": "so-briefing-enabled",
+  "display.briefingDraft": "so-briefing-draft",
+  "display.compactThoughts": "so-compact-thoughts",
+  "display.regenerateOwnRows": "so-regenerate-own-rows",
+  "display.hudEnabled": "so-hud-enabled",
+  "display.inChat.because": "so-in-chat-because",
+  "display.backdrop.enabled": "so-backdrop-enabled",
+  "display.backdrop.effects": "so-backdrop-effects",
+  "display.backdrop.parallax": "so-backdrop-parallax",
+  "display.backdrop.loops": "so-backdrop-loops",
+  "display.backdrop.intensity": "so-backdrop-intensity",
+  "display.backdrop.dimBehindChat": "so-backdrop-dim",
+  "display.inChat.chips": "so-in-chat-chips",
+  "display.inChat.discovery": "so-in-chat-discovery",
+  "display.inChat.dividers": "so-in-chat-dividers",
+  "display.inChat.gateMeter": "so-in-chat-gate-meter",
+  "display.inChat.questAccept": "so-in-chat-quest-accept",
+  "display.inline.level": "so-inline-level",
+  "display.inline.window": "so-inline-window",
+  "display.inline.categories": "so-inline-categories",
+  "display.playerSetup": "so-player-setup-enabled",
+  "display.yourMove": "so-your-move-enabled",
+  "extraction.fallbackProfileId": "so-extraction-fallback",
+  "extraction.profileId": "so-extraction-profile",
+  "extraction.profiles": "so-role-profiles",
+  "image.automaticRoute": "so-image-automatic-route",
+  "image.automation.everyN": "so-image-every-n",
+  "image.automation.mode": "so-image-mode",
+  "image.backend": "so-image-backend",
+  "image.comfyUrl": "so-image-comfy-url",
+  "image.directorProfileId": "so-image-profile",
+  "image.enabled": "so-image-enabled",
+  "image.safeMode": "so-image-safe-mode",
+  "judge.enabled": "so-judge-enabled",
+  "judge.expansion.pick": "so-judge-expansion-pick",
+  "judge.expansion.variants": "so-judge-expansion-variants",
+  "memory.chapters.chronicleTokens": "so-chapter-budget",
+  "memory.epistemicLedgerCapable": "so-epistemic-capable",
+  "memory.copierFilter": "so-copier-filter",
+  "sprites.blink": "so-sprite-blink",
+  "sprites.breathing": "so-sprite-breathing",
+  "sprites.effects": "so-sprite-effects",
+  "sprites.enabled": "so-sprite-enabled",
+  "sprites.focus": "so-sprite-focus",
+  "sprites.liveHead": "so-live-head-enabled",
+  "sprites.liveHeadFrames": "so-live-head-frames",
+  "sprites.mouth": "so-sprite-mouth",
+  "sprites.onDemand": "so-sprite-on-demand",
+  "sprites.poses": "so-sprite-poses",
+  "sprites.profileId": "so-sprite-profile",
+  "sprites.stage": "so-sprite-stage",
+  "talk.keepLastQuestion": "so-keep-last-question",
+  "talk.gazeRepair": "so-gaze-repair",
+  "talk.dashRepair": "so-dash-repair",
+  "talk.crossVoiceTrim": "so-cross-voice-trim",
+  "talk.dryNames": "so-dry-names",
+  "worldInfo.gatingMode": "so-wi-gating-mode",
+  "worldInfo.lorePins": "so-wi-lore-pins",
+  "worldInfo.seededChance": "so-wi-seeded-chance",
+  "worldInfo.budgetEvidence": "so-wi-budget-evidence",
+  "worldInfo.lexicalFallback": "so-wi-lexical-fallback",
+  "worldInfo.lexicalPrefilter": "so-wi-lexical-prefilter",
+  "worldInfo.lexicalTiebreak": "so-wi-lexical-tiebreak",
+  "worldInfo.holdRound": "so-wi-hold-round",
+  "worldInfo.preferKnown": "so-wi-prefer-known",
+  "worldInfo.loreLifetime": "so-wi-lore-lifetime",
+  "worldInfo.loreWhile": "so-wi-lore-while",
+  "worldInfo.loreState": "so-wi-lore-state",
+  "worldInfo.loreAliases": "so-wi-lore-aliases",
+  "worldInfo.editorMerge": "so-wi-editor-merge",
+  "memory.historyNotes": "so-history-notes",
+  "memory.outwardNarration": "so-outward-narration",
+  "memory.recapOutsideWindow": "so-recap-outside-window",
+  "memory.mentionLedger": "so-mention-ledger",
+  "memory.strengthRetention": "so-strength-retention",
+  "memory.retrievalQuery": "so-retrieval-query",
+  "memory.neighbourRead": "so-neighbour-read",
+  "memory.readKeys": "so-read-keys",
+  "memory.relationRows": "so-relation-rows",
+  "memory.socialActs": "so-social-acts",
+  "memory.durableField": "so-durable-field",
+  "talk.swipeContrast": "so-swipe-contrast",
+  "pacing.pathArc": "so-authoring-path-arc",
+  "pacing.stuckLadder": "so-authoring-stuck-ladder",
+  "pacing.engagement": "so-authoring-engagement",
+  "stagecraft.livingLeads": "so-authoring-living-leads",
+  "stagecraft.livingCandidates": "so-authoring-living-candidates",
+};
+
+const AUTHOR_SETTINGS: ReadonlySet<string> = new Set(["worldInfo.lorePins", "worldInfo.seededChance", "worldInfo.budgetEvidence", "worldInfo.lexicalFallback",
+  "worldInfo.lexicalPrefilter", "worldInfo.lexicalTiebreak", "worldInfo.holdRound", "worldInfo.preferKnown",
+  "worldInfo.loreLifetime", "worldInfo.loreWhile", "worldInfo.loreState", "worldInfo.loreAliases", "memory.historyNotes", "memory.outwardNarration", "talk.swipeContrast",
+  "memory.mentionLedger", "memory.strengthRetention", "memory.retrievalQuery", "memory.recapOutsideWindow", "pacing.pathArc",
+  "pacing.stuckLadder", "pacing.engagement", "stagecraft.livingLeads", "stagecraft.livingCandidates",
+  "memory.neighbourRead", "memory.readKeys", "memory.relationRows", "memory.socialActs", "memory.durableField"]);
+
+const firstSentence = (text: string): string => /^(.+?[.!?])(\s|$)/.exec(text)?.[1] ?? text;
+const copyOf = (key: string): SettingCopy | undefined => (SETTING_COPY as Record<string, SettingCopy>)[key];
+
+const entry = (id: string, label: string, description: string, intent: WorkspaceIntent, leaf = label): SettingsSearchEntry => {
+  const crumb = workspaceCrumb(intent, leaf);
+  return { id, label, description, crumb, intent, text: `${label} ${description} ${crumb}`.toLowerCase() };
+};
+
+export const buildSettingsIndex = (authorView: boolean): SettingsSearchEntry[] => {
+  const pages = WORKSPACE_PAGES.orchestrator.map((page) =>
+    entry(`page:${page.id}`, page.label, page.description ?? "", { context: "orchestrator", page: page.id }, page.label));
+  const listed = STORY_FEATURE_IDS.filter((feature) => !FEATURE_INSTALL_HOMES[feature]);
+  const featurePaths = new Set(listed.flatMap((feature) => FEATURE_CONTROLS[feature].controls.map((control) => control.path)));
+  const features = listed.flatMap((feature) => {
+    const config = FEATURE_CONTROLS[feature];
+    return config.controls.map((control) => {
+      const copy = copyOf(control.path);
+      const label = control.field === "enabled" ? config.name : `${config.name}: ${control.label}`;
+      const intent: WorkspaceIntent = { context: "orchestrator", page: "features", feature, control: `so-feature-${feature}-${control.field}` };
+      return entry(`feature:${feature}.${control.field}`, label, control.field === "enabled" ? config.description : firstSentence(copy?.help ?? config.description),
+        intent, control.field === "enabled" ? config.name : `${config.name} › ${control.label}`);
+    });
+  });
+  const settings = Object.entries(SETTING_CONTROLS).filter(([key]) => !featurePaths.has(key) && (authorView || !AUTHOR_SETTINGS.has(key))).flatMap(([key, control]) => {
+    const copy = copyOf(key);
+    return copy ? [entry(`setting:${key}`, copy.label, firstSentence(copy.help), settingIntent(control))] : [];
+  });
+  const judge = BUILT_JUDGE_USES.filter((use) => authorView || !AUTHOR_JUDGE_USES.includes(use)).map((use) =>
+    entry(`judge:${use}`, JUDGE_USE_COPY[use].label, firstSentence(JUDGE_USE_COPY[use].description), { context: "orchestrator", page: "judge", control: judgeUseControlId(use) }));
+  const device = DEVICE_SETTING_PATHS.flatMap((path) => {
+    const copy = copyOf(path);
+    const control = deviceControlId(path);
+    return copy ? [entry(`device:${path}`, `${copy.label} on this device`, "Use a different value in this browser only.", settingIntent(control))] : [];
+  });
+  return [...pages, ...features, ...settings, ...judge, ...device];
+};
+
+export const searchSettings = (index: readonly SettingsSearchEntry[], query: string, limit = 12): SettingsSearchEntry[] => {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return index.filter((item) => words.every((word) => item.text.includes(word)))
+    .map((item) => ({ item, score: words.reduce((sum, word) => sum + (item.label.toLowerCase().includes(word) ? 2 : 0), 0) }))
+    .sort((left, right) => right.score - left.score).slice(0, limit).map(({ item }) => item);
+};

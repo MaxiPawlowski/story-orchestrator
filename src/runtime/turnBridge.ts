@@ -17,6 +17,8 @@ export const NON_TURN_MESSAGE_TYPES: ReadonlySet<string> = new Set(["first_messa
 
 export const CONTINUE_MESSAGE_TYPES: ReadonlySet<string> = new Set(["continue", "appendFinal"]);
 
+export const MUTATION_MESSAGE_TYPES: ReadonlySet<string> = new Set(["swipe", "regenerate"]);
+
 export const isTurnMessageType = (type: unknown): boolean => typeof type !== "string" || !NON_TURN_MESSAGE_TYPES.has(type);
 
 export const hostMessageId = (value: unknown): number | null => {
@@ -27,6 +29,9 @@ export const hostMessageId = (value: unknown): number | null => {
 };
 
 const keyMessageId = (key: string) => Number(key.split(":")[0]);
+
+const cutForDeepSwipe = (chat: readonly unknown[] | undefined): boolean =>
+  (chat ?? []).some((row) => (row as { extra?: { isDeepSwipeTemp?: unknown } } | undefined)?.extra?.isDeepSwipeTemp === true);
 
 type SwipeRow = { is_user?: unknown; is_system?: unknown; swipes?: unknown; swipe_id?: unknown };
 
@@ -73,6 +78,7 @@ export class TurnBridge {
   private draining: { run: RunGuard | null } | null = null;
   private lastRenderedAt = 0;
   private readonly turnKeys = new Set<string>();
+  private readonly marked = new Set<number>();
   private readonly identity = new ChatIdentity();
   private loadedChat: LoadedChat | null = null;
   private flushTimer: ReturnType<typeof setTimeout> | null = null;
@@ -92,7 +98,7 @@ export class TurnBridge {
       { eventName: "GROUP_WRAPPER_FINISHED", handler: () => void this.flushPending() },
       { eventName: "MESSAGE_RECEIVED", handler: (messageId, type) => void this.onRenderedReply(type, messageId) },
       { eventName: "CHARACTER_MESSAGE_RENDERED", handler: (messageId, type) => void this.onRenderedReply(type, messageId) },
-      { eventName: "MESSAGE_SENT", handler: () => { clearRegeneration(); this.refreshIdentity(); void this.releaseStopped(); } },
+      { eventName: "MESSAGE_SENT", handler: () => { clearRegeneration(); this.marked.clear(); this.refreshIdentity(); void this.releaseStopped(); } },
       { eventName: "MESSAGE_SWIPE_DELETED", handler: () => this.refreshIdentity() },
       { eventName: "MESSAGE_SWIPED", handler: (messageId) => this.onMutation(messageId, "swipe") },
       { eventName: "MESSAGE_EDITED", handler: (messageId) => void this.onMutation(messageId, "edit") },
@@ -155,6 +161,7 @@ export class TurnBridge {
     this.cancelFlushPoll();
     this.pending = [];
     this.turnKeys.clear();
+    this.marked.clear();
     this.identity.clear();
     this.lastRenderedAt = 0;
   }
@@ -165,12 +172,14 @@ export class TurnBridge {
   }
 
   private async onRenderedReply(type: unknown, messageId?: unknown) {
+    if (cutForDeepSwipe(getContext().chat as unknown[] | undefined)) return;
     const regenerated = regeneratingMessage();
     clearRegeneration();
     this.refreshIdentity();
     if (!isTurnMessageType(type)) return;
     const now = Date.now();
     const id = hostMessageId(messageId);
+    if (id !== null && this.olderUnmarked(id, type, regenerated)) return;
     if (id !== null && id !== regenerated) noteRenderAnchor(id, this.manager.getEngineState?.()?.lastMessageId);
 
     if (id !== null) {
@@ -199,6 +208,14 @@ export class TurnBridge {
 
     this.lastRenderedAt = now;
     await this.enqueueBoundary(id, true, type);
+  }
+
+  private olderUnmarked(id: number, type: unknown, regenerated: number | null): boolean {
+    const marked = this.marked.delete(id);
+    if (marked || id === regenerated || (typeof type === "string" && MUTATION_MESSAGE_TYPES.has(type))) return false;
+    const last = hostMessageId(this.manager.getEngineState?.()?.lastMessageId);
+    const rows = (getContext().chat as unknown[] | undefined)?.length ?? 0;
+    return last !== null && id < last && id < rows - 1;
   }
 
   private async enqueueBoundary(id: number | null, afterSpeak: boolean, type?: unknown) {
@@ -301,6 +318,7 @@ export class TurnBridge {
     }
     const edited = kind === "edit" || kind === "update";
     if (edited && this.save?.unchanged(messageId)) return;
+    if (kind !== "delete") this.marked.add(messageId);
     const recommit = kind === "swipe" && isStoredSwipeReply(getContext().chat as unknown[] | undefined, messageId);
     if (kind === "swipe" && !recommit) noteRegeneration(messageId);
     const decoded = kind === "delete" ? this.decodeDelete(messageId) : null;

@@ -175,3 +175,39 @@ describe("the save's own evidence (v2.3 plan 06)", () => {
     expect(saveWasLost(recovered.health())).toBe(false);
   });
 });
+
+describe("v3.0 64 A3: a save whose body could not be read", () => {
+  const unreadable = "the chat save's body was not text";
+  const deps = (serverHolds: number | null, start: SaveHealth) => {
+    let health = start;
+    let reads = 0;
+    const journaled: string[] = [];
+    const value: SaveEvidenceDeps = {
+      health: () => health,
+      observe: async () => ({ requested: true, status: 200, ok: true, timedOut: false, failed: false, unreadable }),
+      readBack: async () => { reads += 1; return serverHolds; },
+      onWrite: (next) => { health = next; },
+      journal: (summary) => journaled.push(summary),
+      now: () => at,
+    };
+    return { value, reads: () => reads, journaled, health: () => health };
+  };
+
+  it("is read back even after a save that landed, and saveHealth says the body was unreadable", async () => {
+    const h = deps(12, { ...createSaveHealth(), lastOutcome: "applied", lastAppliedBoundary: 11 });
+    const result = await recordSaveEvidence(h.value, 12);
+    expect(h.reads()).toBe(1);
+    expect(result.unsaved).toBe(false);
+    expect(h.health()).toMatchObject({ lastOutcome: "applied", lastAppliedBoundary: 12, lastReason: expect.stringContaining(unreadable) });
+    expect(h.journaled).toEqual(["save body could not be read"]);
+  });
+
+  it("a read-back showing an older state is still a lost write, and names the unreadable body too", async () => {
+    const h = deps(11, { ...createSaveHealth(), lastOutcome: "applied", lastAppliedBoundary: 11 });
+    const result = await recordSaveEvidence(h.value, 12);
+    expect(result.unsaved).toBe(true);
+    expect(saveWasLost(h.health())).toBe(true);
+    expect(h.health().lastReason).toEqual(expect.stringContaining("older state"));
+    expect(h.health().lastReason).toEqual(expect.stringContaining(unreadable));
+  });
+});
