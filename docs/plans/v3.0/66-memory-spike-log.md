@@ -36,7 +36,9 @@ stage 1 Vast spend on 2026-11-28.
 | Stage 1 rows | done 2026-11-28: control stable; K1 FAIL (stopped x2); K3 FAIL (claims, new-row precision) despite +0.22; K4 measurable floors met (+0.14 headline, +0.12 any tier), intents floor owed; K2 re-ask FAIL (7/20 still leak); A1 = the intents12 cause, D4 neutral | §Stage 1 run log below, 66 §Stage 1 record |
 | Stage 2 prep | built (CPU): K4a product option (off) with attribution rule, product = driver proven by selftest; K3a; K2c; floors declared | 66 §8, §Stage 2 run log below |
 | K2 held-list coverage | done: 0 of 7 gated leaks had their secret in the held list at the write; gate removes what the list holds | 66 §8.2 |
-| Stage 2 rows | not run (~6 box hours planned) | 66 §8.4 |
+| R-perm, K2s, memoryVerify scoring | built (CPU), coordinator input from the §9 brainstorm | 66 §8.1 |
+| Replay vs product gap (C3) | done: union of ~10 recorded reads a window any tier 0.70; one read 0.42; replay 0.33 | 66 §8.2a |
+| Stage 2 rows | not run (~7 box hours planned; Sol steps wait for quota) | 66 §8.4 |
 
 ## Timeline
 
@@ -191,10 +193,18 @@ Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline r
   leaks covered at their write (3 only as one-subject knowledge rows, 1 tagged `[hiding]` one boundary later, 3 with no matching
   epistemic row); 2 of 16 control leaks covered, both fixed by the gate. One-subject widening rejected on CPU: 89-160 of 382 writes
   changed, kept text 0.71-0.86 (< 0.9). Evidence `evidence/memory-eval/s2-k2-coverage-drop.json`, `s2-tools/`.
+- 2026-11-28, coordinator input from the brainstorm (branch `v3.0-66-brainstorm` §9): R-perm built as product option
+  `memory.permanentFacts` (off) + `score-answers --perm` (stage 1 control GPU 0 r1 reproduced: headline 36 -> 49 of 248); `verify-answers`
+  (product memoryVerify via TypeSafe; dry plumbing 58 items / 334 lines / 58 calls); K2s cited-row summaries in `k2-replay` (fake-endpoint
+  plumbing: 372 rebuilt, 10 writes without rows, ~22 rows offered a write); self-consistency dropped. Sol/Astra quota exhausted: Sol steps wait.
+- 2026-11-28, C3 replay vs product gap (CPU, `score-recorded-reads`): all recorded reads overlapping each eval window (10.66 a window,
+  4 windows uncovered): headline 0.556 (138/248), any tier 0.70 (220/313), violated 78; `--perm` headline 0.589. One best-overlap read
+  per window: headline 0.282, any tier 0.415, violated 42. Replay control: 0.13-0.16 / 0.31-0.35. Most of the gap is repetition (each
+  message read ~10 times in play).
 
 ## Open
 
-- Stage 2 box rows (66 §8.4, ~6 box hours): waiting for a GPU slot. Stage 2 decision: no arm passed every floor. Candidate: K4 as a product option behind a switch, then the live suite x3 for
+- Stage 2 box rows (66 §8.4, ~7 box hours; Sol steps wait for the opencode quota; C4 store replay and the S2-7 replay mode not built): waiting for a GPU slot. Stage 2 decision: no arm passed every floor. Candidate: K4 as a product option behind a switch, then the live suite x3 for
   its intents floor and a claim-attribution check (K3 and K4 both triple unattributed-claim violations). K3 needs its added-fact
   precision (0.73) and claims fixed before a rerun. K2 needs held-list coverage (7/20 still leak) before a rerun.
 - Owner: the ~0.02 GPU 1 offset against GPU 0 in the control repeat (S1-1 note) was not treated as an environment stop.

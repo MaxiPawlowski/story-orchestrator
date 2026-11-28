@@ -245,6 +245,9 @@ export const SETTING_COPY_TOOLS = {
   "memory.relationRows": copy("Relations with several partners (trial)",
     "The story read may record standing relations between two named people or things; one can hold a relation to several others, an ended one "
       + "stays as history, opposites are queued as a conflict. Not rated yet."),
+  "memory.permanentFacts": copy("Permanent memories with the lasting facts (trial, off)",
+    "A memory the story read marks expiration=permanent is kept with the lasting facts whatever its type (a revelation, a detail). Same prompt, no extra "
+      + "model call; only where the memory is kept changes. Off until the memory spike measures it. Not rated yet."),
   "memory.focusedPasses": copy("Three focused story reads (trial, off)",
     "The story read asks three times over the same prompt, each time for one kind of line: changes and facts, who knows what, then memories and arcs; "
       + "fact and memory lines must name who said a claim, and a private telling stays with the one who heard it. Three model calls a read (about 1.65x the read "

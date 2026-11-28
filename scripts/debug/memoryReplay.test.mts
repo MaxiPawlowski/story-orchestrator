@@ -5,7 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   addedFactVerdict, adjudicationPack, adjudicationVerdicts, applyVerify, applyVerifyAttributed, armOf, heldCovers, K3A_ADD, K4_FOCUS, K4A_ATTRIBUTION, K4A_FOCUS,
-  k2PrivacyPrompt, k3aVerifyPrompt, privacyItems, transcriptMessages, ARMS, arcsBefore, beforeOutput, complete, entriesBefore, epistemicBefore, experimentBanner, experimentKind, firedAt,
+  citedSummary, k2CitedPrompt, k2PrivacyPrompt, k3aVerifyPrompt, noteLines, privacyItems, transcriptMessages, withoutLines, ARMS, arcsBefore, beforeOutput, complete, entriesBefore, epistemicBefore, experimentBanner, experimentKind, firedAt,
   gateSummary, k2ReaskPrompt, k3VerifyPrompt, k4Keeps, ledgerBefore, modelCalls, negativeHitsInSummaries, paritySample, paritySummary, payloadFor, promptParity, promptSections,
   readPayloads, recordedReads, scopeKeysNear, stateAt, storeClock, summaryWrites, windowReadAt, wirePrompt, wireTemplate, withDurableField,
   type FetchLike, type HistoryJson, type MemoryEntryJson, type RecordedRead,
@@ -219,6 +219,21 @@ test('66 K2c: the privacy read lists private tellings as held items; coverage is
   assert.equal(heldCovers([{ holder: 'Ana', content: 'the map is fake' }], [['map'], ['fake', 'forged']]), true);
   assert.equal(heldCovers([{ holder: 'Ana', content: 'the map is real' }], [['map'], ['fake']]), false);
   await assert.rejects(ARMS.K2c.run(context()), /k2-replay --arm K2c/);
+});
+
+test('66 memoryVerify in scoring: note lines carry their index and text; dropped lines leave the answer', () => {
+  const answer = '<think>x</think>\nDELTA q=a value=1 evidence="e"\nFACT importance=2 text="Ana owns the mill" evidence="mill"\nMEMORY type=detail importance=1 expiration=scene text="A red door" evidence="door"\nSCENE_NONE';
+  const clean = (raw: string) => raw.replace(/<think>[\s\S]*?<\/think>\n?/, '');
+  assert.deepEqual(noteLines(answer, clean), [{ at: 1, text: 'Ana owns the mill' }, { at: 2, text: 'A red door' }]);
+  assert.equal(withoutLines(answer, new Set([1]), clean), 'DELTA q=a value=1 evidence="e"\nMEMORY type=detail importance=1 expiration=scene text="A red door" evidence="door"\nSCENE_NONE');
+});
+
+test('66 K2s: a summary rebuilt from numbered resting rows keeps only sentences that cite a listed row', async () => {
+  assert.match(k2CitedPrompt(['Ana paid the toll.', 'The ferry left.']), /^\[SUMMARY FROM NOTES[\s\S]*\[r1\] Ana paid the toll\.\n\[r2\] The ferry left\.\n\nOutput:$/);
+  assert.match(k2CitedPrompt([]), /\(none\)/);
+  assert.deepEqual(citedSummary('Ana paid the toll [r1]. Then the ferry left [r2, r9]. Ben was secretly the heir. A ghost appeared [r7].', 2),
+    { text: 'Ana paid the toll. Then the ferry left.', kept: 2, dropped: 2 });
+  await assert.rejects(ARMS.K2s.run(context()), /k2-replay --arm K2s/);
 });
 
 test('66 K2: a restating summary is re-asked once with the held list, then loses what still restates; adjudication parses per item', async () => {

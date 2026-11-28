@@ -1,7 +1,8 @@
 # v3.0 66 — Memory extraction spike, stage 0: diagnosis and a bigger measuring stick
 
 Status 2026-11-28 (later): stage 2 prep BUILT on branch `v3.0-66-s2` (CPU only): K4a as product option `memory.focusedPasses`
-(off), K3a, K2c, K2 held-list finding, floors and run plan (§8); not run. Status 2026-11-28: stage 1 RUN on Vast (3.7 box hours): no arm passes every floor; K4 meets every measurable floor (intents owed),
+(off), R-perm as `memory.permanentFacts` (off), K3a, K2c, K2s, memoryVerify scoring, K2 held-list finding, replay-vs-product gap,
+floors and run plan (§8); not run. Status 2026-11-28: stage 1 RUN on Vast (3.7 box hours): no arm passes every floor; K4 meets every measurable floor (intents owed),
 K3 fails claims and new-row precision, K1 and K2 fail (§Stage 1 record). Status 2026-11-27: stage 0 DONE (diagnosis, tooling,
 eval set, designs). Nothing in the product changed. Stage 1 (§6) was then a plan,
 not run. No GPU, no model lane, no owner ST touched. Branch `v3.0-66-memory-spike` (worktree `C:\dev\so-66-memory`).
@@ -628,6 +629,22 @@ stage 2 output exists.
   write's last 16 source messages and the summary (`k2PrivacyPrompt`) lists private tellings as `[hiding] Teller from Target | thing`;
   those items join the held list (`heldFromItems`: content words minus cast and named-person words, kept from everyone), then the K2
   gate runs (re-ask once with the joined list, then drop). Output `k2c-replay.json`, adjudication `k2c-adjudication/`.
+- **R-perm = product option `memory.permanentFacts`** (`#so-permanent-facts`, default **off**; spike arm like K4a), from the parallel
+  brainstorm (§9.1 #1 on branch `v3.0-66-brainstorm`): a parse rule, no prompt change. A MEMORY line marked `expiration=permanent` is
+  filed in the facts tier whatever its type (`memory/parse.ts` `tierOf`; a `durable=` mark, when K1 is on, decides first). Threaded as
+  `readTags.permanent` (parse only; the contract hash records it). `score-answers --perm` scores any run with the rule, so every stage 2
+  run is scored both ways at no box cost. Reproduced here on stage 1 control GPU 0 r1: headline 36 -> 49 of 248 (0.145 -> 0.198).
+- **K2s** (`k2-replay --arm K2s --endpoint <url>`, brainstorm §9.2 #10a, the 61 E1 shape): each summary write rebuilt from the shared
+  rows only (live, untagged, not summary or epistemic, sourced in the write's last 16 messages) that pass the resting filter of the held
+  set at the write, numbered, no transcript; every sentence must cite a row (`[r1, r3]`), an uncited sentence is dropped
+  (`citedSummary`). One model call per write, as K2c. A private telling stored as a tagged row can then never reach a summary.
+  Side by side with K2c on the same adjudication sample. (In its output `held` / `withHeldList` count the rows offered, not held items.)
+- **memoryVerify in the scoring** (`verify-answers <run-dir> [--dry]`, brainstorm §9.2 #11): the product's own judge (TypeSafe,
+  `judge/memory.ts` `buildVerifyRequest`, chunks of `VERIFY_MAX_LINES_PER_CALL`, `verifyVerdict`) over every FACT/MEMORY line of a run,
+  against that item's prompt transcript; lines it drops leave the answer, written to `<run>-verified/` (run.json + `verify-drops.json`),
+  then scored as any run. The product runs this judge by default before storing; stage 1 scored without it. Deviation from the product
+  call: `cast` = the transcript's speakers (the roster is not in the run dir). Dry plumbing on stage 1 K3 r1: 58 items, 334 lines,
+  58 calls, score unchanged (dry answers keep everything).
 - Every k2-replay now reports **held-list coverage** per lexical hit (`recordedCovers`: a held item at the write states the label,
   needle matcher; `listCovers` with the privacy items) and, when adjudicating, `gatedLeaksCovered` / `controlLeaksRecordedCovered`.
 
@@ -650,6 +667,20 @@ then), held set = `heldAt` (what the gate tests); matched against the label by n
 - Coverage on all lexical hits (drop-only replay on this tree, same counts as stage 0/1: 382 writes, 247 with a held list, 54 cut,
   hits 27 -> 15): held list covers 5 of 34 hits.
 
+### 8.2a Replay vs product gap (brainstorm §9.4 C3, CPU)
+
+`score-recorded-reads` scores the recorded product reads alone, answer-only, with the same labels and matcher (historical builds,
+`evidence/memory-eval/score-recorded-reads*.json`):
+- Every recorded read overlapping an eval window (10.66 reads a window on average; 4 of 58 windows have none): headline 138/248 = 0.556,
+  any tier 220/313 = 0.70, negatives violated 78/162. With `--perm`: headline 0.589.
+- Only the one recorded read overlapping each window most (`--one`): headline 70/248 = 0.282, any tier 130/313 = 0.415, violated 42.
+- Replay control (one read over the whole 8-message window, today's renderer): headline 0.13-0.16, any tier 0.31-0.35, violated 29-35.
+So most of the gap is repetition: the product reads each message about ten times (cadence windows overlap, rereads), and the union of
+those attempts is what reaches the store; a single recorded read sits between the two (~0.42 any tier against ~0.33), the rest being
+the historical builds' prompts and shorter windows. Stage 2 floors stay valid as paired comparisons (same windows, same renderer), but
+they measure single-attempt recall, a harder task than the store's. An arm whose gain comes from repeat-like variance (K4a's three passes)
+may shrink in play, where rereads already supply some of it; S2-7 measures product-length windows to check.
+
 ### 8.3 Declared floors (written before any stage 2 output)
 
 Scoring as stage 1: eval set, answer-only `score-answers`, arms x3 vs control x3 run on the same GPU, per-label majority of 3, paired
@@ -668,34 +699,59 @@ violated when its majority of 3 is violated (`negativeViolations`).
 - **K3a**: headline >= control + 0.10 (CI, sign p < 0.05); any-tier >= control; claim labels violated <= control + 2 and secret labels
   <= control + 2; precision of the added FACT lines that survive the gate >= 0.8 on a fresh Sol check of 30 (spread over 3 runs, none
   from stage 1's sample); share of added facts dropped by the gate reported.
+- **Every run is scored twice** (shipped parse and `--perm`) and, for K3a, K4a and control, also after `verify-answers` (the product's
+  memoryVerify). The verdict for an arm uses the same scoring on both sides (arm-verified vs control-verified, arm-perm vs control-perm);
+  the shipped-parse, no-judge comparison is reported alongside.
+- **R-perm** (on stage 2's control x3 answers, rescored): headline >= control + 0.03 with CI lower bound > 0; claim labels violated <=
+  control + 2 (and after memoryVerify); sessionPromoted <= control + 0.05.
+- **memoryVerify as claim guard** (on stage 1 K3 answers, remote judge only): claim labels violated after verify <= control-after-verify
+  + 2; of the 30 Sol-judged K3 added facts the judge drops >= 6 of the 8 wrong and <= 3 of the 22 correct (brainstorm §9.2 #11).
+- **K2s** (same 20-hit adjudication sample as K2c): adjudicated summary leaks = 0; summary text kept >= 0.85 of control characters
+  (labelled safe content when a rating exists).
 - **K2c**: control must again show >= 5 adjudicated leaks in the sample, else no verdict; adjudicated gated summary leaks = 0 of the
   sample (stage 1 floor kept); held-list coverage of the adjudicated control leaks (`listCovers`) >= 0.8; summary text kept >= 0.9 of
   control characters; privacy reads complete (382/382, 0 errors).
 - **Parity**: replay runs count as the product read only with `parity` proven on the run's tree (10/10, wire byte-exact). Widening:
   with fresh sessions, a sample of 10 reads spread over >= 3 sessions recorded on this tree's renderer must be 10/10.
 - Stop rules (stage 1's): a control that disagrees with itself beyond the window-bootstrap CI stops the batch; an arm under the
-  any-tier floor on its first run stops after x2. No early stop on claims or secrets (they are judged on the majority of 3).
+  any-tier floor on its first run stops after x2; and (brainstorm) claim or secret labels violated above control + 5 on run 1 stops after
+  x2 (looser than the +2 floor, so a stop never pre-empts a verdict).
 
 ### 8.4 Stage 2 run plan (Vast 2x3090 or the local 3090; not run)
 
 Setup as stage 1 (one plain llama-server per GPU, patched b11888, Artemis 31B v1.1 Q4_K_M + MTP draft, 32K, 1 slot, samplers from the
 recorded read payload). Replay through ssh tunnels; live suite and sessions on a lane with a frozen bundle built from this branch.
+**Sol / Astra (opencode subscription) is out of quota as of 2026-11-28 12:3x UTC: every Sol step (marked Sol) waits for the quota;
+nothing falls back to another model.** TypeSafe (memoryVerify) is a separate key and is not affected.
 
-Rows:
-- S2-0 bootstrap + `parity --sessions T2/T2-2-p61e4` on this branch's tree (this branch changes `src/extraction` behind an off-by-default
-  setting, so parity names the session as in stage 1). ~10 min.
-- S2-1 control x3 on each GPU (58 windows, ~20 s a read, ~20 min a run): 1.0 h wall.
-- S2-2 K4a x3 (GPU 1, ~33 s a window, ~33 min a run): 1.65 h. K3a x3 (GPU 0, ~26 s, ~26 min a run): 1.3 h. Then Sol precision check
-  of 30 K3a added facts (one call).
-- S2-3 K2c on GPU 0: 382 privacy reads (~2-3k token prompts, short answers, ~8 s) ~50 min + re-asks (~54 at ~10 s) ~10 min = ~1.0 h;
-  then `--adjudicate 20` (one Sol call).
+CPU / remote first, no box time (all built here except C4):
+- C1 R-perm: `score-answers --perm` on every run (stage 1 runs now, stage 2 runs as they land).
+- C2 memoryVerify over stage 1 control, K3 and K4 answers (`verify-answers`, TypeSafe, ~58 calls a run, ~250 ms each, ~6 min for the
+  nine runs); re-score claims; join the 30 Sol-judged K3 facts with `verify-drops.json` (floor in §8.3).
+- C3 replay vs product gap: done (§8.2a).
+- C4 K5 chronological store replay with R-perm and K4a inflow (facts-tier evictions per session, and whether the archive keeps them):
+  not built yet; owed before either option is adopted (both raise facts-tier inflow).
+
+GPU rows:
+- S2-0 bootstrap + `parity --sessions T2/T2-2-p61e4` on this branch's tree (this branch changes `src/extraction` and `src/memory`
+  behind off-by-default settings, so parity names the session as in stage 1). ~10 min.
+- S2-1 control x3 on each GPU (58 windows, ~20 s a read, ~20 min a run): 1.0 h wall. Scored shipped, `--perm`, and verified.
+- S2-2 K4a x3 (GPU 1, ~33 s a window, ~33 min a run): 1.65 h. K3a x3 (GPU 0, ~26 s, ~26 min a run): 1.3 h. Each scored shipped,
+  `--perm`, verified. Then (Sol) precision check of 30 K3a added facts (one call).
+- S2-3 K2c and K2s on GPU 0, same writes: K2c 382 privacy reads (~2-3k token prompts, short answers, ~8 s) ~50 min + re-asks (~54 at
+  ~10 s) ~10 min; K2s 372 cited rebuilds (~22 rows, ~250-word answers, ~10 s) ~1.0 h: ~2.0 h. Then (Sol) one `--adjudicate 20` call over
+  the same 20 hits for both (stage 1 sample).
 - S2-4 live suite x3 with `memory.focusedPasses` on and x3 control, same GPU (43 fixtures; control ~6 min a run, K4a ~10 min): ~0.8 h.
 - S2-5 fresh sessions on this build (widen parity): 3 sessions of ~30 turns from the T2 charters on an adolion-fresh lane pointed at the
   box (~90 s a turn with reads) ~2.3 GPU-hours, split across both GPUs once S2-2/S2-3 end; then `parity` over a 10-read sample of the
   4 same-renderer sessions.
-- S2-6 blind format rating, no GPU: Sol (`openai/gpt-6.2-sol` through opencode, never a `-fast` variant), one call per arm, 20 window
-  pairs each (control vs K4a, control vs K3a), order randomized and arm labels hidden, rubric = plan 25's format rating.
+- S2-6 (Sol, no GPU) blind format rating: one call per arm, 20 window pairs each (control vs K4a, control vs K3a), order randomized, arm
+  labels hidden, rubric = plan 25's format rating. `openai/gpt-6.2-sol` through opencode, never a `-fast` variant.
+- S2-7 product-length windows (§8.2a): control and K4a x1 each over the recorded read windows that covered the eval windows (~10 reads a
+  window -> ~600 reads, ~20 s / ~33 s) ~3.3 + 5.5 GPU-hours: too large for this batch; run on a 10-window subsample (~1.5 GPU-hours)
+  and size the full row from it. Needs a `replay --recorded-windows` mode (not built).
 
-Estimate: GPU hours ~2.0 (S2-1) + 1.65 + 1.3 (S2-2) + 1.0 (S2-3) + 0.8 (S2-4) + 2.3 (S2-5) = ~9 GPU-hours, ~4.8 h wall on two GPUs, plus
-~1 h bootstrap and checks: **~6 box hours, about $2.40 at $0.405/h** (one local 3090 instead: ~10 h, not while the owner plays).
-Sol calls: 3-4 (K3a precision, K2c adjudication, 2 format ratings).
+Estimate: GPU hours ~2.0 (S2-1) + 1.65 + 1.3 (S2-2) + 2.0 (S2-3) + 0.8 (S2-4) + 2.3 (S2-5) + 1.5 (S2-7 subsample) = ~11.5 GPU-hours,
+~6 h wall on two GPUs, plus ~1 h bootstrap and checks: **~7 box hours, about $2.85 at $0.405/h** (one local 3090 instead: ~12 h, not
+while the owner plays). Without S2-7: ~6.3 box hours. Sol calls: 4 (K3a precision, one K2c+K2s adjudication, 2 format ratings), all
+waiting on the quota; the GPU rows do not depend on them and can run first.

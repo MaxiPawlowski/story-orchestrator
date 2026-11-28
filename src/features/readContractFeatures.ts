@@ -22,6 +22,15 @@ export const READ_CONTRACT_FEATURES: readonly Feature[] = [
     settings: ["memory.readKeys"], doc: "player/memory.md", status: "shipped", needs: ["story"],
   },
   {
+    id: "permanent-facts", name: "Permanent memories with the lasting facts", area: "memory", audience: "author",
+    oneLine: "A memory the story read marks expiration=permanent is kept with the lasting facts, whatever its type.",
+    what: "The story read already says how long each memory matters. With this on, a revelation, scene, development or detail marked permanent is filed "
+      + "with the lasting facts instead of the session details, so it is not dropped at the end of the scene or pushed out by newer details. The prompt "
+      + "does not change. A durable= mark, when that trial is on, still decides first. Off by default until the memory spike measures it. Not rated yet.",
+    where: settingsAt("#so-permanent-facts", "Authoring › Prompt trials"),
+    settings: ["memory.permanentFacts"], doc: "player/memory.md", status: "shipped", needs: ["story"],
+  },
+  {
     id: "focused-passes", name: "Three focused story reads", area: "memory", audience: "author",
     oneLine: "The story read asks three times over the same prompt, each time for one kind of line, and names who said every claim.",
     what: "One pass writes changes and facts, one who knows what and what people want, one memories, scene breaks and arcs. Each pass keeps only its own lines; "

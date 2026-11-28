@@ -303,6 +303,8 @@ const AuthoringPage = ({ snapshot, manager, navigate }: PageProps) => (
         read={(settings) => settings.memory.durableField === true} write={(on) => manager.setMemorySettings({ durableField: on })} />
       <GlobalCheck id="so-focused-passes" setting="memory.focusedPasses" manager={manager}
         read={(settings) => settings.memory.focusedPasses === true} write={(on) => manager.setMemorySettings({ focusedPasses: on })} />
+      <GlobalCheck id="so-permanent-facts" setting="memory.permanentFacts" manager={manager}
+        read={(settings) => settings.memory.permanentFacts === true} write={(on) => manager.setMemorySettings({ permanentFacts: on })} />
       <GlobalCheck id="so-recap-outside-window" setting="memory.recapOutsideWindow" manager={manager}
         read={(settings) => settings.memory.recapOutsideWindow === true} write={(on) => manager.setMemorySettings({ recapOutsideWindow: on })} />
       <GlobalCheck id="so-authoring-path-arc" setting="pacing.pathArc" manager={manager}

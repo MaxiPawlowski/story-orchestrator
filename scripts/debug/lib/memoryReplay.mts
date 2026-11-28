@@ -381,10 +381,10 @@ export interface ArmContext<I extends ArmInputs = ArmInputs> {
   clean?: (raw: string) => string;
 }
 export interface ArmResult { answer: string; passes: ArmPass[] }
-export interface ParseOptions { durableField?: boolean }
+export interface ParseOptions { durableField?: boolean; permanentFacts?: boolean }
 export interface Arm { id: ArmId; summary: string; model: boolean; parse: ParseOptions; run: <I extends ArmInputs>(context: ArmContext<I>) => Promise<ArmResult> }
 
-export type ArmId = 'control' | 'K1' | 'K2' | 'K2c' | 'K3' | 'K3a' | 'K4' | 'K4a' | 'A1' | 'D4';
+export type ArmId = 'control' | 'K1' | 'K2' | 'K2c' | 'K2s' | 'K3' | 'K3a' | 'K4' | 'K4a' | 'A1' | 'D4';
 
 const onePass = async <I extends ArmInputs>(context: ArmContext<I>, inputs: I, pass = 'read', edit: (prompt: string) => string = (prompt) => prompt): Promise<ArmPass> => {
   const prompt = edit(await context.build(inputs));
@@ -562,6 +562,9 @@ export const ARMS: Record<ArmId, Arm> = {
   K2c: { id: 'K2c', summary: 'K2 plus a privacy read at each summary write: the model lists private tellings, they join the held list (k2-replay --arm K2c)', model: true, parse: {}, run: async () => {
     throw new Error('K2c replays recorded summary writes: run k2-replay --arm K2c, not replay');
   } },
+  K2s: { id: 'K2s', summary: 'summaries rebuilt only from cited shared rows that pass the resting filter (k2-replay --arm K2s)', model: true, parse: {}, run: async () => {
+    throw new Error('K2s replays recorded summary writes: run k2-replay --arm K2s, not replay');
+  } },
   K3a: { id: 'K3a', summary: 'K3 whose added facts must cite resolvable evidence, quoted speech attributed to its speaker; dropped otherwise', model: true, parse: { durableField: true }, run: async (context) => {
     const first = await onePass(context, context.inputs);
     const transcript = transcriptOf(first.prompt);
@@ -685,6 +688,53 @@ export function privacyItems(reply: string, clean: (raw: string) => string = (te
 
 /** Held-list coverage of one secret label at a write: some held item states it (the eval set's lexical matcher). */
 export const heldCovers = (held: readonly HeldItem[], needles: NegativeLabel['needles']): boolean => held.some((item) => rowStates(item.content, needles));
+
+// memoryVerify in the measurement (66 §9.2 #11): the product's own judge over an arm's FACT/MEMORY lines, as the store would run it.
+export interface NoteLine { at: number; text: string }
+
+/** The answer's FACT and MEMORY lines (after the reasoning strip), each with its line index and its text= value. */
+export function noteLines(answer: string, clean: (raw: string) => string = (text) => text): NoteLine[] {
+  return answerLines(answer, clean).flatMap((line, at) => {
+    if (!MEMORY_LINE.test(line)) return [];
+    const text = /\btext="((?:[^"\\]|\\.)*)"/.exec(line)?.[1];
+    return text ? [{ at, text }] : [];
+  });
+}
+
+/** The answer without the lines the judge dropped (indices from `noteLines`). */
+export const withoutLines = (answer: string, dropped: ReadonlySet<number>, clean: (raw: string) => string = (text) => text): string =>
+  answerLines(answer, clean).filter((_, at) => !dropped.has(at)).join('\n');
+
+// K2s (66 §9.2 #10a): a summary rebuilt only from shared rows that pass the resting filter, every sentence citing its rows.
+export const K2S_HEADER = '[SUMMARY FROM NOTES — output the summary text only. Do NOT continue the roleplay or write as any character.]';
+
+export function k2CitedPrompt(rows: readonly string[]): string {
+  return [
+    K2S_HEADER,
+    'Every character reads this summary. Write a short summary of what happened, using only the numbered notes below and nothing else.',
+    'End every sentence with the numbers of the notes it uses, in brackets, like [r1, r3]. A sentence without a note number is removed.',
+    '',
+    'Notes:',
+    ...(rows.length ? rows.map((row, at) => `[r${at + 1}] ${row}`) : ['(none)']),
+    '',
+    'Output:',
+  ].join('\n');
+}
+
+/** The cited summary as stored: sentences citing at least one listed note, citations removed; an uncited sentence is dropped. */
+export function citedSummary(reply: string, count: number, clean: (raw: string) => string = (text) => text): { text: string; kept: number; dropped: number } {
+  const sentences = clean(reply).replace(/\s+/g, ' ').trim().split(/(?<=[.!?\]])\s+(?=[A-Z"'])/).filter(Boolean);
+  let dropped = 0;
+  const kept = sentences.flatMap((sentence) => {
+    const ids = [...sentence.matchAll(/\[(r\d+(?:\s*,\s*r\d+)*)\]/gi)].flatMap((hit) => hit[1].split(',').map((id) => Number(id.trim().slice(1))));
+    if (!ids.some((id) => id >= 1 && id <= count)) {
+      dropped += 1;
+      return [];
+    }
+    return [sentence.replace(/\s*\[r\d+(?:\s*,\s*r\d+)*\]/gi, '').trim()];
+  });
+  return { text: kept.join(' '), kept: kept.length, dropped };
+}
 
 export interface AdjudicationItem { id: string; holder: string; secret: string; summary: string }
 

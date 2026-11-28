@@ -6,6 +6,15 @@ describe("parseMemoryLine", () => {
     expect(result.entry).toMatchObject({ tier: "facts", type: "fact", importance: 2, expiration: "permanent", text: "Elara is a blacksmith.", evidence: "I forge steel for the guard.", entities: [] });
   });
 
+  it("v3.0 66 R-perm: expiration=permanent files a session-type line in the facts tier only with the option; durable= decides first", () => {
+    const line = (expiration: string, durable = "") => `MEMORY type=revelation${durable} importance=2 expiration=${expiration} text="Bo is the heir of the mill." evidence="heir"`;
+    expect(parseMemoryLine(line("permanent")).entry?.tier).toBe("session_details");
+    expect(parseMemoryLine(line("permanent"), { permanentFacts: true }).entry?.tier).toBe("facts");
+    expect(parseMemoryLine(line("session"), { permanentFacts: true }).entry?.tier).toBe("session_details");
+    expect(parseMemoryLine(line("permanent", " durable=no"), { permanentFacts: true, durableField: true }).entry?.tier).toBe("session_details");
+    expect(parseMemoryLine(line("session", " durable=yes"), { permanentFacts: true, durableField: true }).entry?.tier).toBe("facts");
+  });
+
   it("v3.0 66 K1: files by durable=yes|no only with the durable field on; without a mark the type decides", () => {
     const line = (durable: string) => `MEMORY type=scene${durable} importance=2 expiration=session text="The cellar door now stands open." evidence="door"`;
     expect(parseMemoryLine(line(" durable=yes")).entry?.tier).toBe("session_details");

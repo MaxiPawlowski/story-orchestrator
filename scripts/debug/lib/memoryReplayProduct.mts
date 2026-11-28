@@ -206,5 +206,17 @@ export async function loadProduct() {
     });
   };
 
-  return { parseStory, buildRead, runRead, transcriptAt, heldFromItems, sources: evidence.evidenceSources as (quote: string, messages: ReadonlyArray<{ messageId: number; text: string; isUser: boolean }>) => number[], rebuildInputs, readInputsFor, windowInputsFor, heldAt, heldListAt, clockOf, parseRows, clean: parse.stripReasoningBlocks as (raw: string) => string, keptFrom: memory.keptFrom as (text: string, secrets: unknown[], member: string[] | null) => boolean, withoutSecrets: memory.withoutSecrets as (text: string, secrets: unknown[], member: string[] | null) => string };
+  /**
+   * K2s input: the shared rows a summary write at time `t` may draw on: live, untagged, not a summary or epistemic row, sourced in the
+   * write's last `size` messages, with the resting filter of the held set at that write applied (withheld rows left out).
+   */
+  const restingRowsAt = (session: RecordedSession, boundary: number, t: number, to: number, size: number): string[] => {
+    const rows = entriesBefore(session.memory, clockOf(session), t).filter((entry) => memory.isLive(entry) && !entry.characterId
+      && !['short_term', 'scene_history'].includes(entry.tier) && !entry.tier.startsWith('epistemic')
+      && typeof entry.messageId === 'number' && entry.messageId > to - size && entry.messageId <= to);
+    const view = memory.sharedTierView(rows, heldAt(session, boundary, t), null);
+    return view.entries.filter((entry: { id: string }) => !view.withheld.has(entry.id)).map((entry: { text: string }) => entry.text);
+  };
+
+  return { parseStory, buildRead, runRead, transcriptAt, heldFromItems, restingRowsAt, sources: evidence.evidenceSources as (quote: string, messages: ReadonlyArray<{ messageId: number; text: string; isUser: boolean }>) => number[], rebuildInputs, readInputsFor, windowInputsFor, heldAt, heldListAt, clockOf, parseRows, clean: parse.stripReasoningBlocks as (raw: string) => string, keptFrom: memory.keptFrom as (text: string, secrets: unknown[], member: string[] | null) => boolean, withoutSecrets: memory.withoutSecrets as (text: string, secrets: unknown[], member: string[] | null) => string };
 }

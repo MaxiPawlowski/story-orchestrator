@@ -88,5 +88,7 @@ describe("v3.0 66 K4: three focused passes over one prompt head (memory.focusedP
     const state = (focusedPasses: boolean) => () => ({ entries: [], settings: { ...defaultMemorySettings(), focusedPasses } }) as unknown as MemoryRuntimeState;
     expect(readMemoryOf(state(true), (entries) => entries)?.focused).toBe(true);
     expect(readMemoryOf(state(false), (entries) => entries)).not.toHaveProperty("focused");
+    expect(readMemoryParts({ ...memoryFlags(false), permanent: true }, window, [], {}).contract.readTags).toEqual({ permanent: true });
+    expect(defaultMemorySettings().permanentFacts).toBe(false);
   });
 });

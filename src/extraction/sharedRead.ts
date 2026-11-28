@@ -131,6 +131,8 @@ export interface RunSharedReadOptions {
 
 const createId = (parts: unknown) => fnv1a(stableStringify(parts));
 
+const lineOptionsOf = (tags: SharedReadContract["readTags"]) => ({ durableField: tags?.durable === true, permanentFacts: tags?.permanent === true });
+
 type PromiseKit = typeof import("@memory/promises/contract");
 
 const promiseSections = (kit: PromiseKit, open: readonly OpenPromiseRef[], prompt: ReadPromptOptions | undefined): Pick<SharedReadContract, "promiseSection" | "promiseOpen"> => {
@@ -223,7 +225,7 @@ async function reaskPlayerOnly(
   const qualities = residual.filter((entry) => keys.includes(entry.key));
   const prompt = renderPlayerOnlyReask({ ...contract, qualities }, pending.map((entry) => entry.line));
   const reply = await options.model(prompt, { ...options.ask, maxTokens });
-  const parsed = parseSharedReadResponse(reply.text, options.story, options.state.blackboard.values, { durableField: contract.readTags?.durable === true });
+  const parsed = parseSharedReadResponse(reply.text, options.story, options.state.blackboard.values, lineOptionsOf(contract.readTags));
   const refused = refusal(reply, parsed, maxTokens);
   if (refused) return { keys, rawResponse: reply.text, accepted: [], rejected: [{ line: reply.text.slice(0, 500), reason: refused }] };
   const screened = screenDeltas(parsed, qualities, answered, contract.window);
@@ -282,7 +284,7 @@ export async function runSharedRead(options: RunSharedReadOptions): Promise<Shar
     : Promise.resolve({ text: "NO_DELTA", finish: "stop" }));
   let responseTokens = options.ask.maxTokens ?? DEFAULT_RESPONSE_TOKENS;
   let reply = await ask(responseTokens);
-  const lineOptions = { durableField: memoryParts.contract.readTags?.durable === true };
+  const lineOptions = lineOptionsOf(memoryParts.contract.readTags);
   let parsed = parseSharedReadResponse(reply.text, options.story, options.state.blackboard.values, lineOptions);
   if (refusal(reply, parsed, responseTokens)) {
     const larger = Math.max(responseTokens * 2, 1024);
