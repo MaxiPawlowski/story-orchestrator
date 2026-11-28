@@ -1189,3 +1189,8 @@ rows); a *miss* = no row matches.
 6. **Re-score.** Stage 1 and 2 verdicts recomputed with the corrections from 1-3 (model above; truncated answers excluded pairwise
    when check 3 flags them). A verdict *flips* only if the corrected point estimate crosses its declared floor on the same side as
    the shipped one fails/passes.
+7. **Supplementary (added after checks 1-3 had reported, before its own output): paired Sol re-match.** 80 seeded-random durable
+   labels x {control `s2-1-control-g1-r1`, K4a `s2-2-K4a-g1-r1`} = 160 items, shuffled, arm hidden, same question as check 1. Sol
+   facts-tier recall per arm (a cited line that is a facts-tier row) vs the matcher's on the same 80 labels and runs; paired diff with a
+   label bootstrap. Reported only (no verdict of its own); it tests the correction model's prediction that the arm gap shrinks by
+   about (1 - FP - FN).
