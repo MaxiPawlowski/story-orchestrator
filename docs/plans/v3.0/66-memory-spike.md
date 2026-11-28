@@ -499,3 +499,16 @@ All four decided by Claude for the owner 2026-11-28 (delegated): see §6.2.
 - Private evidence (uncommitted, so-sessions): `evidence/memory-eval/parity.json`, `parity-historical.json`, `k2-replay.json`.
 - Deviations: parity eligibility uses `src/extraction` + `src/memory` only (`src/engine` changed since the recorded build in
   life-label code that the read prompt does not use); new script files are LF in the working tree (git stores LF either way).
+
+2026-11-28, stage 1 arms, branch `v3.0-66-arms`, code commit `217f45950` (worktree `C:\dev\so-66-replay`).
+- Tests first: `scripts/debug/memoryReplay.test.mts` 13/13 (store clock, replay, K1-K4, K2 gate and adjudication parsing, selftest
+  through `runSharedRead` with every model arm); `liveSuiteScore`, `memoryMisses`, `memoryEval` tests extended (tier any, headline);
+  jest `src/memory/durableField.test.ts` (3) and `parse.test.ts` (durable field).
+- `npm run gates:quick`: green 191.7 s (after two red runs: session baseline, Show me targets, a plan-citing comment, settings reference).
+- `node C:/dev/backups/story-orchestrator/heavy.mjs p66a -- npm run gates -- --jobs=1` (no `--resume`, Storybook included):
+  **all green in 741.4 s**, 11 steps.
+- `parity --sessions T2/T2-2-p61e4` on `217f45950`: 10/10 prompts, wire 9/9, PROVEN; all reads 28/28, wire 27/27.
+- Model calls: Sol 1 (K2 adjudication, 28 items). No GPU, no ST, no browser. Plumbing against a local fake endpoint only.
+- Private evidence (uncommitted, so-sessions): `parity.json`, `parity-all-reads.json`, `k2-replay.json`, `k2-adjudication/`.
+- Deviations: parity runs with a named session (this branch changes `src/memory` behind an off-by-default setting, which the
+  same-renderer rule cannot tell from a default-render change); the 43 suite fixtures still run through `so-live-suite`, not the driver.
