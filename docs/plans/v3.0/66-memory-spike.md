@@ -1119,3 +1119,22 @@ GPU:
 Estimate: 8.4 (S3-1) + 0.6 (S3-5) + 4.0 (S3-6) + 3.0 (S3-7) + 2.3 (S3-8) = ~18 GPU-h, ~9.5 h wall on two 3090s plus ~1 h bootstrap:
 **~10.5 box hours, about $4.3 at $0.405/h.** Minimum useful set (S3-1 pilot, S3-6 x1, S3-8): ~5 GPU-h, ~3.5 box hours, ~$1.4. S3-0,
 S3-2 and S3-3 come first and decide whether R-perm and K4a are adoptable at all.
+
+## Stage 3 record (branch `v3.0-66-s3` from `v3.0-66-astra` `e4b301f0f`, CPU and remote only)
+
+### S3-3 procedure (written 2026-11-28 ~19:00 UTC, before any label or judge call)
+
+- Set (`s3-claimguard/set.json`, private): facts-tier rows (shipped parse plus R-perm) from every finished stage 1/2 run (26 runs:
+  stage 1 control/K3/K4, stage 2 control/K4a/K3a r1-r2), deduplicated per window; a row is a claim candidate when it violates a
+  claim label (scorer rule), a durable candidate when it states a durable fact label and no claim label. 60 + 60 drawn round-robin
+  over labels (27 claim labels, 60 durable labels), 37 sessions, 46 windows. Split by session, balanced: dev 30/30, held-out 30/30.
+- Truth = Sol label, blind (row order hashed, candidate class hidden): CLAIM (a character's claim, belief, accusation or private
+  telling written as fact; narration never shows it), FACT (shown true, or the note names who says it), UNSUPPORTED (transcript does
+  not support it). Two calls (`openai/gpt-6.2-sol`, never `-fast`), one per half. UNSUPPORTED rows are left out of both rates.
+- Guard = `src/judge/claimGuard.ts` (one TypeSafe noul per row, the memoryVerify request shape, chunked per window), wording fixed
+  before the dev run. Threshold chosen on dev only: the lowest of 0.5 / 0.6 / 0.7 / 0.8 / 0.9 whose dev false demotion is <= 0.05;
+  then fixed and run once on held-out. No rewording after the dev run (a rewording would need a new held-out set).
+- Floor (§9.5.4, held-out): claim recall (Sol CLAIM rows demoted) >= 0.80 and false demotion (Sol FACT rows that are durable
+  candidates, demoted) <= 0.05. Both rates reported with counts; under 20 Sol-CLAIM rows in held-out = no verdict.
+- Only if it passes: R-perm + guard on stage 2 control x3 (demoted rows back to the session tier), headline >= control + 0.03 with CI
+  lower > 0, claim labels <= control + 2; then S3-4.
