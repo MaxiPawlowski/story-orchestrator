@@ -1,9 +1,10 @@
 import { polishOn, type NormalizedStory } from "@engine/index";
-import { REPETITION_MIN_EARLIER, REPETITION_WINDOW, mineRepetition, type RepetitionReport } from "@stagecraft/repetition";
+import { REPETITION_MIN_EARLIER, REPETITION_WINDOW, constructionSpans, mineRepetition, type RepetitionReport } from "@stagecraft/repetition";
 import { termPresent } from "@utils/termPresent";
 
 export interface MemberRepetition extends RepetitionReport {
   tics: string[];
+  constructionSpans: string[];
 }
 
 interface Row {
@@ -58,7 +59,7 @@ export const mineRepetitionBy = (rows: readonly unknown[], story: Pick<Normalize
     const window = own.slice(-REPETITION_WINDOW);
     const report = mineRepetition(window);
     const tics = polishOn(member.polish) ? ticHits(member.polish.tics ?? [], window) : [];
-    return [[member.id, { ...report, tics, loops: report.loops || tics.length > 0 }]];
+    return [[member.id, { ...report, tics, constructionSpans: constructionSpans(window), loops: report.loops || tics.length > 0 }]];
   }));
 };
 

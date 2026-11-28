@@ -1,6 +1,7 @@
 import type { HarnessModel, HarnessRequest, HarnessStatus } from "@services/stHost/harness";
 import type { ModelReply } from "@services/stHost/modelReply";
 import { isRecord } from "@utils/guards";
+import { foldJsonSpaces } from "@utils/json";
 import { visionRigRequest, VISION_RIG_MODEL } from "../visionRequest";
 import type { LandmarkProvider } from "./synthesize";
 import { landmarkProblems } from "./landmarks";
@@ -19,7 +20,7 @@ export function readLandmarkAnswer(text: string): unknown {
   const start = text.indexOf("{"), end = text.lastIndexOf("}");
   if (start < 0 || end <= start) throw new Error("The vision model did not return landmark JSON.");
   let answer: unknown;
-  try { answer = JSON.parse(text.slice(start, end + 1)); }
+  try { answer = JSON.parse(foldJsonSpaces(text.slice(start, end + 1))); }
   catch { throw new Error("The vision model returned malformed landmark JSON."); }
   if (!isRecord(answer)) throw new Error("The vision model did not return landmark JSON.");
   if (answer.refused === true) throw new Error(`The vision model refused this bust: ${typeof answer.reason === "string" && answer.reason ? answer.reason : "no reason given"}.`);

@@ -217,6 +217,8 @@ export interface WorldInfoHostModule {
   getSortedEntries: () => Promise<HostScannableEntry[]>;
   // world-info.js:1040: redraws the editor from the cache when it shows this book.
   reloadEditor?: (file: string, loadIfNotSelected?: boolean) => void;
+  // world-info.js:5937-5944: opens the World Info drawer when hidden and selects the book in the editor picker.
+  openWorldInfoEditor?: (worldName: string) => void;
   [key: string]: unknown;
 }
 

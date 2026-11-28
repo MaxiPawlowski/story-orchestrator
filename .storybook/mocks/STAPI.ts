@@ -186,3 +186,7 @@ export const cancelModelDownload = async () => ({ ok: false, reason: "No downloa
 export const writeModelKey = async () => ({ ok: false, reason: "No secrets in Storybook." });
 export const PROVIDER_SECRET_KEYS = { civitai: "so_civitai_token", huggingface: "api_key_huggingface" };
 export const currentUserHandle = () => "storybook-user";
+export const loadLoreEditor = async () => ({
+  prepareLoreEntry: async (target: { lorebook: string; uid?: number }) => ({ ok: true as const, book: target.lorebook, uid: target.uid ?? null }),
+  showLoreEntry: async (prepared: { book: string; uid: number | null }) => ({ ok: true as const, ...prepared }),
+});

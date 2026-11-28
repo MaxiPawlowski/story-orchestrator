@@ -91,11 +91,11 @@ const line = (index: number): Row => ({ name: index % 2 ? "Clerk" : "Player", is
 const ring = (manager: RuntimeManager): PolishRecord[] => (manager as unknown as { extras: { polish?: PolishRecord[] } }).extras.polish ?? [];
 const emit = (name: string, ...args: unknown[]) => { for (const handler of mockHandlers.get(name) ?? []) void handler(...args); };
 
-async function receive(options: { polish?: Record<string, unknown>; enabled?: boolean; answer?: string | null; row?: Partial<Row> } = {}) {
+async function receive(options: { polish?: Record<string, unknown>; enabled?: boolean; answer?: string | null; row?: Partial<Row>; history?: Row[] } = {}) {
   await loadGameLayer();
   const manager = new RuntimeManager();
   await manager.importStory(JSON.stringify(story(options.polish, options.enabled ?? true)));
-  mockContext.chat = [line(0), line(1)];
+  mockContext.chat = [line(0), line(1), ...(options.history ?? [])];
   await manager.commitBoundary();
   const bridge = new TurnBridge(manager, manager.chatSave);
   bridge.start();
@@ -103,7 +103,7 @@ async function receive(options: { polish?: Record<string, unknown>; enabled?: bo
   releases.push(installPolish(bridge, manager), () => bridge.stop());
   globalThis.storyOrchestratorDebugPolishResponse = options.answer === undefined ? GOOD : options.answer;
   mockContext.chat.push(line(2), { name: "Clerk", is_user: false, mes: REPLY, send_date: "t3", swipe_id: 0, swipes: [REPLY], extra: { reasoning: "Keep it short." }, ...options.row });
-  emit("MESSAGE_RECEIVED", 3, "normal");
+  emit("MESSAGE_RECEIVED", mockContext.chat.length - 1, "normal");
   await settleTurns(30);
   return { manager, model };
 }
@@ -167,6 +167,37 @@ describe("57 B1: shadow polish on a continue after a lower swipe was deleted", (
     await settleTurns(30);
     expect(ring(manager)).toHaveLength(2);
     expect(ring(manager)[1].windows?.map((window) => window.before)).toEqual(["She leans in, indeed, and waits for the answer."]);
+  });
+});
+
+describe("57 B2 (a): a loop of a stock construction alone reaches polish", () => {
+  const CONSTRUCTION = "*The clerk bolts the door.* \"Sit.\" It is not fear, but habit that keeps her by the lamps.";
+  const history: Row[] = [
+    { name: "Player", is_user: true, mes: "Count it again.", send_date: "h0" },
+    { name: "Clerk", is_user: false, mes: "*The clerk counts coins.* Not greed, but caution guides her hands.", send_date: "h1" },
+    { name: "Player", is_user: true, mes: "And the ledger?", send_date: "h2" },
+    { name: "Clerk", is_user: false, mes: "*The clerk folds the ledger.* She is not cold, but careful with strangers.", send_date: "h3" },
+  ];
+  const options = { history, row: { mes: CONSTRUCTION, swipes: [CONSTRUCTION] }, answer: "[1] It is habit, not fear, that keeps her by the lamps." };
+
+  it("records the construction's matched span as the finding and rewrites only its sentence", async () => {
+    const { manager } = await receive(options);
+    const [row] = ring(manager);
+    expect(row).toMatchObject({ speaker: "Clerk", mode: "shadow", verdict: "accepted", findings: [{ kind: "construction", phrase: "not fear, but" }] });
+    expect(row.windows).toEqual([{ before: "It is not fear, but habit that keeps her by the lamps.", after: "It is habit, not fear, that keeps her by the lamps." }]);
+    expect(mockContext.chat[mockContext.chat.length - 1].mes).toBe(CONSTRUCTION);
+  });
+
+  it("sends nothing when the polish constructions control is off", async () => {
+    mockContext.extensionSettings = { "story-orchestrator": { settings: { characters: { polishConstructions: false } } } };
+    const { manager, model } = await receive(options);
+    expect(model).not.toHaveBeenCalled();
+    expect(ring(manager)).toEqual([]);
+  });
+
+  it("needs the construction in two earlier replies of the same character", async () => {
+    const { manager } = await receive({ ...options, history: history.slice(0, 2) });
+    expect(ring(manager)).toEqual([]);
   });
 });
 

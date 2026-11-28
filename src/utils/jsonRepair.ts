@@ -1,3 +1,5 @@
+import { DECORATIVE_SPACE } from "./json";
+
 export interface JsonRepair {
   value: unknown;
   fixes: string[];
@@ -40,6 +42,11 @@ export function repairJsonObject(raw: string): JsonRepair | null {
       inString = step.inString;
       if (step.control) fixes.add("raw control character escaped");
       out += step.text;
+      continue;
+    }
+    if (DECORATIVE_SPACE.test(char)) {
+      fixes.add("decorative spaces replaced");
+      out += " ";
       continue;
     }
     if (char === "\"") inString = true;

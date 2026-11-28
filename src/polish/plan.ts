@@ -11,6 +11,7 @@ export interface PlanInput {
   sheet?: DeliverySheet;
   tics: readonly string[];
   repeats: readonly string[];
+  constructions?: readonly string[];
   mood?: string | null;
   withheld: readonly string[];
   resting?: (text: string) => string;
@@ -31,13 +32,17 @@ export interface PolishPlan {
 
 export type PlanSkip = "unbalanced-quotes" | "no-finding";
 
+const notWithheld = (phrases: readonly string[], withheld: readonly string[]): string[] =>
+  phrases.filter((phrase) => !withheld.some((name) => phrase.toLowerCase().includes(name.toLowerCase())));
+
 export const planPolish = (input: PlanInput): PolishPlan | { skip: PlanSkip } => {
   const style = projectStyle({ sheet: input.sheet, mood: input.mood, withheld: input.withheld, resting: input.resting });
   const ticSet = new Set(style.tics.map((tic) => tic.toLowerCase()));
   const targets: PolishTargets = {
     avoid: style.avoid,
     tics: input.tics.filter((tic) => ticSet.has(tic.toLowerCase())),
-    repeats: input.repeats.filter((phrase) => !input.withheld.some((name) => phrase.toLowerCase().includes(name.toLowerCase()))),
+    repeats: notWithheld(input.repeats, input.withheld),
+    constructions: notWithheld(input.constructions ?? [], input.withheld),
   };
   const findings = findingsIn(input.reply, targets, input.from ?? 0);
   if (!findings) return { skip: "unbalanced-quotes" };

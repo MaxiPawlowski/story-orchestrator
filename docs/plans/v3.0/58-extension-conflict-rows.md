@@ -1,6 +1,6 @@
 # v3.0 58 — Extension conflict rows (WorldsApart, Deslopper rewrite, Deep Swipe) + editor link
 
-Status 2026-11-27: G1-G8 BUILT on `v3.0-58-conflicts` (unmerged), H3 not built; see Gate record. Planned 2026-11-15. Source: `56-harvest-2026-11-15.md` §G and §H3. CPU only.
+Status 2026-11-27: G1-G8 BUILT on `v3.0-58-conflicts` (merged `1edf73a82`). 2026-11-28: H3 BUILT on `v3.0-57-58-rest` (unmerged); see Gate record. Planned 2026-11-15. Source: `56-harvest-2026-11-15.md` §G and §H3. CPU only.
 
 ## Why
 
@@ -194,3 +194,41 @@ inject-event row on 64 A2's scenario. Not built: H3 (editor link).
 - Deviations: rows G4-G8 have no live check (detection reads settings only; never installed, per this plan). The guide was not
   changed (Repair rows explain themselves).
 - Open: H3; curator text under the G5 guard; G4's optional parse-side tag fold.
+
+### H3 Open in editor, 2026-11-28 (branch `v3.0-57-58-rest`, code commits 38443b06b, 021b1923e, 25177f764, 294c4e166)
+
+Built with 57 B2/B4/H2 (record in 57). Not merged.
+
+- Host path verified in the ST tree before building (read only, recorded as a row in the v2 overview's verified host facts):
+  `openWorldInfoEditor(name)` (`world-info.js:5937-5944`) opens the drawer through `#WIDrawerIcon` when hidden and sets
+  `#world_editor_select`, whose change handler redraws without awaiting (`:6213-6223`); entries are paged by paginationjs on
+  `#world_info_pagination` (`:2391-2448`, `lib/pagination.js:940-972`), each block carries `uid` (`:3367`), a redraw empties
+  `#world_popup_entries_list` first; ST's own `updateEditor(uid)` navigation is module-private, so we page ourselves.
+- `services/stHost/loreEditor.ts` (lazy, through `STAPI.loadLoreEditor`): `prepareLoreEntry` resolves the book through
+  `findLorebook` and the entry by uid, else by a unique comment (two entries with one comment open the book only), and refuses
+  on a host without the opener; `showLoreEntry` marks the drawn blocks, opens the book, waits for a fresh draw, pages until the
+  uid is drawn, scrolls to it and flashes it (`flashHighlight`). Both answer `WriteResult`. `WorldInfoHostModule.openWorldInfoEditor`
+  added to the vendored types.
+- `components/OpenInEditor.tsx` (kit ghost `Button`): resolves first (a failure shows inside the window, `ActionStatus`), then closes the workspace
+  (`workspaceNavigation.close()`, UI rule) and opens the editor. On curator cards (`StagecraftPanel` op cards, `CreateCard`
+  once created; uid from the write target, the read-back or the op), the Memory tab's memory mirror line (`AuthorMemory`,
+  new `memory-mirror-book` row) and each entry the lorebook gating row names in Author view (`WorldInfoGatingGroup`). All
+  author-only surfaces. Guide: the `stagecraft` topic says it.
+- Tests: `loreEditor.test.ts` (5, jsdom: resolve by uid/comment/ambiguous/missing; refuses without the opener; pages to page 3,
+  never taking the old book's block with the same uid; empty book; entry gone and editor never drawing). Storybook
+  `Author/OpenInEditor` (Entry, MissingBook) with an injected opener; the STAPI mock got `loadLoreEditor`.
+- Live, no-model lane 81, frozen bundle `a3a7d981`, Author view, `test/scenarios/v30-58-h3-open-in-editor.json` (makes a
+  30-entry book `SO-H3 Editor Lore`, one declined curator card naming entry "Harbour" (uid 27) by comment; drawer tab
+  Proposals; pointer click on the card's Open in editor; checks the workspace closed, the drawer shows that book, the uid-27
+  block holds comment Harbour and is in view; closes the drawer, deletes the book):
+  - first run FAIL at step 5 (`Drawer tab "Proposals" not found` right after the briefing pane closed;
+    `<so-lanes>/81/debug/runs/2026-11-28T12-17-58-306Z-so-scenario-run`); the step got `"attempts": 2`.
+  - then three passes, each needing no retry: `...T12-19-25-309Z` (before the edit), `...T12-24-11-441Z`, `...T12-25-52-971Z`
+    (the pair on the committed scenario), all with the first link version.
+  - Final code (kit ghost Button, `294c4e166`; lane re-prepared no-model, bundle re-frozen from the worktree, page reloaded): run 1
+    PASS `...T14-24-25-368Z-so-scenario-run`, run 2 PASS `...T14-25-50-181Z-so-scenario-run`, no retry needed.
+  - In every run the entry sat on page 1 of ST's sort, so live paging was not exercised; jest covers it.
+  - Lane afterwards: bundle off, stopped, `restore-model 81`.
+- Deviation: an editor redraw failing after the window closed is only logged (no surface left to show it on).
+- Open: none from H3.
+- Gates: as in 57's record (same branch, same full run): `npm run gates` all green in 794.6s on `294c4e166`.

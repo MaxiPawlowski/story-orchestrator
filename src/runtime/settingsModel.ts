@@ -90,6 +90,7 @@ export interface CharacterSettings {
   deliveryRepetition: boolean;
   polish: boolean;
   polishMode: "shadow" | "off";
+  polishConstructions: boolean;
   polishMaxPerHour: number;
   cues: boolean;
   echoes: boolean;
@@ -97,7 +98,7 @@ export interface CharacterSettings {
 }
 
 export const defaultCharacterSettings = (): CharacterSettings => ({
-  delivery: true, deliveryRepetition: true, polish: true, polishMode: "shadow", polishMaxPerHour: 40, cues: true, echoes: true, agendas: true,
+  delivery: true, deliveryRepetition: true, polish: true, polishMode: "shadow", polishConstructions: true, polishMaxPerHour: 40, cues: true, echoes: true, agendas: true,
 });
 
 const sanitizeCharacterSettings = (value: unknown): CharacterSettings => ({
@@ -105,6 +106,7 @@ const sanitizeCharacterSettings = (value: unknown): CharacterSettings => ({
   deliveryRepetition: !(isRecord(value) && value.deliveryRepetition === false),
   polish: !(isRecord(value) && value.polish === false),
   polishMode: isRecord(value) && value.polishMode === "off" ? "off" : "shadow",
+  polishConstructions: !(isRecord(value) && value.polishConstructions === false),
   polishMaxPerHour: isRecord(value) && Number.isInteger(value.polishMaxPerHour) && Number(value.polishMaxPerHour) >= 0 ? Number(value.polishMaxPerHour) : 40,
   cues: !(isRecord(value) && value.cues === false),
   echoes: !(isRecord(value) && value.echoes === false),

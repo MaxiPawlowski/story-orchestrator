@@ -5,6 +5,7 @@ import { Select } from "@components/ui/Field";
 import { Button } from "@components/ui/Button";
 import { StatusText } from "@components/ui/StatusText";
 import { Callout } from "@components/ui/Callout";
+import { OpenInEditor } from "@components/OpenInEditor";
 
 export interface WorldInfoGatingGroupProps {
   status: WiGatingStatus | null;
@@ -20,8 +21,18 @@ type GatedEntry = { lorebook: string; comment: string };
 
 const entryCount = (entries: GatedEntry[]) => plural(entries.length, "entry", "entries");
 
+const NamedEntries = ({ entries }: { entries: GatedEntry[] }) => (
+  <>
+    {entries.map((entry, index) => (
+      <span key={`${entry.lorebook}|${entry.comment}`} data-so="wi-entry">
+        {index ? "; " : ""}{entry.lorebook}: {entry.comment} <OpenInEditor target={{ lorebook: entry.lorebook, comment: entry.comment }} />
+      </span>
+    ))}
+  </>
+);
+
 const WiGatingAuthorDetail = ({ status, unavailable }: { status: WiGatingStatus | null; unavailable: { detail?: string } | null }) => {
-  const named = (entries: GatedEntry[]) => entries.map((entry) => `${entry.lorebook}: ${entry.comment}`).join("; ");
+  const named = (entries: GatedEntry[]) => <NamedEntries entries={entries} />;
   return (
     <div data-so="wi-author-detail" className="flex flex-col gap-1 text-xs opacity-80">
       {unavailable?.detail && <span data-so="wi-unavailable-detail">{unavailable.detail}</span>}

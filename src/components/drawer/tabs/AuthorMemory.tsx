@@ -7,6 +7,7 @@ import { Button } from "@components/ui/Button";
 import { workspaceNavigation } from "@runtime/workspaceNavigation";
 import { settingIntent } from "@runtime/workspaceRoutes";
 import { StatusText } from "@components/ui/StatusText";
+import { OpenInEditor } from "@components/OpenInEditor";
 
 export const AuthorMemoryControls = ({ snapshot, manager }: { snapshot: RuntimeSnapshot; manager: RuntimeManager }) => {
   const lastAudit = snapshot.extraction.audits[snapshot.extraction.audits.length - 1];
@@ -15,6 +16,7 @@ export const AuthorMemoryControls = ({ snapshot, manager }: { snapshot: RuntimeS
       <p className="so-muted">Memory and who-knows-what tracking are switched on in settings, for every chat.
         {" "}<button type="button" className="so-link-btn" data-so="memory-open-settings" onClick={() => workspaceNavigation.open(settingIntent("so-epistemic-capable"))}>Memory settings</button></p>
       <div>Scene count {snapshot.memory.sceneCount}</div>
+      {snapshot.memory.wiBook && <div data-so="memory-mirror-book">Memory mirror: {snapshot.memory.wiBook.name} <OpenInEditor target={{ lorebook: snapshot.memory.wiBook.name }} /></div>}
       <Button size="sm" className="self-start" data-so="canon-draft" work={() => manager.draftCanon()}>Draft a checked story-so-far</Button>
       {snapshot.memory.canonDraft && <div data-so="canon-draft-review">
         <div className="whitespace-pre-wrap">{snapshot.memory.canonDraft.text}</div>

@@ -62,20 +62,37 @@ const phrasesOf = (text: string): Map<string, boolean> => {
 const maximal = (phrases: string[]): string[] =>
   phrases.filter((phrase) => !phrases.some((other) => other !== phrase && other.includes(phrase)));
 
-export function mineRepetition(replies: readonly string[]): RepetitionReport {
+const windowOf = (replies: readonly string[]): string[] | null => {
   const window = replies.slice(-REPETITION_WINDOW);
+  return window.length >= REPETITION_MIN_EARLIER + 1 && window[window.length - 1] ? window : null;
+};
+
+const loopingConstructions = (window: readonly string[]): RepetitionConstruction[] => {
   const latest = window[window.length - 1];
-  if (!latest || window.length < REPETITION_MIN_EARLIER + 1) return { replies: window.length, hot: [], constructions: [], loops: false };
+  return STOCK_CONSTRUCTIONS.filter((entry) => entry.pattern.test(latest)
+    && window.slice(0, -1).filter((reply) => entry.pattern.test(reply)).length >= REPETITION_MIN_EARLIER);
+};
+
+export function mineRepetition(replies: readonly string[]): RepetitionReport {
+  const window = windowOf(replies);
+  if (!window) return { replies: Math.min(replies.length, REPETITION_WINDOW), hot: [], constructions: [], loops: false };
+  const latest = window[window.length - 1];
   const earlier = window.slice(0, -1).map(phrasesOf);
   const hot = [...phrasesOf(latest)]
     .filter(([phrase, counted]) => counted && earlier.filter((seen) => seen.has(phrase)).length >= REPETITION_MIN_EARLIER)
     .map(([phrase]) => phrase);
   const named = maximal(hot).sort((left, right) => right.length - left.length).slice(0, REPETITION_MAX_HOT);
-  const constructions = STOCK_CONSTRUCTIONS
-    .filter((entry) => entry.pattern.test(latest) && window.slice(0, -1).filter((reply) => entry.pattern.test(reply)).length >= REPETITION_MIN_EARLIER)
-    .map((entry) => entry.label);
+  const constructions = loopingConstructions(window).map((entry) => entry.label);
   return { replies: window.length, hot: named, constructions, loops: named.length > 0 || constructions.length > 0 };
 }
+
+export const constructionSpans = (replies: readonly string[]): string[] => {
+  const window = windowOf(replies);
+  if (!window) return [];
+  const latest = window[window.length - 1];
+  const spans = loopingConstructions(window).flatMap((entry) => [...latest.matchAll(new RegExp(entry.pattern.source, "gi"))].map((match) => match[0]));
+  return [...new Set(spans)];
+};
 
 export const replyTexts = (rows: readonly unknown[]): string[] => rows.flatMap((row) => {
   if (typeof row !== "object" || row === null) return [];

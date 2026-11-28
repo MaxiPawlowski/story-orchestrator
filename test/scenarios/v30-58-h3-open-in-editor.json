@@ -1,0 +1,56 @@
+{
+  "model": "none",
+  "_note": "v3.0 58 H3 (no-model lane, Author view): a curator card naming a lorebook entry has Open in editor; a pointer click closes the Story Orchestrator window and opens SillyTavern's World Info editor on that book, paged to that entry, scrolled to it. The run makes its own 30-entry book (SO-H3 Editor Lore, the target is uid 27 by comment, so the entry is found by its comment and usually sits past the first page), adds one declined curator card naming it (a declined card writes nothing), clicks, checks the editor, then closes the drawer and deletes the book. Run: node scripts/debug/so-scenario.mts run test/scenarios/v30-58-h3-open-in-editor.json --sandbox --group 'Group: Arin, DM Narrator', twice.",
+  "requires": {
+    "lane": "no-model",
+    "group": "Group: Arin, DM Narrator",
+    "members": [
+      "Arin",
+      "DM Narrator"
+    ],
+    "judge": "off",
+    "briefingDraft": "off",
+    "innerBeat": "off",
+    "authorView": true
+  },
+  "steps": [
+    {
+      "eval": "for (const key of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[key]; globalThis.storyOrchestratorDebugExtractionResponse = 'SCENE_NONE'; const ctx = SillyTavern.getContext(); for (let id = ctx.chat.length - 1; id >= 0; id -= 1) await ctx.deleteMessage(id, undefined, false); return { cleared: ctx.chat.length === 0 };"
+    },
+    {
+      "import_story": {
+        "file": "v30-48-resolutions.story.json"
+      }
+    },
+    {
+      "log": true,
+      "eval": "const name = 'SO-H3 Editor Lore'; const wi = await import('/scripts/world-info.js'); if (wi.world_names.includes(name)) await wi.deleteWorldInfo(name); if (!await wi.createNewWorldInfo(name)) throw new Error('could not create ' + name); const data = { entries: {} }; for (let index = 0; index < 30; index += 1) { const entry = wi.createWorldInfoEntry(name, data); entry.comment = entry.uid === 27 ? 'Harbour' : 'Filler ' + entry.uid; entry.key = ['h3key' + entry.uid]; entry.content = 'Entry ' + entry.uid + '.'; } await wi.saveWorldInfo(name, data, true); jQuery('#world_editor_select').val('').trigger('change'); const rt = globalThis.storyOrchestratorRuntime; const checkpointId = rt.getSnapshot().activeCheckpointId ?? 'start'; rt.extras.stagecraft.proposals.push({ id: 'so-h3-card', curator: 'wi', at: new Date().toISOString(), boundary: 0, messageId: 0, checkpointId, reason: 'h3', summary: 'H3 live click', mode: 'review', ops: [{ op: { kind: 'disable', lorebook: name, comment: 'Harbour' }, status: 'rejected' }], dropped: [] }); rt.notify(); globalThis.__h3 = { name }; return { entries: Object.keys(data.entries).length, harbour: data.entries[27]?.comment, listed: wi.world_names.includes(name) };"
+    },
+    {
+      "ui": {
+        "action": "drawer-tab",
+        "label": "Proposals"
+      },
+      "attempts": 2
+    },
+    {
+      "log": true,
+      "eval": "const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); const end = Date.now() + 10000; let link = null; while (!link && Date.now() < end) { link = [...document.querySelectorAll('[data-so=\"curator-op\"] [data-so=\"open-in-editor\"]')].find((button) => button.getAttribute('aria-label') === 'Open \"Harbour\" in SO-H3 Editor Lore in the lorebook editor') ?? null; if (!link) await pause(200); } if (!link) throw new Error('no Open in editor link on the card'); link.scrollIntoView({ block: 'center' }); await pause(500); return { label: link.getAttribute('aria-label'), workspaceOpen: Boolean(document.querySelector('#so-workspace-modal[open]')) };"
+    },
+    {
+      "ui": {
+        "action": "pointer-click",
+        "selector": "[data-so=\"curator-op\"] [data-so=\"open-in-editor\"][aria-label=\"Open \\\"Harbour\\\" in SO-H3 Editor Lore in the lorebook editor\"]",
+        "expectVisible": "#WorldInfo"
+      }
+    },
+    {
+      "log": true,
+      "eval": "const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); const name = globalThis.__h3.name; const end = Date.now() + 15000; let entry = null; while (Date.now() < end) { entry = document.querySelector('#world_popup_entries_list [uid=\"27\"]'); if (entry && !entry.hasAttribute('data-so-stale')) break; entry = null; await pause(200); } const selected = jQuery('#world_editor_select').find(':selected').text(); const comment = entry?.querySelector('textarea[name=\"comment\"]')?.value ?? null; const box = entry?.getBoundingClientRect(); const pane = document.getElementById('WorldInfo')?.getBoundingClientRect(); const inView = Boolean(box && pane && box.top >= pane.top - 2 && box.top < pane.bottom); const workspaceOpen = Boolean(document.querySelector('#so-workspace-modal[open]')); const page = jQuery('#world_info_pagination').pagination('getCurrentPageNum'); const result = { selected, comment, inView, workspaceOpen, page, drawerVisible: jQuery('#WorldInfo').is(':visible') }; if (selected !== name || comment !== 'Harbour' || !inView || workspaceOpen || !result.drawerVisible) throw new Error('editor after the click: ' + JSON.stringify(result)); return result;"
+    },
+    {
+      "log": true,
+      "eval": "const name = globalThis.__h3.name; const wi = await import('/scripts/world-info.js'); if (jQuery('#WorldInfo').is(':visible')) jQuery('#WIDrawerIcon').trigger('click'); jQuery('#world_editor_select').val('').trigger('change'); const rt = globalThis.storyOrchestratorRuntime; rt.extras.stagecraft.proposals = rt.extras.stagecraft.proposals.filter((record) => record.id !== 'so-h3-card'); rt.notify(); const deleted = await wi.deleteWorldInfo(name); delete globalThis.__h3; if (!deleted || wi.world_names.includes(name)) throw new Error('could not delete ' + name); return { deleted };"
+    }
+  ]
+}

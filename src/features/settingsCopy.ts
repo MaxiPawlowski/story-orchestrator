@@ -267,6 +267,11 @@ export const SETTING_COPY = {
     "Reply polish mode",
     "Shadow runs the check and records what would change, without touching the chat. Off sends nothing. The automatic rewrite is not built yet.",
   ),
+  "characters.polishConstructions": copy(
+    "Vary stock constructions too",
+    "A stock construction such as \"not X, but Y\" that a character used in two of their last six replies and again in the newest is handed to Reply polish "
+      + "as one more thing to vary, with the words it matched. Off, only off-voice words, habits and repeated phrases are. No model call of its own.",
+  ),
   "characters.polishMaxPerHour": copy(
     "Polish calls per hour",
     "At most this many Reply polish calls in an hour, so a subscription route is not used up. Replies past the cap stay as written.",

@@ -4,6 +4,7 @@ import { mentions } from "./lore";
 import { stripReasoningBlocks } from "@extraction/parse";
 import type { Route } from "./routing";
 import { tidyTags, type TagHygiene } from "./tagHygiene";
+import { foldJsonSpaces } from "@utils/json";
 
 export interface ImageRequest {
   purpose: Route["purpose"];
@@ -113,7 +114,7 @@ export const parseImageReply = (raw: string, route: Route): ImageReply => {
   const end = cleaned.lastIndexOf("}");
   if (start < 0 || end <= start) throw new Error("The image director returned no JSON object.");
   let value: unknown;
-  try { value = JSON.parse(cleaned.slice(start, end + 1)); } catch { throw new Error("The image director returned invalid JSON."); }
+  try { value = JSON.parse(foldJsonSpaces(cleaned.slice(start, end + 1))); } catch { throw new Error("The image director returned invalid JSON."); }
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("The image director returned no object.");
   const record = value as Record<string, unknown>;
   const prompt = typeof record.prompt === "string" ? record.prompt.trim() : "";

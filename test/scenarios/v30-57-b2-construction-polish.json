@@ -1,0 +1,47 @@
+{
+  "model": "none",
+  "_note": "v3.0 57 B2 (a) (no-model lane): a narrator whose only repetition is the stock construction \"not X, but Y\" (in its newest reply and in two of the five before it) reaches shadow polish with the matched words as a construction finding; the planted polish answer rewrites only that sentence, the ring records it, and the chat is untouched. Before B2 the loop showed on the author panel but polish skipped it (no-finding). The no-model lane switches characters.polish off; this run switches it on in memory for its own steps (never saved) and puts the stored value back in the same step. The polish answer is planted, so no model is called. Run: node scripts/debug/so-scenario.mts run test/scenarios/v30-57-b2-construction-polish.json --sandbox --group 'Group: Arin, DM Narrator', twice.",
+  "requires": {
+    "lane": "no-model",
+    "group": "Group: Arin, DM Narrator",
+    "members": [
+      "Arin",
+      "DM Narrator"
+    ],
+    "judge": "off",
+    "briefingDraft": "off",
+    "innerBeat": "off",
+    "authorView": true
+  },
+  "steps": [
+    {
+      "eval": "for (const key of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[key]; globalThis.storyOrchestratorDebugExtractionResponse = 'SCENE_NONE'; const ctx = SillyTavern.getContext(); for (let id = ctx.chat.length - 1; id >= 0; id -= 1) await ctx.deleteMessage(id, undefined, false); return { cleared: ctx.chat.length === 0 };"
+    },
+    {
+      "import_story": {
+        "file": "v30-48-resolutions.story.json"
+      }
+    },
+    {
+      "log": true,
+      "eval": "const ctx = SillyTavern.getContext(); const root = ctx.extensionSettings['story-orchestrator'] ??= {}; root.settings ??= {}; root.settings.characters ??= {}; const had = Object.prototype.hasOwnProperty.call(root.settings.characters, 'polish'); globalThis.__b2 = { had, before: root.settings.characters.polish, ring: (globalThis.storyOrchestratorRuntime.extras.polish ?? []).length }; root.settings.characters.polish = true; const characters = globalThis.storyOrchestratorRuntime.getGlobalSettings().characters; if (!globalThis.storyOrchestratorPolish) throw new Error('polish not installed'); return { polish: characters.polish, constructions: characters.polishConstructions, mode: characters.polishMode, ring: globalThis.__b2.ring };"
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" The clerk counts coins. Not greed, but caution guides her hands."
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" The clerk folds the ledger. She is not cold, but careful with strangers."
+    },
+    {
+      "slash": "/sendas name=\"DM Narrator\" The clerk bolts the door. It is not fear, but habit that keeps her by the lamps."
+    },
+    {
+      "log": true,
+      "eval": "const ctx = SillyTavern.getContext(); const rt = globalThis.storyOrchestratorRuntime; const b = globalThis.__b2; const root = ctx.extensionSettings['story-orchestrator']; const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); try { const id = ctx.chat.length - 1; const row = ctx.chat[id]; const text = 'The clerk bolts the door. It is not fear, but habit that keeps her by the lamps.'; if (row.mes !== text) throw new Error('last row: ' + JSON.stringify(row.mes)); globalThis.storyOrchestratorDebugPolishResponse = '[1] It is habit, not fear, that keeps her by the lamps.'; const calls = globalThis.storyOrchestratorPolish.shadowCalls(); await ctx.eventSource.emit(ctx.eventTypes.MESSAGE_RECEIVED, id, 'normal'); const end = Date.now() + 15000; while ((rt.extras.polish ?? []).length <= b.ring && Date.now() < end) await pause(200); const ring = (rt.extras.polish ?? []).slice(b.ring); const record = ring[ring.length - 1]; const finding = record?.findings?.[0]; const window = record?.windows?.[0]; const ok = ring.length === 1 && record.messageId === id && record.verdict === 'accepted' && record.findings.length === 1 && finding.kind === 'construction' && finding.phrase === 'not fear, but' && window?.before === 'It is not fear, but habit that keeps her by the lamps.' && window?.after === 'It is habit, not fear, that keeps her by the lamps.' && ctx.chat[id].mes === text; if (!ok) throw new Error('construction polish: ' + JSON.stringify({ ring, mes: ctx.chat[id].mes })); return { calls: globalThis.storyOrchestratorPolish.shadowCalls() - calls, verdict: record.verdict, finding, window, chatUntouched: ctx.chat[id].mes === text }; } finally { globalThis.storyOrchestratorDebugPolishResponse = undefined; if (b.had) root.settings.characters.polish = b.before; else delete root.settings.characters.polish; delete globalThis.__b2; }"
+    },
+    {
+      "log": true,
+      "eval": "const characters = globalThis.storyOrchestratorRuntime.getGlobalSettings().characters; if (characters.polish !== false) throw new Error('characters.polish not restored to the no-model lane value: ' + characters.polish); return { polishRestored: characters.polish };"
+    }
+  ]
+}

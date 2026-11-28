@@ -82,7 +82,7 @@ const FEATURE_COPY: Record<StoryFeatureId, FeatureCopy> = {
     area: "Characters",
     description: "Checks off-voice wording in replies; records only.",
     role: "polish",
-    labels: { mode: "Mode" } },
+    labels: { mode: "Mode", constructions: "Vary stock constructions" } },
   cues: { name: "Reactive cues",
     area: "Characters",
     description: "Hands a character a cue it may use, privately, when it would notice something." },

@@ -3,6 +3,7 @@ import { nearDupAdvice, type CreateCuratorOp, type CuratorOpRecord, type Curator
 import type { RuntimeManager } from "@runtime/index";
 import { Button } from "@components/ui/Button";
 import { StatusText } from "@components/ui/StatusText";
+import { OpenInEditor } from "@components/OpenInEditor";
 
 const CREATE_STATUS: Record<CuratorOpRecord["status"], string> = {
   pending: "waiting for you",
@@ -35,7 +36,9 @@ export const CreateCard = ({ record, index, entry, op, manager }: {
   const accept = () => void manager.setCuratorOpDecision(record.id, index, "accepted", edited ? { ...op, keys: keyList(keys), text } : undefined);
   return (
     <div data-so="curator-op" data-kind="create" className="border-t border-solid border-[var(--so-line)] mt-1 pt-1">
-      <div className="opacity-100">new entry “{op.comment}” in {op.lorebook} <span className="opacity-70">· {createStatusText(entry)}</span></div>
+      <div className="opacity-100">new entry “{op.comment}” in {op.lorebook} <span className="opacity-70">· {createStatusText(entry)}</span>
+        {entry.status === "applied" && <> <OpenInEditor target={{ lorebook: op.lorebook, uid: entry.target?.uid, comment: op.comment }} /></>}
+      </div>
       {(entry.nearDups ?? []).map((dup) => (
         <StatusText as="div" tone="warn" key={dup.comment} data-so="curator-near-dup" data-band={dup.band ?? ""}>{nearDupAdvice(dup)}</StatusText>
       ))}

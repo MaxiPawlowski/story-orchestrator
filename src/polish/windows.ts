@@ -1,6 +1,6 @@
 import { outsideQuotes, phraseSpans, quoteSpans, sentenceSpans, type Span } from "./text";
 
-export const FINDING_KINDS = ["avoid", "tic", "repeat"] as const;
+export const FINDING_KINDS = ["avoid", "tic", "repeat", "construction"] as const;
 export type FindingKind = (typeof FINDING_KINDS)[number];
 
 export interface Finding extends Span {
@@ -12,6 +12,7 @@ export interface PolishTargets {
   avoid: readonly string[];
   tics: readonly string[];
   repeats: readonly string[];
+  constructions?: readonly string[];
 }
 
 export interface PolishWindow extends Span {
@@ -20,16 +21,17 @@ export interface PolishWindow extends Span {
   findings: Finding[];
 }
 
-export const targetPhrases = (targets: PolishTargets): string[] => [...new Set([...targets.avoid, ...targets.tics, ...targets.repeats].map((phrase) => phrase.trim()).filter(Boolean))];
+export const targetPhrases = (targets: PolishTargets): string[] =>
+  [...new Set([...targets.avoid, ...targets.tics, ...targets.repeats, ...(targets.constructions ?? [])].map((phrase) => phrase.trim()).filter(Boolean))];
 
-const KIND_LISTS: ReadonlyArray<[FindingKind, keyof PolishTargets]> = [["avoid", "avoid"], ["tic", "tics"], ["repeat", "repeats"]];
+const KIND_LISTS: ReadonlyArray<[FindingKind, keyof PolishTargets]> = [["avoid", "avoid"], ["tic", "tics"], ["repeat", "repeats"], ["construction", "constructions"]];
 
 export const findingsIn = (text: string, targets: PolishTargets, from = 0): Finding[] | null => {
   const quotes = quoteSpans(text);
   if (!quotes) return null;
   const found: Finding[] = [];
   for (const [kind, key] of KIND_LISTS) {
-    for (const phrase of targets[key]) {
+    for (const phrase of targets[key] ?? []) {
       for (const span of outsideQuotes(phraseSpans(text, phrase), quotes)) {
         if (span.start < from || found.some((seen) => span.start < seen.end && span.end > seen.start)) continue;
         found.push({ ...span, kind, phrase });

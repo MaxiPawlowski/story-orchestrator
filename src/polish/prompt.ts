@@ -21,6 +21,7 @@ const KIND_TEXT: Readonly<Record<FindingKind, string>> = {
   avoid: "a word this character would not use",
   tic: "a habit to vary",
   repeat: "a phrase this character keeps repeating",
+  construction: "a stock construction this character keeps using",
 };
 
 const OPEN = "⟦";
@@ -57,7 +58,7 @@ export const buildPolishPrompt = (input: PromptInput): string => [
   "",
   ...section("Voice", voiceLines(input.style)),
   ...section("Words and habits to remove", problemLines(input.windows, ["avoid", "tic"])),
-  ...section("Repeated phrases to vary", problemLines(input.windows, ["repeat"])),
+  ...section("Repeated phrases to vary", problemLines(input.windows, ["repeat", "construction"])),
   ...section("Just before the reply (read only)", input.context.slice(-POLISH_CONTEXT_MESSAGES).map((line) => `${line.speaker}: ${line.text}`)),
   "## The reply (read only; only the numbered sentences may change)",
   marked(input.reply, input.windows),

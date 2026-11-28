@@ -30,6 +30,7 @@ describe("E0 private labels", () => {
   it("parses the first JSON object and reads only well-formed rows", () => {
     expect(e0JsonObject("noise {\"a\": 1} tail")).toEqual({ a: 1 });
     expect(e0JsonObject("no json")).toBeNull();
+    expect(e0JsonObject("{\u00a0\"a\":\u2009\"b\u00a0c\"}")).toEqual({ a: "b\u00a0c" });
     expect(readE0Written({ questions: [{ askMessageId: 30, asker: "W", text: " q ", gold: [3] }, { askMessageId: "x", text: "q", gold: [1] }, { askMessageId: 3, text: "q", gold: ["1"] }] })).toEqual([{ askMessageId: 30, asker: "W", text: "q", gold: [3] }]);
     expect(readE0Check({ answerable: true, ids: [4] })).toEqual({ answerable: true, ids: [4] });
     expect(readE0Check({ ids: [4] })).toBeNull();
