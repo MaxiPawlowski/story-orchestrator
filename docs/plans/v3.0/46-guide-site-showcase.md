@@ -454,3 +454,19 @@ S2 fix 2026-11-27 (shader + CPU twin, `src/sprites/liveHead/shaders.ts`, `gaze.t
 - Visual check: June gaze captures before/after (`.build/review-s2/s2base`, `s2e`), page speaking sheet for all looks
   (`.build/review-s2/page-sheet.png`). Golden `gaze-iris.json` updated (CPU twin moved).
 - Gates: `npm run gates -- --jobs=1` (heavy lock, no resume) all green in 909.3s on 3953e57a9.
+
+Renders S3 / W1 / W2 2026-11-27/28 (rented box GPU 1 via ComfyUI tunnel 18891, Qwen-Image-2512 inpaint, `scripts/docs/demo-art.py`):
+- Script: `FRAME_TUNING` (per member and frame: wording, denoise, mask reach below the mouth, extra negative, seed offset),
+  `--only=<name>/<item>`, new step `mouths` (mouth-only pass over an existing expression, brows and eyes kept,
+  `EXPRESSION_MOUTHS`); sidecars now carry `negative`, `mask`, `mouth_pass`.
+- Jobs: 10 (8 planned + 2 retries of the old man's talk2: first came out with dark corner slits, second as a navy slit).
+  Each about 100 to 115 s. `/free` called after; GPU 1 back to 23.5 GB free.
+- Published: June mouth_wide (both looks), the old man's talk / talk2 / mouth_o, Wren talk2, Wren angry and worried patches.
+  Rigs unchanged (busts unchanged). Page check: all looks load `full` drawn mouths; expressions `ok`.
+- Sol re-check (opencode `openai/gpt-6.2-sol`, raw before/after crops + live page captures; reply in
+  `.build/sol-renders-2026-11-28.md`): W2 FIXED (no fang points); S3 IMPROVED (three distinct raw shapes for the old man;
+  live captures read mostly open/shut; Wren talk/talk2 still close at demo scale); W1 IMPROVED (shared slit gone, both still
+  small frowns, brows carry it). New, ranked: the old man's mouth_o is an oversized near-black oval; his talk has a pink
+  tongue hook at one corner; Wren worried has a faint cheek mark beside the mouth. Open, renders.
+- Gates: `npm run gates -- --jobs=1` (heavy lock, no resume) all green in 638.5s on eaac2b380 (first run red at
+  test:debug only: this worktree's gitignored campaign story index was stale against the master pin; refreshed, full rerun).
