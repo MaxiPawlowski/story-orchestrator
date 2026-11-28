@@ -517,6 +517,19 @@ All four decided by Claude for the owner 2026-11-28 (delegated): see §6.2.
 - Deviations: parity runs with a named session (this branch changes `src/memory` behind an off-by-default setting, which the
   same-renderer rule cannot tell from a default-render change); the 43 suite fixtures still run through `so-live-suite`, not the driver.
 
+2026-11-28, stage 2 prep, branch `v3.0-66-s2`, code commits `f16167133` + `77d0df192` (worktree `C:\dev\so-66-s2`).
+- Tests: jest `src/extraction/focusedRead.test.ts` (5) and `src/memory/parse.test.ts` (R-perm); `scripts/debug/memoryReplay.test.mts`
+  18/18 incl. `selftest` (18 checks: `k4aProductParity`, `k4aAttribution`, `k3aVerifyPass`, `k2cPrivacyHeld` new).
+- `npm run gates:quick`: green 309.2 s on `f16167133`; on the follow-up red once (two max-len lines, `runtime/types.ts` over its file
+  budget), fixed without raising a baseline.
+- `node C:/dev/backups/story-orchestrator/heavy.mjs so-66-s2 -- npm run gates -- --jobs=1` on `77d0df192` (no `--resume`, Storybook
+  included): **all green in 1017.7 s**, 11 steps. This record was written after the run (docs only).
+- CPU runs: K2 drop-only coverage replay; `score-recorded-reads` (all and `--one`, with and without `--perm`); `score-answers --perm` on
+  stage 1 control GPU 0 r1; fake-endpoint plumbing for K4a, K3a, K2c, K2s and a dry `verify-answers` (plumbing outputs deleted).
+- Model calls: none (Sol/Astra quota exhausted; `verify-answers` ran dry, no TypeSafe call). No GPU, no ST, no browser, no lane.
+- Deviations: `verify-answers` passes the transcript speakers as cast (no roster in a run dir); `runtime/types.ts` holds the three
+  memory trial flags on one line to stay inside its file budget.
+
 ## Stage 1 record
 
 2026-11-28, Vast 62882574 (2x RTX 3090), box use 08:10-11:53 UTC = **3.7 box hours (~$1.50)**. Branch `v3.0-66-s1` (worktree
