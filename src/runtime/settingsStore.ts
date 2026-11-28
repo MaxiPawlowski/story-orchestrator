@@ -65,6 +65,7 @@ export function setGlobalSettings(patch: Partial<{ [K in keyof GlobalSettings]: 
     sprites: { ...current.sprites, ...(patch.sprites ?? {}) },
     spikes: { ...current.spikes, ...(patch.spikes ?? {}) },
     help: { ...current.help, ...(patch.help ?? {}) },
+    sidePass: { ...current.sidePass, ...(patch.sidePass ?? {}) },
   };
   writeSettings(next, Object.keys(patch).join(", "));
   return getGlobalSettings();

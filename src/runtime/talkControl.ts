@@ -3,10 +3,11 @@ import { chanceSeed, seededStream } from "@engine/chance";
 import { resolveChainConfig, type TalkChainConfig } from "./talkChain";
 import type { JudgeDirectorDecision, JudgeDirectorInput } from "@judge/index";
 import {
-  addressedMembers, buildCandidates, directlyAddressed, chooseByRules, directorEnabled, findCandidate, latestPlayerLine, narrowByMention,
+  addressedMembers, buildCandidates, directlyAddressed, chooseByRules, findCandidate, latestPlayerLine,
   withAddressed, type DirectorWindowMessage, type TalkCandidate, type TalkDecisionSource,
 } from "@talk/index";
-import { runDirectorDecision, runJudgeDecision, type Decision } from "./talkDirector";
+import type { Decision } from "./talkDirector";
+import { decideChain, decideFirst } from "./talkDecide";
 import type { PlanContext, TalkPacingHost, VoicePlan } from "./talkPacing";
 import { IDLE_PACING, type TalkPacingApi } from "./talkPacingIdle";
 import type { SpeechReservation } from "./speechLedger";
@@ -52,6 +53,7 @@ export interface TalkControlHost extends TalkPacingHost {
   postsOpener?(checkpointId: string): boolean;
   callDirector(prompt: string, signal: AbortSignal): Promise<string>;
   breakerOpen?(): boolean;
+  directorSkip?(): boolean;
   judgeDirector?(input: JudgeDirectorInput): Promise<JudgeDirectorDecision | null>;
   getPlayerName?(): string;
   triggerMember(name: string): Promise<WriteResult | void>;
@@ -404,7 +406,7 @@ export class TalkController {
     const run = beginRun(this.host.ownership, this.window());
     const startedAt = Date.now();
     const ask = { control, candidates: pool, window, handBack, sceneWork: this.sceneWork(window), leadPreferred: this.pacing.leadPreferred() };
-    const decision = await runJudgeDecision(this.host, ask) ?? (directorEnabled(control) ? await runDirectorDecision(this.host, ask) : null);
+    const decision = await decideChain(this.host, ask, this.host.directorSkip?.() === true);
     if (!run.stillOwns() || this.chain !== chain || chain.aborted || !decision || decision.kind === "pass") return null;
     if (decision.kind !== "member") {
       chain.why = endedBy(decision.source);
@@ -494,20 +496,11 @@ export class TalkController {
     const [addressee] = addressedNow.length === 1 ? addressedNow : [];
     if (scripted && addressee && addressee.rosterId !== scripted.rosterId) return { kind: "member", rosterId: addressee.rosterId, name: addressee.name, source: "mention" };
     if (scripted) return { kind: "member", rosterId: scripted.rosterId, name: scripted.name, source: "rules" };
-    const ask = { control, candidates, window, handBack: false, sceneWork: this.sceneWork(window), leadPreferred: this.pacing.leadPreferred() };
-    const judged = await runJudgeDecision(this.host, ask);
-    if (judged) return judged;
-    const lastText = window.length ? window[window.length - 1].text : "";
-    const mentioned = narrowByMention(candidates, lastText);
-    if (mentioned.length === 1) return { kind: "member", rosterId: mentioned[0].rosterId, name: mentioned[0].name, source: "mention" };
-    const pool = mentioned.length > 1 ? mentioned : candidates;
-    if (directorEnabled(control)) {
-      if (this.host.breakerOpen?.()) return this.chooseFallback(control, pool, "fallback");
-      const directed = await runDirectorDecision(this.host, { ...ask, candidates: pool });
-      if (directed) return directed;
-      return this.chooseFallback(control, pool, "fallback");
-    }
-    return this.chooseFallback(control, pool, "rules");
+    return decideFirst(this.host, {
+      control, candidates, window, handBack: false, sceneWork: this.sceneWork(window), leadPreferred: this.pacing.leadPreferred(),
+      lastText: window.length ? window[window.length - 1].text : "", skip: this.host.directorSkip?.() === true, breakerOpen: this.host.breakerOpen?.() === true,
+      fallback: (pool, source) => this.chooseFallback(control, pool, source),
+    });
   }
 
   private sceneWork(window: DirectorWindowMessage[]): boolean {

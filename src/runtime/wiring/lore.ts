@@ -7,6 +7,7 @@ import { TAVERNOS_FETCH_MARKER, tavernOsOnWith } from "@services/stHost/tavernOs
 import { readTavernOsWith } from "../tavernOs";
 import { readExtensionConflictsWith } from "../extensionConflicts";
 import { LoreSelector } from "../loreSelect";
+import { LORE_PATH_BUDGET_MS } from "@judge/policy";
 import { loreSelectTiming, type LoreSelectTrigger } from "../loreSelectTiming";
 import type { JudgeRuntime } from "../judge";
 import { runtimeManager } from "../runtimeManager";
@@ -90,6 +91,9 @@ const startReplyEffort = (disposers: Disposers, generation: GenerationLifecycle)
   void import("../replyContextHost").then(({ startReplyContext }) => {
     if (!disposed) disposers.push(startReplyContext());
   });
+  void import("../sideSlotHost").then(({ startSideSlot }) => {
+    if (!disposed) disposers.push(startSideSlot());
+  });
 };
 
 export const startLore = (disposers: Disposers, judgeRuntime: JudgeRuntime, generation: GenerationLifecycle, { chatLastId, recentWindow }: WindowAccess) => {
@@ -136,6 +140,7 @@ export const startLore = (disposers: Disposers, judgeRuntime: JudgeRuntime, gene
       return readLoreState(story, values, runtimeManager.getEnabledCharacterIds());
     },
     aliases: () => runtimeManager.getEffectiveSettings().worldInfo.loreAliases,
+    pathBudget: () => (runtimeManager.getEffectiveSettings().sidePass.loreBudget ? LORE_PATH_BUDGET_MS : null),
     ownership: runtimeManager.getOwnership(),
   });
   globalThis.storyOrchestratorLore = { selector: lore, willAddUserMessage };

@@ -197,6 +197,19 @@ const ModelsPage = ({ snapshot, manager, navigate }: PageProps) => (
     <PageHead title="Models" description="Which Connection Manager profiles do the extension's work. Connection Manager owns the profiles; changes here affect every chat." />
     <Lazy fallback={null}><MemoryModelGroup snapshot={snapshot} manager={manager}
       onOpenReplyThinking={() => navigate({ context: "orchestrator", page: "features", feature: "thinking" }, "so-feature-thinking-effort")} /></Lazy>
+    {snapshot.ui.authorView && <Section id="so-side-passes" title="Side passes" level={3}
+      description="Background model calls around each reply: how long the reply waits for them and how often they run. Each switch keeps its feature on.">
+      <GlobalCheck id="so-side-pass-lore-budget" setting="sidePass.loreBudget" manager={manager}
+        read={(settings) => settings.sidePass.loreBudget} write={(on) => setGlobalSettings({ sidePass: { loreBudget: on } })} />
+      <GlobalCheck id="so-side-pass-director-skip" setting="sidePass.directorSkip" manager={manager}
+        read={(settings) => settings.sidePass.directorSkip} write={(on) => setGlobalSettings({ sidePass: { directorSkip: on } })} />
+      <GlobalCheck id="so-side-pass-inner-wait" setting="sidePass.innerWait" manager={manager}
+        read={(settings) => settings.sidePass.innerWait} write={(on) => setGlobalSettings({ sidePass: { innerWait: on } })} />
+      <GlobalCheck id="so-side-pass-side-slot" setting="sidePass.sideSlot" manager={manager}
+        read={(settings) => settings.sidePass.sideSlot} write={(on) => setGlobalSettings({ sidePass: { sideSlot: on } })} />
+      <GlobalCheck id="so-side-pass-cadence" setting="sidePass.cadence" manager={manager}
+        read={(settings) => settings.sidePass.cadence} write={(on) => setGlobalSettings({ sidePass: { cadence: on } })} />
+    </Section>}
   </div>
 );
 

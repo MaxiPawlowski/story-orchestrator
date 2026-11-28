@@ -2,7 +2,7 @@ import { castCardName, type EngineState, type NormalizedStory } from "@engine/in
 import { beginRun, type RunGuard, type RunOwnership } from "./runToken";
 import { fnv1a, storyRevision } from "./hash";
 import { buildLoreRequests, loreCandidates, loreKey, loreTopK, pickLore, readLore, type LoreEntry, type LorePick } from "@judge/lore";
-import { LORE_RETRY_FALLBACKS, LORE_RETRY_WAIT_MS, LORE_TIMEOUT_MS } from "@judge/policy";
+import { LORE_BUSY_MEMORY_MS, LORE_RETRY_FALLBACKS, LORE_RETRY_WAIT_MS, LORE_TIMEOUT_MS } from "@judge/policy";
 import type { HostScannableEntry } from "@services/STAPI";
 import type { WriteResult } from "@utils/writeResult";
 import type { JudgeRuntime } from "./judge";
@@ -34,6 +34,8 @@ export interface LoreSelectDeps {
   getLoreState?: () => Promise<LoreState | null>;
   aliases?: () => boolean;
   wait?: (ms: number) => Promise<void>;
+  pathBudget?: () => number | null;
+  now?: () => number;
   // Optional: an unwired caller never lapses.
   ownership: RunOwnership;
 }
@@ -57,6 +59,16 @@ export interface LoreSelection {
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); });
+
+type Scored = LorePick[] | null;
+type Asked = { scored: Scored; retry: boolean };
+type Chunk = { entries: LoreEntry[] };
+
+const within = <T,>(work: Array<Promise<T>>, ms: number): Promise<Array<T | null>> => new Promise((resolve) => {
+  const slots: Array<T | null> = work.map(() => null);
+  const timer = setTimeout(() => resolve([...slots]), Math.max(0, ms));
+  void Promise.all(work.map((item, index) => item.then((value) => { slots[index] = value; }))).then(() => { clearTimeout(timer); resolve([...slots]); });
+});
 
 const sameBook = (left: string, right: string) => left.trim().toLowerCase() === right.trim().toLowerCase();
 
@@ -94,6 +106,8 @@ export class LoreSelector {
   private cache: { key: string; entries: HostScannableEntry[]; picks: LoreSelection["picks"]; left: LoreSelection["left"] } | null = null;
   private complete: CompleteLoreSelection | null = null;
   private scored: { key: string; p: Map<string, number | null> } | null = null;
+  private turn: { key: string; deadline: number } | null = null;
+  private busyAt = Number.NEGATIVE_INFINITY;
 
   constructor(private readonly deps: LoreSelectDeps) {}
 
@@ -189,14 +203,13 @@ export class LoreSelector {
           ...Object.fromEntries((answers ? pickLore(readLore(answers, chunk.entries), pickScope) : []).map((pick) => [pick.entry.comment || `${pick.entry.world}.${pick.entry.uid}`, pick.p]))
         }),
       });
-      return { scored: result.answers ? readLore(result.answers, chunk.entries) : null, retry: !result.answers && LORE_RETRY_FALLBACKS.includes(result.fallback ?? "") };
+      const retry = !result.answers && LORE_RETRY_FALLBACKS.includes(result.fallback ?? "");
+      if (retry) this.busyAt = this.now();
+      return { scored: result.answers ? readLore(result.answers, chunk.entries) : null, retry };
     };
-    const first = await Promise.all(chunks.map(ask));
-    const missed = first.some((outcome) => outcome.retry);
-    const cooling = missed ? judge.coolingFor() : 0;
-    const retry = missed && cooling <= LORE_RETRY_WAIT_MS && run.stillOwns();
-    if (retry && cooling > 0) await (this.deps.wait ?? sleep)(cooling);
-    const answered = await Promise.all(first.map(async (outcome, index) => (outcome.retry && retry && run.stillOwns() ? (await ask(chunks[index])).scored : outcome.scored)));
+    const budget = this.deps.pathBudget?.() ?? null;
+    const turnKey = `${chatId ?? ""}:${this.deps.getPlayerTurn?.() ?? messageId}:${checkpoint.id}:${fnv1a(JSON.stringify(scope))}`;
+    const answered = budget === null ? await this.askAll(chunks, ask, judge, run) : await this.askWithin(chunks, ask, judge, run, { budget, turnKey, scoreKey: plan.scoreKey });
     const fallback = plan.fallback(loreTopK(pickScope), chunks.length > 0 && answered.every((scored) => scored === null));
     if (fallback) return this.lexicalFallback(fallback, byKey, run, memberKey, trigger, left);
     answered.forEach((scored, index) => {
@@ -217,6 +230,54 @@ export class LoreSelector {
     if (!(await this.forced(entries, run))) return null;
     if (everyAnswered) record(picks, left);
     return { trigger, cached: false, picks, left };
+  }
+
+  private now(): number {
+    return (this.deps.now ?? Date.now)();
+  }
+
+  private async askAll<C extends Chunk>(chunks: C[], ask: (chunk: C) => Promise<Asked>, judge: JudgeRuntime, run: RunGuard): Promise<Scored[]> {
+    const first = await Promise.all(chunks.map(ask));
+    const missed = first.some((outcome) => outcome.retry);
+    const cooling = missed ? judge.coolingFor() : 0;
+    const retry = missed && cooling <= LORE_RETRY_WAIT_MS && run.stillOwns();
+    if (retry && cooling > 0) await (this.deps.wait ?? sleep)(cooling);
+    return Promise.all(first.map(async (outcome, index) => (outcome.retry && retry && run.stillOwns() ? (await ask(chunks[index])).scored : outcome.scored)));
+  }
+
+  private async askWithin<C extends Chunk>(chunks: C[], ask: (chunk: C) => Promise<Asked>, judge: JudgeRuntime, run: RunGuard,
+    turn: { budget: number; turnKey: string; scoreKey: string }): Promise<Scored[]> {
+    const started = this.now();
+    const quiet = started - this.busyAt >= LORE_BUSY_MEMORY_MS;
+    if (this.turn?.key !== turn.turnKey) this.turn = { key: turn.turnKey, deadline: started + turn.budget };
+    const deadline = this.turn.deadline;
+    const pending = chunks.map(ask);
+    const first = await within(pending, deadline - started);
+    const later = (index: number, work: Promise<Asked>) => void work.then((outcome) => this.landLate(turn.scoreKey, chunks[index], outcome.scored, run)).catch(() => undefined);
+    first.forEach((outcome, index) => { if (outcome === null) later(index, pending[index]); });
+    const missed = first.flatMap((outcome, index) => (outcome?.retry ? [index] : []));
+    const cooling = missed.length ? judge.coolingFor() : 0;
+    const onPath = quiet && missed.length > 0 && cooling <= LORE_RETRY_WAIT_MS && deadline - this.now() > cooling && run.stillOwns();
+    if (!onPath) {
+      missed.forEach((index) => later(index, (this.deps.wait ?? sleep)(cooling).then(() => ask(chunks[index]))));
+      return first.map((outcome) => outcome?.scored ?? null);
+    }
+    if (cooling > 0) await (this.deps.wait ?? sleep)(cooling);
+    const retried = missed.map((index) => ask(chunks[index]));
+    const second = await within(retried, deadline - this.now());
+    second.forEach((outcome, position) => { if (outcome === null) later(missed[position], retried[position]); });
+    return first.map((outcome, index) => {
+      const position = missed.indexOf(index);
+      return position >= 0 ? second[position]?.scored ?? null : outcome?.scored ?? null;
+    });
+  }
+
+  private landLate(scoreKey: string, chunk: Chunk, scored: Scored, run: RunGuard) {
+    if (!scored || !run.stillOwns()) return;
+    const p = new Map(scored.map((pick) => [loreKey(pick.entry), pick.p]));
+    const known = this.scored?.key === scoreKey ? this.scored.p : new Map<string, number | null>();
+    for (const asked of chunk.entries) known.set(loreKey(asked), p.get(loreKey(asked)) ?? null);
+    this.scored = { key: scoreKey, p: known };
   }
 
   // Matrix. The force is the only write on this path and its result used to be

@@ -294,6 +294,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Setup | Experiments | Unmeasured trials. | Experimental |
 | Setup | Guide | The whole guide inside SillyTavern: playing, setup and writing stories. |  |
 | Setup | Tour | Short tours that point at the real controls: playing, writing stories, and setting up. |  |
+| Setup | Side passes | The background model calls around each reply wait less and run only when they can matter. |  |
 | Setup | Ask | Ask about Story Orchestrator, SillyTavern or your story. It only reads. |  |
 | Setup | Ask starter questions | Ask offers "Where am I?", "What happened?" and "What is still open?" while you play. |  |
 <!-- features:end -->

@@ -1,5 +1,6 @@
 import { isRecord } from "@utils/guards";
 import type { SillyTavernContext } from "./hostTypes";
+import type { ServerSlots } from "./sideSlotPlan";
 
 const hostGlobal = globalThis as { SillyTavern?: { getContext?: () => unknown } };
 const getContext = (): SillyTavernContext => hostGlobal.SillyTavern?.getContext?.() as SillyTavernContext;
@@ -8,6 +9,7 @@ export const SERVED_CONTEXT_TTL_MS = 60_000;
 
 interface Probe {
   value: number | null;
+  slots: ServerSlots | null;
   at: number;
   pending: Promise<void> | null;
 }
@@ -20,6 +22,11 @@ export const servedContextOf = (props: unknown): number | null => {
   return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : null;
 };
 
+export const serverSlotsOf = (props: unknown): ServerSlots | null => {
+  const slots = isRecord(props) ? props.total_slots : null;
+  return typeof slots === "number" && Number.isInteger(slots) && slots > 0 ? { slots, broker: isRecord(props) && props.so_broker === true } : null;
+};
+
 const headers = (): Record<string, string> => (getContext() as unknown as { getRequestHeaders: () => Record<string, string> }).getRequestHeaders();
 
 async function probe(url: string, entry: Probe): Promise<void> {
@@ -27,9 +34,12 @@ async function probe(url: string, entry: Probe): Promise<void> {
     const response = await fetch("/api/backends/text-completions/props", {
       method: "POST", headers: headers(), body: JSON.stringify({ api_server: url, api_type: "llamacpp" }),
     });
-    entry.value = response.ok ? servedContextOf(await response.json()) : null;
+    const props: unknown = response.ok ? await response.json() : null;
+    entry.value = servedContextOf(props);
+    entry.slots = serverSlotsOf(props);
   } catch {
     entry.value = null;
+    entry.slots = null;
   } finally {
     entry.at = Date.now();
     entry.pending = null;
@@ -37,13 +47,22 @@ async function probe(url: string, entry: Probe): Promise<void> {
 }
 
 /** The context a llama.cpp server reports (`/props` n_ctx, through ST's own proxy, text-completions.js:234), cached a minute; null until the first answer. */
-export function servedContext(apiUrl: string | null | undefined, now = Date.now()): number | null {
+const probed = (apiUrl: string | null | undefined, now: number): Probe | null => {
   const url = apiUrl?.trim();
   if (!url) return null;
-  const entry = probes.get(url) ?? { value: null, at: 0, pending: null };
+  const entry = probes.get(url) ?? { value: null, slots: null, at: 0, pending: null };
   probes.set(url, entry);
   if (!entry.pending && now - entry.at > SERVED_CONTEXT_TTL_MS) entry.pending = probe(url, entry);
-  return entry.value;
+  return entry;
+};
+
+export function servedContext(apiUrl: string | null | undefined, now = Date.now()): number | null {
+  return probed(apiUrl, now)?.value ?? null;
+}
+
+/** The slots a llama.cpp server reports (`/props` total_slots) and whether it is the local controller (`so_broker`), from the same cached probe. */
+export function servedSlots(apiUrl: string | null | undefined, now = Date.now()): ServerSlots | null {
+  return probed(apiUrl, now)?.slots ?? null;
 }
 
 export interface ReplyContextRead {

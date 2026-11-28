@@ -290,6 +290,21 @@ describe("v3.0 26 C4a: a story read is marked for the local gateway's chat preem
     expect(calls[0].override[PASS_MARKER_FIELD]).toBe("read");
   });
 
+  it("v3.0 38 R4: a side pass carries the side slot the host names, a Chat Completion profile never does", async () => {
+    const { host, calls } = textHost("llamacpp");
+    host.sideSlot = () => 1;
+    await requestModelReply(host, "p1", "prompt", 64, { pass: "inner" });
+    expect(calls[0].override.id_slot).toBe(1);
+    const none = textHost("llamacpp");
+    none.host.sideSlot = () => null;
+    await requestModelReply(none.host, "p1", "prompt", 64, { pass: "inner" });
+    expect(none.calls[0].override).not.toHaveProperty("id_slot");
+    const chat = fakeHost("openai", { choices: [{ message: { content: "x" } }] });
+    chat.host.sideSlot = () => 1;
+    await requestModelReply(chat.host, "p1", "prompt", 64, { pass: "inner" });
+    expect(chat.calls[0].override).not.toHaveProperty("id_slot");
+  });
+
   it("controls: other passes, other text backends, Chat Completion and an unknown type send no marker", async () => {
     const inner = textHost("llamacpp");
     await requestModelReply(inner.host, "p1", "prompt", 64, { pass: "inner" });

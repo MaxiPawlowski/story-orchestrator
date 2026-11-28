@@ -31,7 +31,8 @@ export function installPolish(bridge: TurnBridge, manager: RuntimeManager): () =
   });
   const shadow = createShadow({
     host, ledger, route: () => resolveRoute(manager.getExtractionSettings(), "polish", profileExists), planted: () => debugResponseFor("polish") !== null,
-    tuning: () => ({ holdMs: POLISH_HOLD_MS, maxPerHour: tuning().polishMaxPerHour }), playerName: () => getPlayerName() ?? "", now: () => Date.now(),
+    tuning: () => ({ holdMs: POLISH_HOLD_MS, maxPerHour: tuning().polishMaxPerHour, oncePerTurn: getGlobalSettings().sidePass.cadence }),
+    playerName: () => getPlayerName() ?? "", now: () => Date.now(),
   });
   const observe = (event: LedgerEvent) => { ledger.observe(event); };
   const mutated = (value: unknown) => observe({ kind: "mutation", id: hostMessageId(value) });

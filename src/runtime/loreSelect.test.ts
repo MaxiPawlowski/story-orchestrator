@@ -44,17 +44,23 @@ const setup = (options: {
   roster?: unknown[];
   refuse?: (request: JudgeRequest, sent: number) => Error | null;
   wait?: (ms: number) => Promise<void>;
+  delay?: (sent: number) => number;
+  budget?: number;
 } = {}) => {
   const settings: JudgeSettings = { ...defaultJudgeSettings(), enabled: true, uses: { ...defaultJudgeSettings().uses, loreSelect: true, ...options.uses } };
   let lastMessageId = 4;
   const requests: JudgeRequest[] = [];
   const records: Array<{ use: string; p?: Record<string, number | string> }> = [];
   let skew = 0;
+  let answered = 0;
   const judge = new JudgeRuntime({ ownership: testOwnership(),
     gate: createJudgeGate({ now: () => Date.now() + skew }),
     getSettings: () => settings,
     transport: async (request) => {
       requests.push(request);
+      const delay = options.delay?.(requests.length) ?? 0;
+      if (delay) await new Promise((resolve) => { setTimeout(resolve, delay); });
+      answered += 1;
       if (options.fail) throw new Error("down");
       const refused = options.refuse?.(request, requests.length);
       if (refused) throw refused;
@@ -84,9 +90,10 @@ const setup = (options: {
     ...(options.drafted ? { getDrafted: options.drafted } : {}),
     ...(options.member ? { getMember: options.member } : {}),
     ...(options.wait ? { wait: async (ms: number) => { skew += ms; await options.wait?.(ms); } } : {}),
+    ...(options.budget !== undefined ? { pathBudget: () => options.budget ?? null } : {}),
   });
   return {
-    selector, requests, records, forced, context,
+    selector, requests, records, forced, context, answered: () => answered,
     setLastMessageId: (id: number) => { lastMessageId = id; },
     setStoryId: (id: string) => { storyId = id; context.storyId = id; context.sessionEpoch += 1; },
   };
@@ -399,6 +406,71 @@ describe("F21: a chunk the plugin turned away is asked once more, so exclusive m
     await env.selector.select("MESSAGE_SENT");
     expect(env.requests.filter(secondChunk)).toHaveLength(1);
     expect(env.selector.completeSelection()).toBeNull();
+  });
+});
+
+describe("v3.0 38 R1: the reply path waits at most the turn's budget for the lore judge", () => {
+  const library = Array.from({ length: 263 }, (_, index) => entry("Story Lore", index + 1, { comment: `Story Lore ${index + 1}`, content: "x".repeat(LORE_CONTENT_CHARS) }));
+  const secondChunk = (request: JudgeRequest) => Object.values(request.questions).some((question) => question.instructions.includes('"Story Lore 263"'));
+  const flush = () => new Promise((resolve) => { setTimeout(resolve, 0); });
+
+  it("a slow judge is not waited past the budget, and its late answer serves the rest of the round", async () => {
+    const env = setup({ budget: 10, delay: (sent) => (sent === 1 ? 40 : 0) });
+    const first = await env.selector.select("MESSAGE_SENT");
+    expect(env.answered()).toBe(0);
+    expect(first?.picks).toEqual([]);
+    await new Promise((resolve) => { setTimeout(resolve, 50); });
+    const second = await env.selector.select("GENERATION_STARTED", "normal");
+    expect(env.requests).toHaveLength(1);
+    expect(second?.picks.map((pick) => pick.uid)).toEqual([1, 6]);
+  });
+
+  it("the budget is per player turn: a later generation in the same turn does not wait again", async () => {
+    let drafted: string | null = null;
+    const env = setup({ budget: 10, delay: () => 40, drafted: () => drafted, roster: [{ id: "arin", name: "Arin" }] });
+    await env.selector.select("MESSAGE_SENT");
+    drafted = "Arin";
+    await env.selector.select("GENERATION_STARTED", "normal");
+    expect(env.requests).toHaveLength(2);
+    expect(env.answered()).toBeLessThan(2);
+  });
+
+  it("after a busy judge in the last minute the refused chunk is re-asked off the path, not waited for", async () => {
+    const waits: number[] = [];
+    const held: Array<() => void> = [];
+    const wait = (ms: number) => {
+      waits.push(ms);
+      return waits.length === 1 ? Promise.resolve() : new Promise<void>((resolve) => { held.push(resolve); });
+    };
+    const env = setup({ entries: library, budget: 1500, wait, refuse: (request, sent) => (secondChunk(request) && (sent === 2 || sent === 5) ? new JudgeBusyError(429, 700) : null) });
+    await env.selector.select("MESSAGE_SENT");
+    env.setLastMessageId(6);
+    const before = env.requests.length;
+    await env.selector.select("MESSAGE_SENT");
+    expect(waits).toHaveLength(2);
+    expect(env.requests.length - before).toBe(2);
+    held.forEach((release) => release());
+    await flush();
+    await flush();
+    expect(env.requests.length - before).toBe(3);
+  });
+
+  it("control: budget off keeps the old retry on the path", async () => {
+    const waits: number[] = [];
+    const env = setup({ entries: library, wait: async (ms) => { waits.push(ms); }, refuse: (request, sent) => (secondChunk(request) && sent <= 2 ? new JudgeBusyError(429, 700) : null) });
+    await env.selector.select("MESSAGE_SENT");
+    env.setLastMessageId(6);
+    await env.selector.select("MESSAGE_SENT");
+    expect(waits).toHaveLength(1);
+    expect(env.selector.completeSelection()?.picks).toEqual([{ world: "Story Lore", uid: 3 }, { world: "Story Lore", uid: 1 }]);
+  });
+
+  it("a healthy judge answers inside the budget with the same picks as without one", async () => {
+    const on = setup({ budget: 1500 });
+    const off = setup();
+    const [withBudget, without] = [await on.selector.select("MESSAGE_SENT"), await off.selector.select("MESSAGE_SENT")];
+    expect(withBudget?.picks).toEqual(without?.picks);
+    expect(on.selector.completeSelection()).toEqual(off.selector.completeSelection());
   });
 });
 

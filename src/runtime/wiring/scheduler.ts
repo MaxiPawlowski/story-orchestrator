@@ -10,6 +10,7 @@ import { spikeSeams } from "../spikeSeams";
 import { droppedReadEnd } from "@extraction/readCursor";
 import { readWaitClock } from "@extraction/yieldGate";
 import type { Disposers, LiveParts } from "./types";
+import { curatorQuiet } from "../sidePassCadence";
 
 const schedulerHost = (live: LiveParts): SchedulerHost => {
   const publish = () => { if (live.scheduler) runtimeManager.setSchedulerSnapshot(readWait(live.scheduler.getSnapshot())); };
@@ -61,7 +62,8 @@ const scheduleSceneBreak = (live: LiveParts) => runtimeManager.onSceneBreakConfi
   if (runtimeManager.getEpistemicLedgerCapable()) {
     place({ priority: 2, reason: `epistemic-ledger:${audit.sceneBreak?.reason}`, run: async () => { await runtimeManager.runEpistemicLedgerPass(audit); } });
   }
-  if (runtimeManager.curatorDueForRun()) {
+  const quiet = runtimeManager.getEffectiveSettings().sidePass.cadence && curatorQuiet(runtimeManager.getStagecraftState(), runtimeManager.getSnapshot().ui.authorView);
+  if (runtimeManager.curatorDueForRun() && !quiet) {
     place({ priority: 4, reason: `wi-curator:scene-${audit.sceneBreak?.reason}`, run: async () => {
       await runtimeManager.runWiCuratorPass("scene-break");
       await runtimeManager.runLoreCreatePass("scene-break");

@@ -7,10 +7,11 @@ import {
   type CreateEligibility, type CuratorEntryView, type CuratorOpRecord, type CuratorPassOutcome, type CuratorProposalRecord, type NearDup, type NearDupSubject,
 } from "@stagecraft/index";
 import type { CuratorWiHost } from "./hostPorts";
+import { uncoveredNames } from "./loreUncovered";
 import type { RunOwnership, RunToken } from "./runToken";
 import type { StagecraftRuntimeState } from "./types";
 
-export type LoreCreateSkip = "disabled" | "no-scope" | "in-flight" | "cap-reached" | "few-facts" | "not-measured";
+export type LoreCreateSkip = "disabled" | "no-scope" | "in-flight" | "cap-reached" | "few-facts" | "not-measured" | "covered";
 
 export interface LoreCreateOutcome {
   ran: boolean;
@@ -37,6 +38,7 @@ export interface LoreCreatorDeps {
     roster: () => string[];
     eligibility: () => CreateEligibility;
     nearDups?: (subjects: NearDupSubject[], entries: CuratorEntryView[]) => Promise<NearDup[][] | null>;
+    quiet?: () => boolean;
   };
 }
 
@@ -110,6 +112,10 @@ export class LoreCreator {
     this.hold = hold;
     try {
       const { shown: scoped, hidden } = await this.readBooks(story);
+      if (lore.quiet?.() && !uncoveredNames(lore.facts(), [...scoped, ...hidden], lore.roster()).length) {
+        this.deps.patch({ lastCreateBoundary: state.boundary });
+        return { ran: false, skipped: "covered", record: null };
+      }
       const checkpoint = story.checkpointById[state.activeCheckpointId];
       const context = { allowlist: curatorLorebooks(story), entries: scoped, hidden, roster: lore.roster(), facts: lore.facts() };
       const prompt = buildCreateCandidatePrompt({

@@ -118,6 +118,11 @@ export const SETTING_CONTROLS: Record<string, string> = {
   "pacing.engagement": "so-authoring-engagement",
   "stagecraft.livingLeads": "so-authoring-living-leads",
   "stagecraft.livingCandidates": "so-authoring-living-candidates",
+  "sidePass.loreBudget": "so-side-pass-lore-budget",
+  "sidePass.directorSkip": "so-side-pass-director-skip",
+  "sidePass.innerWait": "so-side-pass-inner-wait",
+  "sidePass.sideSlot": "so-side-pass-side-slot",
+  "sidePass.cadence": "so-side-pass-cadence",
 };
 
 const AUTHOR_SETTINGS: ReadonlySet<string> = new Set(["worldInfo.lorePins", "worldInfo.seededChance", "worldInfo.budgetEvidence", "worldInfo.lexicalFallback",
@@ -126,7 +131,7 @@ const AUTHOR_SETTINGS: ReadonlySet<string> = new Set(["worldInfo.lorePins", "wor
   "memory.mentionLedger", "memory.strengthRetention", "memory.retrievalQuery", "memory.recapOutsideWindow", "pacing.pathArc",
   "pacing.stuckLadder", "pacing.engagement", "stagecraft.livingLeads", "stagecraft.livingCandidates",
   "memory.neighbourRead", "memory.readKeys", "memory.relationRows", "memory.socialActs", "memory.durableField", "memory.focusedPasses", "memory.permanentFacts",
-  "memory.constraintRecall"]);
+  "memory.constraintRecall", "sidePass.loreBudget", "sidePass.directorSkip", "sidePass.innerWait", "sidePass.sideSlot", "sidePass.cadence"]);
 
 const firstSentence = (text: string): string => /^(.+?[.!?])(\s|$)/.exec(text)?.[1] ?? text;
 const copyOf = (key: string): SettingCopy | undefined => (SETTING_COPY as Record<string, SettingCopy>)[key];

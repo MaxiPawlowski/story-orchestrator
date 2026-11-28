@@ -73,6 +73,8 @@ export const LORE_CONTENT_CHARS = 600;
 export const LORE_TIMEOUT_MS = 1500;
 export const LORE_RETRY_FALLBACKS: readonly string[] = ["busy", "timeout"];
 export const LORE_RETRY_WAIT_MS = 1000;
+export const LORE_PATH_BUDGET_MS = 1500;
+export const LORE_BUSY_MEMORY_MS = 60_000;
 
 export const CURATOR_FILTER_TIMEOUT_MS = 4000;
 export const CURATOR_FILTER_P = 0.2;

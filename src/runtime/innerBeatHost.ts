@@ -53,7 +53,7 @@ export function createInnerBeatHost(deps: InnerBeatHostDeps): InnerBeatHost {
   };
 }
 
-export function innerBeatHostFor(port: ManagerPort, memory: MemoryCoordinator, pacing: PacingCoordinator): InnerBeatHost {
+export function innerBeatHostFor(port: ManagerPort, memory: MemoryCoordinator, pacing: PacingCoordinator, waitOnce: () => boolean = () => false): InnerBeatHost {
   const { view, lifecycle } = port;
   return createInnerBeatHost({
     ...view,
@@ -62,6 +62,7 @@ export function innerBeatHostFor(port: ManagerPort, memory: MemoryCoordinator, p
     harvest: () => port.extras().memory.settings.harvestReasoning === true,
     personas: () => view.getStory()?.requirements?.personas ?? [],
     fanOut: () => port.extras().memory.settings.innerFanOut ?? "lead",
+    waitOnce,
     chatId: () => view.hosts.chat.chatId(),
     chatRows: () => view.hosts.chat.chatRows(),
     window: (from, to) => view.hosts.chat.chatWindow(from, to).messages,
