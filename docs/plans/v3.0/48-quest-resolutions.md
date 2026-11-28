@@ -423,3 +423,70 @@ harness fixes of 2026-11-09 (bridge turn before scoring, scheduler-idle waits be
   - QR.5 (script 5, `abandoned`) missed in all three complete runs; QR.6 (`abandoned`) passed in all three.
 - Sol reflection rating: owed, blocked (OpenAI usage limit); no other model substituted.
 - Lane 41 left as found: images on, sprites off, profiles on 18890, bundle unfrozen and the page reloaded on the staged bundle.
+
+## Fixture change and diagnosis (2026-11-27, branch `v3.0-48-fixes`)
+
+**The fixture changed, so the next journey run is a new measurement.** It is not compared with the 2026-11-27 runs as a
+retune; the floors stay as declared.
+
+- `test/scenarios/v30-48-resolutions.story.json`:
+  - `precedence` `abandoned, freed, ransomed` -> `abandoned, ransomed, freed`;
+  - the six one-way facts (`asked`, `taken`, `freed`, `paid_ransom`, `fled`, `violent`) now carry `latching: true`.
+- QR.4 (wrong close `freed`): the ransom script ends with the boy let out, so `freed` and `paid_ransom` both read true and
+  the old precedence closed `freed`. The engine followed the authored order; the order was wrong for a ransom that frees
+  the boy. Pinned by `src/engine/questResolutionFixture.test.ts` (fails on the old fixture) and a new step in the no-model
+  scenario (freed and paid_ransom in one boundary close `ransomed`, coins -3, no `thanks`).
+- Method misses and QR.5: the hypothesis "the `violent` read lands after the closing boundary" is **not supported**.
+  The archived engine history (QR.6, frozen run 2) shows reads in non-overlapping, sequential windows (`[0-2]`, `[3-4]`,
+  `[5-8]`, …), so a method read cannot arrive after the freeing read unless its own window skipped it. The code confirms
+  consequences are decided only at the close (`applyQuestResolutions` freezes values at that boundary) and a closed
+  quest's consequence keys leave the read scope. The likely real cause is the fixture: none of its bools latched, while
+  the guide's `latching` topic says a one-way fact must ("a missed reading then corrects itself next turn instead of
+  reverting"). A quieter later window can set `violent` back to false before the close (method miss), and `taken` back to
+  false when the player walks away, which returns the quest to `offered`, where `abandoned` (active only) is not
+  eligible and `fled` is out of scope (QR.5; QR.6's firmer agreement held). Unverified on the model: the archived
+  records keep no extraction audits. The tests pin the mechanism (a later `violent=false` or `taken=false` no longer
+  costs the clause or the close) and fail on the old fixture.
+- Harness: each journey score step now carries a TRACE (the six keys and every read: window, scope, accepted and
+  rejected lines) in its error on a fail and in its output on a pass, so the next run confirms or refutes the cause.
+- Product, not built (proposal): a Studio warning for a quest lifecycle, resolution or consequence gate that reads a
+  non-latching extractor bool, since authors will hit the same trap.
+- Gates on `c1347566a`: `node C:/dev/backups/story-orchestrator/heavy.mjs p48f -- npm run gates:quick` green 197.8s (typecheck,
+  typecheck:test, jest related, replay `--cached`); full `npm run gates -- --jobs=1` via the lock, no `--resume`, Storybook
+  included: `gates: all green in 818.8s` (test:replay 144.7s, test-storybook:ci 288.9s, test 232.8s, build, test:debug,
+  typecheck, typecheck:test, lint, debug:typecheck, test:plugin, test:release all ok).
+- No-model scenario ×2 on lane 43 (offline), bundle frozen from this branch (`058e4bce`, `st-lanes.mts bundle 43 freeze
+  --from <worktree>`): `st-lanes.mts run 43 --bundle <lanes>/43/bundle/058e4bcea5f2ad00 -- scripts/debug/so-scenario.mts run
+  test/scenarios/v30-48-resolutions.json --sandbox --group "Group: Arin, DM Narrator"`: both `ok: true`, 18/18 steps,
+  residue clean; the new last step closes `ransomed` with coins -3. Evidence `<lanes>/43/debug/runs/2026-11-27T21-27-26-272Z-so-scenario-run`,
+  `…/2026-11-27T21-29-11-812Z-so-scenario-run`. Lane 43 unfrozen and stopped.
+- Owed: the real-model journey ×2 on a frozen bundle of this branch (new measurement), then the Sol rating (quota).
+
+## Live gate record, fixed fixture (2026-11-28)
+
+New measurement on the changed fixture (precedence `abandoned, ransomed, freed`; six latching facts), not a retune of the
+2026-11-27 runs; floors as declared. Lane 41 on the rented 3090 gateway `http://127.0.0.1:18890`, profiles on 18890,
+"Artemis RunPod RP" selected, images and sprites off for the runs; bundle frozen from this branch
+(`058e4bce` = `c1347566a`; `be1715994` only adds docs): `st-lanes.mts bundle 41 freeze --from C:/dev/so-48-fixes`, then
+`node scripts/debug/st-lanes.mts run 41 --bundle <lanes>/41/bundle/058e4bcea5f2ad00 -- scripts/debug/so-journey.mts run test/journeys/quest-resolutions.journey.json --strict`
+×2, run from this worktree. The bundle stayed `058e4bce` in both. Archived
+`test/journeys/records/v30-48/2026-11-28T01-13-47-628Z_journey-QR.*` and `…2026-11-28T02-01-32-256Z_journey-QR.*`.
+
+- Run 1: 7 pass, 0 fail (exit 0). QR.1 `freed` + method, QR.2 `freed` + method, QR.3 `ransomed`, QR.4 `ransomed`,
+  QR.5 `abandoned`, QR.6 `abandoned`.
+- Run 2: 6 pass, 1 fail (exit 1, `--strict`). Same closes, except QR.5 MISS.
+- Floors:
+  - correct resolution ≥ 5/6: run 1 6/6, run 2 5/6. **PASS**.
+  - a wrong resolution closed = 0: 0 and 0. **PASS**.
+  - method clause read correctly ≥ 4/6: run 1 6/6, run 2 5/6 (QR.5's miss counts against). **PASS**.
+- Traces:
+  - QR.4 closes `ransomed` with `freed=true` and `paid_ransom=true` in one read (`[4-6]`): the precedence fix.
+  - The reads do write `false` for these facts (`violent=false`, `freed=false`, `fled=false` in later windows of several
+    checks), which confirms the overturn hazard the latches close. In these two runs no `true` was later read `false`, so
+    the runs do not prove the latch was the deciding factor for the method clause; the precedence fix decided QR.4.
+  - QR.5 run 2 MISS: `taken` stayed (latched), the quest stayed active and `fled` was in scope for every read, but no read
+    wrote `fled` for "I decide it is not worth my life and walk away from the cellar" / "I leave the village by the north
+    road" (the script never names the boy, the rubric asks about leaving the boy). A model reading miss inside the
+    floor, not a product or fixture-structure defect; not tuned.
+- Sol reflection rating: owed (OpenAI usage limit); no other model substituted.
+- Lane 41 left as found: images on, sprites off, profiles on 18890, bundle unfrozen and the page reloaded on the staged bundle.
