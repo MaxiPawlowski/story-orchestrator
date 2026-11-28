@@ -1,0 +1,174 @@
+{
+  "model": "none",
+  "_note": "v3.0 66 S3-2 live gate for memory.rowAudience (no model). A synthetic SO-RA66 group of three cards (created before the run and removed after it by so-assets --marker SO-RA66). One mocked shared read (extract with a debugResponse, through the real parse, holder resolution and store) plants five rows: a session row and a facts row tagged character=\"ash\", a row tagged with Bryn's card name, a plain untagged row and a row tagged \"zed\" (nobody). The markers never appear in the chat, so a scan of the whole dry-run prompt cannot match the transcript. For the resting view and each member drafted with onMemberDrafted(ST character index), it reads the applied story_orchestrator_memory_* blocks and ST's dry-run prompt (ctx.generate dry run, the payload-golden capture). On: each tagged row only in its holder, the plain row everywhere, the \"zed\" row nowhere (stored as ?zed). Negative control, setting off: the tagged session row reaches the resting prompt and the other members (the old hole), the tagged facts row stays with its holder (the facts-only rule), the quarantined row is shared, and a fresh read's unknown tag is dropped (shared). The setting is put back by cleanup.",
+  "requires": {
+    "lane": "no-model",
+    "group": "SO-RA66 Mill",
+    "members": [
+      "SO-RA66 Ash",
+      "SO-RA66 Bryn",
+      "SO-RA66 Cael"
+    ],
+    "judge": "off",
+    "briefingDraft": "off",
+    "innerBeat": "off",
+    "why": "every model answer is a debug response; judge memoryVerify would drop the planted lines; a dry run makes no model call"
+  },
+  "steps": [
+    {
+      "eval": "for (const key of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[key]; globalThis.storyOrchestratorDebugExtractionResponse = 'SCENE_NONE'; globalThis.storyOrchestratorDebugCuratorResponse = 'NONE'; globalThis.storyOrchestratorDebugLivingResponse = JSON.stringify({ ops: [] }); const ctx = SillyTavern.getContext(); const rt = globalThis.storyOrchestratorRuntime; const CAST = [['ash', 'SO-RA66 Ash'], ['bryn', 'SO-RA66 Bryn'], ['cael', 'SO-RA66 Cael']]; const MARKERS = {\"ashSession\":\"vermilion sextant\",\"ashFact\":\"ochre compass\",\"brynByName\":\"umber ledger\",\"plain\":\"creaking mill wheel\",\"unknown\":\"saffron key\",\"offUnknown\":\"jade whistle\"}; const modelCalls = []; const original = globalThis.fetch; if (!globalThis.__soRA66Wrapped) { globalThis.fetch = function ra66Fetch(input) { const url = String(typeof input === 'string' ? input : input?.url ?? ''); if (/\\/api\\/(?:backends\\/[a-z-]+\\/generate|novelai\\/generate|horde\\/generate|plugins\\/story-orchestrator-[a-z-]+\\/(?!status))/.test(url)) (globalThis.__soRA66?.modelCalls ?? []).push(url); return original.apply(this, arguments); }; globalThis.__soRA66Wrapped = true; } const blocks = () => Object.entries(ctx.extensionPrompts ?? {}).filter(([key]) => key.startsWith('story_orchestrator_memory_')).map(([key, value]) => key + ': ' + String(value?.value ?? '')).join('\\n'); const dry = async () => { let prompt = null; const text = (data) => { if (data?.dryRun && typeof data.prompt === 'string') prompt = data.prompt; }; const chat = (data) => { if (data?.dryRun && Array.isArray(data.chat)) prompt = data.chat.map((m) => (typeof m?.content === 'string' ? m.content : JSON.stringify(m?.content ?? null))).join('\\n'); }; ctx.eventSource.on(ctx.eventTypes.GENERATE_AFTER_COMBINE_PROMPTS, text); ctx.eventSource.on(ctx.eventTypes.CHAT_COMPLETION_PROMPT_READY, chat); try { await ctx.generate('normal', {}, true); } finally { ctx.eventSource.removeListener(ctx.eventTypes.GENERATE_AFTER_COMBINE_PROMPTS, text); ctx.eventSource.removeListener(ctx.eventTypes.CHAT_COMPLETION_PROMPT_READY, chat); } if (typeof prompt !== 'string') throw new Error('the dry-run prompt was not captured (main API ' + ctx.mainApi + ')'); return prompt; }; const chidOf = (name) => { const chid = (ctx.characters ?? []).findIndex((card) => card?.name === name); if (chid < 0) throw new Error(name + ' is not a character here: ' + JSON.stringify((ctx.characters ?? []).map((card) => card?.name).filter((n) => String(n).startsWith('SO-')))); return chid; }; const probe = async () => { const views = {}; rt.clearPrivateInjection(); views.rest = { blocks: blocks(), prompt: await dry() }; for (const [id, name] of CAST) { const chid = chidOf(name); rt.clearPrivateInjection(); rt.onMemberDrafted(chid); const drafted = blocks(); views[id] = { blocks: drafted, prompt: await dry() }; rt.clearPrivateInjection(); } const chatText = (ctx.chat ?? []).map((m) => String(m?.mes ?? '')).join('\\n'); const inChat = Object.entries(MARKERS).filter(([, marker]) => chatText.includes(marker)).map(([key]) => key); if (inChat.length) throw new Error('a marker is in the transcript, so a prompt scan cannot tell a row from the chat: ' + inChat.join(',')); const seen = {}; for (const [key, marker] of Object.entries(MARKERS)) { seen[key] = {}; for (const [view, value] of Object.entries(views)) seen[key][view] = { block: value.blocks.includes(marker), prompt: value.prompt.includes(marker) }; } return { seen, chars: Object.fromEntries(Object.entries(views).map(([view, value]) => [view, { blocks: value.blocks.length, prompt: value.prompt.length }])) }; }; const compare = (seen, expected) => { const misses = []; for (const [key, want] of Object.entries(expected)) { for (const [view, on] of Object.entries(want)) { const got = seen[key]?.[view]; if (!got) { misses.push(key + '@' + view + ': not probed'); continue; } if (got.block !== on) misses.push(key + '@' + view + ': applied block ' + got.block + ', want ' + on); if (got.prompt !== on) misses.push(key + '@' + view + ': dry-run prompt ' + got.prompt + ', want ' + on); } } return misses; }; const holders = () => Object.fromEntries(Object.entries(MARKERS).map(([key, marker]) => { const rows = (rt.getSnapshot().memory?.entries ?? []).filter((entry) => String(entry.text).includes(marker)); return [key, rows.map((entry) => ({ tier: entry.tier, characterId: entry.characterId ?? null }))]; })); globalThis.__soRA66 = { modelCalls, probe, compare, holders, CAST, MARKERS, before: rt.getGlobalSettings().memory.rowAudience }; if (!ctx.groupId) throw new Error('needs a group chat'); for (const [, name] of CAST) chidOf(name); return { pinned: ['read', 'curator', 'living'], rowAudienceBefore: globalThis.__soRA66.before, mainApi: ctx.mainApi };",
+      "log": true
+    },
+    {
+      "import_story": {
+        "id": "so-ra66-row-audience",
+        "title": "SO-RA66 Row Audience",
+        "description": "v3.0 66 S3-2 live gate: a memory row tagged to one member reaches only that member.",
+        "qualities": [
+          {
+            "key": "step",
+            "type": "int",
+            "source": "extractor",
+            "monotonic": true,
+            "rubric": "How far has the party come?"
+          }
+        ],
+        "checkpoints": [
+          {
+            "id": "mill",
+            "name": "The Mill",
+            "objective": "Search the old mill at night.",
+            "type": "anchor",
+            "start": true
+          },
+          {
+            "id": "road",
+            "name": "The Road",
+            "objective": "Leave the mill.",
+            "type": "anchor"
+          }
+        ],
+        "transitions": [
+          {
+            "from": "mill",
+            "to": "road",
+            "priority": 1,
+            "gate": {
+              "q": "step",
+              "op": ">=",
+              "v": 1
+            }
+          }
+        ],
+        "roster": [
+          {
+            "id": "ash",
+            "name": "SO-RA66 Ash",
+            "role": "a carpenter"
+          },
+          {
+            "id": "bryn",
+            "name": "SO-RA66 Bryn",
+            "role": "a clerk"
+          },
+          {
+            "id": "cael",
+            "name": "SO-RA66 Cael",
+            "role": "a scout"
+          }
+        ]
+      }
+    },
+    {
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const home = SillyTavern.getContext().extensionSettings['story-orchestrator']; const effective = rt.getGlobalSettings(); if (effective.image?.enabled !== false || effective.sprites?.enabled !== false) throw new Error('images and sprites must be off on this lane: ' + JSON.stringify({ image: effective.image?.enabled, sprites: effective.sprites?.enabled })); rt.setExtractionSettings({ cadence: 0 }); rt.setMemorySettings({ rowAudience: true }); const memory = rt.getGlobalSettings().memory; if (memory.rowAudience !== true) throw new Error('memory.rowAudience did not read back on'); if (memory.enabled === false) throw new Error('memory is off on this lane'); const stored = home?.settings?.memory && 'rowAudience' in home.settings.memory ? home.settings.memory.rowAudience : 'absent (default)'; return { rowAudience: memory.rowAudience, storedDelta: stored, authorView: rt.getSnapshot().ui?.authorView === true };",
+      "log": true
+    },
+    {
+      "send": "I light a lamp and follow the others into the old mill."
+    },
+    {
+      "slash": "/sendas name=\"SO-RA66 Ash\" raw=false Ash kneels by the floorboards and says nothing, then turns an old keepsake over in his palm."
+    },
+    {
+      "slash": "/sendas name=\"SO-RA66 Bryn\" raw=false Bryn scribbles quickly in a notebook while the night wind rattles the shutters."
+    },
+    {
+      "slash": "/sendas name=\"SO-RA66 Cael\" raw=false Cael glances toward the well outside and keeps watch at the door."
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 1500,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "extract": {
+        "debugResponse": "MEMORY type=revelation importance=3 expiration=session character=\"ash\" text=\"Ash alone knows the vermilion sextant is wrapped in oilcloth under the third floorboard.\" evidence=\"Ash kneels by the floorboards and says nothing\"\nMEMORY type=fact importance=3 expiration=permanent character=\"ash\" text=\"Ash privately swore never to sell the ochre compass that was his father's.\" evidence=\"Ash turns an old keepsake over in his palm\"\nMEMORY type=detail importance=3 expiration=session character=\"SO-RA66 Bryn\" text=\"Bryn secretly copied the miller's debts into an umber ledger.\" evidence=\"Bryn scribbles quickly in a notebook\"\nMEMORY type=scene importance=3 expiration=session text=\"Everyone hears the creaking mill wheel turning outside in the dark.\" evidence=\"The night wind rattles the shutters\"\nMEMORY type=detail importance=3 expiration=session character=\"zed\" text=\"Someone named Zed buried a saffron key beside the well.\" evidence=\"Cael glances toward the well outside\"\nSCENE_NONE",
+        "reason": "cadence"
+      }
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 1500,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "eval": "const got = globalThis.__soRA66.holders(); const want = { ashSession: [['session_details', 'ash']], ashFact: [['facts', 'ash']], brynByName: [['session_details', 'bryn']], plain: [['session_details', null]], unknown: [['session_details', '?zed']], offUnknown: [] }; const misses = Object.entries(want).filter(([key, rows]) => JSON.stringify((got[key] ?? []).map((row) => [row.tier, row.characterId])) !== JSON.stringify(rows)).map(([key]) => key); if (misses.length) throw new Error('stored holders differ for ' + misses.join(',') + ': ' + JSON.stringify(got)); return got;",
+      "log": true,
+      "keep": true
+    },
+    {
+      "eval": "const S = globalThis.__soRA66; if (S.modelCalls.length) throw new Error('a model call happened: ' + JSON.stringify(S.modelCalls.slice(0, 3))); return S.probe().then(({ seen, chars }) => { const misses = S.compare(seen, {\"ashSession\":{\"rest\":false,\"ash\":true,\"bryn\":false,\"cael\":false},\"ashFact\":{\"rest\":false,\"ash\":true,\"bryn\":false,\"cael\":false},\"brynByName\":{\"rest\":false,\"ash\":false,\"bryn\":true,\"cael\":false},\"plain\":{\"rest\":true,\"ash\":true,\"bryn\":true,\"cael\":true},\"unknown\":{\"rest\":false,\"ash\":false,\"bryn\":false,\"cael\":false}}); if (misses.length) throw new Error('row audience (on) wrong: ' + misses.join('; ') + ' | ' + JSON.stringify(seen)); return { arm: 'on', seen, chars, assertions: Object.keys({\"ashSession\":{\"rest\":false,\"ash\":true,\"bryn\":false,\"cael\":false},\"ashFact\":{\"rest\":false,\"ash\":true,\"bryn\":false,\"cael\":false},\"brynByName\":{\"rest\":false,\"ash\":false,\"bryn\":true,\"cael\":false},\"plain\":{\"rest\":true,\"ash\":true,\"bryn\":true,\"cael\":true},\"unknown\":{\"rest\":false,\"ash\":false,\"bryn\":false,\"cael\":false}}).length * 4 * 2 }; });",
+      "log": true,
+      "keep": true
+    },
+    {
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; rt.setMemorySettings({ rowAudience: false }); const value = rt.getGlobalSettings().memory.rowAudience; if (value !== false) throw new Error('memory.rowAudience did not read back off'); return { rowAudience: value };",
+      "log": true
+    },
+    {
+      "slash": "/sendas name=\"SO-RA66 Cael\" raw=false Cael kicks a pebble along the mill road and listens."
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 1500,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "extract": {
+        "debugResponse": "MEMORY type=detail importance=3 expiration=session character=\"zed\" text=\"Zed also dropped a jade whistle on the mill road.\" evidence=\"Cael kicks a pebble along the mill road\"\nSCENE_NONE",
+        "reason": "cadence"
+      }
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 1500,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "eval": "const got = globalThis.__soRA66.holders(); const rows = got.offUnknown ?? []; if (rows.length !== 1 || rows[0].characterId !== null) throw new Error('with the setting off an unknown tag must be dropped (row shared), got ' + JSON.stringify(rows)); return got;",
+      "log": true,
+      "keep": true
+    },
+    {
+      "eval": "const S = globalThis.__soRA66; if (S.modelCalls.length) throw new Error('a model call happened: ' + JSON.stringify(S.modelCalls.slice(0, 3))); return S.probe().then(({ seen, chars }) => { const misses = S.compare(seen, {\"ashSession\":{\"rest\":true,\"ash\":true,\"bryn\":true,\"cael\":true},\"ashFact\":{\"ash\":true,\"bryn\":false,\"cael\":false},\"plain\":{\"rest\":true,\"ash\":true,\"bryn\":true,\"cael\":true},\"unknown\":{\"rest\":true,\"ash\":true,\"bryn\":true,\"cael\":true},\"offUnknown\":{\"rest\":true,\"ash\":true,\"bryn\":true,\"cael\":true}}); if (misses.length) throw new Error('negative control (off) did not show the old rule: ' + misses.join('; ') + ' | ' + JSON.stringify(seen)); return { arm: 'off', seen, chars }; });",
+      "log": true,
+      "keep": true
+    }
+  ],
+  "cleanup": {
+    "steps": [
+      {
+        "eval": "const rt = globalThis.storyOrchestratorRuntime; const before = globalThis.__soRA66?.before; rt.setMemorySettings({ rowAudience: before === false ? false : true }); const home = SillyTavern.getContext().extensionSettings['story-orchestrator']; const memory = home?.settings?.memory; if (memory && memory.rowAudience === true) delete memory.rowAudience; for (const key of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[key]; return { rowAudience: rt.getGlobalSettings().memory.rowAudience, before: before ?? null };",
+        "log": true
+      }
+    ]
+  }
+}
