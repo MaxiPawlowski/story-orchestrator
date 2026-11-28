@@ -36,3 +36,18 @@ describe("repairJsonObject", () => {
     expect(repairJsonObject("{a: 1}")).toBeNull();
   });
 });
+
+describe("57 H2: decorative spaces between tokens", () => {
+  const DECORATIVE = ["\u00a0", "\u2009", "\u202f", "\u3000", "\u200b", "\ufeff"];
+
+  it.each(DECORATIVE.map((space) => [space.codePointAt(0)?.toString(16), space]))("U+%s outside a string is read as a space", (_code, space) => {
+    const out = repairJsonObject(`{${space}"a":${space}[1,${space}2]${space}}`);
+    expect(out?.value).toEqual({ a: [1, 2] });
+    expect(out?.fixes).toEqual(["decorative spaces replaced"]);
+  });
+
+  it("keeps them byte-exact inside a string", () => {
+    const text = `x\u00a0y\u2009z\u200b.\u3000`;
+    expect(repairJsonObject(JSON.stringify({ a: text }))).toEqual({ value: { a: text }, fixes: [] });
+  });
+});

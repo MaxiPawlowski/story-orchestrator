@@ -13,7 +13,8 @@ export const DELIVERY_TOPICS = {
     title: "Reply polish",
     fields: "polish, mode, narration",
     text: "polish {mode shadow|off, narration {notes, prefer, avoid, tics, rhythm}}: edits wording, never what happens. Code finds an avoid word, a tic seen in 2 of "
-      + "the last 6 replies or a repeated phrase; one Reply polish call rewrites only those sentences, quotes frozen; guards keep names, numbers, negations, modals, "
+      + "the last 6 replies, a repeated phrase or a stock construction (not X, but Y) in the newest and 2 earlier; one Reply polish call rewrites only "
+      + "those sentences, quotes frozen; guards keep names, numbers, negations, modals, "
       + "player acts, length; any doubt keeps the original. This build runs shadow only: records for the author, never changes the chat. narration is the voice of "
       + "an omniscient narrator without its own polish and needs one. No plot facts or names in it.",
   },

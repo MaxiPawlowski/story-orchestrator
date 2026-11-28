@@ -64,6 +64,14 @@ describe("v2.9 plan 03 S1: prompt builder", () => {
     expect(parsePolishAnswer("[1] ⟦1⟧a\n[2] b", "stop", windows)).toEqual({ ok: false, code: "reasoning-tagged" });
   });
 
+  it("57 B2 (a): a construction span is a finding of its own kind, listed with the repeated phrases", () => {
+    const result = planPolish({ reply: "She waits. It is not fear, but habit.", speaker: "Mara", sheet: SHEET, tics: [], repeats: [], constructions: ["not fear, but"], withheld: [], context: [] });
+    if ("skip" in result) throw new Error("no finding");
+    expect(result.findings).toEqual([{ start: 17, end: 30, kind: "construction", phrase: "not fear, but" }]);
+    expect(result.windows.map((window) => window.text)).toEqual(["It is not fear, but habit."]);
+    expect(result.prompt).toContain("## Repeated phrases to vary\n[1] \"not fear, but\" (a stock construction this character keeps using)");
+  });
+
   it("skips a reply with no finding: no finding, no rewrite", () => {
     expect(planPolish({ reply: "She waits.", speaker: "Mara", sheet: SHEET, tics: [], repeats: [], withheld: [], context: [] })).toEqual({ skip: "no-finding" });
   });

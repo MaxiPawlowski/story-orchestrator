@@ -41,14 +41,14 @@ const raw = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({
 
 const STORY = parseStoryOrThrow(raw());
 
-interface Turn { text?: string; deltas?: Record<string, PrimitiveValue>; manual?: Record<string, PrimitiveValue>; readTo?: number }
+interface Turn { text?: string; reply?: string; deltas?: Record<string, PrimitiveValue>; manual?: Record<string, PrimitiveValue>; readTo?: number }
 
 const play = (story: NormalizedStory = STORY) => {
   const chat: Array<{ is_user: boolean; mes: string; name: string }> = [];
   const engine = new StoryEngine({ now: () => 0, derive: (view) => deriveLife(story, view, chat) });
   engine.loadStory(story);
-  const turn = ({ text = "a line", deltas = {}, manual = {}, readTo }: Turn) => {
-    chat.push({ is_user: true, mes: text, name: "You" }, { is_user: false, mes: "…", name: "Arin" });
+  const turn = ({ text = "a line", reply = "…", deltas = {}, manual = {}, readTo }: Turn) => {
+    chat.push({ is_user: true, mes: text, name: "You" }, { is_user: false, mes: reply, name: "Arin" });
     const reads = Object.entries(deltas).map(([q, v]) => ({ q, v, source: "extractor" as const }));
     const to = readTo ?? chat.length - 1;
     if (reads.length) engine.enqueue({ source: "extractor", blackboardVersionSum: 0, deltas: reads, turnRange: { from: Math.max(0, to - 1), to } });
@@ -236,6 +236,34 @@ describe("plan 50 T13: stale reads and writer order", () => {
     const run = play();
     run.turn({ deltas: { [CLOCK_READ_KEY]: "afternoon" }, manual: { [CLOCK_TIME_KEY]: "night" } });
     expect(run.values()[CLOCK_TIME_KEY]).toBe("night");
+  });
+});
+
+describe("57 B4: a flashback read and a real skip are the same read (65 G2)", () => {
+  const FLASHBACK = "*Arin stares at the market stalls.* That night, years ago, the docks burned while she watched from the water.";
+  const SKIP = "*They sleep through the day in the loft.* When Arin wakes, night has fallen over the market.";
+  const after = (reply: string) => {
+    const run = play();
+    run.turn({ deltas: { [CLOCK_READ_KEY]: "morning" } });
+    run.turn({ reply, deltas: { [CLOCK_READ_KEY]: "night" } });
+    return run;
+  };
+
+  test.failing("a flashback leaves story time where it was (red until the live read picks the fix)", () => {
+    expect(after(FLASHBACK).values()).toMatchObject({ story_time: 0, time_of_day: "morning" });
+  });
+
+  test("a real skip steps one part a boundary toward the read and arrives", () => {
+    const run = after(SKIP);
+    expect(run.values()).toMatchObject({ story_time: 1, time_of_day: "afternoon" });
+    run.turn({ deltas: { [CLOCK_READ_KEY]: "night" } });
+    run.turn({ deltas: { [CLOCK_READ_KEY]: "night" } });
+    expect(run.values()).toMatchObject({ story_time: 3, time_of_day: "night" });
+  });
+
+  test("code alone cannot tell them apart: the same read gives the same time, 3 of 4 parts ahead in both", () => {
+    expect(timeKeys(after(FLASHBACK).values())).toEqual(timeKeys(after(SKIP).values()));
+    expect(TIMES.indexOf("night") - TIMES.indexOf("morning")).toBeGreaterThan(TIMES.length / 2);
   });
 });
 

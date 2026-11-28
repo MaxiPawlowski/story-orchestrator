@@ -1,5 +1,6 @@
 import { fnv1a } from "@runtime/hash";
 import { isRecord } from "@utils/guards";
+import { foldJsonSpaces } from "@utils/json";
 import { E0_POOL_SIZE } from "./e0Ranking";
 import { e0Collection, E0_LABELS_FORMAT, type E0ChatRow, type E0LabelQuestion, type E0LabelSet } from "./e0Pool";
 
@@ -114,7 +115,7 @@ export function e0JsonObject(text: string): Record<string, unknown> | null {
   const end = text.lastIndexOf("}");
   if (start < 0 || end <= start) return null;
   try {
-    const parsed: unknown = JSON.parse(text.slice(start, end + 1));
+    const parsed: unknown = JSON.parse(foldJsonSpaces(text.slice(start, end + 1)));
     return isRecord(parsed) ? parsed : null;
   } catch {
     return null;

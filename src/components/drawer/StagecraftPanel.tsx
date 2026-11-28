@@ -8,6 +8,7 @@ import type { RuntimeSnapshot } from "@runtime/types";
 import type { RuntimeManager } from "@runtime/index";
 import { MessageCitation } from "./MessageCitation";
 import { CreateCard } from "./CreateCard";
+import { OpenInEditor } from "@components/OpenInEditor";
 import { Button } from "@components/ui/Button";
 import { StatusText } from "@components/ui/StatusText";
 
@@ -119,7 +120,9 @@ const OpCard = ({ record, index, entry, manager, onOpenFact }: {
   const shown = proposedContent(entry, decidable && text !== null ? withText(exact, draft) : exact);
   return (
     <div data-so="curator-op" className="border-t border-solid border-[var(--so-line)] mt-1 pt-1">
-      <div className="opacity-100">{describe(entry.op)} <span className="opacity-70">· {statusLabel(entry)}</span></div>
+      <div className="opacity-100">{describe(entry.op)} <span className="opacity-70">· {statusLabel(entry)}</span>
+        {!isNoteOp(entry.op) && <> <OpenInEditor target={{ lorebook: entry.op.lorebook, uid: entry.target?.uid ?? entry.before?.uid ?? entry.op.uid, comment: entry.op.comment }} /></>}
+      </div>
       {entry.fuzzy && <div data-so="curator-fuzzy" className="opacity-80">near match, {Math.round(entry.fuzzy.score * 100)}%: “{entry.fuzzy.span}”</div>}
       {shown !== null && entry.before && <DiffView before={entry.before.content} after={shown} />}
       {isNoteOp(entry.op) && (entry.op.sources?.length

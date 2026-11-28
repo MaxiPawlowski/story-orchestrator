@@ -34,7 +34,7 @@ export const FEATURE_CONTROL_PATHS: Record<StoryFeatureId, readonly FeatureContr
   skip: [enabled("talk.skipAhead")],
   inner: [enabled("memory.innerBeat"), control("fanOut", "memory.innerFanOut"), control("harvestReasoning", "memory.harvestReasoning")],
   delivery: [enabled("characters.delivery"), control("repetition", "characters.deliveryRepetition")],
-  polish: [enabled("characters.polish"), control("mode", "characters.polishMode")],
+  polish: [enabled("characters.polish"), control("mode", "characters.polishMode"), control("constructions", "characters.polishConstructions")],
   cues: [enabled("characters.cues")],
   promises: [enabled("memory.promises")],
   deferrals: [enabled("memory.deferrals"), control("outOfPrompt", "memory.deferredOutOfPrompt")],

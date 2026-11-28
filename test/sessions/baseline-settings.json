@@ -325,6 +325,7 @@
       "deliveryRepetition": true,
       "polish": true,
       "polishMode": "shadow",
+      "polishConstructions": true,
       "polishMaxPerHour": 40,
       "cues": true,
       "echoes": true,

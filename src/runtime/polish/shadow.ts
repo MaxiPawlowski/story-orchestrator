@@ -79,6 +79,7 @@ export function createShadow(deps: ShadowDeps) {
     const resting = deps.host.resting();
     const plan = planPolish({
       reply: text, from: prefix.length, speaker: member.name ?? member.id, sheet: sheetFor(story, member), tics: report?.tics ?? [], repeats: report?.hot ?? [],
+      constructions: feature.controls.constructions?.value === false ? [] : report?.constructionSpans ?? [],
       mood: moodOf(story, member, values), withheld: withheldNames(story, state.visitedPath, state.activeCheckpointId, values), resting, context: contextBefore(rows, id),
     });
     return "skip" in plan ? null : { story, row, plan, resting };

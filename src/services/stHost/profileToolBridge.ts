@@ -1,4 +1,5 @@
 import { isRecord } from "@utils/guards";
+import { foldJsonSpaces } from "@utils/json";
 import type { BridgeEvent, BridgeOpenInput, BridgeOpenResult, HarnessBridgeClient } from "./harnessBridge";
 
 export type ToolMessage = { role: string; content: string } & Record<string, unknown>;
@@ -18,7 +19,7 @@ const functionTools = (schemas: Array<Record<string, unknown>>): Array<Record<st
 
 const parseArgs = (text: string): { args: Record<string, unknown>; argsError?: string } => {
   try {
-    const parsed: unknown = JSON.parse(text || "{}");
+    const parsed: unknown = JSON.parse(foldJsonSpaces(text || "{}"));
     return isRecord(parsed) ? { args: parsed } : { args: {}, argsError: "the arguments were JSON but not an object" };
   } catch (error) {
     return { args: {}, argsError: `the arguments were not valid JSON (${error instanceof Error ? error.message : String(error)})` };
