@@ -462,14 +462,15 @@ async function replayCmd() {
     }
     try {
       const session = sessionOf(window.session);
+      const focus = (arm.id as string) === 'C+K4a' ? await (await import('./lib/memoryReplayCleanSelfTest.mts')).loadCleanFocus() : null;
       const result = await arm.run({
         inputs: product.windowInputsFor(session, { from: window.from, to: window.to }),
         build: async (inputs) => (await product.buildRead(inputs)).prompt,
         call: (_pass, prompt) => complete(endpoint, template, prompt, fetch as unknown as FetchLike),
         clean: product.clean,
         sources: product.sources,
-        ...(arm.id === 'C+K4a' ? { focus: await (await import('./lib/memoryReplayCleanSelfTest.mts')).loadCleanFocus() } : {}),
-      } as Parameters<typeof arm.run>[0]);
+        ...(focus ? { focus } : {}),
+      });
       for (const pass of result.passes) {
         writeFileSync(join(runDir, `${window.item}.${pass.pass}.prompt.txt`), pass.prompt);
         writeFileSync(join(runDir, `${window.item}.${pass.pass}.response.txt`), pass.response);
