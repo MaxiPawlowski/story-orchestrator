@@ -57,6 +57,11 @@ stage 1 Vast spend on 2026-11-28.
   opencode usage limit (no proposals; brief kept for a rerun); Claude verified the ten families and measured three offline on stage 1
   answers: R-perm parse rule (`expiration=permanent` -> facts tier) +0.044 / +0.052 headline, 0 calls, claims +3-4 per run;
   self-consistency keeps 8/8 wrong K3 facts (rejected); replay-vs-product gap (any tier 0.33 vs 0.64) unexplained, CPU check owed.
+- 2026-11-28 ~16:50 UTC: Astra 6.2 round rerun and folded (branch `v3.0-66-astra`, docs only, 66 §9.5): 27 items, 22 accepted, 5 in part,
+  0 rejected. CPU on stage 1 answers: K3 ablation (KEEP only +0.097 over its first pass, +0.044 over R-perm, claims +3; adds +0.129,
+  claims +8); re-tier ceiling ~+0.12 over R-perm; first recorded read covering a label alone 0.343 headline (gap is half repetition,
+  half single-read); scorer counts rejected DELTA rows in any tier (8-13/run, no ranking change); session-tier `character=` rows are
+  not hidden in the product (K4a attribution rule writes them); R-perm behind an evidence gate rejected. Stage 3 list ~10.5 box hours.
 
 ## Key findings so far
 
