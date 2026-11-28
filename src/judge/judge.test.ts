@@ -258,11 +258,11 @@ describe("decideDirector", () => {
 });
 
 describe("judge settings", () => {
-  it("enables every built use by default, below its floor or not (owner decision 2026-10-09), and keeps the judge configurable", () => {
+  it("enables every built use by default except loreExclusive (v3.0 70, owner 2026-11-28), and keeps the judge configurable", () => {
     const defaults = defaultJudgeSettings();
     expect(defaults.enabled).toBe(true);
-    expect(JUDGE_USES_OFF_BY_DEFAULT).toEqual([]);
-    expect(JUDGE_USE_KEYS.filter((key) => defaults.uses[key] !== true)).toEqual([]);
+    expect(JUDGE_USES_OFF_BY_DEFAULT).toEqual(["loreExclusive"]);
+    expect(JUDGE_USE_KEYS.filter((key) => defaults.uses[key] !== true)).toEqual(["loreExclusive"]);
     expect(sanitizeJudgeSettings({ ...defaults, uses: { ...defaults.uses, houseRules: false } }).uses.houseRules).toBe(false);
     expect(defaults.expansion).toEqual({ variants: 1, temperature: 0.7, pick: "code" });
     expect(defaults.model).toBe("jev-1.13.0");
@@ -288,8 +288,8 @@ describe("judge settings", () => {
     expect(judgeUseActive({ ...on, enabled: false }, "director")).toBe(false);
   });
 
-  it("L5: loreExclusive is on by default (owner decision 2026-10-09), its own switch, and needs loreSelect", () => {
-    expect(defaultJudgeSettings().uses.loreExclusive).toBe(true);
+  it("L5: loreExclusive is off by default (v3.0 70, below its X1 floor), its own switch, and needs loreSelect", () => {
+    expect(defaultJudgeSettings().uses.loreExclusive).toBe(false);
     const exclusive = sanitizeJudgeSettings({ enabled: true, uses: { loreExclusive: true, loreSelect: false } });
     expect(judgeUseActive(exclusive, "loreExclusive")).toBe(false);
     expect(judgeUseActive({ ...exclusive, uses: { ...exclusive.uses, loreSelect: true } }, "loreExclusive")).toBe(true);

@@ -1,7 +1,7 @@
 import type { Blackboard } from "./blackboard";
 import type { GateLeaf, GateNode, PrimitiveValue } from "./schema";
 
-const compareLeaf = (leaf: GateLeaf, current: PrimitiveValue | undefined): boolean => {
+export const compareLeaf = (leaf: GateLeaf, current: PrimitiveValue | undefined): boolean => {
   if (current === undefined) return false;
   if (leaf.op === "==") return current === leaf.v;
   if (leaf.op === "!=") return current !== leaf.v;

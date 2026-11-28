@@ -13,7 +13,7 @@ export interface FeatureControls {
   role?: "read" | "synthesis" | "inner" | "director" | "curator" | "authoring" | "polish";
 }
 
-export const OFF_UNTIL_RATED: readonly StoryFeatureId[] = ["skip"];
+export const OFF_UNTIL_RATED: readonly StoryFeatureId[] = ["promises", "witness", "skip"];
 
 type FeatureCopy = Omit<FeatureControls, "controls"> & { labels?: Readonly<Record<string, string>> };
 

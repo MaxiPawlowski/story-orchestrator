@@ -19,14 +19,7 @@ Status lives in tables, not prose (v2.3 process rule 15). One line per version; 
 | Version | State | Record |
 |---|---|---|
 | v2 (plans 01–14) | ACCEPTED 2026-07-06; plan 14 (speaker direction) 2026-07-07 | `docs/plans/v2/13-surfacing-polish.md`, `14-speaker-direction.md` Gate records |
-| v2.1 (plans 01–08) | automated acceptance green 2026-08-13; human eval outstanding, so NOT green | `docs/plans/v2.1/08-acceptance.md` Gate record |
-| v2.2 (plans 01–08) | automated side green; human eval outstanding | `docs/plans/v2.2/00-overview.md` §Live gate status, `08-acceptance.md` |
-| v2.3 (plans 01–11) | FROZEN candidate `569b053` 2026-09-24; NOT accepted (J11 judge floors, L1 human playthrough, L7) | `docs/plans/v2.3/11-acceptance.md` §Freeze 2026-09-24 |
-| v2.4 (plans 01–09) | plans 01–08 live green ×2 (06 F5 `create` not built; 08 calibration below floor); 09 on FROZEN `4ebe1db`: PARTIAL, not accepted; post-freeze fixes 13/14 rows green ×2 on `e7626d7` | `docs/plans/v2.4/00-overview.md` §Status, `09-acceptance.md` §Gate record, `docs/release/2.4.0/attestation.json` |
-| v2.6 (plans 00–15) | FROZEN 2026-10-03 (absorbs v2.5, closed unreleased); remaining work split into v2.7/v2.8/v3.0 | `docs/plans/v2.6/00-overview.md`, `15-final-review-and-autonomous-testing.md`, `15-review.md` |
-| v2.7 | WRAPPED 2026-10-09, symbolic (owner: private plugin, one user); NOT accepted, Phase C INCOMPLETE; every built feature on by default, below its floor too; open rows → v2.8 24 | `docs/plans/v2.7/39-test-from-zero.md` §Wrap record 2026-10-14, `src/runtime/settingsModel.ts` |
-| v2.8 | NOT CLOSED: closed through v2.9 13 (C2-C10 done 2026-10-25/28: 45 seal PASS, GS6.8 promise row = model miss, T8 4/4); C1 owner playtest + C11 freeze never ran; 42 W4 FAIL, 55-59, long-context rows → v3.0 | `docs/plans/v2.9/13-close-out.md`, `docs/plans/INVENTORY.md` §v2.8 |
-| v2.9 | NOT CLOSED: 13 C2-C10 done (C8 suite:nomodel 188/188 x2 by 2026-10-28; A02 x2, J6 x2, image journey rerun ran); 06 F4 miss → v3.0 14 D1; C1 owner playtest + C11 freeze never ran; NOT accepted | `docs/plans/v2.9/13-close-out.md`, `docs/plans/INVENTORY.md` §v2.9 |
+| v2.1–v2.9 | CLOSED 2026-11-28: unaccepted, superseded by v3.0 (owner, plan 70 D5); their human-eval/playtest rows fold into the v3.0 owner playtest | per-version records (v2.1 08, v2.2 08, v2.3 11, v2.4 09, v2.6 15, v2.7 39 wrap, v2.9 13), `docs/plans/v3.0/70-deep-review-2026-11-28.md` §5 |
 | v3.0 | IN BUILD, not frozen (2026-11-28): 06-29 built or parked (10, 27, 28 merged; 27/28 off); 31-34 built (32 off), 35-37 inside 29, 38 not built; 39-61 mostly merged (53, 62, 63 parked); 64 partly; 66 memory spike stages 0-2 done, stage 3 on unmerged `v3.0-66-s3`; GPU rows and gates on a rented Vast box; real-model rows + Sol ratings owed | `docs/plans/v3.0/00-overview.md` §Plan status 2026-11-28, `docs/plans/INVENTORY.md`, `docs/plans/v3.0/68-decisions-2026-11-28.md` |
 
 Older status paragraphs: `docs/plans/v2.3/status-history.md` (history only).

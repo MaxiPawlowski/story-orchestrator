@@ -1512,3 +1512,4 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 66/stage 3 spend: OWNER — 68 §Open for the owner
 - v3.0 68/journal playtest: OWNER — play a session with the journal on, then harvest — 68 §Open for the owner
 - v3.0 69/plan review and questions Q1-Q6: OWNER — 69 §12
+- 70-deep-review-2026-11-28: PARTIAL — owner accepted 2026-11-28 (§5); D1 defaults off + D6 gate evaluator merge built (branch v3.0-70-defaults); D2 freeze in force; D3/D4 wait on playtest; D5 status table closed, branch prune + doc archive owed — deep review

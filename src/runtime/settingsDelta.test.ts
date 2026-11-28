@@ -75,11 +75,11 @@ describe("v2.8 F15: install-wide settings persist only what the user set", () =>
   });
 
   it("a user-set value survives a default flip", () => {
-    setGlobalSettings({ judge: { uses: { ...getGlobalSettings().judge.uses, loreExclusive: false } }, worldInfo: { gatingMode: "file" } });
-    const flipped = withDefaults((defaults) => { defaults.judge.uses.loreExclusive = false; defaults.worldInfo.gatingMode = "file"; });
-    const later = withDefaults((defaults) => { defaults.judge.uses.loreExclusive = true; defaults.worldInfo.gatingMode = "scan"; });
-    expect(readGlobalSettings(stored(), flipped).judge.uses.loreExclusive).toBe(false);
-    expect(readGlobalSettings(stored(), later).judge.uses.loreExclusive).toBe(false);
+    setGlobalSettings({ judge: { uses: { ...getGlobalSettings().judge.uses, houseRules: false } }, worldInfo: { gatingMode: "file" } });
+    const flipped = withDefaults((defaults) => { defaults.judge.uses.houseRules = false; defaults.worldInfo.gatingMode = "file"; });
+    const later = withDefaults((defaults) => { defaults.judge.uses.houseRules = true; defaults.worldInfo.gatingMode = "scan"; });
+    expect(readGlobalSettings(stored(), flipped).judge.uses.houseRules).toBe(false);
+    expect(readGlobalSettings(stored(), later).judge.uses.houseRules).toBe(false);
     expect(readGlobalSettings(stored(), later).worldInfo.gatingMode).toBe("file");
   });
 

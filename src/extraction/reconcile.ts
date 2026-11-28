@@ -1,4 +1,4 @@
-import { isOpenStretch, readsWorldEvidence, type GateNode, type NormalizedStory, type PrimitiveValue, type Quality } from "@engine/index";
+import { compareLeaf, evaluateGate, isOpenStretch, readsWorldEvidence, type GateNode, type NormalizedStory, type PrimitiveValue, type Quality } from "@engine/index";
 import type { ChatWindowReader, ReconciliationDescriptor, SharedReadWindow } from "./types";
 import type { ExtractionScheduler } from "./scheduler";
 
@@ -13,26 +13,8 @@ const collectUnmet = (gate: GateNode, story: NormalizedStory, values: Record<str
   if ("not" in gate) collectUnmet(gate.not, story, values, keys);
 };
 
-const compareLeaf = (gate: Extract<GateNode, { q: string }>, value: unknown) => {
-  if (value === undefined) return false;
-  const current = value as PrimitiveValue;
-  if (gate.op === "==") return current === gate.v;
-  if (gate.op === "!=") return current !== gate.v;
-  if (gate.op === "in") return Array.isArray(gate.v) && gate.v.includes(current);
-  if (typeof current !== "number" || typeof gate.v !== "number") return false;
-  if (gate.op === ">=") return current >= gate.v;
-  if (gate.op === "<=") return current <= gate.v;
-  if (gate.op === ">") return current > gate.v;
-  if (gate.op === "<") return current < gate.v;
-  return false;
-};
-
-const gateMatches = (gate: GateNode, values: Record<string, unknown>): boolean => {
-  if ("q" in gate) return compareLeaf(gate, values[gate.q]);
-  if ("all" in gate) return gate.all.every((entry) => gateMatches(entry, values));
-  if ("any" in gate) return gate.any.some((entry) => gateMatches(entry, values));
-  return !gateMatches(gate.not, values);
-};
+const gateMatches = (gate: GateNode, values: Record<string, unknown>): boolean =>
+  evaluateGate(gate, { get: (key: string) => values[key] as PrimitiveValue | undefined });
 
 type ReconcileState = {
   activeCheckpointId: string;
@@ -55,7 +37,7 @@ const collectUnmetLeaves = (gate: GateNode, story: NormalizedStory, values: Reco
     const quality = story.qualityByKey[gate.q];
     if (quality?.source === "extractor" && !compareLeaf(
       gate,
-      values[gate.q],
+      values[gate.q] as PrimitiveValue | undefined,
     ) && !out.some((leaf) => leaf.q === gate.q && JSON.stringify(leaf.v) === JSON.stringify(gate.v) && leaf.op === gate.op)) out.push({
       q: gate.q,
       rubric: quality.rubric,

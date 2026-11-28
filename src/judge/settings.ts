@@ -86,7 +86,7 @@ export interface JudgeRuntimeState {
   meter: JudgeMeter;
 }
 
-export const JUDGE_USES_OFF_BY_DEFAULT: readonly JudgeUseKey[] = [];
+export const JUDGE_USES_OFF_BY_DEFAULT: readonly JudgeUseKey[] = ["loreExclusive"];
 
 export const defaultJudgeUses = (): JudgeUses => Object.fromEntries(JUDGE_USE_KEYS.map((key) => [key, !JUDGE_USES_OFF_BY_DEFAULT.includes(key)])) as JudgeUses;
 
