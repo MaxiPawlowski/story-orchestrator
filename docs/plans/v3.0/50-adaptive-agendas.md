@@ -169,8 +169,8 @@ Size M. CPU build; GPU rating about 1 h. After 48; parallel with 49 except `vali
 - Live, no-model lane 66 (seeded fresh, images and sprites off), frozen bundle `18d94a75` from this checkout:
   `st-lanes.mts run 66 --bundle C:/dev/so-50 -- scripts/debug/so-scenario.mts run test/scenarios/v30-50-agendas.json --sandbox --group "Group: Arin, DM Narrator"`
   PASS x2, 13/13 steps each: `C:\dev\so-lanes6\debuguns6-11-28T09-07-06-190Z-so-scenario-run`,
-  `C:\dev\so-lanes6\debuguns6-11-28T09-10-46-254Z-so-scenario-run`. A first attempt froze the staged
-  master slot by mistake (`--bundle` with no path) and failed at `import_story` (that bundle has no methods); not a
+  PASS x2, 13/13 steps each: `C:\dev\so-lanes\66\debug\runs\2026-11-28T09-07-06-190Z-so-scenario-run`,
+  `C:\dev\so-lanes\66\debug\runs\2026-11-28T09-10-46-254Z-so-scenario-run`. A first attempt froze the staged
   product result. The bundle was built before the setup-path guide row was added (guide text only).
   Lane 66 stopped afterwards.
 - Owed (final batch, not run): the meanwhile proposer real-model row with a floor (65 G9); the blind A/B of member
