@@ -415,6 +415,7 @@ full render (max 14.95 at frame 57 vs 14.84 recorded, wrap 4.50).
 - Showcase masks: harbor 40.6 % (sky 21.2, water 19.4), mountain 66.3 % (sky 17.7, water 48.6): both keep their loops; forest and
   library have no mask: still only.
 - Fire and fog are not in the mask (B channel reserved), so those places animate only when marked `"pre"` (guide line added).
+- Gate record 2026-11-28: `node C:/dev/backups/story-orchestrator/heavy.mjs p45s -- npm run gates -- --jobs=1` on bb86068b5, no `--resume`, Storybook included: all green in 911.7 s. Earlier full runs on this branch: ed6b9381d red on the error-copy guard (the mask probe catch needed its row, fixed in bb86068b5); bb86068b5 red once on the jest temp guard losing its own temp dir (jest itself 1064/1064 suites green) and once on 15 s Storybook timeouts in five unrelated stories under machine load. Not merged.
 
 ## Gate record
 
