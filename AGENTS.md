@@ -10,8 +10,10 @@ Read before working:
 4. `.claude/rules/gotchas.md` and `.claude/rules/debug-scripts.md`: before any live or browser work.
 5. `.claude/skills/debug/SKILL.md`: the live harness (`scripts/debug/*.mts`). `.claude/skills/st-*`: SillyTavern know-how.
 
-Current work: **v3.0**. GPU and CPU queue: `docs/plans/v3.0/gpu-queue-2026-10-30.md`; UI rework:
-`docs/plans/v3.0/29-ui-rework.md`. v2.8 and v2.9 are closing; v2.7 is wrapped (symbolic).
+Current work (2026-11-28): **v3.0**, in build. Per-plan status: `docs/plans/v3.0/00-overview.md` §Plan status 2026-11-28 and
+`docs/plans/INVENTORY.md`; decisions: `docs/plans/v3.0/68-decisions-2026-11-28.md`; memory spike: `docs/plans/v3.0/66-memory-spike-log.md`;
+GPU queue (rented Vast box, `docs/plans/v3.0/vast-runbook.md`): `docs/plans/v3.0/gpu-queue-2026-10-30.md`. v2.8 and v2.9 never
+closed (v2.9 13 C1 playtest and C11 freeze open); v2.7 is wrapped (symbolic).
 
 ## Owner and product
 

@@ -17,7 +17,8 @@ it), DROPPED (owner/review decision cited; "parked" rows wait on a named trigger
 Counts (plan and row lines, 1030): BUILT 422, BUILT-OFF 25, PARTIAL 98, FOLDED 104, DROPPED 120, NOT BUILT 174, RESEARCH 85, WRAPPED 2.
 Owed runs: 226 (CPU 37, GPU 91, SOL 44, OWNER 54).
 Stale status tables found: v2.5 00-overview (all DRAFT; most built), v3.0 00-overview plan table (31-38 PLANNED; 31-34, 37 built),
-`.claude/CLAUDE.md` v2.8/v2.9 "CLOSING" (v2.9 13 C11 freeze never ran).
+`.claude/CLAUDE.md` v2.8/v2.9 "CLOSING" (v2.9 13 C11 freeze never ran). Fixed 2026-11-28 (branch `docs-status-refresh`): those tables,
+v3.0 00 §Plan status 2026-11-28 (39-69), 30-harvest-index "already built" list, AGENTS.md current work.
 
 ## v2
 - story-orchestrator-spec-v2: RESEARCH — spec, source of truth; no build rows of its own
@@ -629,7 +630,7 @@ v2.8/v2.9 CLOSING; the v2.9 13 freeze (C11) never happened.
 - 51-relationship-labels: BUILT — `engine/life/labels.ts`, `runtime/labelView.ts`, detector `relationship-labels` — public/secret labels
   - 51/A labels + latched reveal: BUILT — R1-R4 jest, no-model lane green 2026-10-16
   - 51/B bands, C model labels, D manual reveal: DROPPED — 51 §Options/recommendation A (D rejected, B only via follows_feeling)
-  - 51/folds G05 slow-burn caps, G06, N06 mood causes, A08: NOT BUILT — 51 §Folds 2026-10-25; v3.0 30 index wrongly lists slow-burn caps as built
+  - 51/folds G05 slow-burn caps, G06, N06 mood causes, A08: NOT BUILT — 51 §Folds 2026-10-25; v3.0 30 index listed slow-burn caps as built (corrected 2026-11-28)
 - 52-people-places-codex: BUILT — `engine/codex.ts`, `runtime/codexView.ts`, `knownEntities` — people/places pages
   - 52/A codex + SC1-SC5 shared contract: BUILT — `ROLLBACK_DETECTORS`, boundaryOrder.test.ts
   - 52/E return visits (M52e): BUILT — `places[].returns` (merge 6dfc1ee1f)
@@ -1047,7 +1048,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 56/D5 phone tab: FOLDED — -> 63
   - 56/C5 trust locks: FOLDED — -> 53 (parked)
   - 56/C7 time from talk: DROPPED — 65 §3
-- 57-harvest-suspected-defects: PARTIAL — B1/B2/H2 merged; B4 fix on unmerged branch — suspected defects
+- 57-harvest-suspected-defects: PARTIAL — B1/B2/H2 merged; B4 (a) marker merged 642edaebb, real-model rows owed (sub-rows; corrected 2026-11-28) — suspected defects
   - 57/B1 swipe-number revision keys: BUILT — v3.0-57-n1 merged (149a40549)
   - 57/B2 construction-only loop reaches polish: BUILT — `characters.polishConstructions` on (v3.0-57-58-rest merged)
   - 57/B3 thought leak with empty reasoning: DROPPED — count 0, no build by plan rule (57 §Gate record 2026-11-27)
@@ -1083,7 +1084,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 62/F1-F7 (tagger, art direction, blink swap, count-noun names, last pictures, disguise outfit, stature): DROPPED — held until the image track reopens
   - 62/H1 scene audio: DROPPED — owner no for now (65 §3, 68)
 - 63-offstage-messages: DROPPED — parked (65 §3, A12 invented-message risk) — phone-style tab
-- 64-harvest-2026-11-27: PARTIAL — A, F1/F3-F6, D2/D3, E1 merged; D1/D4/D6 unmerged; B1 fixture unmerged — harvest 2026-11-27
+- 64-harvest-2026-11-27: PARTIAL — A, F1/F3-F6, D1-D3, D6, E1 merged; D4 merged off (642edaebb; corrected 2026-11-28); B1 fixture unmerged — harvest 2026-11-27
   - 64/A1-A4 defects: BUILT — v3.0-64-defects merged (4d9e4661f)
   - 64/B1 role name then real name: PARTIAL — ledger live-suite set only on unmerged v3.0-final-batch (35f02326a); no fixture result
   - 64/C G4-G8: FOLDED — -> 58 (built)
@@ -1150,7 +1151,7 @@ Ranked by apparent value, then size (judgment). Duplicates across versions merge
 - v3.0 57/SourceRevision swipeId: size S, value med — audience span may mis-key across swipes
 - v3.0 61/E4 post-summary promise check: size S, value med — summary can drop a promise
 - v2.8 49/folds G04 weighted outcomes, N15 recovery after setbacks: size S-M, value med — owner-approved folds, no build pass
-- v2.8 51/folds G05 slow-burn caps, G06, N06 mood causes, A08: size S-M, value med — relationship pacing guards; v3.0 index thinks they exist
+- v2.8 51/folds G05 slow-burn caps, G06, N06 mood causes, A08: size S-M, value med — relationship pacing guards; v3.0 30 index corrected 2026-11-28
 - v3.0 47/D2 sticky recall, D3 backlog coverage, D4 reread one value, D5 evidence by claim kind, D6 interop test: size S-M, value med — memory/read quality
 - v2.5 04/J1 contradiction judge release write: size M, value med — Phase A passed ×2; would release agreeing paraphrases held as conflicts
 - v2.5 13/H9 role split (critic, memorize, epistemic, expansion, wizard routable apart): size M, value med — per-role model choice for expensive passes

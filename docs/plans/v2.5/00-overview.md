@@ -1,6 +1,7 @@
 # Implementation Overview — Story Orchestrator v2.5: gate lore by view, close what v2.4 measured open
 
-**Status: DRAFT 2026-09-25 — awaits user approval.** Every plan doc (01–13) is written, at the user's request
+**Status: CLOSED 2026-09-30 unreleased, folded into v2.6** (§Status has the per-plan state, from `docs/plans/INVENTORY.md` §v2.5).
+Approved after drafting (`decisions-sheet.md` D5). Was: **DRAFT 2026-09-25 — awaits user approval.** Every plan doc (01–13) is written, at the user's request
 (2026-09-25: "write down all the 2.5 plans"). A doc written before its evidence exists states its measurement and
 predeclared floor first, and builds nothing until they are met (V8). Nothing in this file is built. Plan 13 (harness
 routing) was added the same day, and `v2.4/v2.5-seeds.md` is reconciled in §Seeds reconciliation. The plan docs are verified against master `e7626d7`; the citations in this overview were verified against master `1ad1a5f` (v2.4 plans 06/08 merged as `3dd039b`; their docs are unchanged
@@ -403,12 +404,21 @@ fixes on master are listed with their merge; each still owes its live check on t
 
 ## Status
 
-**Closed 2026-09-30 without a release (user decision).** v2.5 is folded into v2.6: its open rows, decisions sheet and spike verdicts carry into `docs/plans/v2.6/` (`00-overview.md` §Why v2.6 absorbs v2.5). The table below is the state at close.
+**Closed 2026-09-30 without a release (user decision).** v2.5 is folded into v2.6: its open rows, decisions sheet and spike verdicts carry into `docs/plans/v2.6/` (`00-overview.md` §Why v2.6 absorbs v2.5). The DRAFT table that stood here was never updated after drafting; per plan, from `docs/plans/INVENTORY.md` §v2.5 (2026-11-28,
+commits and gate records):
 
-| Plan | Status |
-|---|---|
-| 00 overview | DRAFT 2026-09-25, reconciled the same day (E9 + research); awaits user approval |
-| 01 | DRAFT written (`01-wi-scan-gating.md`); open: U1 |
-| 02 | DRAFT written (`02-carry-in.md`) |
-| 03–12 | DRAFT written 2026-09-25 (`03-code-health.md` … `12-release-packaging.md`); measurement-first where evidence is missing (V13) |
-| 13 | DRAFT written (`13-harness-routing.md`); Phase 0 runnable now; open: U8 |
+- 00 overview: closed unreleased, folded into `v2.6/00-overview.md`.
+- 01 WI scan gating: BUILT (`cc21c37`..`5cf6722`); scan mode default since 2026-10-09.
+- 02 carry-in: BUILT (C10 `28c71f7`, C9, C3, C1, C2 recorder, D1/C7 fixes).
+- 03 code health: BUILT (D4 `5b47882` .. D9).
+- 04 memory contradictions: PARTIAL (K0 `32c2aa87`, N1, J1 Phase A, O1).
+- 05 extraction follow-ups: PARTIAL (F8 `68a3e857`, F0, F1a, F2).
+- 06 judge next: PARTIAL (J1 `5378062`, J2, J3 J13 journey).
+- 07 author tools: BUILT (A2 `2d882a7`, A3, A4, A5).
+- 08 lore scan seam: BUILT (L2 `ca926dee`, L4, L1, L5, L6).
+- 09 research spikes: carried into `v2.6/03`; verdicts per spike report (SP3, SP5, SP7, SP8 built; SP2, SP4, SP9, SP10 removed or failed; SP1, SP6 pending).
+- 10 acceptance: never started, carried into `v2.6/10`.
+- 11 legacy removal: BUILT (`b0c65ca4`.., steps 0-9; blob v5, later v7).
+- 12 release packaging: PARTIAL (R6 `c30d7311`, D1-D3, R3, F1, Q2t).
+- 13 harness routing: PARTIAL (Phase 0 `0f9aaf29`; H1-H4 built in `v2.6/04`, opencode only).
+- 14-19 (added after drafting: Adolion, image director merge, install review, openings, commit guard, saga repair): BUILT (gate records; 19 `83b8c2bf`).
