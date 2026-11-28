@@ -468,3 +468,5 @@ Renders S3 / W1 / W2 2026-11-27/28 (rented box GPU 1 via ComfyUI tunnel 18891, Q
   live captures read mostly open/shut; Wren talk/talk2 still close at demo scale); W1 IMPROVED (shared slit gone, both still
   small frowns, brows carry it). New, ranked: the old man's mouth_o is an oversized near-black oval; his talk has a pink
   tongue hook at one corner; Wren worried has a faint cheek mark beside the mouth. Open, renders.
+- Gates: `npm run gates -- --jobs=1` (heavy lock, no resume) all green in 638.5s on eaac2b380 (first run red at
+  test:debug only: this worktree's gitignored campaign story index was stale against the master pin; refreshed, full rerun).
