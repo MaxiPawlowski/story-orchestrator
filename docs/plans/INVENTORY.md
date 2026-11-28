@@ -14,8 +14,8 @@ Statuses: BUILT (commit/file), BUILT-OFF (built, switch off or not adopted), PAR
 it), DROPPED (owner/review decision cited; "parked" rows wait on a named trigger), NOT BUILT (no code, no decision), RESEARCH
 (report/review/index, no build rows of its own), WRAPPED (v2.7 symbolic wrap).
 
-Counts (plan and row lines, 1030): BUILT 422, BUILT-OFF 25, PARTIAL 98, FOLDED 104, DROPPED 120, NOT BUILT 174, RESEARCH 85, WRAPPED 2.
-Owed runs: 226 (CPU 37, GPU 91, SOL 44, OWNER 54).
+Counts (plan and row lines, 1034): BUILT 422, BUILT-OFF 25, PARTIAL 98, FOLDED 104, DROPPED 120, NOT BUILT 178, RESEARCH 85, WRAPPED 2.
+Owed runs: 229 (CPU 37, GPU 92, SOL 45, OWNER 55).
 Stale status tables found: v2.5 00-overview (all DRAFT; most built), v3.0 00-overview plan table (31-38 PLANNED; 31-34, 37 built),
 `.claude/CLAUDE.md` v2.8/v2.9 "CLOSING" (v2.9 13 C11 freeze never ran).
 
@@ -1113,6 +1113,10 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
 - 68-decisions-2026-11-28: RESEARCH — process/model/Vast/delegated product decisions; open: 60 C2 push cost default, memory stage 3 spend, owner journal playtest
   - 68/plan 38 as side-pass cost/value audit: NOT BUILT — branch v3.0-38-sidepass created with no commits
   - 68/docs/plans/INVENTORY.md rule: NOT BUILT — file does not exist on master
+- 69-read-contract-cleanup: NOT BUILT — plan for owner review (2026-11-28); shared read prompt cleanup; needs 66 S3-2 merged and the instrument fix
+  - 69/C `memory.cleanContract` (type decides durability, FACT out of the prompt, `claim` line kind, tail memory recap): NOT BUILT — 69 §3
+  - 69/C+P expiration decides (R-perm-equivalent under the clean contract): NOT BUILT — 69 §3.1
+  - 69/K4a per-pass tails (no step reminder in passes 2-3, ATTRIBUTION_RULE removed): NOT BUILT — 69 §3.5
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56
@@ -1129,6 +1133,7 @@ Ranked by apparent value, then size (judgment). Duplicates across versions merge
 - v3.0 61/E2b-E2d removal evidence for ledger/relationship/quest-failed: size M, value high — wrong removals end secrets or facts
 - v3.0 66/K2c/K2s summary secret gate adoption: size M, value high — summaries leak held secrets (14/20 control)
 - v3.0 66/deferred designs (scene-end promotion, entity profiles, Mem0 ops, privacy judge): size M-L, value high
+- v3.0 69/read contract cleanup (one durability signal, one facts format, claim line kind): size M, value high — unattributed claims and tier misfiling cost every memory arm
 
 ### Medium value
 - v2.8 11/H9b destructive-rewrite guard: size S, value med — auto curator can wipe most of an entry unreviewed
@@ -1303,7 +1308,7 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 59/D2 Sol rating: CPU — PASS recorded only on unmerged v3.0-sol-ratings; merge the record — 43a7eca33
 - v3.0 68/remote gates parity: CPU — Vast gates vs a local run — 68 §Vast
 
-### GPU (local model or rented box) (91)
+### GPU (local model or rented box) (92)
 - v2.2 05/warden on ≥10 real-play Artemis replies: GPU — "still owed and come from the live gate"; no later record — 05 calibration section
 - v2.2 06/so-live-suite --judge run + miss triage: GPU — "not run: needs the plugin in ST"; no test/goldens/judge/live — 06 §As built
 - v2.2 07/llm pick mode vs Artemis + variant temperature loop risk: GPU — "Still not measured" (variants off by default) — 07 as-built
@@ -1395,8 +1400,9 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 64/B1 ledger live suite: GPU — on unmerged v3.0-final-batch — 64 §Owner decisions
 - v3.0 64/D1/D3/D4/D6: GPU — real-model rows (D4 RM arm floors); merge done 642edaebb
 - v3.0 final batch: GPU — `test/batches/final-2026-11.json` on unmerged v3.0-final-batch (35f02326a), gates not run
+- v3.0 69/arms C, C+K4a, C+P x3 + live suite x3: GPU — ~5 GPU-h marginal over 68 step 3 — 69 §10
 
-### Sol/Astra rating or review (44)
+### Sol/Astra rating or review (45)
 - v2.5 13/H1-H5 live rows (journeys on harness routes, chaos, egress, director p90): GPU+SOL — 13 §Live gates — no record dir beyond phase0
 - v2.6 06/C0-C5 inner beat spike + C3 blind pack: GPU+SOL — pack 1/30 — v2.6/06 "Not green"; -> v2.8/01 §F M3
 - v2.6 11/W1-W5 agentic wizard measurements: SOL (opencode authoring) — tool validity, story validity, effort, playability, safety — v2.6/11 gate record
@@ -1441,8 +1447,9 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 61/E1/D2 probe, E2a probe + Sol adjudication, 30-turn real chat, Memory tab blind rating: GPU+SOL — 61 §Gate record E1
 - v3.0 65/§6: SOL — full Astra 6.2 pass on the 49-64 review — 65 §6
 - v3.0 66/S3-1, S3-5..S3-8, fresh sessions: GPU+SOL — ~10.5 box hours — 66 §9.5.4 (master e7a59d264)
+- v3.0 69/format ratings x3 + claim-kind precision: SOL — 69 §8, §10 step 5
 
-### Owner (playtest, human eval, decision) (54)
+### Owner (playtest, human eval, decision) (55)
 - v2.1 08/player human-eval session (≥30 msgs, J3 rubric, flags triage): OWNER — never run — 08 §Not done; now subsumed by v2.9 owner playtest C1
 - v2.1 08/author human-eval session (Studio author + mid-play edit): OWNER — never run — 08 §Not done
 - v2.1 04/J3.9-J3.13 rubric: OWNER — never scored — 04 §Not done
@@ -1497,3 +1504,4 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 60/C2 push cost default: OWNER — 68 §Open for the owner
 - v3.0 66/stage 3 spend: OWNER — 68 §Open for the owner
 - v3.0 68/journal playtest: OWNER — play a session with the journal on, then harvest — 68 §Open for the owner
+- v3.0 69/plan review and questions Q1-Q6: OWNER — 69 §12
