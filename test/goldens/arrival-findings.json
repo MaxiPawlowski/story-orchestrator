@@ -395,6 +395,8 @@
   "test/scenarios/v30-hf-fold.json#0": [],
   "test/scenarios/v30-hf-regen-lane.json#0": [],
   "test/scenarios/v30-hf-regen.json#0": [],
+  "test/scenarios/v30-inv1-check-pending.json#0": [],
+  "test/scenarios/v30-inv1-curator-guards.json#0": [],
   "test/scenarios/v30-studio-fields.story.json#0": [],
   "test/journeys/j11-expand.story.json#0": [],
   "test/journeys/j11-judge.story.json#0": [],

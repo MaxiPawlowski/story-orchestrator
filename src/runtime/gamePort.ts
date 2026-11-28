@@ -4,6 +4,7 @@ import { loreWhileMoved, loreWhileWorldInfo } from "@engine/loreWhile";
 import type { EarnedEffects, EffectsApplier } from "./effectsApplier";
 import { beginRun, type RunOwnership } from "./runToken";
 import { checkOutcomeBlock, checkRecordsAt, createChecks, recordChecks } from "./storyCheckDraws";
+import { checkPendingBlock, checkPendingOn } from "./checkPending";
 import { createObservations, observationKit } from "./observationRecords";
 import { stagedPath } from "./worldInfoGates";
 import { outcomeAnchor, regeneratingMessage } from "./regeneration";
@@ -84,6 +85,10 @@ export function createGamePort(deps: GamePortDeps) {
       if (!loaded) return null;
       const anchor = outcomeAnchor(deps.engine.stateLog, regeneratingMessage(), deps.engine.serialize().lastMessageId);
       return checkOutcomeBlock(loaded.story, deps.extras().checks?.records ?? [], anchor);
+    },
+    pendingBlock: (): string | null => {
+      const loaded = deps.loaded();
+      return loaded ? checkPendingBlock(loaded.story, deps.engine.serialize(), checkPendingOn()) : null;
     },
   };
 }

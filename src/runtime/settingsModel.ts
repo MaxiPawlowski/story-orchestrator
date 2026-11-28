@@ -64,7 +64,7 @@ export const sanitizeInlineSettings = (value: unknown): InlineSettings => {
 // state, rings and the per-chat overrides listed in ChatOverrides.
 export interface GlobalSettings {
   featureSwitches?: Partial<Record<"agency" | "meanwhile" | "thinking" | "questResolutions" | "storyRecord" | "situations" | "situationPressures"
-    | "checkPush", boolean>>;
+    | "checkPush" | "checkPending", boolean>>;
   extraction: ExtractionRuntimeSettings;
   pacing: { hintEnabled: boolean; pathArc: boolean; stuckLadder: boolean; engagement: boolean };
   display: {
@@ -396,7 +396,7 @@ export const sanitizeGlobalSettings = (value: unknown): GlobalSettings => {
   const display = isRecord(value.display) ? value.display : {};
   const memory = isRecord(value.memory) ? value.memory : {};
   const switches = isRecord(value.featureSwitches) ? value.featureSwitches : {};
-  const switchIds = ["agency", "meanwhile", "thinking", "questResolutions", "storyRecord", "situations", "situationPressures", "checkPush"];
+  const switchIds = ["agency", "meanwhile", "thinking", "questResolutions", "storyRecord", "situations", "situationPressures", "checkPush", "checkPending"];
   const featureSwitches = Object.fromEntries(switchIds.flatMap((id) => typeof switches[id] === "boolean" ? [[id, switches[id]]] : []));
   return {
     ...(Object.keys(featureSwitches).length ? { featureSwitches } : {}),

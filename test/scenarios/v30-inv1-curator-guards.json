@@ -1,0 +1,110 @@
+{
+ "model": "none",
+ "name": "v30-inv1-curator-guards",
+ "objective": "v2.8 11 H9b + H16b live row, no model. A story lorebook (marker SO-INV1C) holds 'The market square' and 'The old well'; the curator runs in accept mode auto with mocked responses (the guards are deterministic code, so a mock is the plumbing proof). Pass 1: a rewrite removing most of the market entry's words waits for review with the share on its card (H9b), a small rewrite of the well is accepted on the spot. The author declines the market op. Pass 2: a reworded rewrite and a patch of the market entry are both refused as declined earlier (H16b: the decline is keyed by the entry, not the text). Run twice: node scripts/debug/so-scenario.mts run test/scenarios/v30-inv1-curator-guards.json --sandbox --group \"Group: Arin, DM Narrator\" (a no-model lane).",
+ "requires": {
+  "lane": "no-model",
+  "group": "Group: Arin, DM Narrator",
+  "members": [
+   "Arin"
+  ],
+  "judge": "off",
+  "why": "the curator and the read are mocked (debugResponse); the subject is the auto-mode hold of a destructive rewrite and the entry-keyed decline, both pure code at the plan step"
+ },
+ "steps": [
+  {
+   "eval": "const ctx = SillyTavern.getContext(); const greetings = ctx.chat.length; for (let id = ctx.chat.length - 1; id >= 0; id -= 1) await ctx.deleteMessage(id, undefined, false); if (ctx.chat.length !== 0) throw new Error(`the sandbox chat still holds ${ctx.chat.length} message(s) after clearing its greetings, so the message ids below would name the wrong line`); return { greetingsCleared: greetings };",
+   "log": true
+  },
+  {
+   "eval": "globalThis.storyOrchestratorDebugExtractionResponse = 'SCENE_NONE'; globalThis.storyOrchestratorDebugCuratorResponse = 'NONE'; return { pinned: true };"
+  },
+  {
+   "import_story": {
+    "id": "so-inv1c",
+    "title": "SO-INV1C Curator Guards",
+    "description": "v2.8 11 H9b/H16b live row.",
+    "stagecraft": {
+     "lorebooks": [
+      "SO-INV1C Lore"
+     ]
+    },
+    "requirements": {
+     "lorebooks": [
+      "SO-INV1C Lore"
+     ]
+    },
+    "qualities": [
+     {
+      "key": "at_well",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Has the party reached the well?"
+     }
+    ],
+    "checkpoints": [
+     {
+      "id": "square",
+      "name": "The square",
+      "objective": "Look around.",
+      "type": "anchor",
+      "start": true
+     },
+     {
+      "id": "well",
+      "name": "At the well",
+      "objective": "Rest.",
+      "type": "anchor"
+     }
+    ],
+    "transitions": [
+     {
+      "from": "square",
+      "to": "well",
+      "priority": 1,
+      "gate": {
+       "q": "at_well",
+       "op": "==",
+       "v": true
+      }
+     }
+    ],
+    "roster": [
+     {
+      "id": "arin",
+      "name": "Arin"
+     }
+    ]
+   }
+  },
+  {
+   "eval": "const rt = globalThis.storyOrchestratorRuntime; rt.setExtractionSettings({ cadence: 0, stabilityLag: 0 }); if (!rt.getSnapshot().ready) throw new Error(`the story did not load: ${rt.getSnapshot().status}`); const book = await rt.applyProvisioning({ kind: 'createStoryLorebook', name: 'SO-INV1C Lore' }, { requirements: { lorebooks: [] } }); if (!book.ok && !String(book.message).includes('already exists')) throw new Error(`could not create the story lorebook: ${book.message}`); const texts = { 'The market square': 'The market square is crowded at noon and the stalls sell bread, wool and salt.', 'The old well': 'The old well is dry.' }; for (const [comment, content] of Object.entries(texts)) { const entry = await rt.applyProvisioning({ kind: 'upsertLorebookEntry', lorebook: 'SO-INV1C Lore', comment, keys: [comment.split(' ').pop()], content, constant: false }, { requirements: { lorebooks: ['SO-INV1C Lore'] } }); if (!entry.ok) throw new Error(`could not write ${comment}: ${entry.message}`); } globalThis.__inv1c = { settings: rt.getStagecraftState().settings }; rt.setStagecraftSettings({ curatorEnabled: true, acceptMode: 'auto' }); const settings = rt.getStagecraftState().settings; if (!settings.curatorEnabled || settings.acceptMode !== 'auto') throw new Error(`the curator settings did not stick: ${JSON.stringify(settings)}`); return { acceptMode: settings.acceptMode };",
+   "log": true
+  },
+  {
+   "send": "I look around the square."
+  },
+  {
+   "eval": "const rt = globalThis.storyOrchestratorRuntime; const outcome = await rt.runWiCuratorPass('inv1c-1', '[rewrite] The market square || The market square is empty.\\n[rewrite] The old well || The old well is full of rain water.'); const record = outcome.record; if (!record) throw new Error(`pass 1 made no proposal: ${JSON.stringify(outcome)}`); const ops = record.ops.map((entry, index) => ({ index, comment: entry.op.comment, status: entry.status, message: entry.message ?? '' })); const market = ops.find((op) => op.comment === 'The market square'); const well = ops.find((op) => op.comment === 'The old well'); if (!market || market.status !== 'pending' || !/held for review: it removes \\d+% of this entry's words/.test(market.message)) throw new Error(`H9b: the destructive market rewrite was not held for review: ${JSON.stringify(ops)}`); if (!well || well.status !== 'accepted') throw new Error(`the small well rewrite was not accepted on the spot: ${JSON.stringify(ops)}`); await rt.setCuratorOpDecision(record.id, market.index, 'rejected'); const declines = rt.getStagecraftState().declines ?? []; if (declines.length !== 1 || declines[0].op.comment !== 'The market square') throw new Error(`the decline was not remembered: ${JSON.stringify(declines)}`); return { ops, decline: declines[0].key };",
+   "log": true
+  },
+  {
+   "eval": "const rt = globalThis.storyOrchestratorRuntime; const outcome = await rt.runWiCuratorPass('inv1c-2', '[rewrite] The market square || Nobody trades in the square any more; the stalls are shut.\\n[patch] The market square || crowded at noon || quiet at noon'); const state = rt.getStagecraftState(); const dropped = state.lastPass?.dropped ?? []; const ops = (outcome.record?.ops ?? []).filter((entry) => entry.op.comment === 'The market square'); if (ops.length) throw new Error(`H16b: a reworded op on the declined entry reached the card: ${JSON.stringify(ops.map((entry) => entry.op))}`); const refused = dropped.filter((line) => line.includes('The market square') && line.includes('declined earlier')); if (refused.length !== 2) throw new Error(`H16b: expected 2 refusals as declined earlier, got ${JSON.stringify(dropped)}`); return { refused };",
+   "log": true
+  }
+ ],
+ "cleanup": {
+  "steps": [
+   {
+    "eval": "const rt = globalThis.storyOrchestratorRuntime; delete globalThis.storyOrchestratorDebugCuratorResponse; const before = globalThis.__inv1c?.settings; if (before) rt.setStagecraftSettings({ curatorEnabled: before.curatorEnabled, acceptMode: before.acceptMode }); return { restored: before ?? null };",
+    "log": true
+   },
+   {
+    "assets": {
+     "action": "remove",
+     "marker": "SO-INV1C"
+    }
+   }
+  ]
+ }
+}

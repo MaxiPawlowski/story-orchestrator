@@ -186,8 +186,8 @@ export class StagecraftCoordinator {
       const canon = this.deps.getCanon();
       const openArcs = this.deps.getOpenArcs();
       const shown = this.deps.filterEntries ? await this.deps.filterEntries(entries, { checkpoint: { name: checkpointName, objective }, canon, openThreads: openArcs }).catch(() => entries) : entries;
-      const declined = mergeDeclined(declinedOps(this.state.proposals, state.activeCheckpointId, state.checkpointStartedBoundary ?? 0, { rejected: false }),
-          standingDeclines(this.state.declines ?? [], entries, state.boundary));
+      const standing = standingDeclines(this.state.declines ?? [], entries, state.boundary);
+      const declined = mergeDeclined(declinedOps(this.state.proposals, state.activeCheckpointId, state.checkpointStartedBoundary ?? 0, { rejected: false }), standing);
       const scope = { storyTitle: story.title, checkpointName, objective, canon, openArcs, entries: shown, declined };
       const digest = pass.selectCuratorDigest(shown, scope);
       const vocabulary = digest ? pass.digestVocabulary(digest) : shown;
@@ -207,7 +207,7 @@ export class StagecraftCoordinator {
         return { ran: true, record: null, discarded: owned.reason };
       }
       const proposal = pass.parseCuratorResponse(response, vocabulary);
-      const planned = pass.planCuratorProposal(proposal, vocabulary, { mode: this.state.settings.acceptMode, declined });
+      const planned = pass.planCuratorProposal(proposal, vocabulary, { mode: this.state.settings.acceptMode, declined, standing });
       const plan = pass.refuseProtected(digest ? pass.refuseTitleOnlyEdits(planned, digest) : planned, vocabulary);
       this.patch({
         lastRunBoundary: state.boundary,

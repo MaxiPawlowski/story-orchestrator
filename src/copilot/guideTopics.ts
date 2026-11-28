@@ -10,6 +10,7 @@ import { CARRY_TOPICS } from "./guideTopicsCarry";
 import { TIME_TOPICS } from "./guideTopicsTime";
 import { LIVING_TOPICS } from "./guideTopicsLiving";
 import { OFFER_DIAGNOSTIC_TOPICS, OFFER_TOPICS } from "./guideTopicsOffers";
+import { CHECK_TOPICS } from "./guideTopicsChecks";
 import { TALK_DIAGNOSTIC_TOPICS, TALK_TOPICS } from "./guideTopicsTalk";
 
 export interface GuideTopic {
@@ -268,12 +269,13 @@ export const GUIDE_TOPICS = {
   stagecraft: {
     title: "Curator scope",
     fields: "stagecraft.lorebooks, stagecraft.exclude, stagecraft.createCap",
-    text: "The only lorebooks the World Info curator may edit. It edits entries and proposes a new one only for what two live facts name "
-      + "(each waits for the author; createCap 0-20, default 5; the card names a likely duplicate). It never touches a beat-gated entry. "
-      + "Empty list: no curator writes. exclude [{lorebook, comments}] names entries it is never shown or writes. "
-      + "{{// so:protect}} ... {{// so:end}} marks words it may never change or switch off; auto mode applies edits unreviewed, constant too. "
-      + "A new entry carries {{// so:created <chat>}}; deleting that chat asks whether to delete it. SillyTavern drops these markers before the prompt. "
-      + "40+ entries: best 16 in full, the rest by title, never edited unseen.",
+    text: "The only lorebooks the World Info curator may edit. It edits entries; proposes a new one only for what two live facts name "
+      + "(waits for the author; createCap 0-20, default 5; card names a likely duplicate). Never a beat-gated entry. "
+      + "Empty list: no writes. exclude [{lorebook, comments}]: entries never seen or written. "
+      + "{{// so:protect}} ... {{// so:end}}: words it may never change or switch off. auto applies edits unreviewed, constant too, "
+      + "unless one cuts over half the words. A decline holds for that entry 32 turns, any wording. "
+      + "A new entry carries {{// so:created <chat>}}; deleting the chat offers to delete it. ST drops these markers from the prompt. "
+      + "40+ entries: best 16 in full, rest by title, none edited unseen.",
   },
   "lore-select": {
     title: "Lore select",
@@ -328,15 +330,7 @@ export const GUIDE_TOPICS = {
   },
   ...VISUAL_PACKS_TOPIC,
   ...QUEST_GUIDE_TOPICS,
-  checks: {
-    title: "Checks",
-    fields: "checkpoints[].checks[], transitions[].check, roll, modifiers[], narrate, outcome, twist, when, hint, hint_when",
-    text: "A seeded roll once per visit: {id, label, quality (code bool), roll {sides, target, dice}, modifiers [{q, v, add, label}], narrate public|hidden}. "
-      + "Total = dice + modifiers that hold, read each turn; quality is total >= target. outcome {quality, bands: margin, partial_margin} writes miss|weak|strong; "
-      + "twist {quality} marks all dice equal. A transition check is attempted when the rest of its gate holds. A checkpoint check with when (a gate, declared keys, "
-      + "not its own) stays pending until when holds, then rolls once a visit; a swipe takes it back. The next reply is told the outcome; public adds a chip. "
-      + "A public modifier hint shows as help, no dice; hint_when gates it.",
-  },
+  ...CHECK_TOPICS,
   ...OFFER_TOPICS,
   widgets: {
     title: "Stats and story panels",

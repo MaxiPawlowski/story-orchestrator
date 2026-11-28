@@ -23,7 +23,7 @@ describe("curator decline memory", () => {
   it("keeps one row per op, refreshes its boundary, caps the list and ignores warden notes", () => {
     const once = rememberDecline([], record(enable), 4);
     expect(rememberDecline(once, record(enable), 9)).toEqual([{ ...once[0], boundary: 9 }]);
-    const many = Array.from({ length: DECLINE_MEMORY_LIMIT + 3 }, (_, index) => ({ ...enable, comment: `Entry ${index}` }))
+    const many = Array.from({ length: DECLINE_MEMORY_LIMIT + 3 }, (_, index) => ({ ...enable, comment: `Entry ${index}`, uid: index }))
       .reduce((list, op) => rememberDecline(list, record(op), 4), [] as ReturnType<typeof rememberDecline>);
     expect(many).toHaveLength(DECLINE_MEMORY_LIMIT);
     expect(many[0].op.comment).toBe("Entry 3");
