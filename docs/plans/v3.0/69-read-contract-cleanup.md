@@ -326,3 +326,87 @@ Approved for build (owner, 2026-11-28), answers as Claude proposed:
 4. Delete K1 `memory.durableField` in the adopting commit.
 5. `same=`/`update=` handling goes to a separate plan.
 6. Build C in parallel with the instrument fix; run nothing until the fix lands.
+
+## Build record 2026-11-28
+
+Branch `v3.0-69-build` (worktree `C:/dev/so-69-build`) on master `a872e062c`; code `12cacf196` + `b3e09533f`. CPU only: no GPU, no model call,
+no ST of the owner's. Not merged, staged or installed.
+
+Built (switch `memory.cleanContract`, off, Settings > Authoring > Prompt trials `#so-clean-contract`, Author view):
+- Text (`src/memory/cleanContract.ts`, `memory/contract.ts`, `extraction/contract.ts`): FACT format out of `READ_RULES`; type rules = 4 kept-for-later
+  + scene/detail/claim (no revelation/development); importance line without expiration (C) or with the recall-later expiration definitions (C+P =
+  `permanentFacts` on top); `CLAIM_LINE_RULE` replaces `CLAIM_RULE` in the memory rules, `CLAIM_KNOWLEDGE_LINE` replaces it in the knowledge section;
+  claim MEMORY format line; `CLEAN_HEARSAY_RULE` without "at most record that they said it" (Q3: rumors stay out); `NEIGHBOUR_RULE` and recall line 4
+  without FACT; `durable=` neither rendered nor parsed. 2-line memory recap after the transcript (and after recall lines), right before
+  `STEP_READ_REMINDER`, which stays the last line before `Output:` byte for byte (Q2). Deltas-only reads unchanged. Epistemic side pass untouched.
+- Parse (`memory/parse.ts`, `memory/types.ts`): `claim` in `MEMORY_ENTRY_TYPES` (not `SESSION_ENTRY_TYPES`, so the shipped type list text is
+  unchanged), accepted only under the switch; tier forced `session_details` before any signal; `speaker=` required (`claim without speaker`); stored
+  `<Speaker> says: <text>` (a leading "<speaker> says" is not doubled). C: expiration derived (`EXPIRATION_FOR_ENTRY_TYPE`), a written one ignored.
+  C+P: expiration required, facts iff permanent (promotes and demotes). FACT still parses; `FACT ... type=claim` refused (`claim written as FACT`).
+- Read (`extraction/claimLines.ts`, `sharedRead.ts`): claim speaker = the evidence line's speaker (`evidenceSources`), else `speaker=` if a window
+  speaker or roster name matches, else refused (`claim speaker unknown`, in the audit). The holder goes through the same `castMemory` as every row.
+- Inject: no new path. Warden facts skip `type=claim` rows even when pinned (`runtime/continuity.ts`).
+- C+K4a (`extraction/focusedRead.ts`): `cleanPassPrompt` cuts the base prompt's tail end and gives deltas = step reminder (if any) + THIS PASS
+  (DELTA only), knowledge = THIS PASS, memory = recap + THIS PASS (MEMORY incl. claim, SCENE, arc, promise); `ATTRIBUTION_RULE` not used; arm-aware
+  `cleanKeepsLine`; each pass records `dropped` (raw lines its filter left out). The head through the transcript is byte-identical across passes.
+- Driver (`scripts/debug/lib/memoryReplayClean.mts`, kept apart from `memoryReplay.mts` for the instrument-fix agent): arms `C`, `C+P`, `C+K4a`
+  through the product renderer (`withClean` sets `readMemory.clean`/`permanent`; C+K4a uses the product's `passPrompt`/`joinedPasses`); parse options
+  ride with the arm (`clean`, `permanentFacts`); `so-memory-eval.mts` takes them in `replay --arm` and adds `filing-counts <run-dir>`; `selftest` adds
+  `memoryReplayCleanSelfTest.mts` (product parity). Touch in shared files: `ParseOptions.clean`, the import line, the replay context, the selftest call.
+
+Dependencies: S3-2 `memory.rowAudience` (branch `v3.0-66-s3`) is not merged here. Claim rows need nothing of their own from it: they are ordinary
+session rows whose `character=` goes through `castMemory` (with S3-2: `resolveHolder`), so S3-2's audience view applies to them unchanged. On master a
+tagged claim row in the session tier still reaches other members (the hole S3-2 closes); with the switch off no claim row exists. The three holder
+cases that need S3-2 are `it.todo` in `src/runtime/secretClaim.review.test.ts`, to turn on at that merge (and add claim rows to S3-2's generated cases).
+
+Gates:
+- `npm run gates:quick` (2nd run, after removing a dead export and splitting `parseSharedReadResponse` under its branch budget): typecheck,
+  typecheck:test, lint (changed), jest (12404 passed, 3 todo), defect replay --cached: green.
+- `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-69-build` on `b3e09533f`, run `20261128T220722-jzdpvp`,
+  no `--resume`: `gates: all green in 273.6s` (build, test:replay, typecheck, typecheck:test, lint, test:release, debug:typecheck, test,
+  test-storybook:ci), here test:debug and test:plugin green. The first run (`12cacf196`) was red on debug:typecheck (a cast in the replay context,
+  fixed in `b3e09533f`) and one Storybook timeout (`HelpPanel` play, 15 s) that passed on the full rerun.
+
+Off = identical (two ways):
+- Jest golden `test/goldens/read-prompt/clean-off.json`, written by `src/extraction/cleanContract.off.test.ts` with master's `src/` (stash, run with
+  `SO_CLEAN_OFF_WRITE=1`, pop): 32 contracts (2 turns x classic/stable-first x plain, memory flags + neighbours, recall, durable, permanent+focused,
+  hearsay, step quality, deltas-only), each prompt + contract hash + player-only re-ask + 3 K4a pass prompts: equal on the branch. Deltas-only also
+  equal with the switch on.
+- No-model lane 66 (images and sprites off in its settings), frozen bundles master `68a3da82` (built from `a872e062c` src) vs branch `ba8afe07`:
+  `so-payload-golden.mts capture`, 9 cases each, `diff`: `payload invariance: identical`, 47 of 47 captures, incl. the four `group-story-read`
+  read prompts (classic and stable-first). `prefix` reports the same 2 checkpoint-change pairs on both bundles (pre-existing, not this change).
+  Evidence `C:/dev/so-lanes/66/debug/p69-{master,branch}/`, `p69-diff.json`, `p69-*-prefix.json`.
+
+Parity (product = driver), `so-memory-eval.mts selftest` (public fixture, fake endpoint): the 18 shipped checks plus 11 new, all green
+(`cProductParity`, `cpProductParity`, `ck4aProductParity` = 3 pass prompts byte-equal and the joined answer equal, `ck4aSharedHead`,
+`ck4aMemoryRecapOnly`, `ck4aDeltasDropFact`, `cDropsFact`, `cpAsksExpiration`, `cRecapBeforeOutput`, `controlKeepsFact`, `filing`).
+`node --test scripts/debug/memoryReplay.test.mts`: 18/18.
+
+Tests added: `src/extraction/cleanContract.test.ts` (claim session under every signal, speaker prefix, derived expiration, C+P promote/demote, FACT
+still parsed, FACT type=claim refused, rendered text per arm, recap/step order, K4a per-pass tails, raw -> joined -> parsed parity, dropped counts,
+claim attribution, warden), `src/extraction/cleanContract.off.test.ts`, `src/runtime/secretClaim.review.test.ts` (a secret claim is held from the
+kept-out member, the resting block and the read neighbours while the knower gets it; a missing holder is shared; an unknown holder is shared today and
+still secret-filtered; 3 todo for S3-2). Rollback is unaffected: claim rows are ordinary rows (no new slice, no compiled key).
+
+§10 step 2 (CPU, no model):
+- Stage 2 control answers (`s2-1-control-g{0,1}-r{1,2,3}`, 6 runs, 891 MEMORY rows), `filing-counts`: the model's expiration differs from the
+  type-derived one on 286 rows (0.32); expiration-decides would promote 244 session-type rows and demote 7 facts-type rows; 334 FACT lines and 306
+  revelation/development rows (both leave the prompt under the switch).
+- Rendered prompt size over the 58 eval windows (chars/4, product renderer): control 6279, C 6341 (+62), C+P 6450 (+171), K4a 19205 for 3 passes,
+  C+K4a 19037. The plan expected -40 to -80 for C; it is +62 (the type definitions, the claim rule and the claim format outweigh the FACT line,
+  revelation/development, `CLAIM_RULE` x2 and the expiration clause). K4a common prefix 6283 vs C+K4a 6276 (per window min -38, inside the -50 floor).
+- Store replay of C's derived expiration (scene expiries per session): not run; it needs the K5 tool on `v3.0-66-s3`.
+
+Measurement plan ready for Vast (runs only after the instrument fix lands, owner decision 6; GPU rows in 68 step 3's batch):
+- Rows: control x3 per GPU (shared with 68), K4a x3 (68's), `replay --arm C` x3 (GPU 0), `--arm C+K4a` x3 (GPU 1), `--arm C+P` x3 (GPU 0); each
+  scored `score-answers` shipped and after `verify-answers`, the semantic scorer as the verdict once the fixed instrument has it; C+P also
+  `filing-counts`, and R-perm parse on the same answers (a copy of its run.json without `clean`, `--perm`), promotions and demotions counted apart.
+  Live suite x3 per arm vs control x3 on one GPU from the frozen bundle of this branch (switch on through settings).
+- Before the GPU rows: rebase on the instrument fix, re-prove `parity` (control 10/10) and rerun `selftest` there (arms through the fixed window
+  inputs); merge S3-2 first and turn the three `it.todo` holder cases on.
+- Floors as §8, declared before any arm output; stop rules as §8.
+
+Deviations: the C+P recap reads "expiration=permanent only for what a character will need in a later chapter; session for this chapter, scene only
+for now" (types only describe the item under C+P, so the C recap's type clause is not repeated). `dropped` per K4a pass counts every line a pass
+filter left out, not only off-contract kinds. `type=claim` with the switch off is refused (`unknown memory type`, as today). Prompt size went up,
+not down (above).

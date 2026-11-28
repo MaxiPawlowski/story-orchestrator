@@ -1132,10 +1132,10 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
 - 68-decisions-2026-11-28: RESEARCH — process/model/Vast/delegated product decisions; open: 60 C2 push cost default, memory stage 3 spend, owner journal playtest
   - 68/plan 38 as side-pass cost/value audit: NOT BUILT — branch v3.0-38-sidepass created with no commits
   - 68/docs/plans/INVENTORY.md rule: NOT BUILT — file does not exist on master
-- 69-read-contract-cleanup: NOT BUILT — plan for owner review (2026-11-28); shared read prompt cleanup; needs 66 S3-2 merged and the instrument fix
-  - 69/C `memory.cleanContract` (type decides durability, FACT out of the prompt, `claim` line kind, tail memory recap): NOT BUILT — 69 §3
-  - 69/C+P expiration decides (R-perm-equivalent under the clean contract): NOT BUILT — 69 §3.1
-  - 69/K4a per-pass tails (no step reminder in passes 2-3, ATTRIBUTION_RULE removed): NOT BUILT — 69 §3.5
+- 69-read-contract-cleanup: PARTIAL — owner-approved 2026-11-28; CPU side built on unmerged branch v3.0-69-build (b3e09533f, full gates green on Vast), switch off; GPU rows wait for the instrument fix; claim holder enforcement waits for 66 S3-2
+  - 69/C `memory.cleanContract` (type decides durability, FACT out of the prompt, `claim` line kind, tail memory recap): PARTIAL — built off on v3.0-69-build; off = byte-identical (golden + lane 66 payload diff); not measured
+  - 69/C+P expiration decides (R-perm-equivalent under the clean contract): PARTIAL — built off on v3.0-69-build; not measured
+  - 69/K4a per-pass tails (no step reminder in passes 2-3, ATTRIBUTION_RULE removed): PARTIAL — built under cleanContract on v3.0-69-build; driver arm C+K4a parity proven; not measured
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56
