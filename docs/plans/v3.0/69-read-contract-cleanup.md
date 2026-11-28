@@ -315,3 +315,13 @@ Astra 6.2 review 2026-11-28 (opencode `openai/gpt-6.2-astra#high`, one call, no 
 and plans 25/66 and folded (marked [A]); none rejected.
 
 Not built. Docs only (this file, INVENTORY rows); no gates owed for a docs-only change.
+
+## Owner decisions 2026-11-28
+
+Approved for build (owner, 2026-11-28), answers as Claude proposed:
+1. If C and C+P both pass, ship C+P only if its +0.03 headline holds on the fixed instrument; else C.
+2. Keep `STEP_READ_REMINDER` as the last line before `Output:`; the memory recap goes before it.
+3. Repeated rumors stay out (not claim lines).
+4. Delete K1 `memory.durableField` in the adopting commit.
+5. `same=`/`update=` handling goes to a separate plan.
+6. Build C in parallel with the instrument fix; run nothing until the fix lands.
