@@ -141,3 +141,35 @@ candidate sources), but it works with sources 1, 4 and 5 alone.
   the same inputs; same-kind repeats in 3 consecutive frontiers <= 1 per session.
 - The director also runs on Sol (authoring role): the record must say the rater and the writer are the same model family
   (65 G10). A miss is recorded, never retuned; the feature stays on (owner rule: on by default below its floor).
+
+## Gate record 2026-11-28 (branch `v3.0-51-director`, not merged)
+
+- Code commit `7a7fa35ad`, matrix row `7617a4ed5` (plan 24 `director-candidates`).
+- `npm run gates:quick`: green (typecheck, typecheck:test, lint, jest related 3166/3166, replay --cached 32/32 killed).
+- `node C:/dev/backups/story-orchestrator/heavy.mjs p51 -- npm run gates -- --jobs=1`, no --resume, on `7617a4ed5`:
+  all green in 647.1 s (test:replay, test-storybook:ci, test, build, test:debug, typecheck, typecheck:test, lint,
+  debug:typecheck, test:plugin, test:release). Main bundle 1,256,534 B (budget 1,300,000); candidates and the choice glue
+  ride the lazy living chunks.
+- Earlier full runs, recorded: run 1 red at `test` (arrival golden lacked the new scenario story; re-recorded, one added
+  key); runs 2-3 red at `test-storybook:ci` on 15 s timeouts in unrelated stories (different set each run; storybook
+  alone 1196/1196 green in 229 s; box under load); run 4 red at `test:release` (`suiteCoverage`: no plan 24 matrix row;
+  row added in `7617a4ed5`).
+- Live, no-model lane 43, frozen bundle `5aa8c98f` from this checkout:
+  `st-lanes.mts batch --lanes 43 --repeat 2 --strict --bundle C:/dev/so-51-director test/scenarios/v30-51-director-choice.json`
+  GREEN x2 (130 s, 187 s), summary `C:\dev\so-lanes\batch-2026-11-28T05-34-46-166Z.json`. Only failed requests: the
+  no-model lane's `text-completions/props` 500.
+  - The first two batches were red and found two defects. (1) The no-model lane switches the living director off, so
+    accepted proposals were withdrawn at apply: the scenario now switches it on for the planted answer and restores it.
+    (2) A draft naming a candidate when none was offered passed at draft time but was refused at apply. Fixed: the apply
+    check now runs only when a candidate was offered (review test added).
+  - Lane 43 was re-run through `st-lanes.mts no-model 43` after the failed run left the living switch on, then stopped.
+- Owed:
+  - The real-model row: an M21-style living run with the director on Sol, batched into the final suite. The remote
+    box is stopped.
+  - The blind on/off rating against the floor predeclared above.
+  - Sources 2 (50) and 3 (49) when those plans land.
+- Deviations:
+  - 65 I8's "outside Author view": the record is built per director pass through `buildStoryRecord`, never stored or
+    shown.
+  - The repeat window keeps the last 3 choices through compaction.
+  - `livingProposals.ts` was split out of the coordinator to stay within the 560-line coordinator budget.
