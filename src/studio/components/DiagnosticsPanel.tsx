@@ -6,6 +6,8 @@ import { placeOf, schemaConsequence } from "../schemaErrors";
 import { diagnosticTarget, type DiagnosticTarget } from "../diagnosticTarget";
 import { Button } from "@components/ui/Button";
 import { Callout } from "@components/ui/Callout";
+import { getGlobalSettings } from "@runtime/settingsStore";
+import TryLinePanel from "./TryLinePanel";
 
 // The plain consequence first, the technical line second. An author reads the first
 // line to decide whether to care and the second to find the thing.
@@ -43,6 +45,7 @@ const DiagnosticsPanel: React.FC<{ onGoTo?: (target: DiagnosticTarget) => void }
   const warnings = diagnostics.filter((entry: Diagnostic) => entry.severity === "warning");
   const notes = diagnostics.filter((entry: Diagnostic) => entry.severity === "info");
   const issues = errors.length + blocking.length + warnings.length;
+  const tester = getGlobalSettings().copilot.tryLine ? <TryLinePanel /> : null;
   const notesSection = notes.length ? (
     <section className="flex flex-col gap-1">
       <h3 className="text-xs font-semibold st-muted">Notes ({notes.length})</h3>
@@ -58,6 +61,7 @@ const DiagnosticsPanel: React.FC<{ onGoTo?: (target: DiagnosticTarget) => void }
       <div className="flex flex-col gap-3" aria-label="Diagnostics">
         <Callout tone="ok" data-so="diagnostics-clean"><p>No issues — this story is ready to save.</p></Callout>
         {notesSection}
+        {tester}
       </div>
     );
   }
@@ -93,6 +97,7 @@ const DiagnosticsPanel: React.FC<{ onGoTo?: (target: DiagnosticTarget) => void }
         </section>
       ) : null}
       {notesSection}
+      {tester}
     </div>
   );
 };

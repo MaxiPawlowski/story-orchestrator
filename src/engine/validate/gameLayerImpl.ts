@@ -14,6 +14,10 @@ import {
 } from "../life/commitments";
 
 import { addFactionQualities, checkFactions, readFactions } from "./factions";
+import { addPressureQualities, checkSituations } from "./situations";
+import {
+  landedThresholds, pressureAuthorRows, pressureCrossings, pressureLatches, pressureNearness, pressureWorldInfo, situationDirectorLines, stakeholderLines,
+} from "../pressures";
 import {
   factionAuthorRows, factionDirectorLines, factionDiscoveryUnits, factionLatches, factionMemberLines, factionScopeUnits, factionsMoved, standingView,
 } from "../factions/standing";
@@ -32,6 +36,7 @@ import { storyPolishPart } from "./polish";
 import { checkStretches, readStretch } from "./stretch";
 import { addOffers, checkOffers, readOffers } from "./offers";
 import { readEchoes } from "./echoes";
+import { checkLoreWhile, readLoreWhile } from "./loreWhile";
 import { readReplyScope, readTalkDefaults, readTalkPacing } from "./talkPacing";
 import { closeLapsedEcho, createEchoes, reconcileEchoes, rollbackEchoes, sanitizeEchoes, stepEchoes, storyClock } from "../life/echoes";
 import { echoAuthorView, echoCandidates, echoJournal } from "../life/echoView";
@@ -62,6 +67,13 @@ const FACTIONS = {
   readFactions, addFactionQualities, checkFactions, factionsMoved, factionMemberLines, factionDirectorLines, standingView, factionAuthorRows, factionScopeUnits,
 };
 
+const withPressureQualities = (...args: Parameters<typeof addRewardQualities>) => addPressureQualities(addRewardQualities(...args), args[1], args[2]);
+
+const SITUATIONS = {
+  addPressureQualities, checkSituations, pressureLatches, landedThresholds, pressureWorldInfo, pressureCrossings, pressureNearness, pressureAuthorRows,
+  stakeholderLines, situationDirectorLines,
+};
+
 const CARRY = { readCarry, importCarryErrors, startSeed, carryKnownLines, carryView };
 
 const RUMORS = { readRumors, checkRumors, spreadRumors, hearsayLines, rumorAuthorRows };
@@ -87,7 +99,7 @@ const CUES = {
   rollbackCues, sanitizeCues, withCueLapses, withCueReceipt,
 };
 
-const LATCH_WRITERS = [codexLatches, factionLatches, labelLatches, commitmentLatches, observationLatches, cueLatches] as const;
+const LATCH_WRITERS = [codexLatches, factionLatches, labelLatches, commitmentLatches, observationLatches, cueLatches, pressureLatches] as const;
 
 const DISCOVERY_UNITS = [codexScopeUnits, factionDiscoveryUnits, labelDiscoveryUnits, commitmentDiscoveryUnits, observationScopeUnits, cueDiscoveryUnits] as const;
 
@@ -95,8 +107,10 @@ const ENTRY_WRITERS = [timeEntry] as const;
 
 export const GAME_LAYER = {
   readCheck, readChecks, checkStoryChecks, addCheckQualities,
-  checkDisplays, readDisplay, addRewardQualities, checkQuests, expandRequires, readMilestones, readQuests, readWidgets, life: LIFE, poses, validateCardLayers,
-  codex: CODEX, observations: OBSERVATIONS, factions: FACTIONS, carry: CARRY, rumors: RUMORS, patterns: PATTERNS, delivery: DELIVERY, living: LIVING, stretch: STRETCH, cues: CUES, offers: OFFERS,
+  checkDisplays, readDisplay, addRewardQualities: withPressureQualities, checkQuests, expandRequires, readMilestones, readQuests, readWidgets, life: LIFE, poses, validateCardLayers,
+  codex: CODEX, observations: OBSERVATIONS, factions: FACTIONS, situations: SITUATIONS,
+  carry: CARRY, rumors: RUMORS, patterns: PATTERNS, delivery: DELIVERY, living: LIVING, stretch: STRETCH, cues: CUES, offers: OFFERS,
   echoes: ECHOES, latchWriters: LATCH_WRITERS, talk: { readTalkPacing, readTalkDefaults, readReplyScope },
   discoveryUnits: DISCOVERY_UNITS, entryWriters: ENTRY_WRITERS, backdrop: { readBackdrop, readBackdropDefaults },
+  loreWhile: { readLoreWhile, checkLoreWhile },
 };

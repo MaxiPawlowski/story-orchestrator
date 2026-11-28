@@ -191,6 +191,11 @@ export const SETTING_COPY = {
     "Under the last reply: the story's own suggestions for what you could do here, \"Your move\" when the turn is yours, and Ideas. "
       + "Clicking a suggestion puts it in the box where you type; nothing is sent.",
   ),
+  "display.inChat.questAccept": copy(
+    "Accept chips for offered quests",
+    "Under the last reply, while a quest is offered to you: \"Accept: <quest>\". Clicking it puts \"I'll take it: <quest>.\" in the box where you type; "
+      + "nothing is sent, and the story still reads your acceptance from the reply.",
+  ),
   "display.inChat.discovery": copy(
     "Journal cards when you learn something new",
     "A small card under the reply where a person or place first goes into your journal, or where you learn more about one. Open shows it in the story sheet.",
@@ -276,6 +281,11 @@ export const SETTING_COPY = {
     "When a story names an event and a delay, the character or narrator it names is handed one short cue about it once the delay has passed and the story still fits. "
       + "Used at most once per chat, never a posted message and never your actions. No model call.",
   ),
+  "characters.agendas": copy(
+    "Let characters change how they pursue their plans",
+    "When a story gives a plan several ways, the character takes the first that fits and switches when the story blocks it, never going back to one it gave up. "
+      + "A plan can end, and a character can hold a promise to another character. Only that character is told. Off pauses those plans. No model call.",
+  ),
   "memory.promises": copy(
     "Remember promises you make",
     "When you promise a character something, the story keeps your exact words and reminds only that character, when the scene touches it. "
@@ -289,7 +299,8 @@ export const SETTING_COPY = {
   "memory.summaryGuard": copy(
     "Keep the recent summary from losing names",
     "A new rolling summary of recent messages is refused, and the previous one kept, when it drops a person, place or thing the old summary named that no other "
-      + "memory still holds, or when it shrinks below 60% of the old one. No model call.",
+      + "memory still holds, or when it shrinks below 60% of the old one. A summary that dropped names is asked for once more, naming them (one more model call); "
+      + "a name whose line would restate a kept secret is never named.",
   ),
   "memory.supersedeVerdicts": copy(
     "Settle unclear old-versus-new memories while idle",
@@ -348,6 +359,16 @@ export const SETTING_COPY = {
     "Cut lines written for someone else",
     "When a character's reply goes on to a line headed with another character's name or yours, the reply is cut where that line begins. "
       + "A reply the cut would leave nearly empty is kept as written, and thinking is never changed.",
+  ),
+  "talk.gazeRepair": copy(
+    "Fewer looks and stares",
+    "Right after a reply arrives, a look tacked onto the end of a sentence (\"…, her gaze fixed on the door\") is cut, so the sentence ends at its action. "
+      + "Looks that are the sentence itself stay, and spoken lines and thinking are never changed.",
+  ),
+  "talk.dashRepair": copy(
+    "Fewer dashes",
+    "Right after a reply arrives, its narration keeps one dash (or one pair); the others become commas, or a full stop where a new sentence starts. "
+      + "Spoken lines, a dash that cuts a line short and thinking are never changed.",
   ),
   "talk.dryNames": copy(
     "Protect names from the repetition penalty",

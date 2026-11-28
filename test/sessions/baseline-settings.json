@@ -42,6 +42,7 @@
         "dividers": true,
         "because": true,
         "chips": true,
+        "questAccept": true,
         "discovery": true,
         "gateMeter": true
       },
@@ -77,7 +78,11 @@
     },
     "copilot": {
       "enabled": true,
-      "ask": true
+      "ask": true,
+      "askStarters": true,
+      "tryLine": true,
+      "regexLint": true,
+      "situationRecipes": true
     },
     "memory": {
       "enabled": true,
@@ -105,6 +110,7 @@
       "readKeys": true,
       "relationRows": true,
       "socialActs": true,
+      "durableField": false,
       "injectionDepths": {
         "facts": 4,
         "session_details": 3,
@@ -149,6 +155,8 @@
       "keepLastQuestion": true,
       "crossVoiceTrim": true,
       "dryNames": true,
+      "gazeRepair": true,
+      "dashRepair": true,
       "swipeContrast": false,
       "skipAhead": false
     },
@@ -163,6 +171,7 @@
       "branchingEnabled": true,
       "prefetchEnabled": true,
       "livingLeads": true,
+      "livingCandidates": true,
       "createEnabled": true,
       "createRequireMeasured": false
     },
@@ -251,6 +260,7 @@
       "holdRound": true,
       "preferKnown": true,
       "loreLifetime": true,
+      "loreWhile": true,
       "loreState": true,
       "loreAliases": true,
       "editorMerge": true
@@ -317,7 +327,8 @@
       "polishMode": "shadow",
       "polishMaxPerHour": 40,
       "cues": true,
-      "echoes": true
+      "echoes": true,
+      "agendas": true
     }
   }
 }

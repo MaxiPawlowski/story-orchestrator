@@ -12,5 +12,5 @@ export const compiledQualities = (draft: Story): Quality[] => {
   const living = addLivingQualities(readLiving(raw.living, scratch), []);
   const rewarded = addRewardQualities(living, readQuests(raw.quests, scratch), scratch);
   const lived = addCodexQualities(addLifeQualities(rewarded, readLife(raw, scratch), scratch), readCodex(raw.codex, scratch), scratch);
-  return addCheckQualities(addObservationQualities(lived, readObservations(raw.observations, scratch), scratch), draft.checkpoints, scratch);
+  return addCheckQualities(addObservationQualities(lived, readObservations(raw.observations, scratch), scratch), draft.checkpoints, scratch, draft.transitions);
 };

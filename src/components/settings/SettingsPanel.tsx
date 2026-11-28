@@ -240,6 +240,8 @@ const WorldPage = ({ snapshot, manager, navigate }: PageProps) => {
         read={(settings) => settings.worldInfo.preferKnown} write={(on) => setGlobalSettings({ worldInfo: { preferKnown: on } })} />}
       {snapshot.ui.authorView && <GlobalCheck id="so-wi-lore-lifetime" setting="worldInfo.loreLifetime" manager={manager}
         read={(settings) => settings.worldInfo.loreLifetime} write={(on) => setGlobalSettings({ worldInfo: { loreLifetime: on } })} />}
+      {snapshot.ui.authorView && <GlobalCheck id="so-wi-lore-while" setting="worldInfo.loreWhile" manager={manager}
+        read={(settings) => settings.worldInfo.loreWhile} write={(on) => setGlobalSettings({ worldInfo: { loreWhile: on } })} />}
       {snapshot.ui.authorView && <GlobalCheck id="so-wi-lore-state" setting="worldInfo.loreState" manager={manager}
         read={(settings) => settings.worldInfo.loreState} write={(on) => setGlobalSettings({ worldInfo: { loreState: on } })} />}
       {snapshot.ui.authorView && <GlobalCheck id="so-wi-lore-aliases" setting="worldInfo.loreAliases" manager={manager}
@@ -264,6 +266,11 @@ const AuthoringPage = ({ snapshot, manager, navigate }: PageProps) => (
     <PageHead title="Authoring" description="The wizard, questions and the author's tools. Affects every chat unless a row says otherwise." />
     <CheckRow id="so-copilot-enabled" setting="copilot.enabled" checked={snapshot.copilot.enabled} onChange={(on) => manager.setCopilotSettings({ enabled: on })} />
     <CheckRow id="so-copilot-ask" setting="copilot.ask" checked={snapshot.copilot.ask} onChange={(on) => manager.setCopilotSettings({ ask: on })} />
+    <CheckRow id="so-copilot-ask-starters" setting="copilot.askStarters" checked={snapshot.copilot.askStarters} onChange={(on) => manager.setCopilotSettings({ askStarters: on })} />
+    <CheckRow id="so-copilot-try-line" setting="copilot.tryLine" checked={snapshot.copilot.tryLine} onChange={(on) => manager.setCopilotSettings({ tryLine: on })} />
+    <CheckRow id="so-copilot-regex-lint" setting="copilot.regexLint" checked={snapshot.copilot.regexLint} onChange={(on) => manager.setCopilotSettings({ regexLint: on })} />
+    <CheckRow id="so-copilot-situation-recipes" setting="copilot.situationRecipes" checked={snapshot.copilot.situationRecipes}
+      onChange={(on) => manager.setCopilotSettings({ situationRecipes: on })} />
     <div id="so-chapter-budget-group">
       <Lazy fallback={null}><ChapterBudgetField stored={snapshot.memory.settings.chapters}
         onWrite={(next) => manager.setMemorySettings({ chapters: { ...chapterSettings(snapshot.memory.settings.chapters), ...next } })} /></Lazy>
@@ -292,6 +299,8 @@ const AuthoringPage = ({ snapshot, manager, navigate }: PageProps) => (
         read={(settings) => settings.memory.relationRows === true} write={(on) => manager.setMemorySettings({ relationRows: on })} />
       <GlobalCheck id="so-social-acts" setting="memory.socialActs" manager={manager}
         read={(settings) => settings.memory.socialActs === true} write={(on) => manager.setMemorySettings({ socialActs: on })} />
+      <GlobalCheck id="so-durable-field" setting="memory.durableField" manager={manager}
+        read={(settings) => settings.memory.durableField === true} write={(on) => manager.setMemorySettings({ durableField: on })} />
       <GlobalCheck id="so-recap-outside-window" setting="memory.recapOutsideWindow" manager={manager}
         read={(settings) => settings.memory.recapOutsideWindow === true} write={(on) => manager.setMemorySettings({ recapOutsideWindow: on })} />
       <GlobalCheck id="so-authoring-path-arc" setting="pacing.pathArc" manager={manager}
@@ -302,6 +311,8 @@ const AuthoringPage = ({ snapshot, manager, navigate }: PageProps) => (
         read={(settings) => settings.pacing.engagement} write={(on) => setGlobalSettings({ pacing: { engagement: on } })} />
       <GlobalCheck id="so-authoring-living-leads" setting="stagecraft.livingLeads" manager={manager}
         read={(settings) => settings.stagecraft.livingLeads !== false} write={(on) => setGlobalSettings({ stagecraft: { livingLeads: on } })} />
+      <GlobalCheck id="so-authoring-living-candidates" setting="stagecraft.livingCandidates" manager={manager}
+        read={(settings) => settings.stagecraft.livingCandidates !== false} write={(on) => setGlobalSettings({ stagecraft: { livingCandidates: on } })} />
       <GlobalCheck id="so-swipe-contrast" setting="talk.swipeContrast" manager={manager}
         read={(settings) => settings.talk.swipeContrast} write={(on) => setGlobalSettings({ talk: { swipeContrast: on } })} />
     </Section>}

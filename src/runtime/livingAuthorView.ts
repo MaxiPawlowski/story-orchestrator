@@ -1,7 +1,17 @@
 import { isLivingId, LIVING_OPENING_ID, type EngineState, type NormalizedStory } from "@engine/index";
 import { findFrontier, livingAutonomy, livingChapters, livingHorizon } from "@generation/living/frontier";
 import { sceneTestFor, type SceneTestRecord } from "@generation/living/sceneTest";
-import type { LivingAuthorView, LivingProposalRow, LivingSceneRow, LivingSliceInput } from "./livingSnapshot";
+import { choiceFor, chosenCandidate, type DirectorChoice } from "@generation/living/candidates";
+import type { LivingAuthorView, LivingChoiceRow, LivingProposalRow, LivingSceneRow, LivingSliceInput } from "./livingSnapshot";
+
+const choiceRow = (record: DirectorChoice | null): LivingChoiceRow | null => {
+  if (!record) return null;
+  const chosen = chosenCandidate(record);
+  return {
+    plannedAt: record.plannedAt, offered: record.candidates.length, reasons: record.reasons,
+    chosen: chosen ? { id: chosen.id, kind: chosen.kind, text: chosen.text, score: chosen.score } : null,
+  };
+};
 
 const LIVING_PROPOSALS_SHOWN = 8;
 
@@ -24,6 +34,7 @@ export function livingAuthorView(input: LivingSliceInput): LivingAuthorView {
       ? { why: proposal.why ?? "", prepared: proposal.prepared === true, convergeTo: proposal.convergeTo ?? null, fromName: nameOf(proposal.frontierId), toName: nameOf(proposal.convergeTo) }
       : null,
     scene: proposal.kind === "branch" ? null : sceneRow(sceneTestFor(living?.sceneTests, proposal.frontierId), proposal.draft),
+    choice: proposal.kind === "branch" ? null : choiceRow(choiceFor(living?.choices, proposal.frontierId)),
   }));
   return {
     living: Boolean(story.living),

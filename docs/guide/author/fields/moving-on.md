@@ -11,6 +11,7 @@ Each section is one guide topic. The Studio's "How to write this" and the wizard
 - [Branches that follow the player](#branching)
 - [Living stories](#living-director)
 - [Scene test](#scene-test)
+- [What the world answers now](#director-candidates)
 
 <a id="gates"></a>
 
@@ -108,6 +109,22 @@ Fields: `living.scene_test`, with `chaos` and `min_gap` (`engine/schema.ts`, `va
 - **Good.** `{ "living": { "premise": "On a fishing coast the harbour lanterns go out one by one each night.", "scene_test": { "chaos": { "from": "tension" }, "min_gap": 2 } } }`.
 - **Bad.** `"scene_test": { "chaos": 3 }` or `{ "chaos": { "from": "quality" } }` (refused: tension is the only source until a state-write facility exists); `"min_gap": 9` (refused, 0 to 5); `"scene_test": { "chaos": { "from": "tension" }, "odds": 0.5 }` (unknown key, with a did-you-mean).
 - **If wrong.** A director answer that ignores the signal is refused at the same stage as any other unusable answer and listed with its reasons; the story waits on the last written anchor until "Write it again" succeeds, with the same outcome.
+
+<a id="director-candidates"></a>
+
+## What the world answers now
+
+Topic `director-candidates`.
+
+Fields: none authored; install setting `stagecraft.livingCandidates` (`generation/living/candidates.ts`, `runtime/directorChoice.ts`).
+
+- **What it does.** With Settings › Authoring › Prompt trials › "Answer the player's acts first" (`stagecraft.livingCandidates`, on by default, Author view), before the living director writes a turning point, code lists up to 6 candidates for what the world answers now, from three sources: a **consequence** (a quest resolution or consequence that landed since the last turning point was planned, read from the story record; one the player's own words caused says so), a **relationship** (a relationship axis that moved 2 steps or more since then) and **recover** (room to explore or recover, present while the story eases off after a peak). Code scores each one with fixed weights: +3 for a player cause, + urgency (0.7 for a consequence, 0.25 a step for a relationship up to 1, 0.2 for recover), −1.5 for each time the same kind was chosen among the last 3 turning points, +0.5 when it touches the scene test's interrupt thread. The highest score wins; a tie is broken by a seeded draw (chat, story, turning point, the turn it was planned), never at random. The director's prompt gets only the chosen one ("What the world answers now (candidate w1): …"), and its answer must name it (`"candidate": "w1"`); an answer naming another candidate, or none, is refused and asked for again, and the same check runs again when the turning point applies. The weights are code constants, not a story option.
+- **With the scene test.** The chosen candidate says what the world answers; the scene signal says how that answer arrives (changed, or interrupted by an open thread first). Neither replaces the other.
+- **Nothing to answer.** With no candidate (the opening, a quiet stretch, or every candidate filtered out) the prompt is exactly what it is with the setting off, and the record says so.
+- **Seeded and frozen.** The list, the scores, the chosen one and the reasons are kept with the chat per turning point and planning turn, like the scene test: "Write it again" and a retry reuse them; a swipe or delete back past the planning turn takes them away, and the same play chooses the same again.
+- **Secrets and strangers.** Candidates are built from the same filtered view as the rest of the director's input. A quest ending whose label would give away a kept secret enters as "a quest ended"; a candidate naming a person or place the player has not met is dropped.
+- **Who sees it.** Only the author: the director's card in Author view's living panel shows the chosen candidate and its reasons, and an author-level line marks the turn it was planned on. The player's Ask, journal and HUD never show a cause.
+- **If wrong.** A story whose turning points keep answering the same kind: the repeat penalty applies only within the last 3 choices. Switch the setting off to get the director's earlier behaviour.
 
 ---
 

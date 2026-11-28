@@ -11,8 +11,9 @@ export const readMemoryOf = (memory: () => MemoryRuntimeState, resting: (entries
     neighbours: on && settings.neighbourRead !== false, keys: on && settings.readKeys !== false,
     relations: on && settings.relationRows !== false, acts: settings.socialActs !== false,
   };
+  const durable = on && settings.durableField === true;
   if (!Object.values(flags).some(Boolean)) return null;
-  return { entries: flags.neighbours ? resting(state.entries) : [], ...flags };
+  return { entries: flags.neighbours ? resting(state.entries) : [], ...flags, ...(durable ? { durable: true } : {}) };
 };
 
 export const readMemoryFor = (extras: () => RuntimeExtras, memory: MemoryCoordinator) => (): ReadMemory | null =>

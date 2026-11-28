@@ -787,7 +787,9 @@ Recommended order: 57 ∥ 58 → 59 D1 → 60 → 61; 62 H1 any time; 62 F rows 
 - Conflict rows G4-G8 go to 58.
 - Candidates D-G. PLANNED, docs only.
 - Review of 49-64 and one build order: `65-review-2026-11-27.md`.
+- Memory extraction spike, stage 0 (diagnosis, eval set, stage-1 plan): `66-memory-spike.md`.
 
 ## Model default 2026-11-27
 
 - 2026-11-27 (owner): default Sol moves to gpt-6.2-sol; ratings before this date used 6.1-sol, so cross-date rating comparisons carry a rater change. Live PONG/authoring proof on 6.2-sol OWED (subscription quota reached 2026-11-27).
+- Live proof 2026-11-27 (after quota returned, master 256a9bbee): one `complete` call through the harness plugin's own service (`createHarnessService` + `validateComplete`, role `authoring`, model = `DEFAULT_MODELS.opencode[0]` = `openai/gpt-6.2-sol`, OpenCode service via `@opencode/client`; plugin code = the installed copy, byte-identical to master; no ST server, no lane, no GPU): `ok`, text `PONG`, served model `openai/gpt-6.2-sol`, finish `stop`, 3171 ms, usage 359 in / 6 out. Proof no longer owed.

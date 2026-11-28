@@ -234,7 +234,7 @@ describe("runDiagnostics", () => {
       ...runDiagnostics({
         ...clean, checkpoints: [{ ...clean.checkpoints[0], offers: [{ id: "go", text: "I head for the cache." }] }, clean.checkpoints[1]],
         transitions: [{ ...clean.transitions[0], check: { id: "climb", quality: "trust", roll: { sides: 20, target: 12 }, narrate: "public",
-          modifiers: [{ q: "trust", v: 1, add: 2, hint: "the map of the cache" }] } }],
+          modifiers: [{ q: "trust", v: 1, add: 2, hint: "the map of the cache" }], outcome: { quality: "trust", bands: "margin", partial_margin: 2, costs: ["the cache door jams"] } } }],
       }),
       ...runDiagnostics({
         ...clean, codex: { people: [{ id: "tobin", name: "Tobin", known_when: { q: "trust", op: ">=", v: 1 }, facts: [] }] },
@@ -260,6 +260,19 @@ describe("runDiagnostics", () => {
         { id: "b", title: "B", kind: "side", steps: [], resolutions: [{ id: "won", when: { q: "trust", op: ">=", v: 2 }, label: "A label far longer than the forty characters a glance allows",
           consequences: [{ id: "x", set: { mood: "angry" } }] }] },
       ] }),
+      ...runDiagnostics({
+        ...clean, checkpoints: [{ ...clean.checkpoints[0], effects: { world_info: { enable: [{ lorebook: "Book", comments: ["Shared"], lasting: true }] } } }, clean.checkpoints[1]],
+        lore_while: [{ id: "w", when: { q: "trust", op: ">=", v: 1 }, world_info: { enable: [{ lorebook: "Book", comments: ["Shared"] }], disable: [] } }],
+        requirements: { lorebooks: ["Book"], place_lore: { here: ["A", "B", "C", "D"].map((entry) => ({ book: "Book", entry })) } },
+      }),
+      ...runDiagnostics({ ...clean, qualities: [...clean.qualities, { key: "flag", type: "bool", source: "extractor", rubric: "r" }], quests: [
+        { id: "c", title: "C", kind: "side", steps: [], done_when: { q: "flag", op: "==", v: true } },
+      ] }),
+      ...runDiagnostics({ ...clean, quests: [{
+        id: "d", title: "D", kind: "side", steps: [], offered_when: { q: "trust", op: ">=", v: 1 }, visible_when: { q: "trust", op: ">=", v: 2 },
+        resolutions: [{ id: "gone", from: ["offered"], when: { q: "pressure_d_rise", op: ">=", v: 3 } }],
+        pressures: [{ id: "rise", max: 3, advance: [{ when: { q: "trust", op: ">=", v: 5 } }], at: [{ value: 3 }] }],
+      }] }),
     ];
     const counts = new Map<string, number>();
     diagnostics.forEach((entry) => counts.set(entry.code, (counts.get(entry.code) ?? 0) + 1));

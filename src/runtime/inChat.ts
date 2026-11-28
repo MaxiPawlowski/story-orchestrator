@@ -1,13 +1,17 @@
-import { codexEntryKey, codexFactKey, type BoundaryLogEntry, type EngineState, type NormalizedStory, type PrimitiveValue } from "@engine/index";
+import {
+  checksAt, codexEntryKey, codexFactKey, isInCharacterPlayerLine, pushedThisVisit, questStatus, valueReader,
+  type BoundaryLogEntry, type EngineState, type NormalizedStory, type PrimitiveValue,
+} from "@engine/index";
 import { codexItems, entryKnown, entryName } from "@engine/codex";
 import { clockMoves, timeLabel } from "@engine/life/clock";
 import type { SharedReadAudit } from "@extraction/index";
 import { isRecord } from "@utils/guards";
+import { IN_CHAT_COPY } from "@features/inChatCopy";
 import { codexShown } from "./codexView";
 import { lineFor, recapWithheld } from "./consequences";
 import { defaultChatElements, presenceShown, type ChatElementSettings } from "./displayToggles";
 import { gateLeafText, outgoingGateRows } from "./gateReadout";
-import type { InChatChips, InChatDiscovery, InChatDivider, InChatMeter, InChatView } from "./inChatTypes";
+import type { InChatAccept, InChatChips, InChatPush, InChatDiscovery, InChatDivider, InChatMeter, InChatView } from "./inChatTypes";
 import { EMPTY_IN_CHAT } from "./inChatTypes";
 import { withheldNames } from "./playerProjection";
 import type { EffectRef } from "./recapPort";
@@ -16,9 +20,14 @@ import { makeScreen, offerRows } from "./suggestionAnchors";
 import type { TalkDecisionAudit } from "./talkStagecraftTypes";
 import type { RuntimeExtras, UiRuntimeSettings } from "./types";
 import { deriveTurn } from "./yourMove";
+import { checkLabel, pushCost, type CheckRecord } from "./storyCheckDraws";
+import { chanceContext, chanceIdsOf, type ChanceIds } from "./chance";
+import { checkPushOn } from "./checkPush";
+import type { LoadedStory } from "./types";
 
 export const METER_OPEN_LIMIT = 3;
 export const OFFER_CHIP_LIMIT = 4;
+export const ACCEPT_CHIP_LIMIT = 2;
 
 export interface InChatSources {
   story: NormalizedStory | null;
@@ -34,15 +43,20 @@ export interface InChatSources {
   resting?: (text: string) => string;
   enabled?: readonly string[];
   generating?: boolean;
+  checks?: readonly CheckRecord[];
+  pushOn?: boolean;
+  ids?: ChanceIds | null;
 }
 
 export interface InChatSnapshotSources {
   boundaryLog: readonly BoundaryLogEntry[];
   chat: readonly unknown[];
-  extras: Pick<RuntimeExtras, "ui" | "extraction" | "recap" | "talk">;
+  extras: Pick<RuntimeExtras, "ui" | "extraction" | "recap" | "talk" | "checks">;
   resting?: (text: string) => string;
   enabled?: readonly string[];
   generating?: boolean;
+  loaded?: Pick<LoadedStory, "story" | "record"> | null;
+  chatId?: string | null;
 }
 
 type Values = Readonly<Record<string, PrimitiveValue>>;
@@ -115,18 +129,46 @@ export function inChatMeters(story: NormalizedStory, log: readonly BoundaryLogEn
   return meters;
 }
 
+export const questAccepts = (story: NormalizedStory, values: Values, screenFor: (unseen: string[]) => (text: string) => boolean, withheld: string[]): InChatAccept[] => {
+  const reader = valueReader(values);
+  const statuses = (story.quests ?? []).map((quest) => ({ quest, status: questStatus(quest, reader) }));
+  const shown = new Set(statuses.filter(({ status }) => status !== "hidden").map(({ quest }) => quest.title.trim()));
+  const screen = screenFor(withheld.filter((name) => !shown.has(name)));
+  return statuses.filter(({ quest, status }) => status === "offered" && screen(quest.title)).map(({ quest }) => quest).slice(0, ACCEPT_CHIP_LIMIT)
+    .map((quest) => ({ key: quest.id, label: IN_CHAT_COPY.acceptLabel(quest.title.trim()), text: IN_CHAT_COPY.acceptText(quest.title.trim()) }));
+};
+
+const MISSED: readonly string[] = ["failure", "miss"];
+
+export const pushChips = (story: NormalizedStory, state: EngineState, records: readonly CheckRecord[], chat: readonly unknown[], ids: ChanceIds | null | undefined,
+  screen: (text: string) => boolean): InChatPush[] => {
+  const visit = state.checkpointStartedBoundary;
+  const lastPlayer = chat.reduce<number>((last, row, index) => (isInCharacterPlayerLine(row) ? index : last), -1);
+  const open = checksAt(story, state.activeCheckpointId).map(({ check }) => check)
+    .filter((check) => check.narrate === "public" && !pushedThisVisit(check, state.blackboard.values, visit));
+  return open.flatMap((check) => {
+    const latest = [...records].reverse().find((record) => record.checkId === check.id && record.visit === visit);
+    if (!latest || latest.pushed || !MISSED.includes(latest.outcome) || latest.messageId < lastPlayer || state.blackboard.values[check.quality] !== false) return [];
+    const label = checkLabel(story, check);
+    const cost = ids ? pushCost(ids, visit, check) ?? null : check.push_cost ?? null;
+    const shownCost = cost && screen(cost) ? cost : null;
+    return [{ key: check.id, label: IN_CHAT_COPY.pushLabel(label, shownCost), text: IN_CHAT_COPY.pushText(label) }];
+  });
+};
+
 export function inChatChips(sources: InChatSources, story: NormalizedStory, state: EngineState): InChatChips | null {
   const lastId = sources.chat.length - 1;
   if (lastId < 0 || sources.generating || isUserRow(sources.chat[lastId])) return null;
   const values = state.blackboard.values;
-  const screen = makeScreen({
-    story, values, enabled: sources.enabled ?? [], resting: sources.resting ?? ((text) => text),
-    unseen: withheldNames(story, state.visitedPath, state.activeCheckpointId, values),
-  });
+  const withheld = withheldNames(story, state.visitedPath, state.activeCheckpointId, values);
+  const screenFor = (unseen: string[]) => makeScreen({ story, values, enabled: sources.enabled ?? [], resting: sources.resting ?? ((text) => text), unseen });
+  const screen = screenFor(withheld);
   const offers = offerRows(story, state, screen).available.slice(0, OFFER_CHIP_LIMIT).map((offer) => ({ key: offer.id, text: offer.text.trim() }));
+  const accepts = (sources.ui.inChat ?? defaultChatElements()).questAccept ? questAccepts(story, values, screenFor, withheld) : [];
+  const pushes = sources.pushOn !== false && sources.checks?.length ? pushChips(story, state, sources.checks, sources.chat, sources.ids, screen) : [];
   const yours = sources.ui.yourMove !== false && deriveTurn({ enabled: true, generating: false, chat: sources.chat, checkpointId: state.activeCheckpointId, decisions: sources.decisions }).yours;
   const ideas = sources.ui.presence ? presenceShown(story.display, sources.ui.presence).suggestions : false;
-  return yours || offers.length || ideas ? { messageId: lastId, yours, offers, ideas } : null;
+  return yours || offers.length || accepts.length || pushes.length || ideas ? { messageId: lastId, yours, offers, accepts, ...(pushes.length ? { pushes } : {}), ideas } : null;
 }
 
 export const inChatSlice = (sources: InChatSnapshotSources, story: NormalizedStory | null, state: EngineState | null, castNames: Record<string, string>): InChatView => {
@@ -135,6 +177,7 @@ export const inChatSlice = (sources: InChatSnapshotSources, story: NormalizedSto
     story, state, boundaryLog: sources.boundaryLog, chat: sources.chat, castNames, level: effectiveInlineLevel(extras.ui.inline?.level ?? 1, extras.ui.authorView),
     ui: extras.ui, audits: extras.extraction.audits, recap: extras.recap?.refs ?? [], decisions: extras.talk.decisions,
     resting: sources.resting, enabled: sources.enabled, generating: sources.generating,
+    checks: extras.checks?.records ?? [], pushOn: checkPushOn(), ids: chanceIdsOf(chanceContext(sources.loaded ?? null, sources.chatId ?? null, 0)),
   });
 };
 

@@ -23,6 +23,7 @@
    "talk-control",
    "talk-pacing",
    "character-life",
+   "adaptive-agendas",
    "factions",
    "rumors",
    "relationship-labels",
@@ -66,6 +67,7 @@
    "guidance",
    "author-note",
    "world-info",
+   "lore-while",
    "preset",
    "background",
    "stage-transition",
@@ -86,7 +88,8 @@
    "arc-bridges",
    "branching",
    "living-director",
-   "scene-test"
+   "scene-test",
+   "director-candidates"
   ]
  },
  {
@@ -115,7 +118,11 @@
    "quests",
    "quest-resolutions",
    "quest-consequences",
+   "situations",
+   "quest-pressures",
+   "situation-recipes",
    "checks",
+   "check-dice",
    "offers",
    "widgets",
    "clues-and-maps",

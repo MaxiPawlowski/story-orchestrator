@@ -111,6 +111,12 @@ describe("v2.8 34 harvest A4: key lint, warnings only", () => {
     expect(loreKeyLint(lint(["/a/"]))).toEqual([]);
   });
 
+  it("64 F5: names a pattern key that matches every message or nests repeats, unless the lint is off", () => {
+    expect(loreKeyLint(lint(["/(a+)+/", "lighthouse"], { keysecondary: ["/b*/"], selective: true, selectiveLogic: 0 })).map((entry) => entry.id)).toEqual(["regex-key-risk"]);
+    expect(loreKeyLint(lint(["/(a+)+/"]))[0]?.text).toContain("/(a+)+/");
+    expect(loreKeyLint(lint(["/(a+)+/"]), [], { regexLint: false })).toEqual([]);
+  });
+
   it("reads siblings from the wizard's ops in the same book", () => {
     const op = (comment: string, keys: string[]) => ({ kind: "upsertLorebookEntry" as const, lorebook: "Harbour Lore", comment, content: "x", keys });
     const ops = [op("A", ["smuggler"]), op("B", ["smuggler"]), op("C", ["smuggler"]), { ...op("D", ["smuggler"]), lorebook: "Other" }];

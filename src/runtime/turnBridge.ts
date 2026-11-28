@@ -30,6 +30,9 @@ export const hostMessageId = (value: unknown): number | null => {
 
 const keyMessageId = (key: string) => Number(key.split(":")[0]);
 
+const cutForDeepSwipe = (chat: readonly unknown[] | undefined): boolean =>
+  (chat ?? []).some((row) => (row as { extra?: { isDeepSwipeTemp?: unknown } } | undefined)?.extra?.isDeepSwipeTemp === true);
+
 type SwipeRow = { is_user?: unknown; is_system?: unknown; swipes?: unknown; swipe_id?: unknown };
 
 export const isStoredSwipeReply = (chat: readonly unknown[] | undefined, messageId: number): boolean => {
@@ -169,6 +172,7 @@ export class TurnBridge {
   }
 
   private async onRenderedReply(type: unknown, messageId?: unknown) {
+    if (cutForDeepSwipe(getContext().chat as unknown[] | undefined)) return;
     const regenerated = regeneratingMessage();
     clearRegeneration();
     this.refreshIdentity();

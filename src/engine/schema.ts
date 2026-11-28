@@ -382,7 +382,7 @@ export interface StoryRequirements {
   personas?: string[];
   members?: string[];
   lorebooks?: string[];
-  place_lore?: import("./loreBindingSchema").LoreBindings; people_lore?: import("./loreBindingSchema").LoreBindings;
+  place_lore?: import("./loreBindingSchema").PlaceLore; people_lore?: import("./loreBindingSchema").LoreBindings;
 }
 
 export const STAGECRAFT_CREATE_CAP_DEFAULT = 5;
@@ -496,8 +496,8 @@ export interface Story {
   codex?: import("./codexSchema").StoryCodex; observations?: import("./observationSchema").Observation[];
   clock?: StoryClock; calendar?: import("./lifeSchema").CalendarInput;
   living?: StoryLiving; factions?: import("./factionSchema").Faction[]; norms?: import("./cueSchema").StoryNorm[];
-  talk_defaults?: StoryTalkDefaults;
-  backdrop_defaults?: BackdropDefaults;
+  talk_defaults?: StoryTalkDefaults; backdrop_defaults?: BackdropDefaults;
+  lore_while?: import("./loreWhileSchema").LoreWhile[];
 }
 
 export const LIVING_PREFIX = "liv_";

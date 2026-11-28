@@ -19,6 +19,7 @@ import { RETENTION_FEATURES } from "./retentionFeatures";
 import { MECHANICS_FEATURES } from "./mechanicsFeatures";
 import { SKIP_FEATURES } from "./skipFeatures";
 import { MEMORY_WAVE_FEATURES } from "./memoryWaveFeatures";
+import { AUTHORING_AID_FEATURES } from "./authoringAidFeatures";
 import { chatAt, drawerAt, featureAt, settingsAt, studioAt } from "./where";
 import { IMAGE_FEATURES } from "./imageFeatures";
 import { authorGuideDoc } from "./guideLinks";
@@ -417,14 +418,6 @@ const CORE_FEATURES: readonly Feature[] = [
     settings: ["help.openSections"], doc: "setup/README.md", status: "shipped",
   },
   {
-    id: "ask", name: "Ask", area: "setup", audience: "player",
-    oneLine: "Ask about Story Orchestrator, SillyTavern or your story. It only reads.",
-    what: "Answers from the guide and SillyTavern know-how. While you play it knows only what you have seen; in Author view it reads the whole story.",
-    where: settingsAt("#so-copilot-ask", "Authoring › Ask questions"),
-    settings: ["copilot.ask"], doc: "setup/README.md", status: "shipped", needs: ["memory-profile"],
-    isOn: (settings) => settings.copilot.ask,
-  },
-  {
     id: "memory-test", name: "Memory model test", area: "memory", audience: "setup",
     oneLine: "Runs fixed scenes through the memory model and reports what it can do.",
     what: "The test sends a few short scenes and checks each kind of note the story needs. When the model cannot track private knowledge, it offers to switch that off.",
@@ -470,15 +463,16 @@ const POLICY_TARGETS: Record<string, [import("@engine/featurePolicy").StoryFeatu
   "curator-create": ["curator", "create"], "curator-markers": ["curator", "acceptMode"], sprites: ["sprites", "enabled"],
   "meanwhile-proposals": ["meanwhile", "acceptMode"], "living-story": ["living", "enabled"], "story-branching": ["branching", "enabled"],
   "witness-record": ["witness", "enabled"], rumors: ["rumors", "enabled"], "story-patterns": ["patterns", "enabled"],
-  "reactive-cues": ["cues", "enabled"], "delayed-echoes": ["echoes", "enabled"], "threads-put-off": ["deferrals", "enabled"],
+  "reactive-cues": ["cues", "enabled"], "delayed-echoes": ["echoes", "enabled"], "adaptive-agendas": ["agendas", "enabled"], "threads-put-off": ["deferrals", "enabled"],
   "skip-ahead": ["skip", "enabled"], "quest-resolutions": ["questResolutions", "enabled"],
-  "story-record": ["storyRecord", "enabled"],
+  "story-record": ["storyRecord", "enabled"], situations: ["situations", "enabled"], "situation-pressures": ["situationPressures", "enabled"],
+  "check-push": ["checkPush", "enabled"],
 };
 
 export const SOURCE_FEATURES: readonly Feature[] = [
   ...CORE_FEATURES, ...PRESENCE_FEATURES, ...GAME_FEATURES, ...LIFE_FEATURES, ...LIVING_FEATURES, ...JUDGE_USE_KEYS.map(judgeUseFeature),
   ...RECAP_FEATURES, ...PROMISE_FEATURES, ...THREAD_FEATURES, ...DELIVERY_FEATURES, ...POLISH_FEATURES, ...AUDIENCE_FEATURES,
-  ...GROUNDING_FEATURES, ...SKIP_FEATURES, ...MEMORY_WAVE_FEATURES, ...RETENTION_FEATURES, ...MECHANICS_FEATURES,
+  ...GROUNDING_FEATURES, ...SKIP_FEATURES, ...MEMORY_WAVE_FEATURES, ...RETENTION_FEATURES, ...MECHANICS_FEATURES, ...AUTHORING_AID_FEATURES,
 ];
 
 export const FEATURES: readonly Feature[] = SOURCE_FEATURES.map((feature) => {

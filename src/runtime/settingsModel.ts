@@ -63,7 +63,8 @@ export const sanitizeInlineSettings = (value: unknown): InlineSettings => {
 // User/install lifetime (spec addendum §Configuration homes). Chat lifetime keeps only engine
 // state, rings and the per-chat overrides listed in ChatOverrides.
 export interface GlobalSettings {
-  featureSwitches?: Partial<Record<"agency" | "meanwhile" | "thinking" | "questResolutions" | "storyRecord", boolean>>;
+  featureSwitches?: Partial<Record<"agency" | "meanwhile" | "thinking" | "questResolutions" | "storyRecord" | "situations" | "situationPressures"
+    | "checkPush", boolean>>;
   extraction: ExtractionRuntimeSettings;
   pacing: { hintEnabled: boolean; pathArc: boolean; stuckLadder: boolean; engagement: boolean };
   display: {
@@ -72,7 +73,8 @@ export interface GlobalSettings {
   };
   copilot: CopilotRuntimeSettings;
   memory: MemoryRuntimeSettings;
-  talk: { enabled: boolean; chain: TalkChainSettings; keepLastQuestion: boolean; swipeContrast: boolean; skipAhead: boolean; crossVoiceTrim: boolean; dryNames: boolean };
+  talk: { enabled: boolean; chain: TalkChainSettings; keepLastQuestion: boolean; swipeContrast: boolean; skipAhead: boolean; crossVoiceTrim: boolean; dryNames: boolean;
+    gazeRepair: boolean; dashRepair: boolean };
   stagecraft: StagecraftSettings;
   judge: JudgeSettings;
   worldInfo: WorldInfoSettings;
@@ -91,10 +93,11 @@ export interface CharacterSettings {
   polishMaxPerHour: number;
   cues: boolean;
   echoes: boolean;
+  agendas: boolean;
 }
 
 export const defaultCharacterSettings = (): CharacterSettings => ({
-  delivery: true, deliveryRepetition: true, polish: true, polishMode: "shadow", polishMaxPerHour: 40, cues: true, echoes: true,
+  delivery: true, deliveryRepetition: true, polish: true, polishMode: "shadow", polishMaxPerHour: 40, cues: true, echoes: true, agendas: true,
 });
 
 const sanitizeCharacterSettings = (value: unknown): CharacterSettings => ({
@@ -105,6 +108,7 @@ const sanitizeCharacterSettings = (value: unknown): CharacterSettings => ({
   polishMaxPerHour: isRecord(value) && Number.isInteger(value.polishMaxPerHour) && Number(value.polishMaxPerHour) >= 0 ? Number(value.polishMaxPerHour) : 40,
   cues: !(isRecord(value) && value.cues === false),
   echoes: !(isRecord(value) && value.echoes === false),
+  agendas: !(isRecord(value) && value.agendas === false),
 });
 
 export interface HelpSettings {
@@ -175,6 +179,7 @@ export interface WorldInfoSettings {
   holdRound: boolean;
   preferKnown: boolean;
   loreLifetime: boolean;
+  loreWhile: boolean;
   loreState: boolean;
   loreAliases: boolean;
   editorMerge: boolean;
@@ -190,7 +195,7 @@ export const clampLateLoreDepth = (value: unknown, fallback: number = DEFAULT_LA
 export const defaultWorldInfoSettings = (): WorldInfoSettings => ({
   gatingMode: "scan", normalized: {}, normalizedFrom: {}, scanMemory: true, keptGlobal: [], lateLore: true, lateLoreDepth: DEFAULT_LATE_LORE_DEPTH, lorePins: true, seededChance: true,
   budgetEvidence: true, lexicalFallback: true, lexicalPrefilter: false, lexicalTiebreak: true, holdRound: true, preferKnown: true,
-  loreLifetime: true, loreState: true, loreAliases: true, editorMerge: true,
+  loreLifetime: true, loreWhile: true, loreState: true, loreAliases: true, editorMerge: true,
 });
 
 const sanitizeProvenance = (value: unknown): Record<string, NormalizedFrom[]> => {
@@ -236,6 +241,7 @@ const sanitizeWorldInfoSettings = (value: unknown): WorldInfoSettings => {
     holdRound: value.holdRound !== false,
     preferKnown: value.preferKnown !== false,
     loreLifetime: value.loreLifetime !== false,
+    loreWhile: value.loreWhile !== false,
     loreState: value.loreState !== false,
     loreAliases: value.loreAliases !== false,
     editorMerge: value.editorMerge !== false,
@@ -279,11 +285,13 @@ export const defaultMemorySettings = (): MemoryRuntimeSettings => ({
   relationRows: true,
   socialActs: true,
   copierFilter: true,
+  durableField: false,
 });
 
 export const defaultStagecraftSettings = (): StagecraftSettings => ({
   curatorEnabled: true, acceptMode: "auto", wardenEnabled: true, wardenAcceptMode: "review", agencyAcceptMode: "auto",
-  meanwhileAcceptMode: DEFAULT_MEANWHILE_ACCEPT_MODE, livingEnabled: true, branchingEnabled: true, prefetchEnabled: true, livingLeads: true, createEnabled: true, createRequireMeasured: false,
+  meanwhileAcceptMode: DEFAULT_MEANWHILE_ACCEPT_MODE, livingEnabled: true, branchingEnabled: true, prefetchEnabled: true, livingLeads: true, livingCandidates: true,
+  createEnabled: true, createRequireMeasured: false,
 });
 
 export const defaultGlobalSettings = (): GlobalSettings => ({
@@ -293,9 +301,10 @@ export const defaultGlobalSettings = (): GlobalSettings => ({
     announceTransitions: false, hudEnabled: true, yourMove: true, compactThoughts: true, regenerateOwnRows: true, inChat: defaultChatElements(),
     briefing: true, briefingDraft: true, playerSetup: true, inline: defaultInlineSettings(), presence: defaultPresenceSettings(), backdrop: defaultBackdropSettings(),
   },
-  copilot: { enabled: true, ask: true },
+  copilot: { enabled: true, ask: true, askStarters: true, tryLine: true, regexLint: true, situationRecipes: true },
   memory: defaultMemorySettings(),
-  talk: { enabled: true, chain: { enabled: true, max: TALK_CHAIN_MAX_DEFAULT }, keepLastQuestion: true, swipeContrast: false, skipAhead: false, crossVoiceTrim: true, dryNames: true },
+  talk: { enabled: true, chain: { enabled: true, max: TALK_CHAIN_MAX_DEFAULT }, keepLastQuestion: true, swipeContrast: false, skipAhead: false, crossVoiceTrim: true, dryNames: true,
+    gazeRepair: true, dashRepair: true },
   stagecraft: defaultStagecraftSettings(),
   judge: defaultJudgeSettings(),
   worldInfo: defaultWorldInfoSettings(),
@@ -324,6 +333,7 @@ const sanitizeInnerVoice = (memory: MemoryRuntimeSettings, defaults: MemoryRunti
   memory.strengthRetention = memory.strengthRetention !== false;
   memory.retrievalQuery = memory.retrievalQuery !== false;
   for (const key of ["neighbourRead", "readKeys", "relationRows", "socialActs", "copierFilter"] as const) memory[key] = memory[key] !== false;
+  memory.durableField = memory.durableField === true;
   return memory;
 };
 
@@ -341,15 +351,23 @@ const sanitizeTalkChain = (value: unknown): TalkChainSettings => {
 const sanitizeTalkSettings = (value: unknown): GlobalSettings["talk"] => {
   const source = isRecord(value) ? value : {};
   return { enabled: source.enabled !== false, chain: sanitizeTalkChain(source.chain), keepLastQuestion: source.keepLastQuestion !== false, swipeContrast: source.swipeContrast === true,
-    skipAhead: source.skipAhead === true, crossVoiceTrim: source.crossVoiceTrim !== false, dryNames: source.dryNames !== false };
+    skipAhead: source.skipAhead === true, crossVoiceTrim: source.crossVoiceTrim !== false, dryNames: source.dryNames !== false,
+    gazeRepair: source.gazeRepair !== false, dashRepair: source.dashRepair !== false };
 };
 
-const LIVING_FLAGS = ["livingEnabled", "branchingEnabled", "prefetchEnabled", "livingLeads"] as const;
+const LIVING_FLAGS = ["livingEnabled", "branchingEnabled", "prefetchEnabled", "livingLeads", "livingCandidates"] as const;
 
 const livingFlags = (value: unknown): Record<(typeof LIVING_FLAGS)[number], boolean> => {
   const stored = isRecord(value) ? value : {};
   return Object.fromEntries(LIVING_FLAGS.map((key) => [key, typeof stored[key] === "boolean" ? stored[key] : true])) as Record<(typeof LIVING_FLAGS)[number], boolean>;
 };
+
+const switchOn = (value: unknown, key: string): boolean => (isRecord(value) ? value[key] !== false : true);
+
+const sanitizeCopilot = (value: unknown): CopilotRuntimeSettings => ({
+  enabled: switchOn(value, "enabled"), ask: switchOn(value, "ask"), askStarters: switchOn(value, "askStarters"), tryLine: switchOn(value, "tryLine"),
+  regexLint: switchOn(value, "regexLint"), situationRecipes: switchOn(value, "situationRecipes"),
+});
 
 export const sanitizeGlobalSettings = (value: unknown): GlobalSettings => {
   const defaults = defaultGlobalSettings();
@@ -367,7 +385,8 @@ export const sanitizeGlobalSettings = (value: unknown): GlobalSettings => {
   const display = isRecord(value.display) ? value.display : {};
   const memory = isRecord(value.memory) ? value.memory : {};
   const switches = isRecord(value.featureSwitches) ? value.featureSwitches : {};
-  const featureSwitches = Object.fromEntries(["agency", "meanwhile", "thinking", "questResolutions", "storyRecord"].flatMap((id) => typeof switches[id] === "boolean" ? [[id, switches[id]]] : []));
+  const switchIds = ["agency", "meanwhile", "thinking", "questResolutions", "storyRecord", "situations", "situationPressures", "checkPush"];
+  const featureSwitches = Object.fromEntries(switchIds.flatMap((id) => typeof switches[id] === "boolean" ? [[id, switches[id]]] : []));
   return {
     ...(Object.keys(featureSwitches).length ? { featureSwitches } : {}),
     extraction: {
@@ -395,7 +414,7 @@ export const sanitizeGlobalSettings = (value: unknown): GlobalSettings => {
       presence: sanitizePresenceSettings(display.presence),
       backdrop: sanitizeBackdropSettings(display.backdrop),
     },
-    copilot: { enabled: isRecord(value.copilot) ? value.copilot.enabled !== false : true, ask: isRecord(value.copilot) ? value.copilot.ask !== false : true },
+    copilot: sanitizeCopilot(value.copilot),
     memory: sanitizeInnerVoice({
       ...defaults.memory, ...memory, injectionDepths: { ...defaults.memory.injectionDepths, ...(isRecord(memory.injectionDepths) ? memory.injectionDepths : {}) },
     } as MemoryRuntimeSettings, defaults.memory),

@@ -87,6 +87,31 @@ describe("v2.8 plan 51: public labels and reveal latches", () => {
     expect(shown).toEqual([0, 0, 0, 1, 1]);
   });
 
+  it("60 C6: hold {up, down} reaches a label quickly and loses it slowly", () => {
+    const tom = (STORY_RAW_TOM_HOLD: unknown) => parseStoryOrThrow(withRelationship("tom", {
+      public: [{ label: "guarded" }, { label: "open with you", when: { q: "rel_tom_player_trust", op: ">=", v: 3 }, follows_feeling: true, hold: STORY_RAW_TOM_HOLD }],
+    }));
+    const key = relationshipKey("tom", "player", "trust");
+    const shownOf = (story: NormalizedStory, turns: Array<Record<string, PrimitiveValue>>) =>
+      run(story, turns).stateLog.map((entry: BoundaryLogEntry) => entry.after.blackboard.values[labelShownKey("tom", "player")]);
+    const turns = [{ [key]: 3 }, { [key]: 2 }, { [key]: 2 }, { [key]: 2 }];
+    expect(shownOf(tom({ up: 1, down: 3 }), turns)).toEqual([1, 1, 1, 0]);
+    expect(shownOf(tom({ up: 3, down: 1 }), [{ [key]: 3 }, { [key]: 3 }, { [key]: 3 }, { [key]: 2 }])).toEqual([0, 0, 1, 0]);
+    expect(shownOf(tom({ down: 2 }), turns)).toEqual([1, 1, 0, 0]);
+    expect(shownOf(tom(2), turns)).toEqual(shownOf(tom({ up: 2, down: 2 }), turns));
+  });
+
+  it("60 C6: refuses a malformed directional hold", () => {
+    const withHold = (hold: unknown) => withRelationship("tom", {
+      public: [{ label: "guarded" }, { label: "open with you", when: { q: "rel_tom_player_trust", op: ">=", v: 3 }, follows_feeling: true, hold }],
+    });
+    expect(errorsOf(withHold({ up: 0 })).join("\n")).toContain("hold");
+    expect(errorsOf(withHold({ up: 6 })).join("\n")).toContain("hold");
+    expect(errorsOf(withHold({})).join("\n")).toContain("hold");
+    expect(errorsOf(withHold({ sideways: 2 })).join("\n")).toContain("sideways");
+    expect(errorsOf(withHold({ up: 1, down: 5 }))).toEqual([]);
+  });
+
   it("writes nothing new on a second latch pass in the same boundary", () => {
     const values = { ...run(STORY, [{ saw_letter: true, [relationshipKey("tom", "player", "trust")]: 3 }]).serialize().blackboard.values };
     const view = { boundary: 1, values };

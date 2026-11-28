@@ -1,0 +1,121 @@
+{
+ "plan": "v3.0 55 situation recipes, CL row (65 G12: prompts frozen before the run)",
+ "declared": "2026-11-27, before any run",
+ "marker": "SO-W55",
+ "route": "the authoring role on opencode openai/gpt-6.2-sol (harness tool bridge); never another model for this row",
+ "floor": "the wizard builds a quest with at least three resolutions from each prompt, and the draft validates with no author edit (every edit accepted, provisioning rejected), in >= 4 of 6 tasks; resolutions are counted from the run record draft",
+ "run": "node scripts/debug/so-wizard-agent.mts recipes --fixture test/measurements/v3.0/55/situation-prompts.json --route harness",
+ "seed": {
+  "format": 2,
+  "id": "so-w55-ferry",
+  "title": "SO-W55 Ferry",
+  "description": "A night crossing; a synthetic story for the v3.0 55 situation recipe runs.",
+  "qualities": [
+   {
+    "key": "ferry_paid",
+    "type": "bool",
+    "source": "extractor",
+    "rubric": "Has the player paid the ferryman?"
+   },
+   {
+    "key": "crossed",
+    "type": "bool",
+    "source": "extractor",
+    "rubric": "Has the ferry reached the far bank?"
+   }
+  ],
+  "checkpoints": [
+   {
+    "id": "dock",
+    "name": "The Dock",
+    "objective": "The ferryman names his price.",
+    "type": "anchor",
+    "start": true
+   },
+   {
+    "id": "river",
+    "name": "The River",
+    "objective": "The crossing turns dangerous in the fog.",
+    "type": "intermediate"
+   },
+   {
+    "id": "far_bank",
+    "name": "The Far Bank",
+    "objective": "The player lands and the smuggler is waiting.",
+    "type": "anchor"
+   }
+  ],
+  "transitions": [
+   {
+    "from": "dock",
+    "to": "river",
+    "priority": 0,
+    "gate": {
+     "q": "ferry_paid",
+     "op": "==",
+     "v": true
+    }
+   },
+   {
+    "from": "river",
+    "to": "far_bank",
+    "priority": 0,
+    "gate": {
+     "q": "crossed",
+     "op": "==",
+     "v": true
+    }
+   }
+  ],
+  "roster": [
+   {
+    "id": "arin",
+    "name": "Arin",
+    "role": "the ferryman's daughter"
+   },
+   {
+    "id": "narrator",
+    "name": "DM Narrator",
+    "role": "narrator"
+   }
+  ]
+ },
+ "tasks": [
+  {
+   "id": "claimants",
+   "recipe": "quest-line",
+   "requires": [],
+   "goal": "Add a side quest: two families on the far bank both claim the ferry landing and ask the player to settle it. Start from a situation recipe if one fits, give it at least three endings, and do not change the main path."
+  },
+  {
+   "id": "contested-truth",
+   "recipe": "quest-line",
+   "requires": [],
+   "goal": "Add a side quest: a crate went overboard last night and the crew blames the new deckhand, though the truth is less simple. Start from a situation recipe if one fits, give it at least three endings, and do not change the main path."
+  },
+  {
+   "id": "rescue",
+   "recipe": "quest-line",
+   "requires": [],
+   "goal": "Add a side quest: a fisher is stranded on a sandbar as the tide rises, and every way of reaching them costs something. Start from a situation recipe if one fits, give it at least three endings, and do not change the main path."
+  },
+  {
+   "id": "negotiation",
+   "recipe": "quest-line",
+   "requires": [],
+   "goal": "Add a side quest: the ferryman and the smugglers need terms for using the crossing, and the player sits between them. Start from a situation recipe if one fits, give it at least three endings, and do not change the main path."
+  },
+  {
+   "id": "promise",
+   "recipe": "quest-line",
+   "requires": [],
+   "goal": "Add a side quest: Arin asks the player to promise to carry a sealed note across, and someone on board wants it badly. Start from a situation recipe if one fits, give it at least three endings, and do not change the main path."
+  },
+  {
+   "id": "expiring",
+   "recipe": "quest-line",
+   "requires": [],
+   "goal": "Add a side quest: a trader offers the player a share of a cargo, but only until the ferry lands. Start from a situation recipe if one fits, give it at least three endings, and do not change the main path."
+  }
+ ]
+}

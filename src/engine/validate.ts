@@ -100,9 +100,10 @@ const orderOutgoing = (checkpoints: Checkpoint[], normalizedTransitions: Normali
 const readList = <T,>(value: unknown, prefix: string, read: (entry: unknown, path: string, errors: ValidationError[]) => T | null, errors: ValidationError[]) =>
   (value as unknown[]).map((entry, index) => read(entry, `${prefix}.${index}`, errors)).filter((entry): entry is T => entry !== null);
 
-type GameFields = Pick<NormalizedStory, "quests" | "milestones" | "widgets" | "codex" | "observations" | "life" | "patterns" | "echoes">;
+type GameFields = Pick<NormalizedStory, "quests" | "milestones" | "widgets" | "codex" | "observations" | "life" | "patterns" | "echoes" | "lore_while">;
 
-const gameFields = ({ quests, milestones, widgets, codex, observations, life, patterns, echoes }: GameFields): Partial<NormalizedStory> => ({
+const gameFields = ({ quests, milestones, widgets, codex, observations, life, patterns, echoes, lore_while }: GameFields): Partial<NormalizedStory> => ({
+  ...(lore_while ? { lore_while } : {}),
   ...(quests ? { quests } : {}), ...(milestones ? { milestones } : {}), ...(widgets ? { widgets } : {}), ...(codex ? { codex } : {}), ...(observations ? { observations } : {}),
   ...(life?.clock ? { clock: life.clock } : {}), ...(life ? { life } : {}), ...(patterns ? { patterns } : {}), ...(echoes ? { echoes } : {}),
 });
@@ -142,7 +143,7 @@ export const parseStory = (json: unknown): NormalizedStory | ValidationError[] =
   const rumorNet = layer?.rumors.readRumors(json, errors);
   const rewarded = layer ? layer.codex.addCodexQualities(layer.life.addLifeQualities(layer.addRewardQualities(builtin, quests, errors), life, errors), codex, errors) : builtin;
   const coded = layer ? layer.observations.addObservationQualities(rewarded, observations, errors) : rewarded;
-  const lived = layer ? layer.addCheckQualities(coded, checkpoints, errors) : coded;
+  const lived = layer ? layer.addCheckQualities(coded, checkpoints, errors, authoredTransitions) : coded;
   const factioned = layer ? layer.factions.addFactionQualities(lived, factions, (json.roster as unknown[]).filter(isRecord), errors) : lived;
   const acted = addActQualities(factioned, life, json, errors);
   const { transitions, qualities } = compileDwell(checkpoints, authoredTransitions, acted.qualities, errors);
@@ -181,10 +182,12 @@ export const parseStory = (json: unknown): NormalizedStory | ValidationError[] =
   checkRecapGates({ transitions, quests: game, milestones }, qualityByKey, errors, validateGate);
   layer?.life.checkLife(life, roster, qualityByKey, errors, Boolean(chapters?.length), checkpoints, startCheckpointId);
   layer?.factions.checkFactions({ factions, roster, qualityByKey, quests: game }, errors);
+  layer?.situations.checkSituations({ quests: game, qualityByKey, roster, factions, codex, hasClock: Boolean(life?.clock) }, errors);
   layer?.rumors.checkRumors(rumorNet, { roster, qualityByKey, hasClock: Boolean(life?.clock), life }, errors);
-  const widgets = layer?.readWidgets(json.widgets, { qualityByKey, qualities, checkpointIds: new Set(Object.keys(checkpointById)), checkpoints, transitions, roster, factions }, errors);
+  const widgets = layer?.readWidgets(json.widgets, { qualityByKey, qualities, checkpointIds: new Set(Object.keys(checkpointById)), checkpoints, transitions, roster, factions, quests: game }, errors);
   layer?.codex.checkCodex(codex, { checkpointById, qualityByKey, roster }, errors);
   checkLoreBindings(options.requirements, { qualityByKey, codex }, errors);
+  const loreWhile = layer?.loreWhile.checkLoreWhile(layer.loreWhile.readLoreWhile(json.lore_while, errors), qualityByKey, errors);
   layer?.observations.checkObservations(observations, { checkpointById, qualityByKey, roster, codex }, errors);
   const carried = layer?.carry.readCarry(json, { storyId, qualityByKey, qualities, roster, transitions, checkpoints, quests: game, milestones, factions }, errors);
   layer?.living.checkLiving(living, checkpointById, roster, qualityByKey, errors);
@@ -222,9 +225,8 @@ export const parseStory = (json: unknown): NormalizedStory | ValidationError[] =
     ...(chapters ? { chapters } : {}),
     ...(memoryOptions ? { memory: memoryOptions } : {}),
     ...(options.kind ? { kind: options.kind } : {}),
-    ...gameFields({ quests: game, milestones, widgets, codex, observations, life, patterns, echoes }), ...polish,
-    ...(living ? { living } : {}),
-    ...(factions ? { factions } : {}),
+    ...gameFields({ quests: game, milestones, widgets, codex, observations, life, patterns, echoes, lore_while: loreWhile }), ...polish,
+    ...(living ? { living } : {}), ...(factions ? { factions } : {}),
     ...(rumorNet ? { rumorNet } : {}),
     ...(acted.windows.length ? { socialActWindows: acted.windows } : {}),
     ...carried,

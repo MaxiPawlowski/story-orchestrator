@@ -6,6 +6,7 @@ import { beginRun } from "./runToken";
 import type { RuntimeManager } from "./runtimeManager";
 import { getGlobalSettings } from "./settingsStore";
 import { projectionFor, transcriptWindow, type SuggestionManager } from "./suggestionsHost";
+import { askStarters, type AskStarter } from "./askStarters";
 
 export type AskManager = SuggestionManager & Pick<RuntimeManager, "getProvisioningEnvironment" | "noteRecap">;
 
@@ -26,6 +27,12 @@ export const chatAskContext = (manager: AskManager, persona: AskPersona): AskCon
     },
     liveState: () => liveStateText(manager.getSnapshot()),
   };
+};
+
+export const askStartersFor = (manager: AskManager, persona: AskPersona = askPersonaFor(manager)): AskStarter[] => {
+  const settings = getGlobalSettings().copilot;
+  if (persona !== "player" || !settings.ask || !settings.askStarters || !manager.getStory()) return [];
+  return askStarters(projectionFor(manager));
 };
 
 export const refusalJournalLine = (persona: AskPersona, step: AskStep): string =>

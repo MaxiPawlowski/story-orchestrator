@@ -155,10 +155,7 @@ export interface BranchOrigin {
   at: string;
 }
 
-export interface CopilotRuntimeSettings {
-  enabled: boolean;
-  ask: boolean;
-}
+export interface CopilotRuntimeSettings { enabled: boolean; ask: boolean; askStarters: boolean; tryLine: boolean; regexLint: boolean; situationRecipes: boolean }
 
 export interface UiRuntimeSettings {
   authorView: boolean;
@@ -212,6 +209,7 @@ export interface MemoryRuntimeSettings {
   relationRows?: boolean;
   socialActs?: boolean;
   copierFilter?: boolean;
+  durableField?: boolean;
   chapters?: Partial<ChapterSettings>;
 }
 

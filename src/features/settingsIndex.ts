@@ -20,6 +20,10 @@ export interface SettingsSearchEntry {
 
 export const SETTING_CONTROLS: Record<string, string> = {
   "copilot.ask": "so-copilot-ask",
+  "copilot.askStarters": "so-copilot-ask-starters",
+  "copilot.tryLine": "so-copilot-try-line",
+  "copilot.regexLint": "so-copilot-regex-lint",
+  "copilot.situationRecipes": "so-copilot-situation-recipes",
   "copilot.enabled": "so-copilot-enabled",
   "display.announceTransitions": "so-announce-transitions",
   "display.briefing": "so-briefing-enabled",
@@ -38,6 +42,7 @@ export const SETTING_CONTROLS: Record<string, string> = {
   "display.inChat.discovery": "so-in-chat-discovery",
   "display.inChat.dividers": "so-in-chat-dividers",
   "display.inChat.gateMeter": "so-in-chat-gate-meter",
+  "display.inChat.questAccept": "so-in-chat-quest-accept",
   "display.inline.level": "so-inline-level",
   "display.inline.window": "so-inline-window",
   "display.inline.categories": "so-inline-categories",
@@ -73,6 +78,8 @@ export const SETTING_CONTROLS: Record<string, string> = {
   "sprites.profileId": "so-sprite-profile",
   "sprites.stage": "so-sprite-stage",
   "talk.keepLastQuestion": "so-keep-last-question",
+  "talk.gazeRepair": "so-gaze-repair",
+  "talk.dashRepair": "so-dash-repair",
   "talk.crossVoiceTrim": "so-cross-voice-trim",
   "talk.dryNames": "so-dry-names",
   "worldInfo.gatingMode": "so-wi-gating-mode",
@@ -85,6 +92,7 @@ export const SETTING_CONTROLS: Record<string, string> = {
   "worldInfo.holdRound": "so-wi-hold-round",
   "worldInfo.preferKnown": "so-wi-prefer-known",
   "worldInfo.loreLifetime": "so-wi-lore-lifetime",
+  "worldInfo.loreWhile": "so-wi-lore-while",
   "worldInfo.loreState": "so-wi-lore-state",
   "worldInfo.loreAliases": "so-wi-lore-aliases",
   "worldInfo.editorMerge": "so-wi-editor-merge",
@@ -98,19 +106,21 @@ export const SETTING_CONTROLS: Record<string, string> = {
   "memory.readKeys": "so-read-keys",
   "memory.relationRows": "so-relation-rows",
   "memory.socialActs": "so-social-acts",
+  "memory.durableField": "so-durable-field",
   "talk.swipeContrast": "so-swipe-contrast",
   "pacing.pathArc": "so-authoring-path-arc",
   "pacing.stuckLadder": "so-authoring-stuck-ladder",
   "pacing.engagement": "so-authoring-engagement",
   "stagecraft.livingLeads": "so-authoring-living-leads",
+  "stagecraft.livingCandidates": "so-authoring-living-candidates",
 };
 
 const AUTHOR_SETTINGS: ReadonlySet<string> = new Set(["worldInfo.lorePins", "worldInfo.seededChance", "worldInfo.budgetEvidence", "worldInfo.lexicalFallback",
   "worldInfo.lexicalPrefilter", "worldInfo.lexicalTiebreak", "worldInfo.holdRound", "worldInfo.preferKnown",
-  "worldInfo.loreLifetime", "worldInfo.loreState", "worldInfo.loreAliases", "memory.historyNotes", "memory.outwardNarration", "talk.swipeContrast",
+  "worldInfo.loreLifetime", "worldInfo.loreWhile", "worldInfo.loreState", "worldInfo.loreAliases", "memory.historyNotes", "memory.outwardNarration", "talk.swipeContrast",
   "memory.mentionLedger", "memory.strengthRetention", "memory.retrievalQuery", "memory.recapOutsideWindow", "pacing.pathArc",
-  "pacing.stuckLadder", "pacing.engagement", "stagecraft.livingLeads",
-  "memory.neighbourRead", "memory.readKeys", "memory.relationRows", "memory.socialActs"]);
+  "pacing.stuckLadder", "pacing.engagement", "stagecraft.livingLeads", "stagecraft.livingCandidates",
+  "memory.neighbourRead", "memory.readKeys", "memory.relationRows", "memory.socialActs", "memory.durableField"]);
 
 const firstSentence = (text: string): string => /^(.+?[.!?])(\s|$)/.exec(text)?.[1] ?? text;
 const copyOf = (key: string): SettingCopy | undefined => (SETTING_COPY as Record<string, SettingCopy>)[key];

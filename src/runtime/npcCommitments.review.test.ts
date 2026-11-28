@@ -206,7 +206,7 @@ describe("v2.8 plan 55 M3: never broken by time", () => {
   });
 
   test.each([
-    ["a promise to a member", { to: "tom" }, "to the player"],
+    ["a promise to an id outside the roster (v3.0 50 allows a cast member)", { to: "nobody" }, "to the player or to another cast member's id"],
     ["due.story_day without a clock", { due: { story_day: 3 } }, "needs a clock"],
     ["an underscore id", { id: "north_gate" }, "lowercase letters, digits and -"],
     ["no kept_when", { kept_when: undefined }, "needs kept_when"],

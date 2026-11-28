@@ -1,6 +1,6 @@
 import { buildLoopGraph, centerCrop, fitShape, LOOP_ANCHOR_FRAMES, LOOP_NODES, LOOP_SHAPE, LOOP_SHAPES, loopFrames, loopPrefix, loopSeconds } from "./workflow";
 import { backgroundWords, loopPrompt } from "./prompt";
-import { currentTarget, loopModeOf, nextTarget, preTargets, type LoopStory } from "./plan";
+import { autoLoopWanted, currentTarget, LOOP_MOTION_MIN_SHARE, loopModeOf, motionShare, nextTarget, preTargets, type LoopStory } from "./plan";
 import { loopKey, loopKeyText, loopSeed } from "./key";
 import { cinemagraphAuto, cinemagraphLayer } from "./cinemagraph";
 import { BASE_FS, FLOW_GLSL } from "../stage/shaders";
@@ -20,17 +20,19 @@ describe("loop workflow", () => {
     expect(saves).toHaveLength(1);
     expect(saves[0].inputs).toMatchObject({ filename_prefix: loopPrefix("abc123"), format: "mp4", "format.codec": "h264", "format.codec.encoding": "re-encode" });
     expect(graph.video.inputs).toMatchObject({ color_space: "sRGB", bit_depth: 8, fps: LOOP_SHAPE.fps });
-    expect(graph.latent.inputs).toMatchObject({ width: LOOP_SHAPE.width, height: LOOP_SHAPE.height, length: LOOP_SHAPE.frames, start_image: ["still", 0] });
+    expect(graph.latent).toBeUndefined();
   });
 
-  it("pins the still as both the first and the last latent frame, so the clip starts and ends on the still", () => {
-    expect(graph.held.inputs).toMatchObject({ image: ["still", 0], amount: LOOP_ANCHOR_FRAMES + 1 });
-    expect(graph.end_latent.inputs).toMatchObject({ samples: ["held_latent", 0], dim: "t", index: 1, amount: 1 });
-    expect(graph.anchored.inputs).toMatchObject({ destination: ["latent", 0], source: ["end_latent", 0], index: latentFrames - 1 });
+  it("starts from the still held for every frame, pins its first and last latent frame and only partly re-noises the rest", () => {
+    expect(graph.held.inputs).toMatchObject({ image: ["still", 0], amount: LOOP_SHAPE.frames });
+    expect(graph.held_latent.inputs).toEqual({ pixels: ["held", 0], vae: ["vae", 0] });
+    expect(graph.sample.inputs.denoise).toBe(LOOP_SHAPE.denoise);
+    expect(LOOP_SHAPE.denoise).toBeGreaterThan(0);
+    expect(LOOP_SHAPE.denoise).toBeLessThan(1);
     expect([graph.keep_first.inputs.batch_size, graph.free.inputs.batch_size, graph.keep_last.inputs.batch_size]).toEqual([1, latentFrames - 2, 1]);
     expect([graph.keep_first.inputs.color, graph.free.inputs.color, graph.keep_last.inputs.color]).toEqual([0, 0xffffff, 0]);
     expect(graph.sample.inputs.latent_image).toEqual(["masked", 0]);
-    expect(graph.masked.inputs).toEqual({ samples: ["anchored", 0], mask: ["mask", 0] });
+    expect(graph.masked.inputs).toEqual({ samples: ["held_latent", 0], mask: ["mask", 0] });
   });
 
   it("drops the held tail chunk and settles the last frames onto the still, so the loop wraps back onto frame 0", () => {
@@ -40,6 +42,7 @@ describe("loop workflow", () => {
     expect(graph.first.inputs).toEqual({ image: ["frames", 0], batch_index: 0, length: 1 });
     const factors = Array.from({ length: settle }, (_, index) => graph[`toward${index}`].inputs.blend_factor as number);
     expect([...factors].sort((a, b) => a - b)).toEqual(factors);
+    expect(factors[0]).toBeLessThan(1 / (settle + 1));
     expect(factors[settle - 1]).toBeLessThan(1);
     expect(graph[`tail${settle - 1}`].inputs.batch_index).toBe(kept - 1);
     expect(graph[`toward${settle - 1}`].inputs.image2).toEqual(["first", 0]);
@@ -89,6 +92,7 @@ describe("loop workflow", () => {
     expect(() => buildLoopGraph({ image: "x", prompt: "p", key: "k", seed: 1, shape: { ...LOOP_SHAPE, frames: 100 } })).toThrow(/4n\+1/);
     expect(() => buildLoopGraph({ image: "x", prompt: "p", key: "k", seed: 1, shape: { ...LOOP_SHAPE, frames: 13 } })).toThrow(/17/);
     expect(() => buildLoopGraph({ image: "x", prompt: "p", key: "k", seed: 1, shape: { ...LOOP_SHAPE, settle: 0 } })).toThrow(/settle/);
+    expect(() => buildLoopGraph({ image: "x", prompt: "p", key: "k", seed: 1, shape: { ...LOOP_SHAPE, denoise: 0 } })).toThrow(/denoise/);
   });
 });
 
@@ -157,18 +161,29 @@ describe("loop plan", () => {
     expect(preTargets(null)).toEqual([]);
   });
 
-  it("animates the current background unless its checkpoint says false; the default is auto", () => {
-    expect(currentTarget(story, "d", "/backgrounds/royal.jpg")).toBeNull();
-    expect(currentTarget(story, "e", "/backgrounds/japan%20classroom.jpg?t=1")).toMatchObject({ mode: "auto", checkpoint: "e", background: "japan classroom.jpg" });
-    expect(currentTarget(story, null, "/backgrounds/bedroom%20red.jpg")).toMatchObject({ mode: "auto", checkpoint: "" });
-    expect(currentTarget(story, "e", "")).toBeNull();
+  it("animates an unmarked background only when its still has a clear motion region; pre always, false never", () => {
+    expect(currentTarget(story, "d", "/backgrounds/royal.jpg", 0.5)).toBeNull();
+    expect(currentTarget(story, "e", "/backgrounds/japan%20classroom.jpg?t=1")).toBeNull();
+    expect(currentTarget(story, "e", "/backgrounds/japan%20classroom.jpg?t=1", LOOP_MOTION_MIN_SHARE / 2)).toBeNull();
+    expect(currentTarget(story, "e", "/backgrounds/japan%20classroom.jpg?t=1", 0.2)).toMatchObject({ mode: "auto", checkpoint: "e", background: "japan classroom.jpg" });
+    expect(currentTarget(story, null, "/backgrounds/bedroom%20red.jpg", 0.2)).toMatchObject({ mode: "auto", checkpoint: "" });
+    expect(currentTarget(story, "a", "/backgrounds/tavern%20day.jpg")).toMatchObject({ mode: "pre", checkpoint: "a" });
+    expect(currentTarget(story, "e", "", 0.2)).toBeNull();
     expect(loopModeOf({ backdrop_defaults: { loop: false } }, { id: "x" })).toBe(false);
     expect(loopModeOf({ backdrop_defaults: { loop: false } }, { id: "x", effects: { backdrop: { loop: "auto" } } })).toBe("auto");
   });
 
+  it("measures the motion region as the share of sky or water pixels in the scene mask", () => {
+    const pixel = (r: number, g: number) => [r, g, 0, 255];
+    expect(motionShare([...pixel(255, 0), ...pixel(0, 0), ...pixel(0, 200), ...pixel(100, 100)])).toBe(0.5);
+    expect(motionShare([])).toBe(0);
+    expect(autoLoopWanted(null)).toBe(false);
+    expect(autoLoopWanted(LOOP_MOTION_MIN_SHARE)).toBe(true);
+  });
+
   it("serves the current location before the pre-render queue and skips settled ones", () => {
     const pre = preTargets(story);
-    const current = currentTarget(story, "e", "/backgrounds/japan%20classroom.jpg");
+    const current = currentTarget(story, "e", "/backgrounds/japan%20classroom.jpg", 0.2);
     expect(nextTarget(current, pre, new Set())?.background).toBe("japan classroom.jpg");
     expect(nextTarget(current, pre, new Set(["/backgrounds/japan%20classroom.jpg"]))?.background).toBe("tavern day.jpg");
     expect(nextTarget(null, pre, new Set(pre.map((target) => target.still)))).toBeNull();

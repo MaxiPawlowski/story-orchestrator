@@ -1,11 +1,12 @@
 import type { PoseEntry, StoryPoses, MemberSprites, StageMember, CardFieldBinding, CodexEntry, CodexFact, CodexReturn, StoryCodex, Observation, ObservationPassive } from "@engine/schema";
 import type { CarryFrom, CarryMapEntry, OutcomeKey } from "@engine/carrySchema";
-import type { Commitment } from "@engine/lifeSchema";
+import type { Agenda, AgendaEnd, AgendaMethod, AgendaStep, Commitment } from "@engine/lifeSchema";
 import type { StoryPolish } from "@engine/polishSchema";
 import type { MemberCue, MemberTopic, StoryNorm, TopicTier } from "@engine/cueSchema";
 import type { StoryEcho } from "@engine/echoSchema";
 import type { BackdropEffect, BackdropLayerEntry } from "@engine/backdropSchema";
 import type { Checkpoint, CheckpointEffects, NpcReplyEffect, Quality, Quest, QuestConsequence, QuestResolution, QuestStep, RosterMember, Story, StoryTalkDefaults, TalkControl, Transition } from "@engine/index";
+import type { PressureThreshold, QuestPressure, QuestStakeholder } from "@engine/pressureSchema";
 import { GUIDE_TOPICS, type GuideTopicId } from "./guideTopics";
 import { PENDING_GUIDE_TOPICS, readGuide } from "./guideRead";
 
@@ -21,7 +22,7 @@ const STORY: Record<keyof Story, Covered> = {
   objective_block: "objective-agency", display: "presentation", chapters: "chapters", memory: "chapters", quests: "quests", milestones: "quests",
   widgets: "widgets", clock: "story-time", calendar: "story-time", living: "living-director", factions: "factions",
   codex: "codex", observations: "observations", outcome: "outcome", carry_from: "carry-from", rumors: "rumors", patterns: "patterns", polish: "story-polish",
-  norms: "norms", echoes: "echoes", talk_defaults: "talk-pacing", backdrop_defaults: "backdrop",
+  norms: "norms", echoes: "echoes", talk_defaults: "talk-pacing", backdrop_defaults: "backdrop", lore_while: "lore-while",
 };
 
 const CHECKPOINT: Record<keyof Checkpoint, Covered> = {
@@ -71,9 +72,20 @@ const OBSERVATION: Record<keyof Observation, Covered> = {
 };
 const OBSERVATION_PASSIVE: Record<keyof ObservationPassive, Covered> = { roll: "observations", modifiers: "observations" };
 const COMMITMENT: Record<keyof Commitment, Covered> = {
-  id: "commitments", to: { none: "always \"player\"; another value is refused" }, what: "commitments", made_when: "commitments", kept_when: "commitments",
+  id: "commitments", to: "commitments", what: "commitments", made_when: "commitments", kept_when: "commitments",
   broken_when: "commitments", due: "commitments", heard: "commitments", effect: "commitments",
 };
+const AGENDA: Record<keyof Agenda, Covered> = {
+  id: "character-life", goal: "character-life", steps: "character-life", pace: "character-life", every: "character-life",
+  priority: "adaptive-agendas", methods: "adaptive-agendas", ends: "adaptive-agendas",
+};
+const AGENDA_STEP: Record<keyof AgendaStep, Covered> = {
+  text: "character-life", when: "character-life", effect: "character-life", public: "character-life", repeat: "character-life", asks: "adaptive-agendas",
+};
+const AGENDA_METHOD: Record<keyof AgendaMethod, Covered> = {
+  id: "adaptive-agendas", steps: "adaptive-agendas", when: "adaptive-agendas", abandon_when: "adaptive-agendas", limit: "adaptive-agendas",
+};
+const AGENDA_END: Record<keyof AgendaEnd, Covered> = { id: "adaptive-agendas", when: "adaptive-agendas", label: "adaptive-agendas" };
 const STORY_POLISH: Record<keyof StoryPolish, Covered> = { mode: "story-polish", narration: "story-polish" };
 const OUTCOME: Record<keyof OutcomeKey, Covered> = { key: "outcome", heritage_text: "outcome" };
 const CARRY: Record<keyof CarryFrom, Covered> = { story: "carry-from", mode: "carry-from", map: "carry-from", replay_map: "carry-from", previously: "carry-from", default: "carry-from" };
@@ -106,8 +118,13 @@ const QUEST: Record<keyof Quest, Covered> = {
   id: "quests", title: "quests", kind: { none: "always side: the main line is the checkpoint graph" }, visible_when: "quests", offered_when: "quests", done_when: "quests",
   failed_when: "quests", steps: "quests", requires: "quests", progress: "quests", labels: "quests", giver: "quests", author_note: { none: "author copy, never shown; in the quests section" },
   reward: "quests", promise: "quests", recap: "consequences", recap_when: "consequences", resolutions: "quest-resolutions", precedence: "quest-resolutions",
-  hold_when_ambiguous: "quest-resolutions",
+  hold_when_ambiguous: "quest-resolutions", stakes: "situations", stakeholders: "situations", discoveries: "situations", pressures: "quest-pressures",
 };
+const QUEST_STAKEHOLDER: Record<keyof QuestStakeholder, Covered> = { who: "situations", wants: "situations" };
+const QUEST_PRESSURE: Record<keyof QuestPressure, Covered> = {
+  id: "quest-pressures", label: "quest-pressures", max: "quest-pressures", advance: "quest-pressures", recede: "quest-pressures", at: "quest-pressures", visible_when: "quest-pressures",
+};
+const PRESSURE_THRESHOLD: Record<keyof PressureThreshold, Covered> = { value: "quest-pressures", label: "quest-pressures", set: "quest-pressures", effects: "quest-pressures" };
 const QUEST_STEP: Record<keyof QuestStep, Covered> = {
   text: { none: "the step's player line" }, done_when: "quests", failed_when: "quests", visible_when: "quests", progress: "quests", optional: "quests", alternative_of: "quests",
 };
@@ -118,12 +135,14 @@ const QUEST_CONSEQUENCE: Record<keyof QuestConsequence, Covered> = {
   id: "quest-consequences", when: "quest-consequences", set: "quest-consequences", effects: "quest-consequences", label: "quest-consequences", visible_when: "quest-consequences",
 };
 const TABLES: Array<[string, Record<string, Covered>]> = [
-  ["quests[]", QUEST], ["quests[].steps[]", QUEST_STEP], ["quests[].resolutions[]", QUEST_RESOLUTION], ["quests[].resolutions[].consequences[]", QUEST_CONSEQUENCE],
+  ["quests[]", QUEST], ["quests[].steps[]", QUEST_STEP], ["quests[].stakeholders[]", QUEST_STAKEHOLDER], ["quests[].pressures[]", QUEST_PRESSURE],
+  ["quests[].pressures[].at[]", PRESSURE_THRESHOLD], ["quests[].resolutions[]", QUEST_RESOLUTION], ["quests[].resolutions[].consequences[]", QUEST_CONSEQUENCE],
   ["checkpoints[].talk_control", TALK_CONTROL], ["talk_defaults", TALK_DEFAULTS], ["backdrop", BACKDROP], ["backdrop.layers[]", BACKDROP_LAYER], ["checkpoints[].effects.npc_replies[]", NPC_REPLY],
   ["polish", STORY_POLISH],
   ["roster[].cues[]", CUE], ["roster[].topics[]", TOPIC], ["roster[].topics[].tiers[]", TIER], ["norms[]", NORM], ["echoes[]", ECHO],
   ["outcome[]", OUTCOME], ["carry_from", CARRY], ["carry_from.map[]", CARRY_MAP],
-  ["codex", CODEX], ["codex.entry", CODEX_ENTRY], ["codex.fact", CODEX_FACT], ["roster[].commitments[]", COMMITMENT], ["codex.return", CODEX_RETURN],
+  ["codex", CODEX], ["codex.entry", CODEX_ENTRY], ["codex.fact", CODEX_FACT], ["roster[].commitments[]", COMMITMENT], ["roster[].agenda[]", AGENDA], ["roster[].agenda[].steps[]", AGENDA_STEP],
+  ["roster[].agenda[].methods[]", AGENDA_METHOD], ["roster[].agenda[].ends[]", AGENDA_END], ["codex.return", CODEX_RETURN],
   ["observations[]", OBSERVATION], ["observations[].passive", OBSERVATION_PASSIVE],
   ["poses", POSES], ["pose", POSE], ["pose.keypoints", POSE_KEYS], ["pose.when", POSE_WHEN], ["sprites", MEMBER_POSES], ["stage.member", STAGE_MEMBER], ["card.field", CARD_FIELD], ["card.region", REGION],
   ["story", STORY], ["checkpoints[]", CHECKPOINT], ["checkpoints[].effects", EFFECTS], ["transitions[]", TRANSITION], ["roster[]", ROSTER], ["qualities[]", QUALITY],

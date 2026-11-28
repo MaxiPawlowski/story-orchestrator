@@ -45,6 +45,8 @@ export interface ContainsSpec {
   scope?: 'golden' | 'live';
   /** v2.8 35: a needle is a whole term unless listed here as `prefix` (word start, today's v1 contains rule). */
   modes?: Record<string, TermMode>;
+  /** v3.0 66 (decided for the owner 2026-11-28): `any` = the facts expectation holds in any memory tier (FACT or MEMORY lines). */
+  tier?: 'any';
 }
 
 /** Shared shape for the free-text tiers: a floor on how many lines, and words that must (not) appear. */
@@ -361,7 +363,7 @@ export function scoreLiveFixture(fixture: LiveFixtureInput, live: LiveFixtureOut
   const rows = [...(live.factLines ?? live.facts ?? []), ...(live.memory ?? []), ...(live.arcs ?? []), ...(live.epistemic ?? []), ...(live.ledger ?? [])];
   const tiers = [
     { tier: 'deltas' as const, scored: true, pass, detail: `expected=[${expectedNorm.join(', ')}] live=[${liveNorm.join(', ')}]` },
-    scoreContains('facts', fixture.expected.facts, live.facts ?? []),
+    scoreContains('facts', fixture.expected.facts, fixture.expected.facts?.tier === 'any' ? [...(live.facts ?? []), ...(live.memory ?? [])] : live.facts ?? []),
     scoreRejected(fixture.expected.rejected, live.rejected ?? []),
     scoreContains('memory', fixture.expected.memory, live.memory ?? []),
     scoreContains('arcs', fixture.expected.arcs, live.arcs ?? []),

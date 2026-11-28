@@ -1,6 +1,7 @@
-import { checkpointWorldInfo, gatedWorldInfo, LORE_UNTIL_CHAPTER, loreAlongPath, type Story } from "@engine/index";
+import { checkpointWorldInfo, gatedWorldInfo, LORE_UNTIL_CHAPTER, loreAlongPath, readWorldInfoEffect, type Story } from "@engine/index";
+import { PLACE_LORE_PINNED_MAX } from "@engine/loreBindingSchema";
 
-type LoreCode = "world-info-until-unknown" | "lore-path-over-budget";
+type LoreCode = "world-info-until-unknown" | "lore-path-over-budget" | "lore-while-shared-entry" | "place-lore-over-cap";
 
 export const LORE_PATH_BUDGET_TOKENS = 2500;
 export const LORE_PATH_VISITS = 4000;
@@ -9,6 +10,8 @@ export const LORE_PATH_KEYWORD_PICKS = 8;
 export const LORE_LIFETIME_CONSEQUENCES: Record<LoreCode, string> = {
   "world-info-until-unknown": "This lore never ends where you meant: no checkpoint has that id, so it stays on until a checkpoint switches it off.",
   "lore-path-over-budget": "Lore switched on along this path is larger than the lore budget, so it crowds older chat history out of the prompt in a long chat.",
+  "lore-while-shared-entry": "While this gate holds it overrides what the path did to the entry, and when it stops the path's switch shows again, so the entry can flip at an odd moment.",
+  "place-lore-over-cap": "At most three entries of a place are added to a reply, so the entries after the third that always apply are never added.",
 };
 
 export interface LoreTokenEntry {
@@ -89,8 +92,31 @@ export function lorePathPeak(draft: Story, entries: (lorebook: string) => readon
   return peak;
 }
 
+const checkLoreWhileShared = ({ draft, push }: LoreRun) => {
+  const rows = Array.isArray(draft.lore_while) ? draft.lore_while : [];
+  if (!rows.length) return;
+  const elsewhere = new Map([...gatedWorldInfo([{ ...draft, lore_while: undefined }])].map(([book, comments]) => [fold(book), new Set([...comments].map(fold))]));
+  rows.forEach((row, index) => {
+    const { enable, disable } = readWorldInfoEffect(row?.world_info);
+    const shared = [...enable, ...disable].flatMap((ref) => ref.comments.filter((comment) => elsewhere.get(fold(ref.lorebook))?.has(fold(comment))));
+    if (shared.length) push("lore-while-shared-entry", "warning", `lore_while.${String(index)}.world_info`,
+      `lore_while '${String(row?.id ?? index)}' switches ${[...new Set(shared)].map((comment) => `'${comment}'`).join(", ")}, which a checkpoint, quest or agenda step also switches`);
+  });
+};
+
+const checkPlaceLoreCap = ({ draft, push }: LoreRun) => {
+  Object.entries(draft.requirements?.place_lore ?? {}).forEach(([place, binding]) => {
+    if (!Array.isArray(binding)) return;
+    const always = binding.filter((entry) => !entry?.when).length;
+    if (always > PLACE_LORE_PINNED_MAX) push("place-lore-over-cap", "warning", `requirements.place_lore.${place}`,
+      `${String(always)} entries of '${place}' have no when; only the first ${String(PLACE_LORE_PINNED_MAX)} are added`);
+  });
+};
+
 export function checkLoreLifetime(run: LoreRun) {
   const { draft, context, push } = run;
+  checkLoreWhileShared(run);
+  checkPlaceLoreCap(run);
   const ids = new Set(draft.checkpoints.map((checkpoint) => checkpoint.id));
   draft.checkpoints.forEach((checkpoint, index) => {
     checkpointWorldInfo(checkpoint).enable.forEach((ref, position) => {

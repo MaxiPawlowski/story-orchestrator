@@ -27,7 +27,7 @@ Where the guide says "the reading model" it means the memory model that reads th
 
 ## Story fields
 
-Every field a story can carry: 81 topics on 8 pages, from the story as a whole down to the game layer.
+Every field a story can carry: 88 topics on 8 pages, from the story as a whole down to the game layer.
 
 - [The story as a whole](fields/story.md)
   - [Story feature policies](fields/story.md#feature-policies) (`feature-policies`)
@@ -45,6 +45,7 @@ Every field a story can carry: 81 topics on 8 pages, from the story as a whole d
   - [Speaker direction](fields/characters.md#talk-control) (`talk-control`)
   - [Pacing profiles and speech budget](fields/characters.md#talk-pacing) (`talk-pacing`)
   - [Character life](fields/characters.md#character-life) (`character-life`)
+  - [Adaptive agendas](fields/characters.md#adaptive-agendas) (`adaptive-agendas`)
   - [Factions and standing](fields/characters.md#factions) (`factions`)
   - [Rumors and gossip](fields/characters.md#rumors) (`rumors`)
   - [Relationship labels](fields/characters.md#relationship-labels) (`relationship-labels`)
@@ -73,6 +74,7 @@ Every field a story can carry: 81 topics on 8 pages, from the story as a whole d
   - [Narrator guidance](fields/scene-effects.md#guidance) (`guidance`)
   - [Author's note](fields/scene-effects.md#author-note) (`author-note`)
   - [Beat lore](fields/scene-effects.md#world-info) (`world-info`)
+  - [Lore while a gate holds](fields/scene-effects.md#lore-while) (`lore-while`)
   - [Preset](fields/scene-effects.md#preset) (`preset`)
   - [Background](fields/scene-effects.md#background) (`background`)
   - [Stage transition](fields/scene-effects.md#stage-transition) (`stage-transition`)
@@ -89,6 +91,7 @@ Every field a story can carry: 81 topics on 8 pages, from the story as a whole d
   - [Branches that follow the player](fields/moving-on.md#branching) (`branching`)
   - [Living stories](fields/moving-on.md#living-director) (`living-director`)
   - [Scene test](fields/moving-on.md#scene-test) (`scene-test`)
+  - [What the world answers now](fields/moving-on.md#director-candidates) (`director-candidates`)
 - [Lore and memory](fields/lore-and-memory.md)
   - [Curator scope](fields/lore-and-memory.md#stagecraft) (`stagecraft`)
   - [Lore select](fields/lore-and-memory.md#lore-select) (`lore-select`)
@@ -107,7 +110,11 @@ Every field a story can carry: 81 topics on 8 pages, from the story as a whole d
   - [Quests and milestones](fields/game-layer.md#quests) (`quests`)
   - [Quest resolutions](fields/game-layer.md#quest-resolutions) (`quest-resolutions`)
   - [Quest consequences](fields/game-layer.md#quest-consequences) (`quest-consequences`)
+  - [Quest situations](fields/game-layer.md#situations) (`situations`)
+  - [Quest pressures](fields/game-layer.md#quest-pressures) (`quest-pressures`)
+  - [Situation recipes](fields/game-layer.md#situation-recipes) (`situation-recipes`)
   - [Checks](fields/game-layer.md#checks) (`checks`)
+  - [Check costs, advantage and pushes](fields/game-layer.md#check-dice) (`check-dice`)
   - [Offers](fields/game-layer.md#offers) (`offers`)
   - [Stats and story panels](fields/game-layer.md#widgets) (`widgets`)
   - [Clue walls and maps](fields/game-layer.md#clues-and-maps) (`clues-and-maps`)

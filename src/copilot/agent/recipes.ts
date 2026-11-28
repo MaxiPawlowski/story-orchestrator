@@ -37,7 +37,9 @@ export const RECIPES = {
     topics: ["quests", "quest-resolutions", "quest-consequences", "qualities", "gates", "widgets"],
     steps: [
       { tool: "readGuide", does: "read the quests and quest-resolutions topics; ask who wants what, what can be found out, and what happens if the player ignores it" },
+      { tool: "readSituation", does: "situation recipes are starting points, never a quota: ask which fits, if any", optional: true },
       { tool: "readStory", does: "see the qualities, cast and beats the quest can lean on" },
+      { tool: "applySituation", does: "start from the chosen one, then rename its invented content", optional: true },
       { tool: "addQuality", does: "one extractor quality per thing the player does or how (freed, paid, used force), each with a rubric; code qualities for what consequences set" },
       { tool: "setQuests", does: "visible_when (the acceptance), steps, then the 2-4 resolutions that matter (a guide, not a quota): labels, "
         + "precedence when two can hold, consequences with their method clause" },

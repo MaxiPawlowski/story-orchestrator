@@ -1,12 +1,14 @@
 import { progressQualityForAnchor } from "./convergence";
 import { questLatchesMoved, questLatchKeys } from "./quests";
 import {
-  CLOCK_MOVED_KEY, CLOCK_STORY_TIME_KEY, TIME_REACHED_PREFIX, TURN_OOC_KEY, agendaChapterKey, agendaRepeatsKey, agendaStepKey, agendaWaitKey, clockStart, isCodexKey,
-  isObservationKey, isStoryTimeKey, moodAgeKey, moodSceneKey, moodWasKey, isCommitKey, isFactionKey, isLabelKey, type NormalizedStory,
+  CLOCK_MOVED_KEY, CLOCK_STORY_TIME_KEY, TIME_REACHED_PREFIX, TURN_OOC_KEY, agendaChapterKey, agendaEndKey, agendaLeftKey, agendaMethodKey, agendaRepeatsKey, agendaStepKey,
+  agendaWaitKey, clockStart, isCodexKey, methodRepeatsKey, methodStepKey,
+  isObservationKey, isPressureKey, isStoryTimeKey, moodAgeKey, moodSceneKey, moodWasKey, isCommitKey, isFactionKey, isLabelKey, type NormalizedStory,
 } from "./schema";
 import { PLAYER_TURNS_KEY } from "./stretch";
 import { isCueKey, isTopicKey } from "./cueKeys";
 import { checkRolledKeys } from "./storyChecks";
+import { checkPushedKeys } from "./checkPush";
 import { gameLayer } from "./validate/gameLayer";
 import { isActCountKey, isActLogKey } from "./socialActs";
 
@@ -30,6 +32,16 @@ const isHeritage = (key: string): boolean => key.startsWith("heritage_");
 
 const mood = (story: NormalizedStory) => (story.life?.members ?? []).filter((member) => member.mood).flatMap((member) => [moodAgeKey(member.id), moodSceneKey(member.id), moodWasKey(member.id)]);
 
+const stepKeys = (story: NormalizedStory) => agendas(story).flatMap(({ member, agenda }) => [
+  agendaStepKey(member, agenda.id), agendaRepeatsKey(member, agenda.id),
+  ...(agenda.methods ?? []).flatMap((method) => [methodStepKey(member, agenda.id, method.id), methodRepeatsKey(member, agenda.id, method.id)]),
+]);
+
+const methodKeys = (story: NormalizedStory) => agendas(story).flatMap(({ member, agenda }) => [
+  ...(agenda.methods?.length ? [agendaMethodKey(member, agenda.id), ...agenda.methods.map((method) => agendaLeftKey(member, agenda.id, method.id))] : []),
+  ...(agenda.ends?.length ? [agendaEndKey(member, agenda.id)] : []),
+]);
+
 const lifePacing = (story: NormalizedStory) => [...mood(story), ...agendas(story).flatMap(({ member, agenda }) => [agendaWaitKey(member, agenda.id), agendaChapterKey(member, agenda.id)])];
 
 const prefixMoved = (match: (key: string) => boolean, before: Values, after: Values): boolean =>
@@ -49,8 +61,13 @@ export const ROLLBACK_DETECTORS: readonly RollbackDetector[] = [
   },
   {
     id: "life-steps",
-    keys: (story) => agendas(story).flatMap(({ member, agenda }) => [agendaStepKey(member, agenda.id), agendaRepeatsKey(member, agenda.id)]),
+    keys: stepKeys,
     moved: (story, before, after) => Boolean(story.life && gameLayer()?.life.lifeMoved(story, before, after)),
+  },
+  {
+    id: "life-methods",
+    keys: methodKeys,
+    moved: (story, before, after) => methodKeys(story).some((key) => before[key] !== after[key]),
   },
   {
     id: "life-pacing",
@@ -70,6 +87,7 @@ export const ROLLBACK_DETECTORS: readonly RollbackDetector[] = [
     },
   },
   byPrefix("factions", isFactionKey, (story) => Boolean(story.factions?.length)),
+  byPrefix("situations", isPressureKey, (story) => Boolean(story.quests?.some((quest) => quest.pressures?.length))),
   byPrefix("relationship-labels", isLabelKey, lived),
   byPrefix("commitments", isCommitKey, lived),
   byPrefix("cues", isCueKey, lived),
@@ -77,6 +95,7 @@ export const ROLLBACK_DETECTORS: readonly RollbackDetector[] = [
   byPrefix("heritage", isHeritage),
   byPrefix("social-acts", isActLogKey, lived),
   { id: "check-attempts", keys: checkRolledKeys, moved: (story, before, after) => checkRolledKeys(story).some((key) => before[key] !== after[key]) },
+  { id: "check-pushes", keys: checkPushedKeys, moved: (story, before, after) => checkPushedKeys(story).some((key) => before[key] !== after[key]) },
 ];
 
 export const ROLLBACK_EXEMPT: readonly RollbackExemption[] = [

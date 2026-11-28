@@ -8,7 +8,9 @@ import { livingChapters } from "@generation/living/frontier";
 import { planChapter, suggestedTension, usesLivingChapters } from "@generation/living/plan";
 import type { DirectorInput } from "@generation/living/prompt";
 import { sceneSignal, type SceneTestRecord } from "@generation/living/sceneTest";
+import type { DirectorCandidate } from "@generation/living/candidates";
 import type { LivingInputs } from "./livingInputs";
+import { situationsOn } from "./situationSwitch";
 
 export { livingExportId, projectLivingExport } from "@generation/living/export";
 
@@ -23,11 +25,16 @@ export interface DirectNextInput {
   signal?: AbortSignal;
   debugResponse: string | null;
   sceneTest?: SceneTestRecord | null;
+  choice?: DirectorCandidate | null;
   leads?: boolean;
   judgeCritic?: DirectorJudge;
 }
 
 const MAX_PLANS = 8;
+
+const situationLines = (story: NormalizedStory, state: EngineState, scrub: (text: string) => string): string[] =>
+  (situationsOn() && story.quests?.some((quest) => quest.stakes || quest.stakeholders?.length)
+    ? (gameLayer()?.situations.situationDirectorLines(story, state.blackboard.values) ?? []).map((line) => scrub(line).trim()).filter(Boolean) : []);
 
 export function directorInput(input: DirectNextInput): DirectorInput {
   const { story, state, inputs, frontierId } = input;
@@ -49,6 +56,7 @@ export function directorInput(input: DirectNextInput): DirectorInput {
       ...(latched[quality.key] ? { latched: true } : {}),
     }));
   const standing = story.factions?.length ? gameLayer()?.factions.factionDirectorLines(story, state.blackboard.values) ?? [] : [];
+  const situations = situationLines(story, state, inputs.scrub);
   const scene = sceneSignal(input.sceneTest ?? null);
   const path = state.visitedPath.filter((id) => story.checkpointById[id]?.type === "anchor" || id === LIVING_OPENING_ID).map((id) => story.checkpointById[id]?.name ?? id);
   return {
@@ -64,6 +72,7 @@ export function directorInput(input: DirectNextInput): DirectorInput {
     resolvedThreads: inputs.resolvedThreads,
     plans: [...plans, ...inputs.plans].slice(0, MAX_PLANS),
     ...(standing.length ? { standing } : {}),
+    ...(situations.length ? { situations } : {}),
     refused: inputs.refused,
     qualities,
     tension: { suggested: suggestedTension(story, plan.anchorsInChapter), current: inputs.tension },
@@ -71,6 +80,7 @@ export function directorInput(input: DirectNextInput): DirectorInput {
     ending: { finalAllowed: false, finalRequired: false },
     ...(scene ? { sceneTest: scene } : {}),
     ...(input.leads ? { leads: true } : {}),
+    ...(input.choice ? { choice: { id: input.choice.id, text: input.choice.text } } : {}),
   };
 }
 

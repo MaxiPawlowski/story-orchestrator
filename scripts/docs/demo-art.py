@@ -1,6 +1,6 @@
 """Synthetic showcase art for the demo story (plan 46 W4), rendered on the local ComfyUI.
 
-Usage: python -I scripts/docs/demo-art.py <step> [--force]
+Usage: python -I scripts/docs/demo-art.py <step> [--force] [--only=<name>/<frame or expression>,...]
   chars        base full-body cut-outs (Qwen-Image-2512 + BiRefNet toonout)
   looks        look changes, torso inpainted over the base (face untouched)
   poses        pose variants (text to image, same character text and seed)
@@ -8,6 +8,7 @@ Usage: python -I scripts/docs/demo-art.py <step> [--force]
   expressions  happy / angry / worried, face inpainted over each bust
   frames       blink + 4 mouth shapes (talk, talk2, mouth_o, mouth_wide) per bust, masked to the rig's eyes/mouth
                (needs published busts and rigs: publish, demo-rigs.mjs, frames, publish again)
+  mouths       mouth-only pass over chosen expressions (EXPRESSION_MOUTHS), brows and eyes kept
   publish      compressed files + sidecars into docs/guide/assets/showcase/, demo.json for the animated-character page
   all          every step in order
 Scene backgrounds come from the shared plan 45 set (docs/guide/assets/showcase/backdrops/), not from here.
@@ -245,8 +246,10 @@ def with_cutout(graph):
     return graph
 
 
-def inpaint_graph(positive, seed, image_name, mask_name, denoise):
+def inpaint_graph(positive, seed, image_name, mask_name, denoise, negative=None):
     graph = base_graph(positive, seed, 64, 64, denoise, latent=["15", 0])
+    if negative:
+        graph["6"]["inputs"]["text"] = f"{NEGATIVE}, {negative}"
     del graph["7"]
     graph["13"] = {"class_type": "LoadImage", "inputs": {"image": image_name}}
     graph["14"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["13", 0], "vae": ["3", 0]}}
@@ -517,13 +520,30 @@ FRAME_EDITS = {
 }
 FRAME_DENOISE = {"blink": 1.0}
 FRAME_DENOISE_DEFAULT = 0.55
+FRAME_TUNING = {
+    ("tobin", "talk"): {"text": "mouth clearly open below the white moustache as if speaking, dark mouth interior visible, lower lip dropped, no second mouth", "denoise": 0.7, "mask_down": 1.4},
+    ("tobin", "talk2"): {"text": "mouth half open below the white moustache as if mid-word, dark red-brown mouth interior with a hint of tongue, smaller than a shout, no second mouth", "negative": "fangs, blue, black hole", "denoise": 0.7, "mask_down": 1.4, "seed_add": 3},
+    ("tobin", "mouth_o"): {"text": "mouth in a round open oh shape below the white moustache, dark round mouth opening clearly visible, no second mouth", "denoise": 0.7, "mask_down": 1.4},
+    ("wren", "talk2"): {"text": "lips parted sideways in a slight smile as if speaking, top edge of the upper teeth just visible, no second mouth", "denoise": 0.6},
+    ("june", "mouth_wide"): {"text": "mouth slightly open and stretched wide as if saying ee, even rounded upper teeth just visible, no second mouth", "negative": "fangs, sharp teeth, pointed canines, vampire teeth", "seed_add": 1},
+}
+EXPRESSION_MOUTHS = {
+    ("wren", "angry"): "a tight flat angry mouth, lips pressed together in a hard line, mouth closed",
+    ("wren", "worried"): "a small downturned worried frown, corners of the mouth pulled down, lips closed",
+}
+EXPRESSION_MOUTH_NEGATIVE = "teeth, open mouth, smile"
+ONLY = set()
+
+
+def wanted(name, item):
+    return not ONLY or f"{name}/{item}" in ONLY
 
 
 def rig_of(name):
     return json.load(open(os.path.join(PAGE, "rigs", f"{name}.rig.json"), encoding="utf-8"))["rig"]
 
 
-def frame_mask(size, rig, key):
+def frame_mask(size, rig, key, down=1.0):
     mask = Image.new("L", size, 0)
     draw = ImageDraw.Draw(mask)
     if key == "blink":
@@ -535,7 +555,7 @@ def frame_mask(size, rig, key):
     else:
         area = rig["mouth"]["area"]
         rx, ry = area["rx"] * 1.6, max(area["ry"], area["rx"] * 0.5) * 1.6
-        draw.ellipse((area["cx"] - rx, area["cy"] - ry * 0.8, area["cx"] + rx, area["cy"] + ry * 1.2), fill=255)
+        draw.ellipse((area["cx"] - rx, area["cy"] - ry * 0.8, area["cx"] + rx, area["cy"] + ry * 1.2 * down), fill=255)
     return mask.filter(ImageFilter.GaussianBlur(3))
 
 
@@ -550,10 +570,14 @@ def step_frames(force):
             rig = rig_of(name)
             for frame, text in FRAME_EDITS.items():
                 target = raw_path("frames", f"{name}-{frame}.png")
-                if os.path.exists(target) and not force:
+                if not wanted(name, frame) or (os.path.exists(target) and not force):
                     continue
                 log(f"frame {name}/{frame}")
-                mask = frame_mask(bust.size, rig, frame)
+                tune = FRAME_TUNING.get((key, frame), {})
+                text = tune.get("text", text)
+                denoise = tune.get("denoise", FRAME_DENOISE.get(frame, FRAME_DENOISE_DEFAULT))
+                seed = member["seed"] + 23 + tune.get("seed_add", 0)
+                mask = frame_mask(bust.size, rig, frame, tune.get("mask_down", 1.0))
                 work, big = bust, mask
                 if bust.width < 768:
                     work = bust.resize((bust.width * 2, bust.height * 2), Image.LANCZOS)
@@ -561,13 +585,49 @@ def step_frames(force):
                 image_name = upload(flatten(work), f"so-demo-{name}-frame-base.png")
                 mask_name = upload(Image.merge("RGB", (big, big, big)), f"so-demo-{name}-{frame}-mask.png")
                 positive = f"close-up face of {member['face']}, {text}. Same character, same art style and colours. clean anime visual novel character art, soft cel shading, crisp line art"
-                rendered, prompt_id = run(inpaint_graph(positive, member["seed"] + 23, image_name, mask_name, FRAME_DENOISE.get(frame, FRAME_DENOISE_DEFAULT)), "10")
+                rendered, prompt_id = run(inpaint_graph(positive, seed, image_name, mask_name, denoise, tune.get("negative")), "10")
                 rendered = rendered.convert("RGBA").resize(bust.size, Image.LANCZOS)
                 merged = Image.composite(rendered, bust, mask)
                 merged.putalpha(bust.split()[3])
                 merged.save(target)
-                sidecar(target, {"kind": "frame", "member": member["name"], "look": look, "frame": frame, "from": f"characters/{name}.png", "prompt": positive,
-                                 "seed": member["seed"] + 23, "denoise": FRAME_DENOISE.get(frame, FRAME_DENOISE_DEFAULT), "mask": "rig eyes (blink) or rig mouth area", "prompt_id": prompt_id})
+                info = {"kind": "frame", "member": member["name"], "look": look, "frame": frame, "from": f"characters/{name}.png", "prompt": positive,
+                        "seed": seed, "denoise": denoise, "mask": "rig eyes (blink) or rig mouth area", "prompt_id": prompt_id}
+                if tune.get("negative"):
+                    info["negative"] = f"{NEGATIVE}, {tune['negative']}"
+                if tune.get("mask_down"):
+                    info["mask"] = f"rig mouth area, {tune['mask_down']}x deeper below the mouth"
+                sidecar(target, info)
+
+
+def step_mouths(force):
+    for (key, expression), text in EXPRESSION_MOUTHS.items():
+        if not wanted(key, expression):
+            continue
+        target = raw_path("expressions", f"{key}-{expression}.png")
+        info_path = target + ".json"
+        info = json.load(open(info_path, encoding="utf-8")) if os.path.exists(info_path) else {}
+        if not os.path.exists(target) or (info.get("mouth_pass") and not force):
+            continue
+        log(f"mouth {key}/{expression}")
+        member = CAST[key]
+        face = Image.open(target).convert("RGBA")
+        mask = frame_mask(face.size, rig_of(key), "mouth")
+        work, big = face, mask
+        if face.width < 768:
+            work = face.resize((face.width * 2, face.height * 2), Image.LANCZOS)
+            big = mask.resize(work.size)
+        image_name = upload(flatten(work), f"so-demo-{key}-{expression}-mouth-base.png")
+        mask_name = upload(Image.merge("RGB", (big, big, big)), f"so-demo-{key}-{expression}-mouth-mask.png")
+        positive = f"close-up face of {member['face']}, with {text}. Same character, same art style and colours. clean anime visual novel character art, soft cel shading, crisp line art"
+        seed = member["seed"] + 31
+        rendered, prompt_id = run(inpaint_graph(positive, seed, image_name, mask_name, FRAME_DENOISE_DEFAULT, EXPRESSION_MOUTH_NEGATIVE), "10")
+        rendered = rendered.convert("RGBA").resize(face.size, Image.LANCZOS)
+        merged = Image.composite(rendered, face, mask)
+        merged.putalpha(face.split()[3])
+        merged.save(target)
+        info["mouth_pass"] = {"prompt": positive, "negative": f"{NEGATIVE}, {EXPRESSION_MOUTH_NEGATIVE}", "seed": seed, "denoise": FRAME_DENOISE_DEFAULT,
+                              "mask": "rig mouth area only (brows and eyes kept)", "prompt_id": prompt_id}
+        sidecar(target, info)
 
 
 def git_head():
@@ -580,7 +640,7 @@ def publish_sidecar(path, raw_file, extra):
     if raw_file and os.path.exists(raw_file + ".json"):
         raw_info = json.load(open(raw_file + ".json", encoding="utf-8"))
     info = {"build": git_head(), "licence": LICENCE, "source": "scripts/docs/demo-art.py on ComfyUI with the listed models (plan 46 W4)", **extra}
-    for key in ("kind", "member", "look", "pose", "expression", "frame", "prompt", "seed", "denoise", "model", "steps", "cfg", "sampler", "cutout", "built"):
+    for key in ("kind", "member", "look", "pose", "expression", "frame", "prompt", "seed", "denoise", "model", "steps", "cfg", "sampler", "cutout", "built", "negative", "mask", "mouth_pass"):
         if key in raw_info and key not in info:
             info[key] = raw_info[key]
     with open(path + ".json", "w", encoding="utf-8", newline="\n") as handle:
@@ -651,7 +711,7 @@ def step_publish(force):
     log("published; now run node scripts/docs/demo-rigs.mjs")
 
 
-STEPS_IN_ORDER = {"chars": step_chars, "looks": step_looks, "poses": step_poses, "busts": step_busts, "expressions": step_expressions, "frames": step_frames, "publish": step_publish}
+STEPS_IN_ORDER = {"chars": step_chars, "looks": step_looks, "poses": step_poses, "busts": step_busts, "expressions": step_expressions, "frames": step_frames, "mouths": step_mouths, "publish": step_publish}
 
 
 def main():
@@ -660,6 +720,9 @@ def main():
         print(__doc__)
         return 2
     force = "--force" in args
+    for arg in args:
+        if arg.startswith("--only="):
+            ONLY.update(item for item in arg[len("--only="):].split(",") if item)
     step = args[0]
     for name, fn in STEPS_IN_ORDER.items():
         if step in (name, "all"):

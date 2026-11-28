@@ -1,4 +1,4 @@
-import { ApplyQueue, appliedKeys, type AppliedKey, type ApplyQueueEntry, type QueueDrainResult } from "./applyQueue";
+import { ApplyQueue, appliedKeys, type ApplyQueueEntry, type QueueDrainResult } from "./applyQueue";
 import { Blackboard, type BlackboardSnapshot } from "./blackboard";
 import { applyTransitionProgress, progressQualityForAnchor } from "./convergence";
 import { gateKeys } from "./gates";
@@ -10,24 +10,8 @@ import { gameLayer } from "./validate/gameLayer";
 import { actPass } from "./socialActs";
 import { rollbackMoved } from "./rollbackDetectors";
 
-export interface DerivedQualityView {
-  boundary: number;
-  activeCheckpointId: string;
-  checkpointStartedBoundary: number;
-  checkpointStartedMessageId: number;
-  lastMessageId: number;
-  values: Readonly<Record<string, PrimitiveValue>>;
-  versions?: Readonly<Record<string, number>>;
-  applied?: Readonly<Record<string, AppliedKey>>;
-  offers?: import("./life/offers").OfferEvidence;
-}
-
-export interface EntryView {
-  boundary: number;
-  lastMessageId: number;
-  activeCheckpointId: string;
-  values: Readonly<Record<string, PrimitiveValue>>;
-}
+export type { DerivedQualityView, EntryView } from "./engineViews";
+import type { DerivedQualityView, EntryView } from "./engineViews";
 
 export interface EngineHost {
   now(): number;
@@ -144,11 +128,13 @@ export class StoryEngine {
   private readonly snapshots = new Map<number, EngineState>();
   private readonly boundaryLog: BoundaryLogEntry[] = [];
   private readonly advanceCallbacks = new Set<(transition: NormalizedTransition) => void>();
-
   private questSwitch: () => boolean = () => true;
+  private agendaSwitch: () => boolean = () => true;
+  private pressureSwitch: () => boolean = () => true;
   constructor(private readonly host: EngineHost = DEFAULT_HOST) {}
   useQuestSwitch(read: () => boolean): void { this.questSwitch = read; }
-
+  useAgendaSwitch(read: () => boolean): void { this.agendaSwitch = read; }
+  usePressureSwitch(read: () => boolean): void { this.pressureSwitch = read; }
   hydrateRepair: string | null = null;
 
   loadStory(normalized: NormalizedStory, seed: Readonly<Record<string, PrimitiveValue>> = {}): void {
@@ -269,8 +255,8 @@ export class StoryEngine {
     this.chatLength = normalizedContext.chatLength;
     blackboard.setWriteBoundary(this.boundary + 1, normalizedContext.lastMessageId);
     const queue = actPass(story, this.queue.drainAtBoundary(blackboard), this.boundary + 1, blackboard);
-    this.refreshMechanicalQualities(appliedKeys(queue, normalizedContext.lastMessageId), this.boundary + 1);
-    this.latchPass(this.boundary + 1);
+    this.refreshMechanicalQualities(appliedKeys(queue, normalizedContext.lastMessageId), this.boundary + 1, before.lastMessageId);
+    this.latchPass(this.boundary + 1, "first");
 
     const outgoing = story.outgoingByCheckpoint[this.activeCheckpointId] ?? [];
     const evaluated = blackboard.snapshot().values;
@@ -289,7 +275,7 @@ export class StoryEngine {
       effects = checkpoint?.effects ?? null;
       applyCardEntry(story, this.activeCheckpointId, blackboard, this.boundary + 1);
       this.entryPass(this.boundary + 1, normalizedContext.lastMessageId);
-      this.latchPass(this.boundary + 1);
+      this.latchPass(this.boundary + 1, "after-entry");
       this.advanceCallbacks.forEach((callback) => callback(fired));
     }
 
@@ -342,7 +328,7 @@ export class StoryEngine {
     this.stagedFrom = this.visitedPath.length - 1;
     applyCardEntry(story, id, this.requireBlackboard(), this.boundary + 1);
     this.entryPass(this.boundary + 1, normalizedContext.lastMessageId);
-    this.latchPass(this.boundary + 1);
+    this.latchPass(this.boundary + 1, "first");
     this.boundary += 1;
     const after = this.serialize();
     this.boundaryLog.push({ at: this.host.now(), boundary: this.boundary, before, after, fired: null, source: "manual", context: normalizedContext, queue, evaluated: null });
@@ -478,7 +464,7 @@ export class StoryEngine {
     return () => this.advanceCallbacks.delete(callback);
   }
 
-  private refreshMechanicalQualities(applied: DerivedQualityView["applied"], boundary: number): void {
+  private refreshMechanicalQualities(applied: DerivedQualityView["applied"], boundary: number, windowFrom: number): void {
     const story = this.requireStory();
     const blackboard = this.requireBlackboard();
     if (story.qualityByKey.message_count?.source === "code") {
@@ -492,8 +478,8 @@ export class StoryEngine {
     }
     const view = {
       boundary: this.boundary, activeCheckpointId: this.activeCheckpointId, checkpointStartedBoundary: this.checkpointStartedBoundary,
-      checkpointStartedMessageId: this.checkpointStartedMessageId, lastMessageId: this.lastMessageId, values: blackboard.entries(),
-      versions: blackboard.snapshot().versions, applied, offers: this.host.offers?.(),
+      checkpointStartedMessageId: this.checkpointStartedMessageId, lastMessageId: this.lastMessageId, windowFrom, values: blackboard.entries(),
+      versions: blackboard.snapshot().versions, applied, offers: this.host.offers?.(), agendas: this.agendaSwitch(),
     };
     for (const delta of this.host.derive?.(view) ?? []) blackboard.applyDelta({ q: delta.q, v: delta.v, source: "code" });
     applyQuestResolutions(story, blackboard, boundary, this.questSwitch());
@@ -508,14 +494,14 @@ export class StoryEngine {
     for (const writer of writers) for (const delta of writer(story, view)) blackboard.applyDelta({ q: delta.q, v: delta.v, source: "code" });
   }
 
-  private latchPass(boundary: number): void {
+  private latchPass(boundary: number, phase: "first" | "after-entry"): void {
     const writers = gameLayer()?.latchWriters;
     if (!writers?.length) return;
     const story = this.requireStory();
     const blackboard = this.requireBlackboard();
     const [chance, enabled] = [this.host.chanceIds?.() ?? undefined, this.host.enabled?.() ?? undefined];
-    const view = { boundary, values: blackboard.entries(), visitedPath: this.visitedPath, activeCheckpointId: this.activeCheckpointId,
-      ...(chance ? { chance } : {}), ...(enabled ? { enabled } : {}) };
+    const view = { boundary, phase, pressures: this.pressureSwitch(), values: blackboard.entries(), visitedPath: this.visitedPath, activeCheckpointId: this.activeCheckpointId,
+      agendas: this.agendaSwitch(), ...(chance ? { chance } : {}), ...(enabled ? { enabled } : {}) };
     for (const writer of writers) for (const delta of writer(story, view)) blackboard.applyDelta({ q: delta.q, v: delta.v, source: "code" });
   }
 

@@ -104,3 +104,136 @@ Repairs come after the counts, and each repair is blind-rated before it is switc
 - D2, D3, D4 ship on by default once built, each behind its own switch, below its floor too (the owner's standing rule;
   no off-until-rated exception). This replaces "built OFF" in the rows above. Each blind rating is recorded as owed.
 - D2 builds first the repairs for the two construction families with the highest counts in D1's offline run.
+
+## Gate record
+
+### D1 + 64 E1 offline scorer, 2026-11-27 (branch `v3.0-59-d1`)
+
+- Built: `src/polish/measures.ts` (pure, no model): 12 families, counted outside quoted dialogue (quotes masked per
+  paragraph; an open quote closes at the paragraph end). 59: `contrast` (shares `not-but` with
+  `stagecraft/repetition.ts` `STOCK_CONSTRUCTIONS`, plus "not X - but Y" and "It wasn't X. It was Y."), `instead-of`,
+  `dash` (em/en, `--`), `staged-question` (listed endings, or a closing narration question to "you"), `player-echo`
+  (shared word 4-grams with the player's last line; context only, left out of the ranking), `gaze`. 64 E1: `tricolon`
+  (exactly three items, Oxford or a short plain form), `heartbeat-breath` (shares `held-breath`), `apophasis`,
+  `litotes`, `anaphora` (runs of 3+ sentences opening on the same word, articles excluded), `melodrama` (shares
+  `mix-of`). Window measure `openerVariety`. `PROSE_MEASURES_VERSION` 1. Shared patterns are imported, not copied; the
+  runtime detector still scans dialogue (65 O2: two changes).
+- Vacuous-needle guard: `vacuousNeedles()` refuses a family with no needles or a needle matching "", " ", "\n" or "-";
+  the test asserts none and catches planted ones.
+- CLI `scripts/debug/so-prose-measures.mts corpus | score <chat files> | diff <a> <b>` (counts only, never text);
+  corpus = lane group chats + archived session chats in `C:/dev/so-sessions.git` (ST chat jsonl and `chat-full-*.json`,
+  through `voiceCorpus.mts`, 65 O7), and SO's own summaries from each chat's story metadata: scene (`scene_history`
+  entries), arc summaries, chapter `summary`/`short`, canon text, chronicle eras. Deduplicated by text.
+- Not built here: the `blindRater.mts` hook that writes measures beside every rating verdict (59 D1 bullet 3). Open.
+
+#### Offline counts (`corpus --root C:/dev/so-lanes --root C:/dev/so-lanes-43e`, scorer v1)
+
+- Corpus: 4248 chats, 2404 distinct replies, 202,091 narration words; 214 summaries (120 scene, 54 arc, 10 chapter,
+  30 canon, 0 era), 15,403 narration words.
+- Replies, total (per 1,000 narration words, replies with a hit): gaze 1073 (5.309, 893); dash 911 (4.508, 637);
+  anaphora 404 (1.999, 383); melodrama 248 (1.227, 226); contrast 156 (0.772, 145); tricolon 123 (0.609, 120);
+  heartbeat-breath 71 (0.351, 61); staged-question 36 (0.178, 36); player-echo 33 (0.163, 26); litotes 10 (0.049, 10);
+  instead-of 5 (0.025, 5); apophasis 5 (0.025, 5).
+- Opener variety: mean distinct-opener ratio 0.943 over 151 chats with 2+ replies.
+- Summaries: tricolon 21 (1.363; scene 5, arc 7, chapter 3, canon 6); dash 6 (0.390; scene 1, canon 5); melodrama 6
+  (0.390; scene 5, arc 1); every other family 0.
+- D2 pick (65 §3: the two highest-count families): **gaze** and **dash**. Anaphora is third. Summaries: tricolon, dash.
+- Precision spot check (by Claude, private): gaze hits were all gaze gestures; the first tricolon rule over-counted
+  appositive doublets ("X, soft and hollow"), tightened before these counts (plain form needs a short first item and
+  1-2 word items; items never open on a clause word).
+
+#### Gates
+
+- `npm run gates:quick`: green 65.9s (typecheck, typecheck:test, lint, jest related, replay --cached).
+- `node C:/dev/backups/story-orchestrator/heavy.mjs p59d1 -- npm run gates -- --jobs=1` on `4725a0029` (no `--resume`,
+  Storybook included): all green in 880.3s (test:replay, test-storybook:ci, test, build, test:debug, typecheck,
+  typecheck:test, lint, debug:typecheck, test:plugin, test:release).
+- No live gate: pure offline module, not wired into the runtime. Not merged.
+
+### D2 gaze + dash repairs, 2026-11-27 (branch `v3.0-59-d2`)
+
+- Built: pure `src/polish/proseRepair.ts` (`PROSE_REPAIR_VERSION` 1, no model), two `replyRepairs` passes after `keep-last`:
+  order `thought-leak, cross-voice, history-note, keep-last, gaze, dash` (`runtime/proseRepairPass.ts`, live wiring
+  `runtime/proseRepairLive.ts`, lazy from `wiring/talk.ts` beside cross-voice). Story chat only, character replies only,
+  thinking kept, quoted speech never touched (D1's `narrationOf` mask), synchronous edit of the saved reply, no regenerate
+  (so 64 E3 is not needed here, 65 A5).
+  - `gaze` (`talk.gazeRepair`, on): cuts a look tacked onto a sentence after a comma, up to the next comma or the sentence
+    end: an absolute phrase (`, [his|her|…] [≤2 words] gaze|eyes|stare + -ing / fixed / locked / on / …`), `, staring at …`,
+    `, meeting her gaze`. Only when the cut span holds a D1 gaze needle (shared, not copied), the clause before it has 3+
+    words, the sentence is not a question and the phrase does not end on a dash; a following `, then …` / `, to …` piece
+    goes with it. A look that is the sentence itself stays. `GAZE_BUDGET` 0: such looks spend the budget first, so every
+    cuttable tag goes.
+  - `dash` (`talk.dashRepair`, on): `DASH_BUDGET` 1 use per reply (a pair is one use). Edge dashes (line cut short, next to
+    a quote, asterisk or line end) and number ranges are never repaired and spend the budget first. Past the budget a pair
+    becomes two commas; a single dash becomes `. ` + capital when what follows opens a clause (subject pronoun, a question
+    opener, or an auxiliary within five words before any relative word), else `, `; after a comma it is dropped.
+  - Neither pass removes a `?` (65 O3: the question keep-last kept stays). Both are idempotent, so a repeat event writes
+    nothing; a swipe's new text gets the passes again.
+- Switches: `talk.gazeRepair`, `talk.dashRepair` (default on, owner's standing rule, 65 §3), rows `#so-gaze-repair`,
+  `#so-dash-repair` under Features › Speaker direction, feature `prose-repairs` in `mechanicsFeatures.ts`, copy, settings
+  reference + README table regenerated (`npm run docs:settings`), session baseline updated.
+- CLI: `so-prose-measures.mts repair [--root …] [chat files]` = gaze/dash counts before and after the repairs on the same
+  replies (counts only).
+- **Blind rating: OWED.** Bound to 00-overview §Owner decisions 4 (≥ 25 real prompts, no category below -0.2, flags ≤
+  control + 2), declared here before any run (65 G3). Sol is at its usage limit; no other rater substitutes.
+
+#### Offline before/after (`repair --root C:/dev/so-lanes --root C:/dev/so-lanes-43e`, scorer v1, repair v1)
+
+- 2404 distinct replies, 431 changed.
+- gaze 1074 → 744 (5.310 → 3.737 per 1,000 narration words; replies with a hit 894 → 654).
+- dash 911 → 744 (4.504 → 3.737; replies with a hit 637 → 637, by design: one use is kept).
+- Other families move ≤ 0.04 per 1,000 (narration gets shorter). Budget 0 for dashes was measured too (dash 914 → 0):
+  rejected as more than "a budget per reply".
+- Precision spot check (by Claude, private, ~80 rewrites read): cuts were all tags on a complete clause; dash rewrites read
+  as commas or new sentences; residual comma splices where a noun-subject clause follows without an auxiliary (e.g.
+  "…, their eyes scan …"). Counted, not fixed.
+
+#### Gates
+
+- `npm run gates:quick`: green apart from failures I caused and then fixed (lint max-len, session baseline, Show me target,
+  settings reference). Two earlier defect-replay reds were EBUSY/EPERM on rmdir of `%TEMP%\so-defect-replay-w*`, from
+  another worktree's run (environment). The third run was green.
+- First `heavy.mjs p59d2 -- npm run gates -- --jobs=1` on `b43c88862`: RED at test:release (`suiteCoverage.test.mjs`:
+  `prose-repairs` had no plan 24 matrix row). Fixed in `90870d30b` (row in `v2.8/24-test-plan.md`).
+- `node C:/dev/backups/story-orchestrator/heavy.mjs p59d2 -- npm run gates -- --jobs=1` on `90870d30b` (no `--resume`,
+  Storybook included): all green in 692.2s (test:replay, test-storybook:ci, test, build, test:debug, typecheck,
+  typecheck:test, lint, debug:typecheck, test:plugin, test:release).
+- No-model live (real ST host path, no model): `st-lanes.mts batch --lanes 48 --repeat 2 --strict --bundle C:/dev/so-59-d2
+  test/scenarios/v30-59d2-prose-repairs.json`, frozen bundle `bbd72d29` from the checkout: GREEN x2 (68 s, 62 s;
+  `C:\dev\so-lanes\batch-2026-11-27T20-38-33-166Z.json`). The one failed request per run is `/text-completions/props` 500
+  on the offline lane, which is expected. The scenario shows a `/sendas` reply repaired once, a repeat event writing
+  nothing, a swipe repaired again with its swipe slot updated, and each switch off leaving its own family alone.
+- **Real-model live gate: NOT run, so NOT green.** Lane 41 and the one Vast text slot were in use by another agent. Owed:
+  real replies on a model lane with both repairs on, then counts with `so-prose-measures.mts score` (raw replies via
+  `repair` for the before/after).
+- Not merged.
+
+#### Real-model live gate, 2026-11-28 (branch `v3.0-59-d2-live`)
+
+- Setup: lane 42 (settings backed up to `settings.json.bak-59d2-live`), its five llama.cpp profiles and ST's llama.cpp URL
+  repointed from 127.0.0.1:18888 to the second Vast text server 127.0.0.1:18892 (Artemis 31B, patched b11888 + MTP, 32K,
+  1 slot, Text Completion), images and sprites off, `/profile Artemis RunPod RP` re-selected and probed (PONG, 1.5 s).
+  Frozen bundle `06f54c9b`, built from master `0cdc9723d` (it carries D2). Lane 41 / 18890 and lane 45 were not touched.
+- Arms: `test/scenarios/v30-59d2-live-arm-a.json` (both repairs off) and `-arm-b.json` (both on). Each uses the same 25
+  scripted player turns in a fresh "Group: Arin, DM Narrator" chat on the public `examples/sun-ruins` story, judge and
+  briefing draft off. The switches are set in memory for the run and restored by the last step. Replies are kept in the
+  run record (lane debug dir, never the repo).
+  `st-lanes.mts batch --lanes 42 --strict --bundle C:/dev/so-59-d2 <arm-a> <arm-b>`: **GREEN x2** (864 s, 946 s;
+  `C:\dev\so-lanes\batch-2026-11-28T00-44-13-423Z.json`, rows under `C:\dev\so-lanes\42\debug\batch\2026-11-28T00-44-13-423Z\`).
+  The failed requests are GPU-broker lease 409s (no broker on this lane), which are environment, not product.
+- Counts (`so-prose-measures.mts score` / `diff` / `repair`, scorer v1, model replies only, the card greeting excluded):
+
+  - Arm A, off: 28 replies (one empty), 3712 narration words. gaze 18 (4.849 per 1,000, 15 replies); dash 32 (8.621,
+    20 replies).
+  - Arm B, on: 29 replies, 4858 narration words. gaze 15 (3.088, 11 replies); dash 25 (5.146, 23 replies).
+  - A to B per 1,000: gaze -1.761 (-36%), dash -3.475 (-40%). The arms are different samples, so this is not a paired
+    comparison.
+  - Offline `repair` on arm A's raw replies: 12 of 28 changed; gaze 18 → 13 (3.560), dash 32 → 23 (6.298).
+  - Residual on arm B: `repair` finds 0 repairable replies, so the live passes ran on every model reply. The one residual
+    hit in the raw chat was the card's greeting, which is not a reply and not repaired, by design.
+  - Other families in B vs A move within the sampling noise of 30 replies (largest anaphora +0.5, tricolon +0.6,
+    melodrama +0.6 per 1,000). Not attributable to D2, which removes text only.
+- Lane restored: stopped, bundle off, `settings.json` restored from the backup (the post-run copy is kept as
+  `settings.json.after-59d2-live`).
+- **Real-model live gate: GREEN** (both arms, live passes fire on every reply, counts down). **Blind rating: still OWED**
+  (Sol, 00-overview §Owner decisions 4).

@@ -26,7 +26,7 @@ export type StoryDiffCode =
   | "scene-read-changed" | "player-card-changed" | "player-profile-changed" | "lore-select-changed"
   | "house-rules-changed" | "talk-defaults-changed" | "backdrop-defaults-changed" | "arc-template-changed" | "arc-bridges-changed" | "chapters-changed" | "game-changed"
   | "quest-removed" | "quest-removed-closed" | "quest-resolution-removed-reached" | "quest-consequence-changed-applied"
-  | "quest-consequence-effects-changed-applied" | "check-changed" | "codex-changed"
+  | "quest-consequence-effects-changed-applied" | "quest-threshold-changed-reached" | "quest-threshold-effects-changed-reached" | "check-changed" | "codex-changed"
   | "factions-changed" | "faction-move-changed-applied"
   | "codex-entry-removed" | "codex-entry-replaced" | "codex-fact-removed" | "codex-fact-replaced"
   | "codex-fact-edited" | "codex-return-removed" | "codex-return-replaced" | "codex-return-edited"

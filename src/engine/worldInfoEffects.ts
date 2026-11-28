@@ -85,12 +85,15 @@ const effectWorldInfo = (item: unknown) => readWorldInfoEffect(isRecord(item) &&
 const questRewardWorldInfo = (story: unknown) => listOf(story, "quests").flatMap((quest) => [
   effectWorldInfo(isRecord(quest) ? quest.reward : undefined),
   ...listOf(quest, "resolutions").flatMap((resolution) => listOf(resolution, "consequences").map(effectWorldInfo)),
+  ...listOf(quest, "pressures").flatMap((pressure) => listOf(pressure, "at").map(effectWorldInfo)),
 ]);
 
 const agendaWorldInfo = (story: unknown) => (isRecord(story) && Array.isArray(story.roster) ? story.roster : [])
   .flatMap((member) => (isRecord(member) && Array.isArray(member.agenda) ? member.agenda : []))
-  .flatMap((agenda) => (isRecord(agenda) && Array.isArray(agenda.steps) ? agenda.steps : []))
+  .flatMap((agenda) => [...listOf(agenda, "steps"), ...listOf(agenda, "methods").flatMap((method) => listOf(method, "steps"))])
   .map((step) => readWorldInfoEffect(isRecord(step) && isRecord(step.effect) ? step.effect.world_info : undefined));
+
+const loreWhileWorldInfo = (story: unknown) => listOf(story, "lore_while").map((row) => readWorldInfoEffect(isRecord(row) ? row.world_info : undefined));
 
 export const addGatedEntry = (set: GatedWorldInfo, lorebook: string, comment: string) => {
   const comments = set.get(lorebook) ?? new Set<string>();
@@ -108,7 +111,7 @@ export function gatedWorldInfo(stories: unknown[]): GatedWorldInfo {
       const { enable, disable } = checkpointWorldInfo(checkpoint);
       for (const ref of [...enable, ...disable]) ref.comments.forEach((comment) => addGatedEntry(gated, ref.lorebook, comment));
     }
-    for (const reward of [...questRewardWorldInfo(story), ...agendaWorldInfo(story)]) {
+    for (const reward of [...questRewardWorldInfo(story), ...agendaWorldInfo(story), ...loreWhileWorldInfo(story)]) {
       for (const ref of [...reward.enable, ...reward.disable]) ref.comments.forEach((comment) => addGatedEntry(gated, ref.lorebook, comment));
     }
   }

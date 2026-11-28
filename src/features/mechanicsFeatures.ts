@@ -22,6 +22,16 @@ export const MECHANICS_FEATURES: readonly Feature[] = [
     settings: ["talk.crossVoiceTrim"], doc: "setup/settings-reference.md", status: "shipped", needs: ["group-chat", "story"],
   },
   {
+    id: "prose-repairs", name: "Fewer looks, stares and dashes", area: "characters", audience: "player",
+    oneLine: "Trims the two prose habits measured most often in replies: looks tacked onto sentences, and dashes.",
+    what: "Right after a reply arrives, before the story reads it, two repairs run, each with its own switch. A look added after a comma "
+      + "(\"…, her gaze fixed on the door\") is cut, so the sentence ends at its action; a look that is the sentence itself stays. The narration keeps "
+      + "one dash or dash pair, and the others become commas, or a full stop where a new sentence starts. Spoken lines, a line of yours and thinking "
+      + "are never changed; a swipe gets the repairs again. No model call. On by default; its blind rating is still owed.",
+    where: settingsAt("#so-gaze-repair", "Speaker direction › Fewer looks and stares"),
+    settings: ["talk.gazeRepair", "talk.dashRepair"], doc: "setup/settings-reference.md", status: "shipped", needs: ["group-chat", "story"],
+  },
+  {
     id: "dry-names", name: "Protect names from the repetition penalty", area: "characters", audience: "player",
     oneLine: "The DRY repetition penalty no longer bends the cast's names into misspellings.",
     what: "DRY penalises repeating a stretch of text it has seen before, and a name the story uses often can come out misspelled. For each reply in "
@@ -73,6 +83,14 @@ export const MECHANICS_FEATURES: readonly Feature[] = [
       + "Studio warns when the lore switched on along one path is larger than about 2,500 tokens.",
     where: settingsAt("#so-wi-lore-lifetime", "World & lore › Lore ends with its chapter"),
     settings: ["worldInfo.loreLifetime"], doc: "setup/settings-reference.md", status: "shipped", needs: ["story"],
+  },
+  {
+    id: "lore-while", name: "Lore while a gate holds", area: "world", audience: "author",
+    oneLine: "A story's lore_while rows switch lorebook entries on (or off) while a gate holds, and back when it stops.",
+    what: "Each row names a gate over the story's qualities and the entries it switches. The scan checks the gate against the current state every reply, "
+      + "so the entry comes and goes with the state; swipes, rollbacks and reopening agree because the state does. The entries rest off in their files.",
+    where: settingsAt("#so-wi-lore-while", "World & lore › Lore while a gate holds"),
+    settings: ["worldInfo.loreWhile"], guideTopic: "lore-while", doc: authorGuideDoc("lore-while"), status: "shipped", needs: ["story"],
   },
   {
     id: "lore-editor-merge", name: "Lorebook editor keeps story writes", area: "world", audience: "player",
@@ -131,5 +149,16 @@ export const MECHANICS_FEATURES: readonly Feature[] = [
       + "each must be reachable, and at most two new story values count across all of them. No extra model call. Not rated yet.",
     where: settingsAt("#so-authoring-living-leads", "Authoring › Prompt trials"),
     settings: ["stagecraft.livingLeads"], guideTopic: "living-director", doc: authorGuideDoc("living-director"), status: "experimental", needs: ["story", "group-chat", "memory-profile"],
+  },
+  {
+    id: "director-candidates", name: "Answer the player's acts first", area: "authoring", audience: "author",
+    oneLine: "The living director writes the world's answer to what changed, chosen in code, instead of always heading to the next stop.",
+    what: "Before the living director writes a turning point, code lists up to six things the world could answer now: a consequence of a quest the player "
+      + "closed, a relationship that moved two steps or more, or room to explore or recover after a peak. Fixed weights favour a player's own act and "
+      + "penalise the kind chosen in the last three; a seeded tie-break keeps it repeatable. The director writes that answer and must name it. The choice and "
+      + "its reasons show in Author view only, never to the player. No extra model call. Not rated yet.",
+    where: settingsAt("#so-authoring-living-candidates", "Authoring › Prompt trials"),
+    settings: ["stagecraft.livingCandidates"], guideTopic: "director-candidates", doc: authorGuideDoc("director-candidates"), status: "experimental",
+    needs: ["story", "group-chat", "memory-profile"],
   },
 ];

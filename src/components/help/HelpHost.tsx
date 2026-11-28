@@ -8,6 +8,7 @@ import { showMeRenders, UNKNOWN_HOST, type ShowMeHostFacts } from "@runtime/show
 import { repairIntent, workspaceCrumb } from "@runtime/workspaceRoutes";
 import type { RuntimeSnapshot } from "@runtime/types";
 import type { AskOutcome } from "@runtime/askHost";
+import type { AskStarter } from "@runtime/askStarters";
 import { getGlobalSettings } from "@runtime/settingsStore";
 import { AskBox, type AskBoxReply } from "@components/studio/AskBox";
 import { requestTour } from "@guide/tour/request";
@@ -24,6 +25,7 @@ export interface HelpHostProps {
   onOpenDoc?: (doc?: string) => void;
   onClose: () => void;
   ask?: HelpAsk;
+  starters?: () => Promise<readonly AskStarter[]>;
   hosted?: boolean;
 }
 
@@ -39,9 +41,18 @@ const featureWhere = (target: KnowledgeShowMe): FeatureWhere | null => (target.k
 
 const docOf = (target: KnowledgeShowMe) => target.target.split("#")[0];
 
-export default function HelpHost({ authorView, snapshot, onShowMe, onOpenDoc, onClose, ask, hosted = false }: HelpHostProps) {
+export default function HelpHost({ authorView, snapshot, onShowMe, onOpenDoc, onClose, ask, starters, hosted = false }: HelpHostProps) {
   const settings = getGlobalSettings();
   const [host, setHost] = useState<ShowMeHostFacts>(UNKNOWN_HOST);
+  const [chips, setChips] = useState<readonly AskStarter[]>([]);
+  const startersOn = !authorView && Boolean(ask && starters) && settings.copilot.ask && settings.copilot.askStarters;
+  const moment = `${snapshot?.storyId ?? ""}:${snapshot?.boundary ?? -1}`;
+  useEffect(() => {
+    let live = true;
+    if (!startersOn || !starters) { setChips([]); return () => { live = false; }; }
+    void starters().then((next) => { if (live) setChips(next); }, () => { if (live) setChips([]); });
+    return () => { live = false; };
+  }, [startersOn, starters, moment]);
   const legendId = useId();
   const judgeEnabled = settings.judge.enabled;
   useEffect(() => {
@@ -68,7 +79,7 @@ export default function HelpHost({ authorView, snapshot, onShowMe, onOpenDoc, on
     else if (target.kind === "doc") window.open(guideUrl(docOf(target)) ?? "", "_blank", "noopener");
   };
   const askBox = ask && settings.copilot.ask
-    ? <AskBox persona={authorView ? "author" : "player"} onAsk={async (question) => toAskView(await ask(question))} onShowMe={show} canShow={showable} />
+    ? <AskBox persona={authorView ? "author" : "player"} onAsk={async (question) => toAskView(await ask(question))} onShowMe={show} canShow={showable} starters={startersOn ? chips : []} />
     : null;
   return (
     <HelpPanel

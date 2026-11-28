@@ -1,0 +1,142 @@
+{
+  "title": "Situation recipe fixture: Negotiation",
+  "description": "An invented story holding one situation recipe on a fresh draft.",
+  "qualities": [
+    {
+      "key": "talks_invited",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Whether the player has been asked to broker terms at the river crossing."
+    },
+    {
+      "key": "talks_seated",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Whether the player has sat down with both sides to talk terms."
+    },
+    {
+      "key": "talks_deal",
+      "type": "enum",
+      "source": "extractor",
+      "rubric": "Where the talks ended: agreed (both sides gave something), conceded (one side gave up most of what it wanted), collapsed (the talks broke off).",
+      "values": [
+        "agreed",
+        "conceded",
+        "collapsed"
+      ]
+    },
+    {
+      "key": "talks_vouched",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Whether the player put their own name behind the terms."
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "start",
+      "name": "Start",
+      "objective": "Begin.",
+      "type": "anchor",
+      "start": true
+    }
+  ],
+  "transitions": [],
+  "roster": [],
+  "id": "situation-negotiation",
+  "quests": [
+    {
+      "id": "talks",
+      "title": "Terms at the river crossing",
+      "kind": "side",
+      "offered_when": {
+        "q": "talks_invited",
+        "op": "==",
+        "v": true
+      },
+      "visible_when": {
+        "q": "talks_seated",
+        "op": "==",
+        "v": true
+      },
+      "steps": [
+        {
+          "text": "Bring both sides to the table",
+          "done_when": {
+            "q": "talks_seated",
+            "op": "==",
+            "v": true
+          }
+        },
+        {
+          "text": "Reach terms",
+          "done_when": {
+            "q": "talks_deal",
+            "op": "in",
+            "v": [
+              "agreed",
+              "conceded"
+            ]
+          }
+        }
+      ],
+      "author_note": "From the negotiation recipe. Stakeholders: who brings the situation to the player: (not cast yet); one side of the table: (not cast yet); the other side: (not cast yet). Pressure if ignored: Without a deal the sides drift toward open conflict; each delay makes the terms harder.",
+      "resolutions": [
+        {
+          "id": "agreed",
+          "label": "Both sides agreed to terms",
+          "when": {
+            "q": "talks_deal",
+            "op": "==",
+            "v": "agreed"
+          },
+          "consequences": [
+            {
+              "id": "peace",
+              "label": "The crossing is open to both"
+            },
+            {
+              "id": "word",
+              "label": "Your name stands behind the deal",
+              "when": {
+                "q": "talks_vouched",
+                "op": "==",
+                "v": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "conceded",
+          "label": "One side gave way",
+          "when": {
+            "q": "talks_deal",
+            "op": "==",
+            "v": "conceded"
+          },
+          "consequences": [
+            {
+              "id": "resent",
+              "label": "One side resents the terms"
+            }
+          ]
+        },
+        {
+          "id": "collapsed",
+          "label": "The talks broke down",
+          "when": {
+            "q": "talks_deal",
+            "op": "==",
+            "v": "collapsed"
+          },
+          "consequences": [
+            {
+              "id": "trouble",
+              "label": "Trouble is coming at the crossing"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

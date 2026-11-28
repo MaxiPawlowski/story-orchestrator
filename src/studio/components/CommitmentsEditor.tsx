@@ -9,8 +9,9 @@ import { JsonField, OptionalGate, TextField } from "./GameFields";
 import { Button } from "@components/ui/Button";
 import { IconButton } from "@components/ui/IconButton";
 
-const HELP = "Something a character has promised the player. It is made, then kept or broken by an event, never by time. The character is reminded of it in its own notes; "
-  + "the player sees \"Promised you: ...\" on the character's People page once made, unless it was said out of the player's hearing.";
+const HELP = "Something a character has promised the player, or another character. It is made, then kept or broken by an event, never by time. "
+  + "The character is reminded of it in its own notes; the player sees \"Promised you: ...\" on the character's People page once made, unless it was said out of the player's hearing. "
+  + "A promise to another character is told only to those two.";
 
 type DueKind = "none" | "boundaries" | "story_day";
 
@@ -21,6 +22,7 @@ const dueOf = (kind: DueKind, count: number): CommitmentDue | undefined => (kind
 const CommitmentRow = ({ member, commitment, list }: { member: RosterMember; commitment: Commitment; list: Commitment[] }) => {
   const mutate = useDraftStore((state) => state.mutate);
   const qualities = useDraftStore((state) => state.draft.qualities);
+  const cast = useDraftStore((state) => state.draft.roster);
   const name = `${member.id} promise ${commitment.id}`;
   const patch = (value: Partial<Commitment>) => mutate((current) => setCommitments(current, member.id, list.map((item) => {
     if (item.id !== commitment.id) return item;
@@ -35,6 +37,13 @@ const CommitmentRow = ({ member, commitment, list }: { member: RosterMember; com
       <div className="flex flex-wrap items-end gap-2">
         <span className="st-pill px-2 py-0.5 text-[11px]">{commitment.id}</span>
         <TextField label={`${name} what`} value={commitment.what} onChange={(what) => patch({ what })} placeholder="repay the debt from the river" />
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-xs st-muted">Promised to</span>
+          <select aria-label={`${name} promised to`} value={commitment.to} onChange={(event) => patch({ to: event.target.value })}>
+            <option value={COMMITMENT_TO_PLAYER}>The player</option>
+            {cast.filter((other) => other.id !== member.id).map((other) => <option key={other.id} value={other.id}>{other.name ?? other.id}</option>)}
+          </select>
+        </label>
         <label className="flex items-center gap-1 text-sm">
           <input type="checkbox" aria-label={`${name} heard by the player`} checked={commitment.heard !== false}
             onChange={(event) => patch({ heard: event.target.checked ? undefined : false })} />

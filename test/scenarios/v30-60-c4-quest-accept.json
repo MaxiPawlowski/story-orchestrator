@@ -1,0 +1,168 @@
+{
+  "model": "none",
+  "name": "v30-60-c4-quest-accept",
+  "objective": "v3.0 60 C4 + 48 diagnosis, no model. An offered quest shows an 'Accept: <title>' chip at the chat end; a click fills the input from the fixed template and sends nothing; the chip goes with the display.inChat.questAccept switch and once the quest is taken. The fixture's quest gates read unlatched extractor booleans, so Studio Diagnostics shows the quest-reads-unlatched-flag warning (warn, consequence, Go to opens the quests tab). Run: st-lanes.mts run <n> --bundle <dir> -- scripts/debug/so-scenario.mts run test/scenarios/v30-60-c4-quest-accept.json --sandbox --group 'Group: Arin, DM Narrator'.",
+  "requires": {
+    "lane": "no-model",
+    "group": "Group: Arin, DM Narrator",
+    "members": [
+      "Arin"
+    ],
+    "authorView": true,
+    "judge": "off",
+    "why": "chip and Studio rows are deterministic; rows are written in page JS, no generation; Author view for the Studio"
+  },
+  "steps": [
+    {
+      "eval": "for (const key of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[key]; globalThis.storyOrchestratorDebugExtractionResponse = 'SCENE_NONE'; globalThis.storyOrchestratorRuntime.setExtractionSettings({ cadence: 0 }); return { pinned: 'SCENE_NONE' };"
+    },
+    {
+      "import_story": {
+        "title": "SO-60C4 Quest offer lab",
+        "description": "An offered quest whose gates read an unlatched yes/no read.",
+        "roster": [
+          {
+            "id": "arin",
+            "name": "Arin"
+          }
+        ],
+        "qualities": [
+          {
+            "key": "asked",
+            "type": "bool",
+            "source": "extractor",
+            "rubric": "Whether Arin asked the player to find the lost key."
+          },
+          {
+            "key": "took",
+            "type": "bool",
+            "source": "extractor",
+            "rubric": "Whether the player agreed to find the lost key."
+          },
+          {
+            "key": "found",
+            "type": "bool",
+            "source": "extractor",
+            "latching": true,
+            "rubric": "Whether the lost key was found."
+          }
+        ],
+        "checkpoints": [
+          {
+            "id": "hall",
+            "name": "Guild hall",
+            "player_name": "The guild hall",
+            "type": "anchor",
+            "start": true,
+            "objective": "Talk with Arin."
+          }
+        ],
+        "transitions": [],
+        "quests": [
+          {
+            "id": "lost-key",
+            "title": "Find the lost key",
+            "kind": "side",
+            "offered_when": {
+              "q": "asked",
+              "op": "==",
+              "v": true
+            },
+            "visible_when": {
+              "q": "took",
+              "op": "==",
+              "v": true
+            },
+            "done_when": {
+              "q": "found",
+              "op": "==",
+              "v": true
+            },
+            "steps": []
+          }
+        ]
+      }
+    },
+    {
+      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const ctx = SillyTavern.getContext(); const rt = globalThis.storyOrchestratorRuntime; const before = rt.getEngineState().boundary; const rows = [{ name: ctx.name1, is_user: true, is_system: false, send_date: new Date().toISOString(), mes: 'I look around the hall.', extra: {} }, { name: 'Arin', is_user: false, is_system: false, send_date: new Date().toISOString(), mes: 'Arin waves you over.', extra: {} }]; for (const row of rows) { ctx.chat.push(row); ctx.addOneMessage(row); } await ctx.saveChat(); const last = ctx.chat.length - 1; await ctx.eventSource.emit(ctx.eventTypes.MESSAGE_RECEIVED, last, 'normal'); await ctx.eventSource.emit(ctx.eventTypes.CHARACTER_MESSAGE_RENDERED, last, 'normal'); for (let waited = 0; waited < 10000 && rt.getEngineState().boundary === before; waited += 100) await sleep(100); const state = rt.getEngineState(); if (state.boundary !== before + 1) throw new Error(`no boundary at ${last}: ${JSON.stringify({ before, boundary: state.boundary })}`); return { last, boundary: state.boundary };",
+      "log": true
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 1000,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); await sleep(1000); if (document.querySelector('[data-so=\"chat-end-accept\"]')) throw new Error('an Accept chip shows before the quest is offered'); return { none: true };"
+    },
+    {
+      "slash": "/cp set asked true"
+    },
+    {
+      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const ctx = SillyTavern.getContext(); const rt = globalThis.storyOrchestratorRuntime; const before = rt.getEngineState().boundary; const rows = [{ name: ctx.name1, is_user: true, is_system: false, send_date: new Date().toISOString(), mes: 'I look around the hall.', extra: {} }, { name: 'Arin', is_user: false, is_system: false, send_date: new Date().toISOString(), mes: 'Arin waves you over.', extra: {} }]; for (const row of rows) { ctx.chat.push(row); ctx.addOneMessage(row); } await ctx.saveChat(); const last = ctx.chat.length - 1; await ctx.eventSource.emit(ctx.eventTypes.MESSAGE_RECEIVED, last, 'normal'); await ctx.eventSource.emit(ctx.eventTypes.CHARACTER_MESSAGE_RENDERED, last, 'normal'); for (let waited = 0; waited < 10000 && rt.getEngineState().boundary === before; waited += 100) await sleep(100); const state = rt.getEngineState(); if (state.boundary !== before + 1) throw new Error(`no boundary at ${last}: ${JSON.stringify({ before, boundary: state.boundary })}`); return { last, boundary: state.boundary };",
+      "log": true
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 1000,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "expect": {
+        "blackboard": {
+          "asked": true
+        }
+      }
+    },
+    {
+      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); let chip = null; for (let i = 0; i < 100 && !chip; i += 1) { chip = document.querySelector('[data-so=\"chat-end-accept\"]'); if (!chip) await sleep(100); } if (!chip) throw new Error('no Accept chip under the last reply; chips: ' + (document.querySelector('[data-so=\"chat-end-chips\"]')?.outerHTML ?? 'none')); const ctx = SillyTavern.getContext(); const box = document.querySelector('#send_textarea'); box.value = ''; box.dispatchEvent(new Event('input', { bubbles: true })); const rows = ctx.chat.length; const label = chip.textContent.trim(); chip.click(); await sleep(800); const filled = box.value; const outcome = document.querySelector('[data-so=\"chat-end-outcome\"]')?.textContent ?? null; const result = { label, quest: chip.getAttribute('data-quest'), filled, outcome, rows, rowsAfter: ctx.chat.length }; if (label !== 'Accept: Find the lost key') throw new Error('chip label: ' + JSON.stringify(result)); if (filled !== \"I'll take it: Find the lost key.\") throw new Error('the chip did not fill the input: ' + JSON.stringify(result)); if (ctx.chat.length !== rows) throw new Error('the chip sent something: ' + JSON.stringify(result)); box.value = ''; box.dispatchEvent(new Event('input', { bubbles: true })); return result;",
+      "log": true
+    },
+    {
+      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const rt = globalThis.storyOrchestratorRuntime; const inChat = rt.getSnapshot().ui.inChat; if (inChat?.questAccept !== true) throw new Error('questAccept is not on by default: ' + JSON.stringify(inChat)); rt.setUiSettings({ inChat: { ...inChat, questAccept: false } }); await sleep(1500); const offShown = Boolean(document.querySelector('[data-so=\"chat-end-accept\"]')); rt.setUiSettings({ inChat: { ...inChat, questAccept: true } }); let back = false; for (let i = 0; i < 50 && !back; i += 1) { await sleep(100); back = Boolean(document.querySelector('[data-so=\"chat-end-accept\"]')); } const result = { offShown, back, restored: rt.getSnapshot().ui.inChat?.questAccept }; if (offShown || !back || result.restored !== true) throw new Error('switch: ' + JSON.stringify(result)); return result;",
+      "log": true
+    },
+    {
+      "ui": {
+        "action": "open-studio"
+      }
+    },
+    {
+      "ui": {
+        "action": "studio-tab",
+        "label": "Diagnostics"
+      }
+    },
+    {
+      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); let row = null; for (let i = 0; i < 100 && !row; i += 1) { row = [...document.querySelectorAll('#so-studio-modal [data-so=\"diagnostic\"]')].find((li) => li.querySelector('[data-so=\"repair-code\"]')?.textContent?.trim() === 'quest-reads-unlatched-flag') ?? null; if (!row) await sleep(100); } if (!row) throw new Error('no quest-reads-unlatched-flag row; codes: ' + [...document.querySelectorAll('#so-studio-modal [data-so=\"repair-code\"]')].map((n) => n.textContent).join(', ')); const severity = row.getAttribute('data-severity'); const consequence = row.querySelector('[data-so=\"diagnostic-consequence\"]')?.textContent ?? ''; const text = row.textContent; const goto = row.querySelector('[data-so=\"diagnostic-goto\"]'); if (severity !== 'warn' || !/flip/.test(consequence) || !/'asked'/.test(text) || !goto) throw new Error('row: ' + JSON.stringify({ severity, consequence, text, goto: Boolean(goto) })); goto.click(); let on = null; for (let i = 0; i < 50 && on !== 'true'; i += 1) { await sleep(100); on = document.querySelector('#so-studio-tab-game')?.getAttribute('aria-selected') ?? null; } if (on !== 'true') throw new Error('Go to did not open the quests tab: ' + on); return { severity, consequence, gotoTab: 'game' };",
+      "log": true
+    },
+    {
+      "ui": {
+        "action": "close-studio"
+      }
+    },
+    {
+      "slash": "/cp set took true"
+    },
+    {
+      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const ctx = SillyTavern.getContext(); const rt = globalThis.storyOrchestratorRuntime; const before = rt.getEngineState().boundary; const rows = [{ name: ctx.name1, is_user: true, is_system: false, send_date: new Date().toISOString(), mes: 'I look around the hall.', extra: {} }, { name: 'Arin', is_user: false, is_system: false, send_date: new Date().toISOString(), mes: 'Arin waves you over.', extra: {} }]; for (const row of rows) { ctx.chat.push(row); ctx.addOneMessage(row); } await ctx.saveChat(); const last = ctx.chat.length - 1; await ctx.eventSource.emit(ctx.eventTypes.MESSAGE_RECEIVED, last, 'normal'); await ctx.eventSource.emit(ctx.eventTypes.CHARACTER_MESSAGE_RENDERED, last, 'normal'); for (let waited = 0; waited < 10000 && rt.getEngineState().boundary === before; waited += 100) await sleep(100); const state = rt.getEngineState(); if (state.boundary !== before + 1) throw new Error(`no boundary at ${last}: ${JSON.stringify({ before, boundary: state.boundary })}`); return { last, boundary: state.boundary };",
+      "log": true
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 1000,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); await sleep(1500); if (document.querySelector('[data-so=\"chat-end-accept\"]')) throw new Error('an Accept chip still shows for a quest already taken'); return { shown: false };",
+      "log": true
+    }
+  ]
+}

@@ -28,7 +28,8 @@ function referenceEye(eye: Eye, part: string, x: number, y: number, open: number
     const step = raw(u + tap * 5 / (eye.x1 - eye.x0));
     moves[0] += step[0] * weight / 9; moves[1] += step[1] * weight / 9;
   }
-  if (part === "lash") return sampled(eye.top, u) + moves[0] - (sampled(eye.top, u) - y) * (1 - 0.3 * Math.min(1, Math.max(0, 1 - open)));
+  const shut = Math.min(1, Math.max(0, (1 - open - 0.75) / 0.22)), line = shut * shut * (3 - 2 * shut);
+  if (part === "lash") return sampled(eye.top, u) + moves[0] - (sampled(eye.top, u) - y) * (1 - 0.3 * Math.min(1, Math.max(0, 1 - open))) * (1 - line);
   if (part === "low") return y + moves[1];
   if (part === "crease") return y + moves[0] * 0.22;
   return y;

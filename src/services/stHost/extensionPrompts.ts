@@ -3,6 +3,7 @@ import type { HostExtensionPrompt } from "./hostTypes";
 import { couldNot, wrote, type WriteResult } from "@utils/writeResult";
 import { log } from "@utils/log";
 import { isScannableInjectionKey } from "@constants/injectionRegistry";
+import { inertWhileLoaded, templateHostOf } from "./templateGuard";
 
 const EXTENSION_PROMPT_IN_CHAT = 1;
 const EXTENSION_PROMPT_ROLE_SYSTEM = 0;
@@ -45,10 +46,11 @@ const resolveSetExtensionPrompt = (): SetExtensionPromptFn | null => {
 // a key the injection registry marks scannable may ever carry it.
 export function setStoryExtensionPrompt(key: string, text: string, depth: number, scan = false): WriteResult<{ changed: boolean }> {
   const scanned = scan && isScannableInjectionKey(key);
-  if (holds(key, text, depth, scanned)) return wrote({ changed: false });
+  const sent = inertWhileLoaded(templateHostOf(getContext()), text);
+  if (holds(key, sent, depth, scanned)) return wrote({ changed: false });
   const write = resolveSetExtensionPrompt();
   if (!write) return couldNot("this build exposes no setExtensionPrompt, so the block never reaches a prompt");
-  write(key, text, EXTENSION_PROMPT_IN_CHAT, depth, scanned, EXTENSION_PROMPT_ROLE_SYSTEM);
+  write(key, sent, EXTENSION_PROMPT_IN_CHAT, depth, scanned, EXTENSION_PROMPT_ROLE_SYSTEM);
   return wrote({ changed: true });
 }
 

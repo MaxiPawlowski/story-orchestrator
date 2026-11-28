@@ -15,6 +15,7 @@ import { checkLabel, type CheckRecord } from "./storyCheckDraws";
 import { questMoveText, questStatusWord } from "@features/gameCopy";
 import { FACTION_STANDING_GROUP, factionBand, standingKey } from "@engine/factionSchema";
 import { factionVisible, standingOf, standingView } from "@engine/factions/standing";
+import { pressureByKey, pressureName, pressureVisible } from "@engine/pressures";
 
 import { shownPlayerText } from "./stretchTurns";
 import { codexLogRows, composeCodex } from "./codexView";
@@ -164,8 +165,21 @@ const boardLanes = (widget: StoryWidget, quests: QuestView[], threads: GameSourc
   return lanes.filter((entry) => entry.cards.length);
 };
 
+const pressureClock = (key: string, sources: GameSources): WidgetBody | null | undefined => {
+  const ref = pressureByKey(sources.story, key);
+  if (!ref) return undefined;
+  const values = sources.state.blackboard.values;
+  if (!pressureVisible(ref.pressure, values)) return null;
+  const fill = (from: Readonly<Record<string, PrimitiveValue>>) => Math.min(ref.pressure.max, Math.max(0, typeof from[key] === "number" ? from[key] as number : 0));
+  const filled = fill(values);
+  const ago = changedAgo(sources.boundaryLog, sources.chat, (before) => String(fill(before)));
+  return { kind: "clock", label: pressureName(ref), filled, segments: ref.pressure.max, full: filled >= ref.pressure.max, ...(ago !== undefined ? { changedAgo: ago } : {}) };
+};
+
 const clockBody = (widget: StoryWidget, sources: GameSources): WidgetBody | null => {
   const key = widget.bind && "quality" in widget.bind ? widget.bind.quality : null;
+  const pressure = key ? pressureClock(key, sources) : undefined;
+  if (pressure !== undefined) return pressure;
   const quality = key ? sources.story.qualityByKey[key] : undefined;
   const display = quality?.display;
   if (!quality || !display || display.min === undefined || display.max === undefined) return null;

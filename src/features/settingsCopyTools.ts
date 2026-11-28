@@ -14,6 +14,25 @@ export const SETTING_COPY_TOOLS = {
     "Ask questions",
     "Ask in Help, the wizard or /story ask. It only reads; while you play it knows only what you have seen. A few model calls per question.",
   ),
+  "copilot.askStarters": copy(
+    "Starter questions in Ask",
+    "While you play, Ask offers \"Where am I?\", \"What happened?\" and \"What is still open?\" when the story has something to say about each. "
+      + "A click fills the question box and sends nothing. Built only from what you have seen.",
+  ),
+  "copilot.tryLine": copy(
+    "Try a line in the Studio",
+    "Diagnostics in the Studio gets a box where you type one player line and see which character topics it raises and which commitment evidence it passes. "
+      + "Runs in code, no model call.",
+  ),
+  "copilot.situationRecipes": copy(
+    "Situation recipes in the wizard",
+    "When you ask the wizard for a quest, it can start from one of six situation recipes (rival claims, a disputed truth, a costly rescue, a negotiation, "
+      + "a promise under pressure, a chance that runs out) and asks which fits. Each arrives with invented example content for you to rename. No model call of its own.",
+  ),
+  "copilot.regexLint": copy(
+    "Warn about risky pattern keys",
+    "A lorebook key written as a pattern that can match an empty message, or that nests repeats such as (a+)+, gets a warning on the wizard's lorebook cards.",
+  ),
   "worldInfo.gatingMode": copy(
     "How story lorebook entries switch on",
     "Per chat (the default): entries rest off in their lorebook files and each chat sees its own story's entries switched on. "
@@ -197,6 +216,8 @@ export const SETTING_COPY_TOOLS = {
   "worldInfo.loreLifetime": copy("Lore ends with its chapter",
     "Lore a checkpoint switches on ends when the story leaves that checkpoint's chapter, or at the checkpoint the story names, unless the story marks it lasting. "
       + "Off: it stays on until a checkpoint switches it off."),
+  "worldInfo.loreWhile": copy("Lore while a gate holds",
+    "A story's lore_while rows switch lorebook entries while their gate holds and back when it stops. Off: those entries stay off, as if no gate held."),
   "worldInfo.loreState": copy("Tell the lore pick where you are",
     "Adds the place, who is on stage (with their other names), open quests and what you have met to the lore judge's question and to the word match. No extra model call."),
   "worldInfo.loreAliases": copy("Nicknames find lore",
@@ -224,6 +245,9 @@ export const SETTING_COPY_TOOLS = {
   "memory.relationRows": copy("Relations with several partners (trial)",
     "The story read may record standing relations between two named people or things; one can hold a relation to several others, an ended one "
       + "stays as history, opposites are queued as a conflict. Not rated yet."),
+  "memory.durableField": copy("Durable or session on every memory (trial, off)",
+    "The story read marks each memory durable=yes or durable=no (would a character need it in a later chapter?) and that mark, not the memory's type, "
+      + "decides whether it is kept with the lasting facts. Off until the memory spike measures it. Not rated yet."),
   "memory.socialActs": copy("Social acts behind feelings (trial)",
     "The story read may tag a feeling change with what was done (helped, lied, insulted...); story gates can count those acts over recent turns. "
       + "Your acts need your own line as evidence. Not rated yet."),
@@ -233,6 +257,10 @@ export const SETTING_COPY_TOOLS = {
   "stagecraft.livingLeads": copy("Several ways into a written turning point (trial)",
     "The living director gives each turning point it writes two or three different leads (a place, a person, an object or a choice), any one of which heads "
       + "the story there, instead of one. Still one move per reply. No extra model call. Not rated yet."),
+  "stagecraft.livingCandidates": copy("Answer the player's acts first (trial)",
+    "Before the living director writes a turning point, code lists what the world could answer now (a consequence of your act, a relationship that moved, "
+      + "room to recover after a peak) and picks one with fixed weights and a seeded tie-break; the director writes that answer. Author view only. "
+      + "No extra model call. Not rated yet."),
   "pacing.stuckLadder": copy("Help a stuck player with leads (trial)",
     "When no exit of a gated scene has moved for a few of your turns, the narrator gets the scene's authored leads one at a time as world pressure, "
       + "then one general nudge. It never moves the story on for you. No model call. Not rated yet."),

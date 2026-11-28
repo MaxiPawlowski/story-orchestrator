@@ -141,6 +141,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Playing | Scene and time dividers | A labelled line between messages where the story's clock moves on or a new scene starts. |  |
 | Playing | "Because you…" lines | Under the reply where your choice made a story step happen, a short line says so. |  |
 | Playing | Next-move chips | Under the last reply: the story's suggestions for your next move, one click puts one in the box where you type. |  |
+| Playing | Accept chips | Under the last reply, an offered quest gets an Accept chip that puts your acceptance in the box where you type. |  |
 | Playing | Journal cards | A small card under the reply where a person or place goes into your journal. |  |
 | Playing | Gate meter | Author view: under each reply, how close each way out of the checkpoint was. |  |
 | Playing | Animated backdrop | The scene's background moves behind the chat: weather, light and a slow drift that follow the story. |  |
@@ -161,6 +162,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Playing | Stat sheet | A story sheet page with what you carry and the meters the story shows in the open. |  |
 | Playing | Story panels | Extra panels a story adds, such as a clock that fills, a board of quests, a wall of clues or a map. |  |
 | Playing | Story-made panels | A panel page a story brings, run shut off from SillyTavern. |  |
+| Playing | Push a missed check | After a public check misses, a Push chip lets the player try once more, at a cost the story names. | Experimental |
 | Playing | People and Places | Journal pages that fill in with the people and places you have learned about. |  |
 | Playing | Things you notice | Small details the story lets you notice, on the story card when they land and in the Journal after. |  |
 | Playing | Here now | A small card a story can place: where you are, when, and who you have met is with you. |  |
@@ -187,6 +189,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Memory | Recap only what left the prompt | A summary of messages that are still in the prompt word for word is left out until those messages leave it. |  |
 | Memory | Read sees nearby memories | The story read sees the stored memories about who and what it is reading, and can mark a line as a repeat or a change of one. |  |
 | Memory | Lookup words on memories | The story read can give a memory up to three short lookup words, so it is found when the chat later uses one of them. |  |
+| Memory | Durable or session on every memory | The story read marks every memory durable=yes or durable=no, and that mark decides whether it is kept with the lasting facts. |  |
 | Memory | Relations with several partners | The story read can record standing relations between two named people or things, several at once. |  |
 | Memory | Social acts behind feelings | A feeling change can carry what was done (helped, lied, insulted...), and story gates can count those acts over recent turns. |  |
 | Characters | Speaker direction | In a group, the story picks who should speak next. |  |
@@ -201,6 +204,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Characters | Promises to you | Things a character has promised you, which the character remembers and may keep, raise or break. | Experimental |
 | Characters | Reactive cues | Characters notice what a story says they would, deepen a topic you ask them about again, and react when a social rule is broken. | Experimental |
 | Characters | Delayed echoes | Something that happened comes back later: after a delay, if the story still fits, one character or the narrator is handed a cue about it. | Experimental |
+| Characters | Adaptive agendas | A character's plan can have several ways; when the story blocks one, the character tries the next, and a plan can end. | Experimental |
 | Characters | Promises remembered | A promise you make to a character is remembered in your own words. |  |
 | Characters | Voice and delivery | Each character is told privately how they word things. |  |
 | Characters | Reply polish | Checks what a reply would read like with a character's off-voice words removed, without changing the chat. | Experimental |
@@ -211,6 +215,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Characters | A swipe sees the reply it replaces | A new swipe is told which reply you threw away, so it writes something else. | Off by default |
 | Characters | Skip ahead | Skip travel, waiting or routine: one narrator reply tells the time passing and stops where you are needed. | Off by default |
 | Characters | Cut lines written for someone else | A reply that goes on to write another character's lines, or yours, is cut where those lines begin. |  |
+| Characters | Fewer looks, stares and dashes | Trims the two prose habits measured most often in replies: looks tacked onto sentences, and dashes. |  |
 | Characters | Protect names from the repetition penalty | The DRY repetition penalty no longer bends the cast's names into misspellings. |  |
 | World | Story lorebook switching | Story lorebook entries switch on and off as the story moves. |  |
 | World | Story lorebooks | A story's lorebooks load only in the chats that play it. |  |
@@ -231,6 +236,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | World | Keep the lore picks for a round | Lore is chosen once per message of yours and kept while the other characters reply. |  |
 | World | Prefer lore you have met | Lore about people, places and things you have not met ranks a little lower. |  |
 | World | Lore ends with its chapter | Lore a checkpoint switches on ends with its chapter, or at a checkpoint the story names, unless it is marked lasting. |  |
+| World | Lore while a gate holds | A story's lore_while rows switch lorebook entries on (or off) while a gate holds, and back when it stops. |  |
 | World | Lorebook editor keeps story writes | A save from SillyTavern's lorebook editor keeps what the story wrote to that book meanwhile. |  |
 | World | Scene state for lore | The lore pick hears where you are, who is on stage, open quests and what you have met, and nicknames find their entries. |  |
 | Images | Live close-shot head | A rigged close shot breathes, blinks, sways, gestures and talks as a reply streams. | Experimental |
@@ -261,18 +267,25 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Authoring | Open stretches | Free play between two turning points, with no task. | Experimental |
 | Authoring | Quest resolutions | A quest closes on the ending the story names, and each ending can bring its own consequences. | Experimental |
 | Authoring | Story record | An author's list of what happened at each reply, why, who heard and what is still open. | Experimental |
+| Authoring | Quest situations | A quest can say what is at stake and who wants what, so the world around it has a will of its own. | Experimental |
+| Authoring | Quest pressures | Something around a quest gets worse while nobody resolves it, on events and story time, never on talk alone. | Experimental |
 | Authoring | Quests, checks and panels | Side quests, visible stats, dice checks and milestones a story declares. | Experimental |
 | Authoring | Pace by the road ahead | The dramatic shape follows the turning points left on the way to an ending, and eases off after a climax. |  |
 | Authoring | Help a stuck player with leads | A gated scene that has stopped moving gets its authored leads one at a time, as world pressure. |  |
 | Authoring | Tell a stalled scene from an engaged one | Before pacing pushes a quiet scene on, it reads why the scene is quiet and answers that instead. |  |
 | Authoring | Several ways into a written turning point | Each turning point the living director writes can be reached two or three different ways. | Experimental |
+| Authoring | Answer the player's acts first | The living director writes the world's answer to what changed, chosen in code, instead of always heading to the next stop. | Experimental |
+| Authoring | Try a line | Type one player line in the Studio and see which character topics it raises and which commitment evidence it passes. |  |
+| Authoring | Risky pattern keys | Warns about a lorebook pattern key that can match an empty message or that nests repeats. |  |
+| Authoring | Situation recipes | The wizard can start a quest from one of six situation recipes, each with 2-4 endings and what each costs. |  |
 | Setup | Carried thought | When no private intent is ready, a character keeps the aim from its own last thought. | Experimental |
 | Setup | Repair | Names the one thing missing and takes you to the setting that fixes it. |  |
 | Setup | Getting started | A short checklist: memory model first, then the optional judge and images. |  |
 | Setup | Help | This list: every feature, whether it is on in this chat and who chose that, and where to find it. |  |
-| Setup | Ask | Ask about Story Orchestrator, SillyTavern or your story. It only reads. |  |
 | Setup | Host capabilities | Checks that SillyTavern has everything the extension needs, and copies a bug report. |  |
 | Setup | Experiments | Unmeasured trials. | Experimental |
 | Setup | Guide | The whole guide inside SillyTavern: playing, setup and writing stories. |  |
 | Setup | Tour | Short tours that point at the real controls: playing, writing stories, and setting up. |  |
+| Setup | Ask | Ask about Story Orchestrator, SillyTavern or your story. It only reads. |  |
+| Setup | Ask starter questions | Ask offers "Where am I?", "What happened?" and "What is still open?" while you play. |  |
 <!-- features:end -->

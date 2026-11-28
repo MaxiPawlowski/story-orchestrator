@@ -3,7 +3,8 @@ import { loadHeadManifest, manifestRef } from "./manifest";
 import { parseRig, validateRig } from "./validate";
 import { liveHeadKey, liveHeadRefs, findLiveHead, localHeadAsset } from "../liveHeadRefs";
 import { driveHead, idleHead, mouthHead, expressionHead, restHead } from "./drivers";
-import { deformVertex, eyeVertexY, headGrid } from "./geometry";
+import { deformVertex, eyeVertexY, headGrid, lidLineShown, LID_LINE } from "./geometry";
+import { FS } from "./shaders";
 import { blinkGap } from "../animation";
 import { defaultSpriteSettings, sanitizeSpriteSettings } from "../settings";
 import { prepareHead, type HeadAssetDeps } from "./load";
@@ -111,6 +112,18 @@ describe("pure micro-motion", () => {
     const mesh = headGrid([0, 0, 32, 24], 8);
     expect(mesh.triangles.length).toBe(4 * 3 * 6);
     expect(mesh.pos).toEqual(mesh.rest);
+  });
+  test("a closed lid is a drawn line: the lash layer thins to it and the shader draws it from the same schedule", () => {
+    const eye = syntheticHead.rig.eyes[0], x = (eye.x0 + eye.x1) / 2;
+    const thickness = (open: number) => eyeVertexY(eye, "lash", x, eye.top[12], open, 0) - eyeVertexY(eye, "lash", x, eye.top[12] - 6, open, 0);
+    expect(thickness(1)).toBeCloseTo(6, 5);
+    expect(thickness(0.5)).toBeGreaterThan(4);
+    expect(thickness(0)).toBeCloseTo(0, 5);
+    expect(lidLineShown(1 - LID_LINE[0])).toBe(0);
+    expect(lidLineShown(0)).toBe(0);
+    expect(lidLineShown(1)).toBe(1);
+    expect(FS).toContain(`const vec2 LID_LINE = vec2(${LID_LINE[0]}, ${LID_LINE[1]});`);
+    expect(FS).toContain("return lidLine(e, p, u, top, bot, lids.x, c);");
   });
 });
 

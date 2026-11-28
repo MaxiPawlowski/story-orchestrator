@@ -1,6 +1,7 @@
 import { isRecord } from "@utils/guards";
 import { createDivergenceState, createLivingState, type DirectorProposal, type DivergenceState, type LivingOp, type LivingRuntimeState } from "./types";
 import type { SceneTestRecord } from "./sceneTest";
+import type { DirectorChoice } from "./candidates";
 
 const OP_KINDS = ["add-checkpoint", "add-transition", "add-stub", "add-quality", "add-chapter"];
 const STATUSES = ["proposed", "accepted", "applied", "rejected", "withdrawn", "failed"];
@@ -18,6 +19,12 @@ const isSceneTest = (value: unknown): value is SceneTestRecord => isRecord(value
   && finite(value.messageId) && finite(value.chaos) && finite(value.p) && finite(value.unit) && OUTCOMES.includes(String(value.drawn)) && OUTCOMES.includes(String(value.applied))
   && (value.focus === undefined || typeof value.focus === "string") && isRecord(value.expected) && typeof value.expected.from === "string"
   && (value.expected.thread === null || typeof value.expected.thread === "string");
+
+const isChoice = (value: unknown): value is DirectorChoice => isRecord(value) && typeof value.frontierId === "string" && finite(value.plannedAt)
+  && finite(value.messageId) && finite(value.since) && finite(value.unit) && Array.isArray(value.candidates) && Array.isArray(value.reasons)
+  && (value.chosen === null || typeof value.chosen === "string")
+  && value.candidates.every((candidate) => isRecord(candidate) && typeof candidate.id === "string" && typeof candidate.kind === "string" && typeof candidate.text === "string"
+    && finite(candidate.score) && finite(candidate.urgency) && finite(candidate.repeats) && Array.isArray(candidate.cause));
 
 const sanitizeDivergence = (value: unknown): DivergenceState | undefined => {
   if (!isRecord(value)) return undefined;
@@ -41,6 +48,7 @@ export const sanitizeLivingState = (value: unknown): LivingRuntimeState | undefi
     ? { boundary: value.lastPass.boundary, frontierId: value.lastPass.frontierId, at: value.lastPass.at } : null;
   const divergence = sanitizeDivergence(value.divergence);
   const sceneTests = Array.isArray(value.sceneTests) ? value.sceneTests.filter(isSceneTest) : null;
+  const choices = Array.isArray(value.choices) ? value.choices.filter(isChoice) : null;
   return {
     ...base,
     authored,
@@ -52,5 +60,6 @@ export const sanitizeLivingState = (value: unknown): LivingRuntimeState | undefi
     lastPass,
     ...(divergence ? { divergence } : {}),
     ...(sceneTests ? { sceneTests } : {}),
+    ...(choices ? { choices } : {}),
   };
 };

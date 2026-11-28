@@ -7,6 +7,7 @@ import { defaultValueForOp, opsForType } from "../../studio/gateOptions";
 import { findQualityUsages } from "../../studio/qualityUsage";
 import { readGuide } from "../guideRead";
 import { readRecipe } from "./recipes";
+import { readSituation } from "../situations";
 import { simulateQuest } from "@engine/questSimulation";
 import type { ReadToolName } from "./tools";
 import type { AgentLookup } from "./types";
@@ -163,6 +164,8 @@ export const runReadTool = (tool: ReadToolName, args: Record<string, unknown>, d
       return readGuide(args.topic);
     case "readRecipe":
       return readRecipe(args.recipe);
+    case "readSituation":
+      return readSituation(args.recipe);
     case "simulateReachability":
       return json(reachability(draft));
     case "simulateWalk":

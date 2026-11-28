@@ -1,5 +1,5 @@
 import { qualityAccepts, readsByStep, resolveStep, stepWord, TENSION_CURRENT_KEY, type NormalizedStory, type PrimitiveValue, type Quality } from "@engine/index";
-import { parseArcLine, parseEpistemicLine, parseFactFields, parseLedgerLine, parseMemoryLine, parseRelationLine, parseSceneBreakLine } from "@memory/parse";
+import { parseArcLine, parseEpistemicLine, parseFactFields, parseLedgerLine, parseMemoryLine, parseRelationLine, parseSceneBreakLine, type MemoryLineOptions } from "@memory/parse";
 import { readTagsOf, rowTags, socialAct, splitReadTags } from "@memory/readTags";
 import { isTensionLevel, levelToNumeric } from "@pacing/index";
 import type { ParsedDelta, ParsedSharedRead } from "./types";
@@ -114,7 +114,8 @@ const restatedValue = (raw: string): string => {
 const taggable = /^(?:DELTA|FACT|MEMORY)\s|^[A-Za-z0-9_]+=/i;
 const NO_TAGS: ReadonlyMap<string, string> = new Map();
 
-export function parseSharedReadResponse(raw: string, story: Pick<NormalizedStory, "qualityByKey">, values: Readonly<Record<string, PrimitiveValue>> = {}): ParsedSharedRead {
+export function parseSharedReadResponse(raw: string, story: Pick<NormalizedStory, "qualityByKey">, values: Readonly<Record<string, PrimitiveValue>> = {},
+  options: MemoryLineOptions = {}): ParsedSharedRead {
   const result: ParsedSharedRead = { deltas: [], facts: [], memory: [], arcs: [], epistemic: [], ledger: [], rejected: [] };
   const lines = raw.split(/\r?\n/).map((line) => stripChannelTokens(line)).filter(Boolean);
 
@@ -174,7 +175,7 @@ export function parseSharedReadResponse(raw: string, story: Pick<NormalizedStory
     }
 
     if (/^MEMORY\s+/i.test(line)) {
-      const parsed = parseMemoryLine(line);
+      const parsed = parseMemoryLine(line, options);
       if (parsed.entry) result.memory.push({ ...parsed.entry, ...rowTags(readTagsOf(tags, parsed.entry.entities)) });
       else result.rejected.push({ line, reason: parsed.reason ?? "invalid memory line" });
       continue;

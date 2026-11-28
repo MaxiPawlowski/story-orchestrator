@@ -66,7 +66,8 @@ export class LivingPort {
     return (living?.ops ?? []).some((op) => op.boundary > boundary)
       || (living?.proposals ?? []).some((proposal) => (proposal.status === "proposed" || proposal.status === "accepted") && proposal.boundary > boundary)
       || (living?.divergence?.lastBoundary ?? -1) > boundary
-      || (living?.sceneTests ?? []).some((record) => record.plannedAt > boundary);
+      || (living?.sceneTests ?? []).some((record) => record.plannedAt > boundary)
+      || (living?.choices ?? []).some((record) => record.plannedAt > boundary);
   }
 
   async restoreAfterRollback(boundary: number, run: RunGuard = beginRun(this.deps.ownership)): Promise<number> {

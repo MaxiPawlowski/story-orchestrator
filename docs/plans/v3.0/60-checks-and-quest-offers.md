@@ -122,3 +122,102 @@ Each row is small and deterministic, with no model call.
 
 - C8 is not built: no third lore mechanism. 64 F1 (eligibility) and F3 (pins) cover it.
 - C2: the default push cost is one authored consequence. A push never costs a stat by default.
+
+## Gate record
+
+### C6, 2026-11-27 (branch `v3.0-60c6-64f`, code commit 15ba69422, gates on 0bd7f4745)
+
+- `PublicLabel.hold` is `n | {up?, down?}`: `up` counts when the shown row moves to a later row, `down` back to an earlier one; the entered
+  row decides, then the left row, default 1; a number means both. Delays the shown label only, the feeling moves at once (65 O4).
+  `validate/labelHold.ts` (out of `validate/life.ts`, file budget): 1-5 per direction, unknown key refused, empty object refused.
+  Author rows render it as text (`holdText`). Agent tool schema, compact guide and story guide updated.
+- Jest `labels.test.ts`: two new rows (reach fast / lose slow and the reverse; `{down}` only; number equals `{up,down}`; malformed holds), red
+  before the change. The `relationship-labels` detector is unchanged.
+- No live gate: pure engine row.
+- `node C:/dev/backups/story-orchestrator/heavy.mjs p60c6 -- npm run gates -- --jobs=1` on `0bd7f4745` (no `--resume`, Storybook included): all green in 757.4 s.
+  test 11887 passed (3 skipped); test-storybook:ci 1194 passed; test:debug, test:replay, build, typecheck, typecheck:test, lint, debug:typecheck,
+  test:plugin, test:release ok.
+- Earlier full runs on this branch were red and fixed, not resumed: storybook timeouts under machine load (different stories each run), the
+  TryLinePanel story line (fixed in e3b22ca80), `errorCopy.guard` on the hold copy (eb49de4d8), a 208-char story line (0bd7f4745).
+- `npm run gates:quick`: green in 380.1 s on the first commit's tree (an earlier run caught the session baseline, show-me and code-health rows).
+
+### C4, 2026-11-28 (branch `v3.0-60c4-latch`, code 432d536dc, gates on 0ea527cef)
+
+- Chat-end chips add "Accept: <title>" per quest whose status is `offered` (`runtime/inChat.ts` `questAccepts`, at most 2), screened like the
+  offers (resting filter, unknown entities, unseen names minus the titles the Journal already shows); fills "I'll take it: <title>." and never
+  sends; acceptance is still read from the reply. Rides the built offer chips (65 O9). Switch `display.inChat.questAccept` (on), feature
+  `in-chat-quest-accept`, settings copy/index, Display row `#so-in-chat-quest-accept`, player guide, `docs:settings`, plan 24 matrix row.
+- Jest `inChat.test.ts` C4 row (offered only; not hidden, taken, unknown-naming, resting-filtered or switched off), red first. Storybook
+  `Inline/InChat/ChatEndChips` `AcceptOfferedQuest` (fill called with the template, ok outcome).
+- `node C:/dev/backups/story-orchestrator/heavy.mjs p60c4 -- npm run gates -- --jobs=1` on `0ea527cef` (no `--resume`, Storybook included):
+  all green in 786.4 s. test 12015 passed (3 skipped); test-storybook:ci 1195 passed; test:replay, build, test:debug, typecheck,
+  typecheck:test, lint, debug:typecheck, test:plugin, test:release ok. Earlier full runs on this branch were red and fixed, not resumed: the
+  arrival findings golden lacked the new scenario story (fff55f44c), the plan 24 matrix lacked the feature row (0ea527cef).
+- `npm run gates:quick` green in 164.3 s on 432d536dc (an earlier run caught show-me, the seeded diagnostics story and the pinned build row).
+- Live, no-model lane 44 (re-run `no-model 44` first: remote authoring was still on; images off; frozen bundle eff55450 from this branch,
+  page reloaded with the cache off): `st-lanes.mts run 44 --bundle C:/dev/so-60c4-latch -- scripts/debug/so-scenario.mts run
+  test/scenarios/v30-60-c4-quest-accept.json --sandbox --group 'Group: Arin, DM Narrator'` x2: 20/20 both, cleanup leaked none
+  (`<so-lanes>/44/debug/runs/2026-11-28T00-47-03-455Z-so-scenario-run`, `...T00-48-39-559Z-so-scenario-run`). No chip before the offer;
+  chip "Accept: Find the lost key" filled the template, chat rows unchanged; switch off hides it, on brings it back; gone once taken.
+  Red control on the staged master bundle 5b6f8cc0 (frozen, cache-off reload): step 11 FAIL, chips row without an Accept chip
+  (`...T00-52-40-072Z-so-scenario-run`). A first control attempt without the cache-off reload ran this branch's lazy chunks from the browser
+  cache and passed; discarded. Refused GPU broker `lease` 409s appear in the page log on every run (no model, no GPU work).
+  Lane 44 left stopped, bundle route off, still no-model.
+- Adolion: not adopted here; the chip needs no story change (any offered quest gets it).
+
+### C1, C3, C2, 2026-11-28 (branch `v3.0-60-dice`, code 898b2de27 + scenario 9fdce65c7, gates on 9fdce65c7)
+
+Built in one code commit (the three rows share `storyCheckDraws.ts`, the schema and the guide section).
+
+- C1: `check.outcome.costs` (1-4 lines, 120 chars; empty, blank, overlong or too many refused) and `outcome.twist_cue` (needs 2+ dice).
+  A weak success's cost is `pickCost` over a seeded draw keyed chat, story, visit, `cost:<id>` (65 I9), stored on the ring row
+  (`CheckRecord.cost`) and named in the block: "only just succeeds; cost: <cost>"; a twist with a cue: ", with a twist: <cue>". No costs: the 56
+  A1 line stays. Studio warning `check-cost-names-unknown` (cost or cue naming a beat, quest or codex name the player may not have met;
+  warning only). The cue is `twist_cue` (65 I10).
+- C3 semantics (65 A8): `check.advantage` is a whole number -4..4, not 0. The check rolls `dice + |advantage|` dice and keeps the `dice`
+  highest (negative: lowest), so the original count is kept and the total is the kept dice plus modifiers. Extra dice draw after the check's
+  own (`check:<id>:<dice>` onward), so adding advantage keeps the dice the check had. Twist = all kept dice equal. `resolveRoll` takes
+  `advantage = 0`; observations call it unchanged (65 W3). The record lists dropped faces (`dropped`), shown in the author roll detail.
+- C2 design (65 G5, A7):
+  - recognised in code, no model read: a player line in the window between the previous boundary and this one (`DerivedQualityView.windowFrom`,
+    new) that starts with the chip's line "I push my luck: one more try (<label>)." (case, spaces and a trailing stop folded; more words may
+    follow);
+  - only while the check stands missed in the same visit (public, its quality false after at least one boundary of the visit, attempted;
+    a `when` check rolled this visit) and not pushed this visit; a second line, a hidden check, other words or the switch off never push;
+  - the push is derived at the boundary that line's reply commits: `check_<id>_pushed` = that boundary (compiled int code key per public
+    check, read-only for `when`/`hint_when`/offer `needs`), new dice `push:<id>:<die>` keyed by that boundary, the same count with advantage,
+    modifiers that hold then; the result replaces the miss for the rest of the visit (a `when` check holds it);
+  - a new attempt, not an undo: whatever the miss already caused (quest closes, latches, a route) stays; once the visit ends nothing can be pushed;
+  - edits: a swipe/edit of the push reply rolls back (detector `check-pushes`) and the replay pushes the same dice; an edited player line that
+    no longer starts with the push line does not push;
+  - expiry: the chip shows until the player's next message (`pushChips`, chips row); typing the line later in the same visit still pushes once;
+  - push miss cost: `check.push_cost` (public only, 120) else the weak-success cost pick; neither = no cost (65 §3 decision: never a stat);
+  - outcome lines "pushes and succeeds / only just succeeds / succeeds cleanly / still fails" — rating owed (65 G4).
+  - switch `featureSwitches.checkPush` (feature `check-push`, on, story/chat scope; plan named it `checks.push`, built as a feature switch like
+    `storyRecord`). The chip is `[data-so=chat-end-push]` in the chat-end chips.
+- Docs: guide topic `check-dice` (new section, compact twin `guideTopicsChecks.ts`, Studio game tab), tool doc, ChecksEditor hint, player
+  guide (Push chips), setup path level 5 row, `docs:guide`, `docs:settings`, plan 24 row `check-push`.
+- Declared golden changes: `storyCheckWhen` golden story hash is now checked without the new reserved key `check_climb_pushed` (same hash as
+  before otherwise; the run hash is unchanged); `arrival-findings.json` lists the new scenario story.
+- Jest: `checkCosts.test.ts` (5), `checkPush.test.ts` (9, incl. the rollback ≡ replay row over 16 seeds and the chip row), 3 C3 rows in
+  `storyChecks.test.ts`, rollback guard (`check_ford_pushed` compiled and covered), diagnostics every-code fixture. Storybook
+  `Inline/InChat/ChatEndChips` `PushMissedCheck`, `PushWithoutCost`.
+- `npm run gates:quick`: green in 246.0 s (two earlier runs red and fixed: max-len, code-health file budgets, compact topic over 800 chars,
+  setup-path level 5 row, storyCheckWhen golden).
+- `node C:/dev/backups/story-orchestrator/heavy.mjs so-60-dice -- npm run gates -- --jobs=1` on 9fdce65c7: RED only at test-storybook:ci after
+  789.3 s, 3 failed of 1190: 15 s timeouts in `HelpPanel` AskPhone, `NextTurnPanel` ChatCompletionBuckets, `HtmlWidgetFrame`, plus a 30 s
+  `page.goto` timeout loading `CharacterLifePanel` (machine load; heavy lock shared with so-49 and master-50). Then `--resume` (Storybook flakes
+  only): all green in 568.0 s, test-storybook:ci 1198 passed, test 12216 passed (4 skipped), build, test:debug, typecheck, typecheck:test, lint,
+  debug:typecheck, test:plugin, test:release ok; test:replay reused from the first run (32/32 killed). Main bundle 1,263,013 B.
+- Live, no-model lane 76 (seeded fresh, `no-model 76`, image and sprites switched off in the lane copy before start, frozen bundle a672b744 from
+  this branch, page reloaded cache-off): `st-lanes.mts run 76 --bundle C:/dev/so-60-dice -- scripts/debug/so-scenario.mts run
+  test/scenarios/v30-60-c2-push.json --sandbox --group 'Group: Arin, DM Narrator'` x2: 17/17 both, cleanup leaked none
+  (`<so-lanes>/76/debug/runs/2026-11-28T09-26-31-522Z-so-scenario-run`, `...T09-28-21-070Z-so-scenario-run`). No chip before a miss; after the
+  miss "Push: Climb (costs the guards hear you)" filled the line, chat rows unchanged; switch off hides it, on brings it back; sending the line
+  set `check_climb_pushed` = that boundary, the block named "pushes and still fails; cost: the guards hear you.", chip gone; a second line
+  changed nothing. Red control on the staged master bundle 26be9943: import refused (`push_cost` unknown key)
+  (`...T09-30-41-520Z-so-scenario-run`). An earlier scenario draft failed because `/cp set` rolls at its own boundary (fixed in 9fdce65c7).
+  Lane 76 left stopped, still no-model.
+- Owed: C1 real-LLM check turn + blind rating of the cost/twist lines (GPU window); C2 outcome-line rating (65 G4); no live row for C1/C3 (no UI
+  beyond the block/roll detail, covered in jest).
+- Adolion: not adopted here (campaign repo; costs and push costs need authored lines).

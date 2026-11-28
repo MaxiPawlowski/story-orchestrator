@@ -5,8 +5,8 @@ import { useDraftStore } from "../draft";
 import { setCheckpointChecks, setQualityDisplay, setTransitionCheck } from "../gameMutations";
 import { JsonField } from "./GameFields";
 
-const CHECK_HINT = '[{"id", "quality", "roll": {"sides", "target", "dice"?}, "modifiers"?: [{"q", "v", "add", "label"?, "hint"?}], "narrate": "public|hidden", '
-  + '"outcome"?, "twist"?, "when"?, "hint_when"?}]';
+const CHECK_HINT = '[{"id", "quality", "roll": {"sides", "target", "dice"?}, "advantage"?, "modifiers"?: [{"q", "v", "add", "label"?, "hint"?}], "narrate": "public|hidden", '
+  + '"outcome"?: {"quality", "bands": "margin", "partial_margin", "costs"?, "twist_cue"?}, "twist"?, "push_cost"?, "when"?, "hint_when"?}]';
 const CHECKS_HELP = "A check rolls seeded dice when its checkpoint is reached (or, with when, at the first turn when holds, once per visit), "
   + "or when the rest of its transition's gate holds, and writes its bool quality. On a public check, a modifier's hint (the player's words: \"a rope\") "
   + "lists what could help in What could I do? while the check waits, never the dice; hint_when limits when the list shows.";

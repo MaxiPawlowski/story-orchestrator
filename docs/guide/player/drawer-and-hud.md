@@ -267,6 +267,11 @@ around the replies**. They follow **Notes under messages**: at Off none of them 
 - **Next-move chips.** Under the last reply: **Your move** when the turn is yours, the story's own suggestions for this
   scene, and **Ideas**. Clicking a suggestion puts it in the box where you type; nothing is sent. If you have started
   typing, it leaves your text alone.
+- **Accept chips.** While the story offers you a quest, the chips add **Accept: <quest>**. Clicking it puts "I'll take
+  it: <quest>." in the box where you type; nothing is sent, and the story reads your acceptance from the reply as before.
+- **Push chips.** When a check the story shows you misses, the chips add **Push: <check>**, with what a second miss would
+  cost when the story names it, until your next message. Clicking it puts "I push my luck: one more try (<check>)." in
+  the box where you type; nothing is sent. Send it and the check rolls once more; once per check each time you are there.
 - **Gate meter** (Author view, at Author level). Under each reply: how close each way out of the turning point was after
   it ("1 of 2"), what is still missing, and where the story moved.
 

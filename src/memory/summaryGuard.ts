@@ -65,16 +65,26 @@ export interface SummaryGuardInput {
   covered: (name: string) => boolean;
 }
 
-export type SummaryGuardVerdict = { ok: true; entities: string[] } | { ok: false; reason: SummaryGuardRefusal; dropped: number };
+export type SummaryGuardVerdict = { ok: true; entities: string[] } | { ok: false; reason: SummaryGuardRefusal; dropped: number; names: string[] };
+
+const spelledIn = (text: string, names: readonly string[]): string[] => [...new Set(names.flatMap((name) => {
+  const at = text.toLowerCase().indexOf(name.toLowerCase());
+  return at >= 0 ? [text.slice(at, at + name.length)] : [];
+}))].sort((left, right) => text.indexOf(left) - text.indexOf(right));
+
+export const retryNames = (names: readonly string[], resting: (text: string) => string): string[] => names.reduce<string[]>((kept, name) => {
+  const next = [...kept, name];
+  return resting(name) === name && resting(next.join(", ")) === next.join(", ") ? next : kept;
+}, []);
 
 export function guardSummary({ summary, previous, window, vocabulary, covered }: SummaryGuardInput): SummaryGuardVerdict {
-  if (isRefusal(summary, window, vocabulary)) return { ok: false, reason: "refused", dropped: 0 };
+  if (isRefusal(summary, window, vocabulary)) return { ok: false, reason: "refused", dropped: 0, names: [] };
   const entities = namesIn(summary, vocabulary);
   const before = previous?.trim() ?? "";
   if (!before) return { ok: true, entities };
   const dropped = namesIn(before, vocabulary).filter((name) => !mentions(summary, name) && !covered(name));
-  if (dropped.length) return { ok: false, reason: "dropped-detail", dropped: dropped.length };
-  if (window.trim() && summary.trim().length < before.length * SUMMARY_MIN_SHARE) return { ok: false, reason: "collapsed", dropped: 0 };
+  if (dropped.length) return { ok: false, reason: "dropped-detail", dropped: dropped.length, names: spelledIn(before, dropped) };
+  if (window.trim() && summary.trim().length < before.length * SUMMARY_MIN_SHARE) return { ok: false, reason: "collapsed", dropped: 0, names: [] };
   return { ok: true, entities };
 }
 

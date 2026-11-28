@@ -1,5 +1,5 @@
 {
-  "build": "a9b12bd36cdb0ed61271a91f343c5acbb902229e",
+  "build": "069219d8a8e70db85232957492091ac4dfe77796",
   "licence": "Qwen-Image-2512: Apache-2.0 (https://huggingface.co/Qwen/Qwen-Image-2512). Cut-out: BiRefNet toonout via ComfyUI-RMBG. Output: synthetic, SFW, made for this guide.",
   "source": "scripts/docs/demo-art.py on ComfyUI with the listed models (plan 46 W4)",
   "use": "drawn mouth_wide frame for the live head (aligned to the bust)",
@@ -7,8 +7,8 @@
   "member": "SO-Demo June",
   "look": "oilskin",
   "frame": "mouth_wide",
-  "prompt": "close-up face of a young woman with a short copper bob haircut, freckles and bright green eyes, mouth slightly open and stretched wide as if saying ee, teeth just visible, no second mouth. Same character, same art style and colours. clean anime visual novel character art, soft cel shading, crisp line art",
-  "seed": 4124,
+  "prompt": "close-up face of a young woman with a short copper bob haircut, freckles and bright green eyes, mouth slightly open and stretched wide as if saying ee, even rounded upper teeth just visible, no second mouth. Same character, same art style and colours. clean anime visual novel character art, soft cel shading, crisp line art",
+  "seed": 4125,
   "denoise": 0.55,
   "model": {
     "unet": "qwen_image_2512_fp8_e4m3fn.safetensors",
@@ -18,5 +18,7 @@
   "steps": 30,
   "cfg": 4.0,
   "sampler": "euler/simple",
-  "built": "2026-11-10T17:40:34Z"
+  "built": "2026-11-28T01:43:28Z",
+  "negative": "photo, realistic, 3d render, text, watermark, logo, signature, frame, border, extra limbs, extra fingers, deformed hands, blurry, lowres, cropped, nsfw, glasses, hat covering eyes, fangs, sharp teeth, pointed canines, vampire teeth",
+  "mask": "rig eyes (blink) or rig mouth area"
 }

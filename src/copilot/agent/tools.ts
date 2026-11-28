@@ -11,7 +11,7 @@ import type * as PoseMutations from "../../studio/poseMutations";
 import { POSE_AGENT_KINDS, readPoseCall } from "./poseOps";
 import type * as GameMutations from "../../studio/gameMutations";
 import { GAME_AGENT_KINDS, readGameCall } from "./gameOps";
-import { CUE_EDIT_TOOLS, ECHO_EDIT_TOOLS, QUEST_SIMULATE_TOOLS } from "./cueTools";
+import { CUE_EDIT_TOOLS, ECHO_EDIT_TOOLS, QUEST_SIMULATE_TOOLS, SITUATION_EDIT_TOOLS, SITUATION_READ_TOOLS } from "./cueTools";
 import { POLISH_EDIT_TOOLS, readPolishCall } from "./polishTools";
 import { parseProposal } from "../index";
 import type { ProposalOpKind } from "../types";
@@ -48,7 +48,7 @@ const CHECKPOINT = "{id, name, objective, type: anchor|intermediate, tension_tar
   + "stretch?: {mode: open, pace?, pull_after?, max_turns?, offer?: [encounters], arrive_when (an anchor's opening has only mode, pace, pull_after)} (null clears)}";
 const GATE = "{q, op: ==|!=|>=|<=|>|<|in, v} | {all: gate[]} | {any: gate[]} | {not: gate}";
 const QUEST = "[{id, title, visible_when?, offered_when?, done_when?, failed_when?, steps: [{text, done_when}], requires?, progress?, labels?, giver?, reward?}]";
-const CHECK = "{id, label?, quality, roll: {sides, target, dice?}, modifiers?: [{q, v, add, label?, hint? (public only, 60)}], narrate: public|hidden, outcome?, twist?, hint_when?}";
+const CHECK = "{id, label?, quality, roll: {sides, target, dice?}, advantage?, modifiers?: [{q, v, add, hint?}], narrate, outcome?: {…, costs?, twist_cue?}, twist?, push_cost?, hint_when?}";
 const CHAPTER = "[{id, title, player_title?, kind?: chapter|interlude, final?: boolean, seal?: {open_threads?: carry|close|decide, keep_tail?, fold_messages?, record_style?: prose|chronicle}}]";
 
 type EditSpec = Omit<AgentToolSpec, "name" | "family"> & { backedBy: keyof Mutations };
@@ -189,11 +189,11 @@ setPoseCard: { backedBy: "setPoseCard", doc: "Set living card fields and charact
     backedBy: "setCharacterLife",
     composes: ["setMemberFactions", "setRelationshipLabels", "setCommitments"],
     doc: "Replace one cast member's character life (every field you leave out is cleared): feelings, mood, off-stage agenda, whereabouts, the factions it belongs to, "
-      + "promises it made to the player (kept or broken by an event, never by time). "
-      + "Private to that member. Read the character-life guide first.",
+      + "promises it made to the player or a member (kept or broken by an event, never by time). "
+      + "Private to it. Read character-life first (agenda methods, ends, priority; commitment to: adaptive-agendas).",
     args: {
       id: req("string", "member id"),
-      life: req("object", "{relationships?: [{toward: id|player, axes, range?, step?, start?, public?: [{label, when?, follows_feeling?, hold?}], "
+      life: req("object", "{relationships?: [{toward: id|player, axes, range?, step?, start?, public?: [{label, when?, follows_feeling?, hold?: n|{up?, down?}}], "
         + "secret?: [{id, label, revealed_when}]}], mood?: {baseline, values?, lasts?}, "
         + "agenda?: [{id, goal, steps: [{text, when?, effect?, public?, repeat?}], pace: per_n_boundaries|per_chapter, every?}], schedule?: [{when, at}], factions?: [faction id] (at most 3), "
         + "commitments?: [{id, what (a verb phrase without you/I), made_when: gate | \"start\", kept_when, broken_when? (an event), due?: {boundaries}|{story_day}, heard?, effect?}] (at most 6)}"),
@@ -260,7 +260,7 @@ setPoseCard: { backedBy: "setPoseCard", doc: "Set living card fields and charact
     doc: "Remove one line the player can notice.",
     args: { id: req("string", "observation id") },
   },
-  ...CUE_EDIT_TOOLS, ...ECHO_EDIT_TOOLS, ...POLISH_EDIT_TOOLS,
+  ...CUE_EDIT_TOOLS, ...ECHO_EDIT_TOOLS, ...POLISH_EDIT_TOOLS, ...SITUATION_EDIT_TOOLS,
   setClock: {
     backedBy: "setClock",
     doc: "Give the story a time of day and a day count, or null to remove it (and its calendar).",
@@ -319,7 +319,7 @@ export const READ_TOOLS = {
     family: "simulate",
     doc: "Replay gates over a scripted run: each step sets quality values, then at most one transition fires.",
     args: { steps: req("array", "[{qualityKey: value}, …]") },
-  }, ...QUEST_SIMULATE_TOOLS,
+  }, ...QUEST_SIMULATE_TOOLS, ...SITUATION_READ_TOOLS,
   lookupCharacters: { family: "lookup", doc: "Character card names on this install.", args: { query: QUERY } },
   lookupLorebooks: { family: "lookup", doc: "Lorebook names on this install.", args: { query: QUERY } },
   lookupGroups: { family: "lookup", doc: "Group names on this install.", args: { query: QUERY } },

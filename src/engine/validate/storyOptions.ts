@@ -9,7 +9,7 @@ import { addError, asString, isOneOf, rejectUnknownKeys } from "./common";
 import { readStoryIllustrations } from "./illustrations";
 import { gameLayer } from "./gameLayer";
 import { readBriefing } from "./briefing";
-import { readLoreBindings } from "./loreBindings";
+import { readLoreBindings, readPlaceLore } from "./loreBindings";
 
 const REQUIREMENT_KEYS = ["personas", "members", "lorebooks", "place_lore", "people_lore"] as const;
 
@@ -34,7 +34,7 @@ const readRequirements = (value: unknown, errors: ValidationError[]): StoryRequi
   const personas = readRequirementList(value.personas);
   const members = readRequirementList(value.members);
   const lorebooks = readRequirementList(value.lorebooks);
-  const placeLore = readLoreBindings(value.place_lore, "requirements.place_lore", lorebooks, errors);
+  const placeLore = readPlaceLore(value.place_lore, "requirements.place_lore", lorebooks, errors);
   const peopleLore = readLoreBindings(value.people_lore, "requirements.people_lore", lorebooks, errors);
   return {
     ...(personas.length ? { personas } : {}),

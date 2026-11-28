@@ -209,7 +209,9 @@ describe("shared read parser", () => {
     expect(parsed.rejected).toEqual([]);
   });
 
-  type TierSpec = { minCount?: number; mustContain?: string[]; mustNotContain?: string[]; none?: string; scope?: "golden" | "live" };
+  type TierSpec = { minCount?: number; mustContain?: string[]; mustNotContain?: string[]; none?: string; scope?: "golden" | "live"; tier?: "any" };
+  const factTexts = (spec: TierSpec, parsed: { facts: Array<{ text: string }>; memory: Array<{ text: string }> }) =>
+    (spec.tier === "any" ? [...parsed.facts, ...parsed.memory] : parsed.facts).map((fact) => fact.text);
   const fixturesDir = path.join(process.cwd(), "test/fixtures");
   const CORPUS = fs.readdirSync(fixturesDir)
     .filter((file) => /^extractor.+\.story\.json$/.test(file))
@@ -251,12 +253,13 @@ describe("shared read parser", () => {
     });
     expect(parsed.rejected.map((entry) => entry.reason)).toEqual(expected.rejected.map((entry) => entry.reason));
     const goldenFacts = expected.facts.none === undefined && expected.facts.scope !== "live";
-    if (goldenFacts && (expected.facts.minCount ?? 0) > 0) expect(parsed.facts.length).toBeGreaterThanOrEqual(expected.facts.minCount ?? 0);
+    const goldenTexts = factTexts(expected.facts, parsed);
+    if (goldenFacts && (expected.facts.minCount ?? 0) > 0) expect(goldenTexts.length).toBeGreaterThanOrEqual(expected.facts.minCount ?? 0);
     for (const substring of goldenFacts ? expected.facts.mustContain ?? [] : []) {
-      if (substring) expect(parsed.facts.some((fact) => fact.text.includes(substring))).toBe(true);
+      if (substring) expect(goldenTexts.some((text) => text.includes(substring))).toBe(true);
     }
     for (const substring of goldenFacts ? expected.facts.mustNotContain ?? [] : []) {
-      if (substring) expect(parsed.facts.some((fact) => fact.text.includes(substring))).toBe(false);
+      if (substring) expect(goldenTexts.some((text) => text.includes(substring))).toBe(false);
     }
     const tiers: Array<[string, TierSpec | undefined, unknown[]]> = [["epistemic", expected.epistemic, parsed.epistemic], ["ledger", expected.ledger, parsed.ledger], ["arcs", expected.arcs, parsed.arcs]];
     for (const [tier, spec, lines] of tiers) {
@@ -273,8 +276,9 @@ describe("shared read parser", () => {
     const expected = readJson<{ facts: TierSpec; spec?: Record<string, unknown> }>(`${name}.expected.json`);
     const run = buildFixtureRun({ story: readJson<unknown>(`${name}.story.json`), transcript: readJson<Array<{ index: number; speaker: string; text: string }>>(`${name}.transcript.json`), ...(expected.spec ?? {}) });
     const parsed = parseSharedReadResponse(fs.readFileSync(liveGolden, "utf8"), run.story);
-    const haystack = parsed.facts.map((fact) => fact.text).join(" — ").toLowerCase();
-    expect(parsed.facts.length).toBeGreaterThanOrEqual(expected.facts.minCount ?? 0);
+    const texts = factTexts(expected.facts, parsed);
+    const haystack = texts.join(" — ").toLowerCase();
+    expect(texts.length).toBeGreaterThanOrEqual(expected.facts.minCount ?? 0);
     expect((expected.facts.mustContain ?? []).filter((needle) => !haystack.includes(needle.toLowerCase()))).toEqual([]);
   });
 });

@@ -29,10 +29,24 @@ export interface InChatOffer {
   text: string;
 }
 
+export interface InChatAccept {
+  key: string;
+  label: string;
+  text: string;
+}
+
+export interface InChatPush {
+  key: string;
+  label: string;
+  text: string;
+}
+
 export interface InChatChips {
   messageId: number;
   yours: boolean;
   offers: InChatOffer[];
+  accepts: InChatAccept[];
+  pushes?: InChatPush[];
   ideas: boolean;
 }
 

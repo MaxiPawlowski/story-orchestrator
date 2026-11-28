@@ -3,6 +3,7 @@ import type { GateNode, NpcReplyEffect, PrimitiveValue } from "./schema";
 export * from "./codexSchema";
 export * from "./observationSchema";
 export * from "./offerSchema";
+export * from "./pressureSchema";
 
 export const QUALITY_DISPLAY_AS = ["meter", "count", "word", "item", "boxes"] as const;
 export type QualityDisplayAs = (typeof QUALITY_DISPLAY_AS)[number];
@@ -108,6 +109,10 @@ export interface Quest {
   resolutions?: QuestResolution[];
   precedence?: string[];
   hold_when_ambiguous?: boolean;
+  stakes?: string;
+  stakeholders?: import("./pressureSchema").QuestStakeholder[];
+  discoveries?: string[];
+  pressures?: import("./pressureSchema").QuestPressure[];
 }
 
 export interface RecapText {
@@ -125,6 +130,8 @@ export type CheckNarrate = (typeof CHECK_NARRATE)[number];
 export const CHECK_DEGREES = ["miss", "weak", "strong"] as const;
 export type CheckDegree = (typeof CHECK_DEGREES)[number];
 export const CHECK_DICE_MAX = 4;
+export const CHECK_COSTS_MAX = 4;
+export const CHECK_COST_TEXT_MAX = 120;
 
 export interface CheckRoll {
   sides: number;
@@ -144,6 +151,8 @@ export interface CheckOutcomeBands {
   quality: string;
   bands: "margin";
   partial_margin: number;
+  costs?: string[];
+  twist_cue?: string;
 }
 
 export interface StoryCheck {
@@ -151,10 +160,12 @@ export interface StoryCheck {
   label?: string;
   quality: string;
   roll: CheckRoll;
+  advantage?: number;
   modifiers?: CheckModifier[];
   narrate: CheckNarrate;
   outcome?: CheckOutcomeBands;
   twist?: { quality: string };
+  push_cost?: string;
   when?: GateNode;
   hint_when?: GateNode;
 }
@@ -265,4 +276,6 @@ export const questConsequenceKey = (questId: string, resolutionId: string, conse
 export const QUEST_LIFECYCLE = ["hidden", "offered", "active"] as const;
 
 export const checkRolledKey = (checkId: string): string => `check_${checkId}_rolled`;
+
+export const checkPushedKey = (checkId: string): string => `check_${checkId}_pushed`;
 

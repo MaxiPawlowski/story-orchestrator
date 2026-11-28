@@ -5,6 +5,7 @@ import type { AxisStep } from "@engine/life/beats";
 import type { StoryTimeRow } from "@engine/life/clock";
 import type { CommitmentAuthorRow } from "@engine/life/commitments";
 import { gameLayer } from "@engine/validate/gameLayer";
+import { agendasOn } from "./agendaSwitch";
 import { scopeDropped } from "@extraction/scope";
 import type { ScopeSourceContext } from "@extraction/scopeSources";
 import type { AgendaProposalsState, MeanwhileProposal } from "./agendaProposals";
@@ -26,7 +27,7 @@ export const lifeAuthorSlice = (
   const layer = story?.life && state && authorView ? gameLayer() : null;
   if (!story || !state || !layer) return null;
   return {
-    rows: layer.life.lifeAuthorRows(story, state.blackboard.values),
+    rows: layer.life.lifeAuthorRows(story, state.blackboard.values, agendasOn()),
     scopeOverflow: scopeDropped(story, state, "relationship", scopeContext),
     proposals: proposals?.proposals ?? [],
     labels: layer.life.labelAuthorRows(story, state.blackboard.values, log),

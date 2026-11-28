@@ -202,3 +202,19 @@ export const LoreKeyPreview: Story = {
     await expect(canvasElement.querySelector('[data-so="lore-preview"]')?.textContent ?? "").not.toMatch(/fires/i);
   },
 };
+
+export const RiskyPatternKey: Story = {
+  args: {
+    environment: { characterNames: [], lorebookNames: ["SO-Lore"], groupNames: [], storyLorebooks: ["SO-Lore"], ownedLorebooks: ["SO-Lore"],
+      grantedLorebooks: [], castNames: [], personaNames: [] },
+    op: { kind: "upsertLorebookEntry", lorebook: "SO-Lore", comment: "Customs", keys: ["/(customs+)+/i", "harbour"], secondaryKeys: ["/x*/"], content: "The customs house." },
+    existing: null,
+    context: { draft: HARBOUR, ops: [] },
+  },
+  play: async ({ canvasElement }) => {
+    const lint = within(canvasElement).getByRole("list", { name: "Key lint" });
+    await expect(lint.querySelector('[data-lint="regex-key-risk"]')).not.toBeNull();
+    await expect(lint).toHaveTextContent("nests a repeat inside a repeat");
+    await expect(lint).toHaveTextContent("matches the empty string");
+  },
+};

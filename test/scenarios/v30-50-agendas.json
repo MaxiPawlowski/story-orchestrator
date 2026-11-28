@@ -1,0 +1,190 @@
+{
+  "model": "none",
+  "_note": "v3.0 plan 50 (no-model lane): Arin's debt takes its first way (aim, way and limit in Arin's applied private block only), the ring is stolen and the way switches at that boundary with the given-up way latched and the asks line shown; a delete of the switching line takes the switch back and a replay re-lands it; the way never comes back when the ring returns; a promise from Arin to the narrator reaches both private blocks and no player page; player-clean holds; with the chat override off the plan pauses (aim only, no end latches, the promise is ignored) and the end latches once it is back on. No model call: extraction pinned to SCENE_NONE. Run twice: node scripts/debug/so-scenario.mts run test/scenarios/v30-50-agendas.json --sandbox --group 'Group: Arin, DM Narrator'.",
+  "requires": {
+    "lane": "no-model",
+    "group": "Group: Arin, DM Narrator",
+    "members": [
+      "Arin",
+      "DM Narrator"
+    ],
+    "judge": "off",
+    "briefingDraft": "off",
+    "innerBeat": "off",
+    "authorView": true
+  },
+  "steps": [
+    {
+      "eval": "for (const key of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[key]; globalThis.storyOrchestratorDebugExtractionResponse = 'SCENE_NONE'; const ctx = SillyTavern.getContext(); for (let id = ctx.chat.length - 1; id >= 0; id -= 1) await ctx.deleteMessage(id, undefined, false); if (ctx.chat.length !== 0) throw new Error('the sandbox chat still holds messages'); return { cleared: true };"
+    },
+    {
+      "import_story": {
+        "id": "so-v30-50-agendas",
+        "title": "SO-V30-50 Agendas",
+        "description": "Plan 50 no-model fixture: an invented debt with two ways, a named end and a promise between two members.",
+        "qualities": [
+          {
+            "key": "ring_stolen",
+            "type": "bool",
+            "source": "extractor",
+            "rubric": "Was Arin's ring stolen?"
+          },
+          {
+            "key": "met",
+            "type": "bool",
+            "source": "extractor",
+            "rubric": "Did Arin promise the narrator the harbour map?"
+          },
+          {
+            "key": "map_given",
+            "type": "bool",
+            "source": "extractor",
+            "rubric": "Did Arin hand over the harbour map?"
+          },
+          {
+            "key": "debt_paid",
+            "type": "bool",
+            "source": "extractor",
+            "rubric": "Is Arin's debt paid?"
+          }
+        ],
+        "checkpoints": [
+          {
+            "id": "road",
+            "name": "Road",
+            "player_name": "The Road",
+            "type": "anchor",
+            "start": true,
+            "objective": "Reach the harbour."
+          }
+        ],
+        "transitions": [],
+        "roster": [
+          {
+            "id": "arin",
+            "name": "Arin",
+            "role": "a guide",
+            "agenda": [
+              {
+                "id": "debt",
+                "goal": "Repay the smuggler before the festival",
+                "pace": "per_n_boundaries",
+                "every": 1,
+                "priority": 4,
+                "methods": [
+                  {
+                    "id": "sell",
+                    "limit": "never sells a friend's things",
+                    "steps": [
+                      {
+                        "text": "sold her mother's ring"
+                      },
+                      {
+                        "text": "sold her boat"
+                      }
+                    ],
+                    "abandon_when": {
+                      "q": "ring_stolen",
+                      "op": "==",
+                      "v": true
+                    }
+                  },
+                  {
+                    "id": "borrow",
+                    "steps": [
+                      {
+                        "text": "asked the moneylender for a loan"
+                      },
+                      {
+                        "text": "signed the loan",
+                        "asks": "narrator"
+                      }
+                    ]
+                  }
+                ],
+                "ends": [
+                  {
+                    "id": "paid",
+                    "label": "Paid in full",
+                    "when": {
+                      "q": "debt_paid",
+                      "op": "==",
+                      "v": true
+                    }
+                  }
+                ]
+              }
+            ],
+            "commitments": [
+              {
+                "id": "map",
+                "to": "narrator",
+                "what": "bring back the harbour map",
+                "made_when": {
+                  "q": "met",
+                  "op": "==",
+                  "v": true
+                },
+                "kept_when": {
+                  "q": "map_given",
+                  "op": "==",
+                  "v": true
+                }
+              }
+            ]
+          },
+          {
+            "id": "narrator",
+            "name": "DM Narrator",
+            "role": "narrator"
+          }
+        ],
+        "requirements": {
+          "members": [
+            "Arin",
+            "DM Narrator"
+          ]
+        }
+      }
+    },
+    {
+      "log": true,
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; rt.setUiSettings({ authorView: true }); rt.setExtractionSettings({ cadence: 0, stabilityLag: 0 }); const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); const until = async (test, ms, what) => { const end = Date.now() + ms; for (;;) { const value = await test(); if (value) return value; if (Date.now() > end) throw new Error('timed out after ' + ms + ' ms: ' + what); await pause(200); } }; const values = () => rt.getEngineState().blackboard.values; const line = (name) => { const ctx = SillyTavern.getContext(); const chid = ctx.characters.findIndex((character) => character.name === name); rt.onMemberDrafted(chid); return String(rt.getAppliedEpistemicBlock() ?? ''); }; const row = () => (rt.getSnapshot().lifeAuthor?.rows ?? []).find((entry) => entry.id === 'arin')?.agendas?.[0] ?? null; const people = () => JSON.stringify(rt.getSnapshot().game?.codex?.people ?? []); const turn = async (text, set) => { const ctx = SillyTavern.getContext(); const before = rt.getEngineState().boundary; await ctx.executeSlashCommandsWithOptions('/sendas name=\"DM Narrator\" ' + text); await until(() => rt.getEngineState().boundary > before, 10000, 'a boundary after: ' + text); if (set) { rt.engine.enqueue({ source: 'mechanical', blackboardVersionSum: 0, deltas: Object.entries(set).map(([q, v]) => ({ q, v, source: 'extractor', writer: 'manual' })) }); await rt.commitBoundary(); } await pause(300); return rt.getEngineState().boundary; }; globalThis.__a50 = { pause, until, values, line, row, people, turn, M: 'agenda_arin_debt_method', LEFT: 'agenda_arin_debt_left_sell', END: 'agenda_arin_debt_end' }; const s = rt.getGlobalSettings(); if (s.image.enabled || s.sprites.enabled) throw new Error('media must be off'); if (s.characters.agendas === false) throw new Error('adaptive agendas is off install-wide'); return { at: rt.getSnapshot().activeCheckpointId };"
+    },
+    {
+      "log": true,
+      "eval": "const a = globalThis.__a50; await a.turn('The road to the harbour is long.'); await a.until(() => a.values()[a.M] === 'sell', 10000, 'the first way taken'); const arin = a.line('Arin'); for (const text of ['- Your aim: Repay the smuggler before the festival', '- Your way toward it for now: sold her boat', '- A line you will not cross: never sells a friend']) if (!arin.includes(text)) throw new Error('Arin is missing: ' + text + ' in ' + arin.slice(0, 600)); const narrator = a.line('DM Narrator'); for (const text of ['Repay the smuggler', 'never sells', 'sold her boat']) if (narrator.includes(text)) throw new Error('another member holds: ' + text); return { method: a.values()[a.M], row: a.row() };"
+    },
+    {
+      "log": true,
+      "eval": "const a = globalThis.__a50; const at = await a.turn('A thief slips away from the stall.', { ring_stolen: true }); const v = a.values(); if (v[a.M] !== 'borrow') throw new Error('no switch: ' + v[a.M]); if (typeof v[a.LEFT] !== 'number') throw new Error('the given-up way was not latched'); if (!a.line('Arin').includes('- You could ask DM Narrator for help with it.')) throw new Error('the asks line is missing'); const row = a.row(); if (row?.method !== 'borrow' || row?.left?.join() !== 'sell') throw new Error('author row: ' + JSON.stringify(row)); a.switchedAt = SillyTavern.getContext().chat.length - 1; return { at, left: v[a.LEFT], row };"
+    },
+    {
+      "log": true,
+      "eval": "const a = globalThis.__a50; const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); const id = ctx.chat.length - 1; if (id !== a.switchedAt || !String(ctx.chat[id]?.mes ?? '').includes('thief')) throw new Error('the last row is not the switching line'); await ctx.deleteMessage(id, undefined, false); await a.until(() => a.values()[a.M] === 'sell' && a.values()[a.LEFT] === undefined, 15000, 'the delete to take the switch back'); await a.turn('A thief slips away from the stall.', { ring_stolen: true }); if (a.values()[a.M] !== 'borrow') throw new Error('the replayed switch did not land'); return { method: a.values()[a.M], left: a.values()[a.LEFT] };"
+    },
+    {
+      "log": true,
+      "eval": "const a = globalThis.__a50; await a.turn('The thief is caught and the ring returned.', { ring_stolen: false }); await a.turn('Evening falls over the stalls.'); if (a.values()[a.M] !== 'borrow') throw new Error('went back to a way given up: ' + a.values()[a.M]); return { method: a.values()[a.M] };"
+    },
+    {
+      "log": true,
+      "eval": "const a = globalThis.__a50; await a.turn('Arin swears to bring the map.', { met: true }); const arin = a.line('Arin'); const narrator = a.line('DM Narrator'); if (!arin.includes('- You told DM Narrator you would bring back the harbour map.')) throw new Error('holder line missing: ' + arin.slice(0, 600)); if (!narrator.includes('- Arin told you they would bring back the harbour map. It is not done yet.')) throw new Error('promisee line missing: ' + narrator.slice(0, 600)); if (a.people().includes('harbour map')) throw new Error('a promise between members reached a player page'); return { people: a.people() };"
+    },
+    {
+      "eval": "globalThis.storyOrchestratorRuntime.setUiSettings({ authorView: false }); await globalThis.__a50.pause(800); return { authorView: false };"
+    },
+    {
+      "ui": {
+        "action": "assert-player-clean"
+      }
+    },
+    {
+      "eval": "globalThis.storyOrchestratorRuntime.setUiSettings({ authorView: true }); await globalThis.__a50.pause(800); return { authorView: true };"
+    },
+    {
+      "log": true,
+      "eval": "const a = globalThis.__a50; const rt = globalThis.storyOrchestratorRuntime; const steps = a.values()['agenda_arin_debt_step_borrow']; if (!rt.setFeatureOverride('agendas', 'off')) throw new Error('the chat override was refused'); await a.turn('Rain keeps everyone indoors.', { debt_paid: true }); const v = a.values(); if (v[a.M] !== 'borrow' || v['agenda_arin_debt_step_borrow'] !== steps || v[a.END] !== undefined) throw new Error('the plan moved while off: ' + JSON.stringify({ m: v[a.M], s: v['agenda_arin_debt_step_borrow'], end: v[a.END] })); const arin = a.line('Arin'); if (!arin.includes('- Your aim: Repay the smuggler') || arin.includes('Your way toward it') || arin.includes('could ask')) throw new Error('off block: ' + arin.slice(0, 600)); if (arin.includes('harbour map') || a.line('DM Narrator').includes('harbour map')) throw new Error('a promise between members was read while off'); if (!a.row()?.paused) throw new Error('author row not paused'); rt.setFeatureOverride('agendas', null); await a.turn('The rain stops.'); if (a.values()[a.END] !== 'paid') throw new Error('the end did not latch once back on'); return { end: a.values()[a.END], row: a.row() };"
+    }
+  ]
+}

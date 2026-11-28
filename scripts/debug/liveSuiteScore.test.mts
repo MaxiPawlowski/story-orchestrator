@@ -16,6 +16,14 @@ test('a tier the fixture says nothing about is not scored, and never counted as 
   assert.deepEqual(tierTotals([{ name: 'f1', pass: true, tiers: [outcome] }]), {});
 });
 
+test('66 (decided for the owner): a facts expectation with tier any holds in a MEMORY row too', () => {
+  const live = { facts: [], memory: [{ tier: 'session_details', text: 'Bo lit the torch.' }] };
+  const facts = (spec: Record<string, unknown>) => scoreLiveFixture({ expected: { facts: spec }, transcript: [] }, live).tiers.find((row) => row.tier === 'facts');
+  assert.equal(facts({ minCount: 1, mustContain: ['torch'] })?.pass, false);
+  assert.equal(facts({ tier: 'any', minCount: 1, mustContain: ['torch'] })?.pass, true);
+  assert.equal(facts({ tier: 'any', mustNotContain: ['torch'] })?.pass, false);
+});
+
 test('facts are scored on count and content', () => {
   const live = [{ text: 'She pockets the brass key' }];
   assert.equal(scoreContains('facts', { minCount: 1, mustContain: ['brass key'] }, live).pass, true);

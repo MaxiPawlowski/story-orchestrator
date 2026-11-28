@@ -64,7 +64,7 @@ export const GUIDE_TOPICS = {
     text: "What the install must provide before the story's effects run: personas, group members and lorebooks, each named as SillyTavern names them. Name characters by "
       + "their CARD name, never by a roster id: \"Mara Venn\", not \"mara\". If wrong: the story never reads as ready. A book used by lore_select or world_info belongs here too. "
       + "Name a persona only if it exists. place_lore {<location value>: {book, entry (exact comment)}} and people_lore {<codex people id>: ...} pin that entry while the party is "
-      + "there or just met them; the gate and secrets win.",
+      + "there or just met them; the gate and secrets win. A place may take a list [{book, entry, when?}]: when reads time keys only, first 3 holding pin.",
   },
   roster: {
     title: "Cast",
@@ -187,6 +187,9 @@ export const GUIDE_TOPICS = {
       + "their exact title (comment). Transitions carry no beat lore; an intermediate expanded into a generated stretch has its world_info played by the stretch's "
       + "first generated beat, so disable a passed scene there or it stays on through the downtime.",
   },
+  "lore-while": { title: "Lore while a gate holds", fields: "lore_while, id, when, world_info",
+    text: "[{id, when: <gate>, world_info: {enable: [{lorebook, comments}], disable}}] switches entries while the gate holds, back after;"
+      + " no until/lasting. Entries rest off in files; a disable wins over the path. Don't switch one entry from a checkpoint too." },
   preset: { title: "Preset", fields: "effects.preset",
     text: "A sampler preset for this beat's replies: an installed preset name of the connection's own API (matched exactly), or {name, settings}. It overlays only the "
       + "samplers the request already sends, for this beat only, and never changes the selected preset. Text and Chat Completion only.",
@@ -425,6 +428,7 @@ export const DIAGNOSTIC_GUIDE_TOPIC: Record<DiagnosticCode, GuideTopicId> = {
   "quality-outcome-player-evidence": "quality-reads",
   "house-rule-compound": "house-rules", "checkpoint-inherits-author-note": "author-note",
   "world-info-rests-off": "world-info", "world-info-until-unknown": "world-info", "lore-path-over-budget": "world-info",
+  "lore-while-shared-entry": "lore-while", "place-lore-over-cap": "requirements",
   "motive-member-unknown": "drives-motives", "motive-for-player": "drives-motives",
   "chapter-missing": "chapters", "chapter-unknown": "chapters", "chapter-unreachable": "chapters",
   "chapter-no-exit": "chapters", "chapter-reentry": "chapters", "story-dead-end": "chapters",
@@ -455,5 +459,6 @@ export const DIAGNOSTIC_GUIDE_TOPIC: Record<DiagnosticCode, GuideTopicId> = {
   ...OFFER_DIAGNOSTIC_TOPICS,
   "consequence-write-conflict": "quest-consequences",
   "quest-label-long": "quest-resolutions",
+  "quest-reads-unlatched-flag": "quest-resolutions", "pressure-fails-untaken-quest": "quest-pressures",
 };
 

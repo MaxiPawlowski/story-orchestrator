@@ -58,6 +58,36 @@ export const GAME_FEATURES: readonly Feature[] = [
     settings: [], guideTopic: "quest-resolutions", doc: authorGuideDoc("quest-resolutions"), status: "experimental", needs: ["story"],
   },
   {
+    id: "situations", name: "Quest situations", area: "authoring", audience: "author",
+    oneLine: "A quest can say what is at stake and who wants what, so the world around it has a will of its own.",
+    what: "An author can give a quest stakes, stakeholders (a cast member or a faction, each with what they want) and the codex facts that belong to it. "
+      + "Each stakeholder's want reaches only that character's private notes (a faction's, its members'), "
+      + "and the story director reads the stakes and wants through the same secret filter as everything it reads. "
+      + "Players never see stakes or wants. Off, none of it reaches a prompt; the quest plays as before.",
+    where: featureAt("situations", "enabled", "Quest situations"),
+    settings: [], guideTopic: "situations", doc: authorGuideDoc("situations"), status: "experimental", needs: ["story"],
+  },
+  {
+    id: "situation-pressures", name: "Quest pressures", area: "authoring", audience: "author",
+    oneLine: "Something around a quest gets worse while nobody resolves it, on events and story time, never on talk alone.",
+    what: "A quest pressure counts up each time an authored event happens (a gate becoming true) or as story time passes, and down on its own recede rules. "
+      + "At each threshold the world moves on once: it can switch lorebook entries, set code qualities, change the cast or have a character speak, and gates can read the value. "
+      + "A threshold never makes a promise or fails a quest the player did not take up. The player sees a pressure only on a clock panel the author binds to it. Off, pressures stay where they are.",
+    where: featureAt("situationPressures", "enabled", "Quest pressures"),
+    settings: [], guideTopic: "quest-pressures", doc: authorGuideDoc("quest-pressures"), status: "experimental", needs: ["story"],
+  },
+  {
+    id: "check-push", name: "Push a missed check", area: "play", audience: "player",
+    oneLine: "After a public check misses, a Push chip lets the player try once more, at a cost the story names.",
+    what: "When a public check misses, the chips under the last reply add \"Push: <check>\", with the cost when the story names one. "
+      + "A click puts a fixed line in the box where the player types; nothing is sent. "
+      + "If the player sends that line while the check still stands missed in the same visit, the next reply's turn rolls the check once more, with seeded dice of its own; "
+      + "the new result replaces the miss from then on. What the miss already caused stays. Once per check per visit, never for a hidden check, no model call. "
+      + "A second miss costs what the story names for a push, or its weak-success cost; never a stat by default. A swipe takes a push back.",
+    where: featureAt("checkPush", "enabled", "Push a missed check"),
+    settings: [], guideTopic: "check-dice", doc: authorGuideDoc("check-dice"), status: "experimental", needs: ["story"],
+  },
+  {
     id: "codex", name: "People and Places", area: "play", audience: "player",
     oneLine: "Journal pages that fill in with the people and places you have learned about.",
     what: "A person or a place shows only once you have learned something about it, and each line appears the moment the story says you learned it. "

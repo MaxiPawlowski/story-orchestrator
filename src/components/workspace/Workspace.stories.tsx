@@ -20,7 +20,8 @@ const snapshot = {
   ready: true, storyTitle: "Test story", features: resolveFeatures(global, null), featureOverrides: {},
   stagecraftScope: [], extraction: { settings: global.extraction }, memory: { settings: global.memory },
   stagecraft: { settings: global.stagecraft }, ui: { authorView: false }, library: [{ id: "quest", title: "Test story" }], storyId: "quest",
-  storyIdentity: { id: "quest", pinned: true, drifted: false }, validationErrors: [], copilot: { enabled: true, ask: true }, pacing: { shapeOverride: null },
+  storyIdentity: { id: "quest", pinned: true, drifted: false }, validationErrors: [],
+  copilot: { enabled: true, ask: true, askStarters: true, tryLine: true, regexLint: true, situationRecipes: true }, pacing: { shapeOverride: null },
   roleRoutes: [],
 } as unknown as RuntimeSnapshot;
 

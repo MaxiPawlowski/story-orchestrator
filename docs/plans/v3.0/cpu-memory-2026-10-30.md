@@ -105,3 +105,12 @@ verdict, not this branch's.
 - Gate the story read with `prefix --side-fails` once stable-first is adopted (13 §Unresolved)?
 - D4: does a blind rating apply on top of GS6.8 + live suite?
 - Adoption of each setting = flip the default after its GPU row: confirm with the owner.
+
+## GPU rows 2026-11-27 (Vast lane 41)
+
+Full record `gpu-queue-2026-10-30.md` §Vast rows record 2026-11-27; frozen bundle `59f375e3`, no Sol (usage limit).
+- A1 + D4 live suite, one combined arm (`readLayout: "stable-first"`, `promiseAddressee: true`) x2 vs defaults x2: facts 14/20 x2 vs
+  13/20 x2 (+0.05), intents 9/14 x2 vs 11/14 and 12/14 (-0.18), every other tier equal. **MISS** on the within-0.02 rule (intents);
+  both settings stay off. The A1 read prefill bench and D4's GS6.8 (judge plugin, Sol authoring, campaign group) not run: owed.
+- D2 model part, both arms x1: on 39/40 replies (one empty cue turn), receipts 29/30 cue / 0/10 no-cue; off 40/40, 0 receipts. Sol
+  rating owed (dumps archived in so-sessions `evidence/phase-c/vast-rows-2026-11-27/rows/`).
