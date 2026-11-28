@@ -8,7 +8,10 @@ Inputs: `extension-research-2026-10-30/SUMMARY.md` + reports; `v2.8/extension-re
 §Deferred to v3.0; `v2.9/13-close-out.md`. Each candidate re-checked against `src/` on master `29c1267d`.
 Review: `30-review-sol.md` (gpt-6.1-sol, read-only); fixes applied to every plan.
 
-## New plans (all PLANNED 2026-10-30, none built), in value/effort order
+## New plans (PLANNED 2026-10-30), in value/effort order
+
+Status 2026-11-28 (`docs/plans/INVENTORY.md`): 31, 33, 34 built; 32 built, off; 35, 36, 37 partly built inside 29; 38 not
+built. Current lines: `00-overview.md` plan table.
 
 1. **38** `38-side-pass-hygiene.md`: off-means-unseen goldens per real switch, no empty labels, two extension conflict rows
    first; then JSON repair, bounded retry feedback, nested vector thresholds. S each. (Naming hint dropped.)
@@ -36,12 +39,15 @@ recall on the reply path; display-only qualities never read; optional held-secre
 
 ## Considered, not planned
 
-- Already built or planned: niches top 10 voice sheet (v2.9 02), sifting threads (v2.9 05), grounded suggestions and
-  stakes preview (v2.9 06), delayed echoes (v2.9 07), whispers (v2.9 08), remark bank / hot-button tiers / norms (v2.9 04),
-  Here now scene card (v2.8 65, extended by 35), "your move" chip (v2.8 68), stepped history (v2.8 63), stopped partial
-  reply policy (decided, v2.8 69 K13), slow-burn caps (v2.8 51), outcome tables (v2.8 49 G19), story-time core (v2.8 50;
-  display in 35), live-suite interval/no-change fixtures and holdouts (E01/E02 folded into v2.8 35/24; castward P5 only
-  confirms), post-generation revision (17 stays off; lattice dropped its own after a day: one line of evidence for 17).
+- Already built: niches top 10 voice sheet (v2.9 02), sifting threads (v2.9 05), grounded suggestions and stakes preview
+  (v2.9 06), delayed echoes (v2.9 07), whispers (v2.9 08), remark bank / hot-button tiers / norms (v2.9 04), Here now scene
+  card (v2.8 65, extended by 35), "your move" chip (v2.8 68), stopped partial reply policy (v2.8 69 K13), story-time core
+  (v2.8 50; display in 35).
+- Planned, not built (corrected 2026-11-28 from `docs/plans/INVENTORY.md`; this list said built): slow-burn caps (v2.8 51
+  fold G05, 51 §Folds 2026-10-25, no code), outcome tables (v2.8 49 G19, gated on SP6, never run), stepped history window
+  (v2.8 63: trim tooling only, no window), live-suite interval/no-change fixtures and holdouts (E01/E02 folded into v2.8
+  35/24, no commits; castward P5 only confirms), post-generation revision (17 stays off; lattice dropped its own after a day:
+  one line of evidence for 17).
 - Dropped after the Sol review: seeded naming hints (no op creates a person; `living/types.ts:35`), a generic idle-chip
   fade (idle shows no chip; the standing chip is rollback status, fixed in 37 S4), a place-description diagnostic
   (landmarks are legitimate), a timed automatic return of deferred threads as a default (owner question in 33).
