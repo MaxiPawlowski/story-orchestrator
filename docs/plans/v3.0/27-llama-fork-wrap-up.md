@@ -239,3 +239,24 @@ Evidence: so-sessions `evidence/phase-c/vast-gpu-queue-2026-11-28/`.
   calls codex, which serves 6.1-sol, the rater of the plan 26 seed-1234 ratings, not the 6.2-sol default):
   `node scripts/local/rate-seeds.mjs rate C:/dev/so-lanes/bench-controller/27/r2-manifest.json --out
   C:/dev/so-lanes/bench-controller/27/rate-R2 --jobs 2 --owner-approved`, then `aggregate` with the same manifest and `--out`.
+
+## W3 blind Sol rating, 2026-11-28 (branch `v3.0-sol-ratings`): PASS
+
+- Rater: `openai/gpt-6.2-sol` through opencode (the run's rule; `rate-seeds` would call codex 6.1-sol), 3 pairs a call with the plan 26
+  pair prompt text unchanged inside each block (`ratingPrompt`), pairs shuffled across seeds, X/Y flip seeded per pair, key sealed.
+  `node scripts/debug/so-sol-owed.mts pack 27-w3 --manifest C:/dev/so-lanes/bench-controller/27/r2-manifest.json --prior
+  C:/dev/so-lanes/bench-controller/26/rate-R2/ratings.jsonl --prior-seed 1234 --out <so-sessions evidence/sol-ratings-1128/27-w3>`,
+  `rate 27-w3 --out <same>` (resumes), `unseal 27-w3 --out <same>` (rate-seeds `aggregate` over the 75 new pairs + the 25 plan 26
+  seed-1234 ratings, which stay codex 6.1-sol single-pair: mixed raters).
+- Calls: 30 (25 answered; 4 refused by the OpenAI usage limit at ~18:50Z, resumed after the owner's reset; 1 opencode start failure).
+- Floors over 100 of 100 pairs (candidate A2 `+ckat` minus control):
+  1. categories: coherence -0.05, voice -0.03, guidance -0.14, continuity -0.14 (all >= -0.2). PASS.
+  2. flags (allowance 8 at 100): voiceBleed 10 vs 6, guidanceIgnored 27 vs 21, leak 5 vs 6. PASS.
+  3. thinking not closed: 5 vs 6. PASS.
+  4. rated 100 % (>= 80 %). PASS.
+- Reported: bootstrap 95 % intervals coherence [-0.24, 0.14], voice [-0.26, 0.19], guidance [-0.43, 0.14], continuity [-0.37, 0.09];
+  preference control 56, candidate 43, tie 1; per seed (category deltas min / passes): 7 guidance -0.68 (fail), 42 continuity -0.32
+  (fail), 1234 voice -0.44 (fail, plan 26), 2026 all positive (pass): 1 of 4 seeds passing. New 75 pairs alone: deltas +0.05 / +0.11 /
+  -0.07 / -0.11, flags 6/3, 17/17, 2/4.
+- Verdict: A2 `memberCache.checkpointAt` meets the W3 adoption floors (all four pass). The per-seed spread and the 56:43 preference for
+  control are reported, not floors. Adoption is the owner's call (W3 is owner-gated); not switched on here.

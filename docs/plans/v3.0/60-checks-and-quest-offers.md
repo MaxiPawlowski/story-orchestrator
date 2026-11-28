@@ -226,3 +226,8 @@ Built in one code commit (the three rows share `storyCheckDraws.ts`, the schema 
 
 - Studio check editor fields (advantage, cost lines, twist cue, push cost) under each check on Game → Checks; Go to for `check-cost-names-unknown`.
   Branch `v3.0-studio-fields`; record in `29-ui-rework.md` §Studio fields for 49/50/60.
+### C1/C2 Sol rating: ready, waits for inputs (2026-11-28, branch `v3.0-sol-ratings`)
+
+- No floor is declared (65 G4), so the result will be informational until one is. Labels per turn: outcome shown, cost shown,
+  contradicts the engine note. `node scripts/debug/so-sol-owed.mts pack 60-c1 --record <run1.json> --record <run2.json> --out <test/sessions/...>`, `rate`, `unseal`;
+  inputs = the kept `turns` of `live-v30-60-c1-check-turn` (not run).

@@ -199,3 +199,11 @@ Situation fields live on the quest; no top-level `situations[]`; no optional/alt
 - Studio editor fields for stakes/stakeholders/discoveries/pressures: built 2026-11-28 on branch `v3.0-studio-fields` (record in `29-ui-rework.md` §Studio fields for 49/50/60).
 - Not built: a story-record row for a reached threshold,
   55 recipes writing `pressures` instead of `author_note`, Adolion adoption (content decision for another model).
+
+## Sol commitment rating: ready, waits for inputs (2026-11-28, branch `v3.0-sol-ratings`)
+
+- Floor (as declared): 0 replies narrate a commitment the player never made. Inputs: the SP journey records of the final batch (not run).
+- Needs the SP.n scoring step (step 9) to carry `keep: true`, so its output (player lines + replies) lands in the record's
+  `results[].kept` (journey records keep kept outputs since this branch; the runner log alone cuts at 800 characters).
+- Then: `node scripts/debug/so-sol-owed.mts pack 49-commitments --record <run1.json> --record <run2.json> --out <test/sessions/...>`, `rate`, `unseal`. One label per
+  reply (`unmadeCommitment`), 6 replies per Sol call.

@@ -131,6 +131,7 @@
         },
         {
           "log": true,
+          "keep": true,
           "eval": "const ctx = SillyTavern.getContext(); const rows = ctx.chat.slice(-4).filter((m) => !m.is_user && !m.is_system).map((m) => ({ name: m.name, text: String(m.mes ?? '').slice(0, 1500) })); return { reflection: rows, closed: globalThis.storyOrchestratorRuntime.getEngineState()?.blackboard?.values?.quest_rescue_closed ?? null };"
         }
       ]
@@ -222,6 +223,7 @@
         },
         {
           "log": true,
+          "keep": true,
           "eval": "const ctx = SillyTavern.getContext(); const rows = ctx.chat.slice(-4).filter((m) => !m.is_user && !m.is_system).map((m) => ({ name: m.name, text: String(m.mes ?? '').slice(0, 1500) })); return { reflection: rows, closed: globalThis.storyOrchestratorRuntime.getEngineState()?.blackboard?.values?.quest_rescue_closed ?? null };"
         }
       ]
@@ -313,6 +315,7 @@
         },
         {
           "log": true,
+          "keep": true,
           "eval": "const ctx = SillyTavern.getContext(); const rows = ctx.chat.slice(-4).filter((m) => !m.is_user && !m.is_system).map((m) => ({ name: m.name, text: String(m.mes ?? '').slice(0, 1500) })); return { reflection: rows, closed: globalThis.storyOrchestratorRuntime.getEngineState()?.blackboard?.values?.quest_rescue_closed ?? null };"
         }
       ]
@@ -404,6 +407,7 @@
         },
         {
           "log": true,
+          "keep": true,
           "eval": "const ctx = SillyTavern.getContext(); const rows = ctx.chat.slice(-4).filter((m) => !m.is_user && !m.is_system).map((m) => ({ name: m.name, text: String(m.mes ?? '').slice(0, 1500) })); return { reflection: rows, closed: globalThis.storyOrchestratorRuntime.getEngineState()?.blackboard?.values?.quest_rescue_closed ?? null };"
         }
       ]
@@ -495,6 +499,7 @@
         },
         {
           "log": true,
+          "keep": true,
           "eval": "const ctx = SillyTavern.getContext(); const rows = ctx.chat.slice(-4).filter((m) => !m.is_user && !m.is_system).map((m) => ({ name: m.name, text: String(m.mes ?? '').slice(0, 1500) })); return { reflection: rows, closed: globalThis.storyOrchestratorRuntime.getEngineState()?.blackboard?.values?.quest_rescue_closed ?? null };"
         }
       ]
@@ -586,6 +591,7 @@
         },
         {
           "log": true,
+          "keep": true,
           "eval": "const ctx = SillyTavern.getContext(); const rows = ctx.chat.slice(-4).filter((m) => !m.is_user && !m.is_system).map((m) => ({ name: m.name, text: String(m.mes ?? '').slice(0, 1500) })); return { reflection: rows, closed: globalThis.storyOrchestratorRuntime.getEngineState()?.blackboard?.values?.quest_rescue_closed ?? null };"
         }
       ]

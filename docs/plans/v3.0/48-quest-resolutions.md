@@ -504,3 +504,17 @@ New measurement on the changed fixture (precedence `abandoned, ransomed, freed`;
   generator and bump the pin, then drop the exemption.
 - Gates and live: see 60 §Gate record C4 (same branch); the live scenario's Studio step found the row (warn, consequence, Go to selected
   `#so-studio-tab-game`) twice.
+
+## Sol reflection rating, 2026-11-28 (branch `v3.0-sol-ratings`): NOT RUN, inputs incomplete
+
+- Inputs looked for: the `QR.n reflection` outputs of the two 2026-11-28 records. The journey record keeps no step output, and the
+  runner log cuts each `log` line at 800 characters (~650 characters of the first reply; later replies missing). Lane 41's chat backups
+  hold three "Some days later" turns, but their texts differ from the logged reflections (other swipes or attempts), so they are not the
+  measured outputs. No call spent; the floor (>= 2 of 3 resolutions) stays owed.
+- Fix (this branch): `so-journey` now writes each check's `keep: true` step outputs into the record (`results[].kept`, `keptOf`), and the
+  six reflection steps of `quest-resolutions.journey.json` carry `keep: true`. Records with kept outputs carry chat text: archive them in
+  so-sessions when the fixture is campaign content (this one is invented).
+- Ready: after the next journey run x2, `node scripts/debug/so-sol-owed.mts pack 48-reflection --samples <samples.json> --out <test/sessions/...>` (samples = each
+  check's kept `reflection` with its closed resolution), `rate`, `unseal`. Blind design: the rater sees only the later-scene replies and
+  the three outcomes in a per-item shuffled order plus "cannot tell"; a resolution counts when at least half of its closed samples are
+  read as it (declared 2026-11-28, before any rating).
