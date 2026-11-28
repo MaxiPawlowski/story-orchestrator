@@ -1,0 +1,155 @@
+{
+  "title": "Situation recipe fixture: An expiring opportunity",
+  "description": "An invented story holding one situation recipe on a fresh draft.",
+  "qualities": [
+    {
+      "key": "chance_offered",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Whether someone has offered the player a place on the caravan."
+    },
+    {
+      "key": "chance_joined",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Whether the player has taken up the place on the caravan."
+    },
+    {
+      "key": "chance_refused",
+      "type": "bool",
+      "source": "extractor",
+      "rubric": "Whether the player has turned down the place on the caravan."
+    },
+    {
+      "key": "chance_trip",
+      "type": "enum",
+      "source": "extractor",
+      "rubric": "How the journey went once taken: arrived (reached the far city), turned_back (gave up on the road).",
+      "values": [
+        "arrived",
+        "turned_back"
+      ]
+    },
+    {
+      "key": "message_count",
+      "type": "int",
+      "source": "code",
+      "rubric": "Rendered message count.",
+      "monotonic": true
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "start",
+      "name": "Start",
+      "objective": "Begin.",
+      "type": "anchor",
+      "start": true
+    }
+  ],
+  "transitions": [],
+  "roster": [],
+  "id": "situation-expiring-opportunity",
+  "quests": [
+    {
+      "id": "chance",
+      "title": "The caravan leaves at dawn",
+      "kind": "side",
+      "offered_when": {
+        "q": "chance_offered",
+        "op": "==",
+        "v": true
+      },
+      "visible_when": {
+        "q": "chance_joined",
+        "op": "==",
+        "v": true
+      },
+      "steps": [
+        {
+          "text": "Reach the far city with the caravan",
+          "done_when": {
+            "q": "chance_trip",
+            "op": "==",
+            "v": "arrived"
+          }
+        }
+      ],
+      "author_note": "From the an expiring opportunity recipe. Stakeholders: who brings the situation to the player: (not cast yet); someone else who wants the same chance: (not cast yet). Pressure if ignored: The window closes with time; once it passes the quest lapses on its own, neutrally.",
+      "resolutions": [
+        {
+          "id": "arrived",
+          "label": "Reached the far city",
+          "when": {
+            "q": "chance_trip",
+            "op": "==",
+            "v": "arrived"
+          },
+          "consequences": [
+            {
+              "id": "far",
+              "label": "You are far from home"
+            }
+          ]
+        },
+        {
+          "id": "turned_back",
+          "label": "Turned back on the road",
+          "when": {
+            "q": "chance_trip",
+            "op": "==",
+            "v": "turned_back"
+          },
+          "consequences": [
+            {
+              "id": "wasted",
+              "label": "The place on the caravan was wasted"
+            }
+          ]
+        },
+        {
+          "id": "refused",
+          "label": "Turned the offer down",
+          "when": {
+            "q": "chance_refused",
+            "op": "==",
+            "v": true
+          },
+          "from": [
+            "offered"
+          ],
+          "consequences": [
+            {
+              "id": "stayed",
+              "label": "Someone else took your place"
+            }
+          ]
+        },
+        {
+          "id": "lapsed",
+          "label": "The caravan left without you",
+          "when": {
+            "q": "message_count",
+            "op": ">=",
+            "v": 40
+          },
+          "from": [
+            "offered"
+          ],
+          "consequences": [
+            {
+              "id": "gone",
+              "label": "The caravan has gone"
+            }
+          ]
+        }
+      ],
+      "precedence": [
+        "arrived",
+        "turned_back",
+        "refused",
+        "lapsed"
+      ]
+    }
+  ]
+}

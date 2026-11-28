@@ -1,5 +1,6 @@
 import { nearestKey } from "@utils/levenshtein";
 import { authorTopics, featureTopics, guideTopics, stTopics } from "./topics";
+import { recipeTopics } from "./recipes";
 import type { KnowledgeAudience, KnowledgeTopic } from "./types";
 
 export * from "./types";
@@ -12,7 +13,7 @@ const SNIPPET = 160;
 let cached: KnowledgeTopic[] | null = null;
 
 export const knowledgeTopics = (): KnowledgeTopic[] => {
-  cached ??= [...featureTopics(), ...guideTopics(), ...authorTopics(), ...stTopics()];
+  cached ??= [...featureTopics(), ...guideTopics(), ...authorTopics(), ...recipeTopics(), ...stTopics()];
   return cached;
 };
 

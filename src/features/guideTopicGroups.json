@@ -115,6 +115,7 @@
    "quests",
    "quest-resolutions",
    "quest-consequences",
+   "situation-recipes",
    "checks",
    "offers",
    "widgets",

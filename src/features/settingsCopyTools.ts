@@ -24,6 +24,11 @@ export const SETTING_COPY_TOOLS = {
     "Diagnostics in the Studio gets a box where you type one player line and see which character topics it raises and which commitment evidence it passes. "
       + "Runs in code, no model call.",
   ),
+  "copilot.situationRecipes": copy(
+    "Situation recipes in the wizard",
+    "When you ask the wizard for a quest, it can start from one of six situation recipes (rival claims, a disputed truth, a costly rescue, a negotiation, "
+      + "a promise under pressure, a chance that runs out) and asks which fits. Each arrives with invented example content for you to rename. No model call of its own.",
+  ),
   "copilot.regexLint": copy(
     "Warn about risky pattern keys",
     "A lorebook key written as a pattern that can match an empty message, or that nests repeats such as (a+)+, gets a warning on the wizard's lorebook cards.",

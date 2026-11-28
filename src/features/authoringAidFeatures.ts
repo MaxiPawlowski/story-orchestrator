@@ -37,4 +37,13 @@ export const AUTHORING_AID_FEATURES: readonly Feature[] = [
     settings: ["copilot.regexLint"], doc: "setup/README.md", status: "shipped",
     isOn: (settings) => settings.copilot.regexLint,
   },
+  {
+    id: "situation-recipes", name: "Situation recipes", area: "authoring", audience: "author",
+    oneLine: "The wizard can start a quest from one of six situation recipes, each with 2-4 endings and what each costs.",
+    what: "Rival claims, a disputed truth, a costly rescue, a negotiation, a promise under pressure and a chance that runs out. The wizard names them when you ask "
+      + "for a quest and asks which fits; the one you pick arrives as a quest with invented example content that you rename. The guide lists them too.",
+    where: settingsAt("#so-copilot-situation-recipes", "Authoring › Situation recipes in the wizard"),
+    settings: ["copilot.situationRecipes"], guideTopic: "situation-recipes", doc: authorGuideDoc("situation-recipes"), status: "shipped",
+    isOn: (settings) => settings.copilot.situationRecipes,
+  },
 ];

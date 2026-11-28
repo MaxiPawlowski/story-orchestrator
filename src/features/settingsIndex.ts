@@ -23,6 +23,7 @@ export const SETTING_CONTROLS: Record<string, string> = {
   "copilot.askStarters": "so-copilot-ask-starters",
   "copilot.tryLine": "so-copilot-try-line",
   "copilot.regexLint": "so-copilot-regex-lint",
+  "copilot.situationRecipes": "so-copilot-situation-recipes",
   "copilot.enabled": "so-copilot-enabled",
   "display.announceTransitions": "so-announce-transitions",
   "display.briefing": "so-briefing-enabled",

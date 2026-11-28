@@ -1,3 +1,5 @@
+export { SITUATION_EDIT_TOOLS, SITUATION_READ_TOOLS } from "./situationOps";
+
 const GATE = "{q, op: ==|!=|>=|<=|>|<|in, v} | {all: gate[]} | {any: gate[]} | {not: gate}";
 
 const req = (type: "string" | "object" | "array", doc: string) => ({ type, required: true, doc });
