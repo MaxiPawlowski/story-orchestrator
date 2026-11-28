@@ -5,7 +5,7 @@ import {
   type ApplyQueueEntry, type BoundaryLogEntry, type EngineState, type NormalizedStory, type StoryEngine,
 } from "@engine/index";
 import type { DriverContext } from "@copilot/index";
-import { arcDeferred, castVoices, PUT_OFF_LABEL, sceneFieldsInConflict, shownRows, withoutExcludedThreads, type LedgerView, type MemoryInjectionView } from "@memory/index";
+import { arcDeferred, castVoices, PUT_OFF_LABEL, sceneFieldsInConflict, withoutExcludedThreads, playerRows, type LedgerView, type MemoryEntry, type MemoryInjectionView } from "@memory/index";
 import { curatorLorebooks, mineRepetition, replyTexts } from "@stagecraft/index";
 import { judgeRouteGaps } from "@judge/readiness";
 import { confirmedSceneFacts, isSceneStale } from "@judge/scene";
@@ -135,7 +135,7 @@ export interface SnapshotSources {
   scenarioFrame?: ScenarioFrame | null;
   chatId?: string | null;
   plays?: PlaysIndex;
-  resting?: (text: string) => string;
+  resting?: (text: string) => string; shared?: (entries: MemoryEntry[]) => MemoryEntry[];
   scopeContext?: ScopeSourceContext;
   enabled?: readonly string[];
   generating?: boolean;
@@ -180,7 +180,7 @@ export const snapshotSources = (port: SnapshotPort): SnapshotSources => ({
   boundaryLog: port.loaded ? port.engine.stateLog : [],
   expectedTension: port.loaded ? port.pacing.expectedTension() : null, engagement: port.pacing.engagement(),
   openThreads: port.memory.getOpenArcs(),
-  resting: port.memory.injector.restingFilter(),
+  resting: port.memory.injector.restingFilter(), shared: (entries) => port.memory.injector.sharedRows(entries),
   canon: port.memory.canon.getCanonProse(),
   ...port.notices,
   ...port.memory.injector.readModels(),
@@ -496,7 +496,7 @@ export function buildRuntimeSnapshot(sources: SnapshotSources): RuntimeSnapshot 
     status: sources.status, noChat: noChatView(hasOpenChat()), noGroup: loaded ? null : noGroupOf(), dismissedChecks: getGlobalSettings().help.dismissedChecks,
     extraction: extras.extraction,
     expansion: extras.expansion,
-    memory: extras.memory, memoryShown: shownRows(extras.memory.entries, sources.resting ?? ((text: string) => text)),
+    memory: extras.memory, memoryShown: playerRows(extras.memory.entries, sources.shared, sources.resting),
     chapters,
     promises: promisesSlice(story, extras, blackboard),
     rumorsAuthor: rumorAuthorSlice(story, extras), ...patternSlices(story, extras, state, sources), cuesAuthor: sources.cuesAuthor, echoesAuthor: sources.echoesAuthor, skip: sources.skip,

@@ -211,6 +211,17 @@ Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline r
   per window: headline 0.282, any tier 0.415, violated 42. Replay control: 0.13-0.16 / 0.31-0.35. Most of the gap is repetition (each
   message read ~10 times in play).
 
+## Stage 3 run log (CPU/remote, branch `v3.0-66-s3`)
+
+- 2026-11-28 ~18:40 UTC, S3-0: K4a g1 x3 secret labels 37 (scorer) / 37 (product audience) / 36 (enforced); floor <= 38 PASS.
+  Controls 31/31/30 (g1), 29/29/28 (g0). Admissible any tier K4a 149, control g1 94. Headline loss under enforcement 0.
+- 2026-11-28, S3-2: `memory.rowAudience` (on) built; 128 generated cases, 0 unauthorized appearances, 96/96 holders served;
+  parity 10/10 (wire 9/9); property suites green.
+- 2026-11-28 ~19:00 UTC, S3-3: procedure committed (`e6b89684f`) before any call; set 120 (30/30 per half); dev guard run (TypeSafe,
+  23 calls). Sol labels refused (usage limit; 4 calls to 19:19 UTC, 0 answered): no verdict, S3-4 not run. Dev proxy shows no class separation.
+- 2026-11-28, builds: `replay-recorded` (470 reads, pilot 104), `replay-scene-end` (245 ends, 1405 rows), `store-replay`
+  (K5 PASS: 121 and 264 evictions all archived, recall@4 1.0 and 0.976). Fake-endpoint plumbing only.
+
 ## Open
 
 - Stage 2 box rows (66 §8.4, ~7 box hours; Sol steps wait for the opencode quota; C4 store replay and the S2-7 replay mode not built): waiting for a GPU slot. Stage 2 decision: no arm passed every floor. Candidate: K4 as a product option behind a switch, then the live suite x3 for

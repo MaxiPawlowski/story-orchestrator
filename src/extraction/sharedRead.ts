@@ -4,6 +4,7 @@ import type { ExtractionReply, ModelAsk, ModelCall } from "./modelRoute";
 import { getCanonLite } from "./canonLite";
 import { hashContract, readContext, renderPlayerOnlyReask, renderSharedReadPrompt, runningTotals } from "./contract";
 import type { ParsedMemoryLine } from "@memory/index";
+import { resolveHolder, sharedHolder } from "@memory/rowAudience";
 import type { OpenPromiseRef } from "@memory/promises/types";
 import { onlyOutOfCharacter } from "./chatRows";
 import { detectDegenerate } from "./degenerate";
@@ -168,14 +169,12 @@ export const readContract = (options: ReadContractOptions, window: SharedReadWin
 });
 
 export function rosterCharacterId(roster: NormalizedStory["roster"], raw: string | undefined): string | undefined {
-  const value = raw?.trim().toLowerCase();
-  if (!value) return undefined;
-  return (roster.find((member) => member.id.toLowerCase() === value) ?? roster.find((member) => member.name?.trim().toLowerCase() === value))?.id;
+  return sharedHolder(resolveHolder(roster, raw));
 }
 
 const castMemory = (line: ParsedMemoryLine, roster: NormalizedStory["roster"]): ParsedMemoryLine => {
   const { characterId, ...rest } = line;
-  const id = rosterCharacterId(roster, characterId);
+  const id = resolveHolder(roster, characterId);
   return id ? { ...rest, characterId: id } : rest;
 };
 

@@ -194,6 +194,8 @@ export const MemoryModelGroup = ({ snapshot, manager, onOpenReplyThinking }: {
           onChange={(on) => manager.setMemorySettings({ epistemicLedgerCapable: on })} />
         <CheckRow id="so-copier-filter" setting="memory.copierFilter" checked={snapshot.memory.settings.copierFilter !== false}
           onChange={(on) => manager.setMemorySettings({ copierFilter: on })} />
+        <CheckRow id="so-row-audience" setting="memory.rowAudience" checked={snapshot.memory.settings.rowAudience !== false}
+          onChange={(on) => manager.setMemorySettings({ rowAudience: on })} />
       </Section>
     </div>
   );

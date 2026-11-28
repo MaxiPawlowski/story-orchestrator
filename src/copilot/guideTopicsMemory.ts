@@ -1,0 +1,16 @@
+import type { GuideTopic } from "./guideTopics";
+
+export const MEMORY_TOPICS = {
+  "inner-voice": {
+    title: "Inner voice",
+    fields: "memory.innerBeat, memory.harvestReasoning, spikes.thoughtCarry",
+    text: "A beat is a one-line private intent for the next speaker. With none fresh, the carried thought reuses that character's own stated aim "
+      + "from its last reasoning (no call, own block only). Author drives and motives; the carry needs a thinking reply model.",
+  },
+  "private-memories": {
+    title: "Private memories",
+    fields: "memory.rowAudience",
+    text: "A row tagged character= reaches only that member's prompt in every tier; never the shared prompt, mirror, canon, chapters or the player's Memory tab. "
+      + "A tag naming nobody in the roster hides the row from everyone.",
+  },
+} as const satisfies Record<string, GuideTopic>;

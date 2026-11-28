@@ -287,6 +287,7 @@ export const defaultMemorySettings = (): MemoryRuntimeSettings => ({
   relationRows: true,
   socialActs: true,
   copierFilter: true,
+  rowAudience: true,
   durableField: false,
   focusedPasses: false,
   permanentFacts: false,
@@ -336,7 +337,7 @@ const sanitizeInnerVoice = (memory: MemoryRuntimeSettings, defaults: MemoryRunti
   memory.mentionLedger = memory.mentionLedger !== false;
   memory.strengthRetention = memory.strengthRetention !== false;
   memory.retrievalQuery = memory.retrievalQuery !== false;
-  for (const key of ["neighbourRead", "readKeys", "relationRows", "socialActs", "copierFilter"] as const) memory[key] = memory[key] !== false;
+  for (const key of ["neighbourRead", "readKeys", "relationRows", "socialActs", "copierFilter", "rowAudience"] as const) memory[key] = memory[key] !== false;
   memory.durableField = memory.durableField === true;
   memory.focusedPasses = memory.focusedPasses === true;
   memory.permanentFacts = memory.permanentFacts === true;

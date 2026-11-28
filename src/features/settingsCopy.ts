@@ -239,6 +239,11 @@ export const SETTING_COPY = {
     "SillyTavern's Summarize summary and Vector Storage's recalled messages go into every character's prompt. With this on, a line that restates a secret "
       + "is left out of the prompt of each character it was kept from. The summary and the chat stay as they are.",
   ),
+  "memory.rowAudience": copy(
+    "Keep a character's private memories to that character",
+    "A memory the reading model tags as one character's own reaches only that character's prompt, in every memory tier, and never the shared prompt, "
+      + "the World Info mirror, the canon or the player's Memory tab. A tag that names nobody in the cast hides the row from everyone instead of sharing it.",
+  ),
   "memory.harvestReasoning": copy(
     "Read characters' reasoning for what they intend",
     "When a reply carries the character's reasoning, it is also read for what that character means to do. Needs knowledge tracking. Not measured yet.",

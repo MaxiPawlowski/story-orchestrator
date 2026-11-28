@@ -65,6 +65,7 @@ export const SETTING_CONTROLS: Record<string, string> = {
   "memory.chapters.chronicleTokens": "so-chapter-budget",
   "memory.epistemicLedgerCapable": "so-epistemic-capable",
   "memory.copierFilter": "so-copier-filter",
+  "memory.rowAudience": "so-row-audience",
   "sprites.blink": "so-sprite-blink",
   "sprites.breathing": "so-sprite-breathing",
   "sprites.effects": "so-sprite-effects",

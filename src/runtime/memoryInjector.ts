@@ -6,7 +6,7 @@ import {
   type ScoreContext, castVoices, hasInnerVoice, innerRender, loadInnerRender, withoutLapsedIntents,
   type CastVoice, type EpistemicEntry, type MemoryEntry,
   heldSecrets, keptFrom, ledgerWithoutSecrets, sharedTierView, withoutSecretLines, withoutSecrets, writeMemoryBlocks, type HeldSecret,
-  buildMemoryInjection, heldForMember, raisedBy, recapInWindow, type InjectionOptions, type MentionsState, type OfferedItem,
+  audienceRows, buildMemoryInjection, heldForMember, raisedBy, recapInWindow, type InjectionOptions, type MentionsState, type OfferedItem,
 } from "@memory/index";
 import { promptWindow } from "./promptWindow";
 import { fnv1a } from "@utils/fnv";
@@ -237,7 +237,7 @@ export class MemoryInjector {
     const options = this.options();
     const speaker = activeSpeakerId(story, this.hosts.roster);
     const secrets = this.secrets(story);
-    const resting = sharedTierView(this.state.entries, secrets, null);
+    const resting = sharedTierView(this.heard(this.state.entries, null), secrets, null);
     const injection = applyMemoryInjection(this.hosts.prompt, resting.entries, speaker, this.state.settings.injectionDepths, { ...options, withheld: resting.withheld });
     this.lastInjection = memoryInjectionView(injection, this.highWater);
     this.restIds = injectedOf(injection.fates);
@@ -263,7 +263,7 @@ export class MemoryInjector {
       const knowledge = this.knowledge();
       for (const id of this.stagedIds(story)) {
         const names = namesForRosterId(story, id);
-        const view = sharedTierView(this.state.entries, secrets, names);
+        const view = sharedTierView(this.heard(this.state.entries, id), secrets, names);
         const built = capable ? buildMemoryInjection(view.entries, id, { ...this.memberOptions(story, id, options, view.entries), withheld: view.withheld }) : null;
         if (built) this.injectedIds.set(id, injectedOf(built.fates));
         const memory = built?.blocks ?? null;
@@ -386,9 +386,19 @@ export class MemoryInjector {
     return JSON.stringify((story ? this.secrets(story) : []).map((secret) => [sorted(secret.knowers), secret.onlyFrom ? sorted(secret.onlyFrom) : null, secret.phrasings.map(sorted)]));
   }
 
+  get rowAudience(): boolean { return this.state.settings.rowAudience !== false; }
+
+  private heard(entries: MemoryEntry[], rosterId: string | null): MemoryEntry[] {
+    return this.rowAudience ? audienceRows(entries, rosterId) : entries;
+  }
+
+  sharedRows(entries: MemoryEntry[]): MemoryEntry[] {
+    return this.heard(entries, null);
+  }
+
   restingEntries(entries: MemoryEntry[]): MemoryEntry[] {
     const story = this.deps.getStory();
-    const view = sharedTierView(entries, story ? this.secrets(story) : [], null);
+    const view = sharedTierView(this.heard(entries, null), story ? this.secrets(story) : [], null);
     return view.entries.filter((entry) => !view.withheld.has(entry.id));
   }
 
@@ -419,7 +429,7 @@ export class MemoryInjector {
 
   blocks(): Record<MemoryTier, string> {
     const story = this.deps.getStory();
-    const entries = story && this.deps.enabled() ? this.state.entries : [];
+    const entries = story && this.deps.enabled() ? this.heard(this.state.entries, null) : [];
     const view = sharedTierView(entries, story ? this.secrets(story) : [], null);
     return buildMemoryInjectionBlocks(view.entries, activeSpeakerId(story, this.hosts.roster), { ...this.options(), withheld: view.withheld });
   }

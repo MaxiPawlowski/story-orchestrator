@@ -6,6 +6,7 @@ import { loadChapterKit } from "./chapterPort";
 import { isEstablished, type MemoryEntry } from "@memory/index";
 import { CP_AUTHOR_ONLY_TEXT, MEMORY_TIER_LABELS, SO_MEM_AUTHOR_ONLY_TEXT } from "./narrative";
 import { requestBriefing } from "./briefingRequest";
+import { memoryEntriesFor } from "./surfaceShown";
 import { requestGuide } from "@guide/request";
 import { requestTour, tourViewOf } from "@guide/tour/request";
 import { CP_HELP_STRING, SO_MEM_HELP_STRING, STORY_HELP_STRING, STORY_VERBS, soMemHelpText, storyHelpText } from "./slashHelp";
@@ -109,7 +110,7 @@ async function memCommand(manager: RuntimeManager, value: string | string[]) {
   const author = authorView(manager);
   if (command === "list") {
     const playerVisible = (entry: MemoryEntry) => (!entry.foldedInto || isEstablished(entry)) && entry.provenance?.validity !== "conflicted";
-    const entries = manager.getSnapshot().memory.entries.filter((entry) => !entry.supersededBy && (author ? !entry.foldedInto : playerVisible(entry)));
+    const entries = memoryEntriesFor(manager.getSnapshot(), author).filter((entry) => !entry.supersededBy && (author ? !entry.foldedInto : playerVisible(entry)));
     if (!entries.length) return show("No memory entries.");
     lastMemListIds = entries.map((entry) => entry.id);
     return dump(entries.map((entry, index) => `${index + 1}. ${entry.pinned ? "📌 " : ""}[${author ? entry.tier : MEMORY_TIER_LABELS[entry.tier]}] ${entry.text}`).join("\n"));

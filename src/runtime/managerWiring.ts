@@ -329,7 +329,7 @@ export function wireCoordinators(port: ManagerPort) {
     restatesSecret: (text) => text.trim() !== "" && memory.injector.restingFilter()(text).trim() !== text.trim(),
     filterEntries: createCuratorFilter(() => port.judge()),
     warden: createWarden(() => port.judge(), view, {
-      facts: () => restingTexts(memory, establishedFacts(port.extras().memory.entries, memory.getLedger(), memory.boundProvenance(), port.extras().memory.conflicts)),
+      facts: () => restingTexts(memory, establishedFacts(memory.injector.sharedRows(port.extras().memory.entries), memory.getLedger(), memory.boundProvenance(), port.extras().memory.conflicts)),
       nudgeActive: () => copilot.getActiveNudge() !== null,
       lore: (replyMessageId) => loreEvidence.firedLore(replyMessageId),
       group: () => {

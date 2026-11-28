@@ -91,6 +91,9 @@ export const shownRows = <T extends { text: string }>(rows: readonly T[], restin
   return text ? [text === row.text ? row : { ...row, text }] : [];
 });
 
+export const playerRows = <T extends { text: string }>(rows: T[], shared?: (rows: T[]) => T[], resting?: (text: string) => string): T[] =>
+  shownRows(shared ? shared(rows) : rows, resting ?? ((text) => text));
+
 export const withWithheld = (original: string, shown: string, edited: string): string => {
   if (shown === original) return edited;
   const kept = new Set(sentencesOf(shown));

@@ -19,7 +19,7 @@ import { chapterAnnouncementText } from "./narrative";
 import { buildEraMergePrompt, CHRONICLE_RECORD_CAP, eraCandidates, eraMessageId, fallbackEraText, parseEraLine, renderChronicle } from "@memory/chronicle";
 import type { DerivedRecord } from "@memory/derived";
 import { provenance, withOverride } from "@memory/provenance";
-import { generateMemoryId, type ArcEntry, type ChapterDisposition, type ChapterRecord } from "@memory/types";
+import { generateMemoryId, type ArcEntry, type ChapterDisposition, type ChapterRecord, type MemoryEntry } from "@memory/types";
 import { bridgeText } from "./chapterKit";
 import { chapterNumber, chapterOf, chapterSettings, endsStory, eraChapter, isEraId, nextPart, playerTitleOf, sealRange, type SealTarget } from "./chapters";
 import type { JudgeRuntime } from "./judge";
@@ -67,6 +67,7 @@ export interface ChapterSealDeps {
   announce: (text: string) => Promise<void>;
   judge?: () => SealJudge | null;
   resting: () => Resting;
+  shared?: (entries: MemoryEntry[]) => MemoryEntry[];
 }
 
 export const sealDeps = (host: ChapterHost): ChapterSealDeps => {
@@ -79,7 +80,7 @@ export const sealDeps = (host: ChapterHost): ChapterSealDeps => {
     roster: () => (deps.getStory()?.roster ?? []).map((member) => ({ id: member.id, name: rosterMemberName(member) })),
     playerName: () => deps.chapterHost?.playerName() ?? "", journal: (summary, detail) => deps.chapterHost?.journal(summary, detail),
     announce: (text) => deps.chapterHost?.announce(text) ?? Promise.resolve(), judge: () => deps.judge?.() ?? null,
-    resting: () => coordinator.injector.restingFilter(),
+    resting: () => coordinator.injector.restingFilter(), shared: (entries) => coordinator.injector.sharedRows(entries),
   };
 };
 
@@ -139,7 +140,7 @@ export class ChapterSeal {
     const blackboardAt = Object.fromEntries(Object.entries(at.blackboard).filter(([key]) => !QUIET_KEYS.has(key)));
     const memory = this.deps.memory();
     const raw = restingChapterInput(assembleChapterInput({
-      range, entries: memory.entries, arcs: memory.arcs, ledger: memory.ledger,
+      range, entries: this.deps.shared?.(memory.entries) ?? memory.entries, arcs: memory.arcs, ledger: memory.ledger,
       blackboardBefore: previous?.blackboardAt ?? story.checkpointById[story.startCheckpointId]?.state_snapshot ?? {}, blackboardAfter: blackboardAt,
       places: [...new Set(visited.map((id) => story.checkpointById[id]?.player_name).filter((name): name is string => Boolean(name)))],
       roster: this.deps.roster(), previous,
