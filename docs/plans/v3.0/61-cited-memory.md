@@ -1,6 +1,6 @@
 # v3.0 61 — Cited memory: cited canon, removal evidence, merge citations
 
-Status 2026-11-27: E4 folding + 64 D3 BUILT on branch `v3.0-61-e4` (unmerged, D3 live gate owed; see Gate record); E4 post-summary check, E1-E3 PLANNED. Was 2026-11-15: PLANNED, docs only. Source: `56-harvest-2026-11-15.md` §E1-E4. Reports:
+Status 2026-11-27: E4 folding + 64 D3 BUILT on branch `v3.0-61-e4` (unmerged; D3 live probe floor met, see Gate record); E4 post-summary check, E1-E3 PLANNED. Was 2026-11-15: PLANNED, docs only. Source: `56-harvest-2026-11-15.md` §E1-E4. Reports:
 `cairn-memory.md` P1, `worldhopper.md` P1, `scene-archivist.md` P1-P2.
 
 ## Why
@@ -138,5 +138,26 @@ Status 2026-11-27: E4 folding + 64 D3 BUILT on branch `v3.0-61-e4` (unmerged, D3
 - Gates: `npm run gates:quick` green 153.6 s; `node C:/dev/backups/story-orchestrator/heavy.mjs p61e4 -- npm run gates --
   --jobs=1` (no --resume) all green in 746.6 s on 855c1bbf0, Storybook included (first run on 93c7778ce RED at test:
   `passProfiles.test.ts` call-site list, fixed in 855c1bbf0).
-- Live: E4 is pure (no lane run). D3 live gate NOT green: it changes a model-consuming retry and needs real-model proof
-  (owner OK pending; one text slot on the rented box).
+- Live: E4 is pure (no lane run). D3 live (run approved by the coordinator 2026-11-27), Artemis 31B v1.1 on a second
+  rented text slot (plain llama-server, `127.0.0.1:18892`, 1 slot, no controller/member cache):
+  - Part 1, replay probe (`src/memory/summaryRetryProbe.test.ts`, env-gated, numbers only; floors declared before the
+    run: accepted after the retry >= 0.5, one retry call per refused input). 35 recorded short-term prompts (lanes 42
+    v29gpu2, 45 s6h, pod2 narr), 1 recorded dropped-detail refusal + 9 synthetic cases (keep = up to 6 names of the
+    previous summary, judged with no coverage, stricter than the product). First pass with play coverage on synthetic
+    cases left only 2 cases (play prompts cover every name); the harness was changed before the counted run, floors
+    unchanged. Result: **8/10 accepted (0.8, floor met)**, names asked kept 1.0, the 2 refusals dropped other names
+    beyond the 6 asked; max calls per refused input 2. Held-secret floor: payloads carry no epistemic state, so it moves to
+    part 2 and the deterministic review test.
+  - Part 2, real chat: lane 45 reseeded with `adolion-fresh` at pin baeda38 (problems 0; inventory drift vs the lane's
+    older pin, accepted), profiles pointed at 18892, images and sprites off, frozen bundle d01eaa37 from this worktree,
+    `so-session` charter T2-2 (secret story; roles on the Artemis memory profile), 30 turns (one thought-only empty reply
+    at turn 24, resumed), session VALID, evidence archived to so-sessions as `T2/T2-2-p61e4` (b0c22d314).
+    4 short-term compactions, 0 refused, so **0 retries fired** and no keep line was sent (dropped-detail is rare: 1 of
+    23 steps in the recorded chains). 31 held-secret rows at the end. Finding (not D3): the last accepted short-term
+    summary restates a held secret; the resting filter withholds those lines at render, and `retryNames` would drop such
+    names before a retry. The secret-in-shared-summary case is the summarizer's, with `SHARED_SUMMARY_PRIVACY_RULE`.
+  - Verdict: retry behaviour proven on the real model (part 1, floor met); the real-chat path ran clean, but the retry
+    itself did not fire there, so the live held-secret check of a retry prompt rests on the deterministic review test.
+  - Lane 45 restored afterwards (settings back to the fresh seed, profiles on 18888, lane stopped).
+- Gates after the probe commit: `node C:/dev/backups/story-orchestrator/heavy.mjs p61e4 -- npm run gates -- --jobs=1`
+  all green in 1287.6 s on e37e59c8b, Storybook included.
