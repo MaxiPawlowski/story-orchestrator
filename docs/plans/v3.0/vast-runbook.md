@@ -366,3 +366,10 @@ Red in the gates run on the box and in 4 of 5 isolated runs there, green in 3 of
 fix it and `test:plugin` can move to the box.
 
 Parity record: see the gate record below.
+
+Resume point (2026-11-28, paused on quota): box set up under `/root/gates` (node 22.22.0, repo clone, ST `ad29cbd`,
+private story index, Playwright deps, slot 0 installed). Remote runs on branch `v3.0-remote-gates`: `2bd83b79e` box
+steps all green in 260.9 s (run `20261128T163631-jdrr2a`, `--skip=test:debug,test:plugin`); earlier run
+`20261128T162801-4pe0wy` showed the local side (build + test:debug) green here. Next: the local full
+`heavy.mjs remote-gates -- npm run gates -- --jobs=1` on the same tree (queued, never started; stopped), compare step by
+step, write the gate record, then merge.
