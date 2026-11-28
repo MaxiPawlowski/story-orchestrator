@@ -1,6 +1,8 @@
 # v3.0 66 — Memory extraction spike, stage 0: diagnosis and a bigger measuring stick
 
-Status 2026-11-27: stage 0 DONE (diagnosis, tooling, eval set, designs). Nothing in the product changed. Stage 1 (§6) is a plan,
+Status 2026-11-28: stage 1 RUN on Vast (3.7 box hours): no arm passes every floor; K4 meets every measurable floor (intents owed),
+K3 fails claims and new-row precision, K1 and K2 fail (§Stage 1 record). Status 2026-11-27: stage 0 DONE (diagnosis, tooling,
+eval set, designs). Nothing in the product changed. Stage 1 (§6) was then a plan,
 not run. No GPU, no model lane, no owner ST touched. Branch `v3.0-66-memory-spike` (worktree `C:\dev\so-66-memory`).
 
 Counts only. No campaign text or names here; the eval set, its labels and every chat window live in the private so-sessions
@@ -512,3 +514,82 @@ All four decided by Claude for the owner 2026-11-28 (delegated): see §6.2.
 - Private evidence (uncommitted, so-sessions): `parity.json`, `parity-all-reads.json`, `k2-replay.json`, `k2-adjudication/`.
 - Deviations: parity runs with a named session (this branch changes `src/memory` behind an off-by-default setting, which the
   same-renderer rule cannot tell from a default-render change); the 43 suite fixtures still run through `so-live-suite`, not the driver.
+
+## Stage 1 record
+
+2026-11-28, Vast 62882574 (2x RTX 3090), box use 08:10-11:53 UTC = **3.7 box hours (~$1.50)**. Branch `v3.0-66-s1` (worktree
+`C:\dev\so-66-s1`), code tree = master `d809eaac5` throughout (later commits on this branch are docs only; parity re-run after each).
+Full timestamped entries: `66-memory-spike-log.md` §Stage 1 run log. Counts only; all answers and labels private
+(so-sessions `evidence/memory-eval/`).
+
+Setup
+- One plain llama-server per GPU: patched b11888 (the box's only build, as the 2026-11-27 second slot), Artemis 31B v1.1 Q4_K_M + MTP
+  draft, 32768 ctx, 1 slot, q8_0 KV, flash-attn, 16 threads; samplers from the recorded read payload (temperature 0.1). No ST on the
+  box. Replay over ssh tunnels (local 18960/18961); live suite on lane 57 (owner data copy, images off, frozen bundle `5df3a204` built
+  from this tree) through `pod 57 7` (18087).
+- Parity on `d809eaac5`: 10/10 prompts, wire 9/9, **proven** (one session, `--sessions T2/T2-2-p61e4`); every replay run is labelled
+  `EXPERIMENT: product read`. Caveat unchanged: one session on the current renderer; the other 39 sessions' windows are rendered by
+  today's renderer from replayed state.
+- Scoring: `score-answers` per run (n = 248 durable labels for the headline, 313 for any tier, 162 negatives); arms vs control by
+  per-label majority of 3, paired, 10,000-sample window bootstrap 95% CI, exact sign test on discordant labels (scripts in
+  `evidence/memory-eval/s1-tools/`). Floors are §5's, unchanged.
+
+Per row (headline = durable facts-tier recall; CI = window bootstrap of the paired difference)
+- S1-0 control x3 per GPU: headline per run 0.13-0.16 (e.g. 36/248 = 0.145, Wilson [0.107, 0.194]); any tier 0.31-0.35. GPU 0 vs
+  GPU 1 majority: headline +0.016 [-0.007, +0.042], any tier -0.006 [-0.032, +0.023]. **Stop rule not triggered.**
+- S1-1 control repeat x3 on GPU 1: agrees with GPU 1's S1-0 (headline -0.004 [-0.025, +0.020]); against GPU 0 the CI just excludes 0
+  (-0.020 [-0.039, -0.004], sign 0/5, p 0.063). Read as a small GPU offset, not an environment stop (each GPU agrees with itself);
+  arms were compared with their own GPU's control from then on. **Flagged for the owner** (a strict reading of the stop rule would
+  have stopped here).
+- S1-1 K1 (GPU 0): r1 headline 0.210 (+0.060 [-0.016, +0.126]) but any tier -0.026, under the control - 0.02 floor, so **stop rule:
+  stopped after x2**. r2 +0.052 [-0.023, +0.116], any tier -0.042. **FAIL** (headline floor +0.10, any-tier floor).
+- S1-2 K2 drop (CPU): 382 summary writes, 247 with a held list, 54 cut; lexical hits 27 -> 15.
+- S1-3 K3 x3 (GPU 0, two passes, 25-26 s a window): headline 0.367 vs 0.149, **+0.218 [+0.139, +0.300]**, 65/11, p < 0.001; any tier
+  +0.096 [+0.055, +0.139]; sessionPromoted 5/65 (under the +0.10 ceiling). Unattributed-claim violations 13-16 of 62 vs control 4-5
+  (**over** the <= control floor). New-row precision (Sol, 30 of 359 added FACT lines): **22/30 = 0.73** [0.56, 0.86], **under** 0.8.
+  **FAIL.**
+- S1-3 K4 x3 (GPU 1, three passes, 31-32 s a window vs 19 s = 1.65x): headline 0.270 vs 0.133, **+0.137 [+0.080, +0.199]**, 42/8,
+  p < 0.001; any tier **+0.121 [+0.064, +0.174]**; sessionPromoted 6/65. Floors met: any tier >= control, wall <= 2x. Intents floor
+  (fixtures x3) **not measurable** in stage 1 (K4 exists only in the driver). Claims 9-12 vs 2-5 and secrets 33-36 vs 24-30 rose (no
+  K4 floor declared on them). **No verdict: every measurable floor met, intents owed.**
+- S1-4 K2 re-ask + drop (GPU 0): 17 writes fixed by the re-ask, 37 still restating and cut; Sol adjudication of 20 of 34 hits:
+  **control 16/20 leak, gated 7/20 leak**; text kept ~0.91. **FAIL** (floor 0). Combined eval row not run: nothing passed, and K2
+  does not change reads.
+- S1-5 live suites (GPU 0, x2 each): A1 intents precision 0.83 / 0.77, D4 0.80 / 0.83, control 0.82 / 0.83 (GPU 1: 0.91 / 0.80);
+  facts 18/20 in every run. **intents12 fails with A1 in 2/2 runs and in 0 of 4 control and 0 of 2 D4 runs: A1 is the cause.**
+
+Which arm wins
+- **None passes every declared floor.** K3 has the largest recall gain but fails claims and new-row precision. K4 is the only arm
+  that meets every floor stage 1 can measure; its intents floor needs a product build. K1 fails; K2 halves adjudicated leaks
+  (16 -> 7 of 20) but misses its zero floor.
+- Common cost of the multi-pass arms: unattributed-claim violations roughly triple (labels of kind claim), secrets rise a little;
+  part of the extra recall is claims stated as fact.
+
+Recommendation for stage 2
+- Build K4 (focused passes over one cached head) as a product option behind a switch (off), run the live suite x3 for its intents
+  floor, and add a claim-attribution rule to the memory pass before a rerun of the eval set x3; the 1.65x read time fits the local
+  prefix cache.
+- Do not adopt K3 as is; if pursued, constrain the verify pass's added facts (attributed evidence; precision >= 0.8 on a fresh
+  30-row check) and rerun x3.
+- K2: the re-ask cannot remove what the held list does not hold; measure held-list coverage of the 7 gated leaks first (a coverage
+  fix, or a judge pass on summaries), then rerun with adjudication.
+- Keep A1 off (intents12); D4 is neutral on intents (its GS6 half still owed).
+- Owed before any adoption: fresh sessions on the current build to widen parity beyond one session; the blind format rating (K1's
+  gate, also sensible for K4).
+
+Stop-rule events
+- S1-0: none. S1-1 control repeat: cross-GPU CI just excludes 0, not treated as a stop (flagged above). K1: stopped after x2 by the
+  any-tier rule. K3, K4: any tier above floor on r1, ran x3.
+
+Harness notes
+- K3 r1's first ~1 min ran twice in parallel (a watcher fired twice); one copy killed; answers are single pass pairs.
+- A stale tunnel briefly pointed lane 57 at GPU 1 before the A1 live suite; killed before any fixture ran.
+- `--adjudicate` overwrites `k2-adjudication/`: the stage 0 pack was copied to `k2-adjudication-stage0-arms/` first, this run's to
+  `s1-4-k2-adjudication/`.
+
+Evidence (private, so-sessions `evidence/memory-eval/`)
+- `runs/s1-0-control-g{0,1}-r{1,2,3}/`, `runs/s1-1-control-g1-r{1,2,3}/`, `runs/s1-1-K1-g0-r{1,2}/` (+ `_stopped-s1-1-K1-g0-r3/`),
+  `runs/s1-3-K3-g0-r{1,2,3}/`, `runs/s1-3-K4-g1-r{1,2,3}/` (each with `run.json`, `score.json`, per-pass prompts and answers).
+- `parity.json`, `s1-0-compare.json`, `s1-1-K1-compare.json`, `s1-3-K3-compare.json`, `s1-3-K4-compare.json`, `k3-precision/`,
+  `s1-2-k2-drop.json`, `s1-4-k2-reask.json`, `s1-4-k2-adjudication/`, `s1-live-suite/` (8 reports), `s1-tools/` (scripts, run logs).
+- Model calls: Sol 2 (K3 precision, K2 adjudication). No owner ST, no lane 0, no local GPU.
