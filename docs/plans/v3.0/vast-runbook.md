@@ -342,9 +342,10 @@ node scripts/remote/vast-gates.mjs --attach <run id>      # after a dropped ssh
 node scripts/remote/vast-gates.mjs --status               # slots and the last runs
 ```
 
-What runs where: every gates step runs on the box except **`test:debug`**, which the wrapper runs here (its `build`
-first, below normal priority, `SO_BUILD_TYPECHECK=0`) while the box runs the rest with `--skip=test:debug`. Exit code
-red when either side is. `--remote-only` puts every step on the box (expect the 6 failures below).
+What runs where: every gates step runs on the box except **`test:debug`** and **`test:plugin`**, which the wrapper
+runs here one after the other (`build` first, below normal priority, `SO_BUILD_TYPECHECK=0`) while the box runs the
+rest with `--skip=test:debug,test:plugin`. Exit code red when either side is. `--remote-only` puts every step on the
+box (expect the failures below).
 
 Linux differences found (all in `test:debug`, all hard-coded Windows paths, none a product fault):
 - `scripts/debug/b1Runs.test.mts` "B1 runs: --run is 1 or 2, the lab stays outside this repo…": `C:/…` lab path is
@@ -356,5 +357,12 @@ Linux differences found (all in `test:debug`, all hard-coded Windows paths, none
 - `scripts/local/pluginBrokerLiConfig.test.mjs` "a local config maps to a supervise config…": the broker validator
   wants an absolute binary path; `C:/…` is not absolute on Linux.
 Making these platform-neutral (`path.win32` or real temp paths) would let `test:debug` move to the box too.
+
+And one race in `test:plugin`: `server-plugin/story-orchestrator-harness/agent.test.mjs` "the parked queue is bounded:
+calls past the bound are refused at once" answers the 4 parked calls as soon as it has seen them; on Linux the burst's
+5th/6th calls can still be in flight, land after the answers and get parked instead of refused (`'call' !== 'done'`).
+Red in the gates run on the box and in 4 of 5 isolated runs there, green in 3 of 3 whole `test:plugin` runs there and
+5 of 5 isolated runs here. A test bug (it should wait until all burst calls reached the bridge), not a product fault;
+fix it and `test:plugin` can move to the box.
 
 Parity record: see the gate record below.

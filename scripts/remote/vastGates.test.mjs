@@ -46,8 +46,9 @@ test('box script: LF only (bash on the box)', () => {
   assert.equal(readFileSync(BOX_SCRIPT, 'utf8').includes('\r'), false);
 });
 
-test('split: test:debug and its build run here, the box skips test:debug', () => {
-  assert.deepEqual(splitSteps(['--jobs=4']), { local: ['build', 'test:debug'], remote: ['--jobs=4', '--skip=test:debug'] });
-  assert.deepEqual(splitSteps(['--skip=test:debug']), { local: [], remote: ['--skip=test:debug'] });
+test('split: test:debug with its build and test:plugin run here, the box skips them', () => {
+  assert.deepEqual(splitSteps(['--jobs=4']), { local: ['build', 'test:debug', 'test:plugin'], remote: ['--jobs=4', '--skip=test:debug,test:plugin'] });
+  assert.deepEqual(splitSteps(['--skip=test:debug']), { local: ['test:plugin'], remote: ['--skip=test:debug', '--skip=test:plugin'] });
+  assert.deepEqual(splitSteps(['--skip=test:debug,test:plugin']), { local: [], remote: ['--skip=test:debug,test:plugin'] });
   assert.deepEqual(splitSteps([], true), { local: [], remote: [] });
 });

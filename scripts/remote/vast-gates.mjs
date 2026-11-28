@@ -11,7 +11,7 @@ export const BOX_SCRIPT_PATH = "/root/gates/bin/vast-gates-box.sh";
 export const TARGET_FILE = ".vast-target";
 export const EXIT_MARKER = "SO_VAST_GATES_EXIT=";
 export const DEFAULT_KEY = join(homedir(), ".ssh", "id_ed25519_vast");
-export const LOCAL_STEPS = ["test:debug"];
+export const LOCAL_STEPS = ["test:debug", "test:plugin"];
 
 const USAGE = `node scripts/remote/vast-gates.mjs [--worktree <path>] [--target user@host:port] [--key <file>] [--remote-only] [-- <gates args>]
 node scripts/remote/vast-gates.mjs --attach <run id> | --status | --setup
@@ -21,8 +21,8 @@ node scripts/remote/vast-gates.mjs --attach <run id> | --status | --setup
   as they are) sent as a thin git bundle. The box checks it out with core.autocrlf=true, like this checkout.
   Streams the log, keeps a copy in .build/vast-gates-<id>.log, prints the final gates: line, exits with gates' code.
   A dropped ssh does not stop the run: --attach <id> follows it again.
-  ${LOCAL_STEPS.join(", ")} (tests that assume Windows paths) runs here at the same time, after its deps, below normal
-  priority, and the box skips it; red when either side is red. --remote-only runs every step on the box.
+  ${LOCAL_STEPS.join(", ")} (Windows-path tests; a timing race that fails on Linux) run here at the same time, after
+  their deps, below normal priority, and the box skips them; red when either side is red. --remote-only runs every step on the box.
   Target: --target, else SO_VAST_TARGET, else ${TARGET_FILE} (one line user@host:port, gitignored) in the worktree
   or the main checkout. Key: --key, else SO_VAST_KEY, else ~/.ssh/id_ed25519_vast.
   Box side, slots and limits: scripts/remote/vast-gates-box.sh; runbook docs/plans/v3.0/vast-runbook.md §Remote gates.`;
@@ -241,7 +241,7 @@ async function main(argv) {
   const quoted = split.remote.map((arg) => `'${arg.replace(/'/g, "'\''")}'`).join(" ");
   const logFile = join(worktree, ".build", `vast-gates-${id}.log`);
   const localLog = join(worktree, ".build", `vast-gates-${id}-local.log`);
-  if (split.local.length) console.log(`vast-gates: ${split.local.join(" -> ")} run here at the same time (Windows-path tests), log ${localLog}`);
+  if (split.local.length) console.log(`vast-gates: ${split.local.join(" -> ")} run here at the same time, log ${localLog}`);
   const [{ text }, local] = await Promise.all([
     follow(target, key, `bash ${BOX_SCRIPT_PATH} run ${id} ${sha} ${quoted}`, logFile),
     runLocal(worktree, split.local, localLog),
