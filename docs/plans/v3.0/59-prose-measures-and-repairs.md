@@ -250,3 +250,58 @@ Repairs come after the counts, and each repair is blind-rated before it is switc
 - **Floor (declared now, before the run):** D4's repair is built only if replies with a retold sentence are **at least
   2% of replies that have a player line**. Below that, D4 stays a measure and the remaining effort goes to D3. The
   count is not retuned after the run; a precision spot check (private) is recorded beside it.
+
+#### D4 count result (`corpus --root C:/dev/so-lanes --root C:/dev/so-lanes-43e`, scorer v2)
+
+- Corpus: 4795 chats, 2384 distinct replies (2270 with a player line), 199,192 narration words.
+- `retold`: **0 sentences, 0 replies (0% of 2270)**. Floor was 2%: **D4's repair is not built**; D4 stays a measure.
+- Precision/recall spot check (by Claude, private): the "you" speech-verb cue alone fires on 2 sentences in 1 reply, neither
+  sharing the player's words. The 26 replies with a `player-echo` hit narrate the outcome of the player's action (some in
+  third person by persona name), not a retold line. Third-person retelling is not what the row asked for and was not counted.
+- Other families on the same corpus (v2 adds a family only): gaze 1063, dash 884, top two unchanged (gaze, dash).
+- "Next D2 families": not built. D4 below its floor sent the effort to D3, as declared. Anaphora (third) and melodrama (fourth)
+  have no low-misfire deterministic rewrite yet (an anaphora run is mostly pronoun openers); a later row decides.
+
+### D3 history repair, 2026-11-28 (branch `v3.0-59-d3`)
+
+- Built: pure `src/runtime/proseHistory.ts` (`repairHistoryRows`, `HistoryRepairCache`), live `applyLiveProseHistory` in
+  `runtime/proseRepairLive.ts` (lazy, same chunk as D2), called from the talk interceptor (`runtime/wiring/talk.ts`).
+- Place (65 O6): copier filter, lore, chapter recall, fold, compaction prime, **compaction, then D3**, then history notes. D3
+  rewrites only rows that survived compaction and folding (rows whose `extra` is a live message), and runs before history
+  notes so a note is never repaired. Our own read prompts (extraction, side passes) are not ST chat requests and are not touched.
+- Rule: the D2 repairs **that are switched on** (gaze, dash) run on the prompt copy of each character reply after the player's
+  first line (greetings are authored, kept), never on the player's lines, system rows or the **newest row** (continue keeps the
+  text it extends; a newer reply was already repaired at save). The saved chat is never written. The repaired text replaces the
+  saved text inside the row (`lastIndexOf`), so a thinking prefix ST added stays; a row whose text a regex script changed is
+  skipped. Cache per chat + switch set, so each saved text is repaired once.
+- Deviation from the row text "only replies older than the per-turn boundary": the interceptor cannot see where the boundary
+  will fall (depth injections are placed after it), and the transform is per message and position-independent, so a reply's
+  prompt copy is the same on every request; skipping only the newest row keeps continue safe. The prefix gate below is the proof.
+- Switch `talk.historyRepair` (on, owner's standing rule), `#so-history-repair` under Speaker direction, part of feature
+  `prose-repairs`; copy, settings reference, session baseline, plan 24 matrix row.
+- **Blind rating: OWED** (00-overview §Owner decisions 4: ≥ 25 real prompts, no category below -0.2, flags ≤ control + 2;
+  declared before any run). Sol is at its usage limit.
+
+#### Prefix gate and payload goldens (lane 82, no model, offline seed `--slim`, images/sprites/judge off)
+
+- `so-payload-golden.mts capture` on the 9 payload cases, frozen bundles: base `0313d31c` (master `f416425cf`) vs D3
+  `a0f40629` (`75af79df0`). `diff`: **payload invariance: identical**, 47 captures (dry runs skip interceptors, so this proves
+  nothing else moved). `prefix` on each capture dir with `test/measurements/v2.7/payload/prefix-declared.json`: 23 pairs,
+  every divergence at or after the per-turn boundary, both sides.
+- Real requests (D3 runs only there): `v30-59d3-prefix.json` under `st-payload.mts arm --persist`: raw replies planted with
+  the D2 switches off, 2 sends with `talk.historyRepair` off, 3 with it on (ST's online status set to a stub label for each
+  generate; requests fail on the closed port). 18 generate requests captured. `prefix` on the JSONL: the only two failures are
+  the off→on flip pairs (Luke #3→#5, Arin #2→#6: divergence 2474 / 3682 above boundary 2794 / 3845, i.e. the planted reply
+  above the boundary rewritten once; the control that the gate sees D3). Declared as a layout flip, rerun: **12 pairs, every
+  divergence at or after the per-turn boundary** (also with `--side-fails`). Every on→on pair is stable (Luke #5→#11→#16,
+  DM Narrator #4→#15). Evidence `C:\dev\so-lanes\82\debug\p59d3\` (JSONL holds prompt text: lane only, not archived here).
+
+#### No-model live
+
+- `st-lanes.mts batch --lanes 82 --repeat 2 --strict --bundle C:/dev/so-59-d3 test/scenarios/v30-59d3-history-repair.json`:
+  **GREEN x2** (266 s, 139 s; `C:\dev\so-lanes\batch-2026-11-28T15-46-59-365Z.json`). Each run: 2 prompts carried the planted
+  reply repaired while the saved reply stayed raw; with the switch off 2 prompts carried it raw; switch restored. Failed
+  requests are `/text-completions/props` 500 on the offline lane (expected). Two earlier red runs were the scenario's own
+  fault (the `send_generate` verb waits for `#send_but`, hidden on a no-model lane; then 0 requests until the stub status).
+- **Real-model live gate: NOT run, so NOT green** (no model lane in this task). Owed: real replies with D3 on/off and the
+  prefix gate on a model lane's `st-payload` JSONL.
