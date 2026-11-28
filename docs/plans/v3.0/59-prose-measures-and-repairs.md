@@ -207,3 +207,33 @@ Repairs come after the counts, and each repair is blind-rated before it is switc
   real replies on a model lane with both repairs on, then counts with `so-prose-measures.mts score` (raw replies via
   `repair` for the before/after).
 - Not merged.
+
+#### Real-model live gate, 2026-11-28 (branch `v3.0-59-d2-live`)
+
+- Setup: lane 42 (settings backed up to `settings.json.bak-59d2-live`), its five llama.cpp profiles and ST's llama.cpp URL
+  repointed from 127.0.0.1:18888 to the second Vast text server 127.0.0.1:18892 (Artemis 31B, patched b11888 + MTP, 32K,
+  1 slot, Text Completion), images and sprites off, `/profile Artemis RunPod RP` re-selected and probed (PONG, 1.5 s).
+  Frozen bundle `06f54c9b`, built from master `0cdc9723d` (it carries D2). Lane 41 / 18890 and lane 45 were not touched.
+- Arms: `test/scenarios/v30-59d2-live-arm-a.json` (both repairs off) and `-arm-b.json` (both on). Each uses the same 25
+  scripted player turns in a fresh "Group: Arin, DM Narrator" chat on the public `examples/sun-ruins` story, judge and
+  briefing draft off. The switches are set in memory for the run and restored by the last step. Replies are kept in the
+  run record (lane debug dir, never the repo).
+  `st-lanes.mts batch --lanes 42 --strict --bundle C:/dev/so-59-d2 <arm-a> <arm-b>`: **GREEN x2** (864 s, 946 s;
+  `C:\dev\so-lanes\batch-2026-11-28T00-44-13-423Z.json`, rows under `C:\dev\so-lanes\42\debug\batch\2026-11-28T00-44-13-423Z\`).
+  The failed requests are GPU-broker lease 409s (no broker on this lane), which are environment, not product.
+- Counts (`so-prose-measures.mts score` / `diff` / `repair`, scorer v1, model replies only, the card greeting excluded):
+
+  - Arm A, off: 28 replies (one empty), 3712 narration words. gaze 18 (4.849 per 1,000, 15 replies); dash 32 (8.621,
+    20 replies).
+  - Arm B, on: 29 replies, 4858 narration words. gaze 15 (3.088, 11 replies); dash 25 (5.146, 23 replies).
+  - A to B per 1,000: gaze -1.761 (-36%), dash -3.475 (-40%). The arms are different samples, so this is not a paired
+    comparison.
+  - Offline `repair` on arm A's raw replies: 12 of 28 changed; gaze 18 → 13 (3.560), dash 32 → 23 (6.298).
+  - Residual on arm B: `repair` finds 0 repairable replies, so the live passes ran on every model reply. The one residual
+    hit in the raw chat was the card's greeting, which is not a reply and not repaired, by design.
+  - Other families in B vs A move within the sampling noise of 30 replies (largest anaphora +0.5, tricolon +0.6,
+    melodrama +0.6 per 1,000). Not attributable to D2, which removes text only.
+- Lane restored: stopped, bundle off, `settings.json` restored from the backup (the post-run copy is kept as
+  `settings.json.after-59d2-live`).
+- **Real-model live gate: GREEN** (both arms, live passes fire on every reply, counts down). **Blind rating: still OWED**
+  (Sol, 00-overview §Owner decisions 4).
