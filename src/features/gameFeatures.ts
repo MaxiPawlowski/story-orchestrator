@@ -58,6 +58,17 @@ export const GAME_FEATURES: readonly Feature[] = [
     settings: [], guideTopic: "quest-resolutions", doc: authorGuideDoc("quest-resolutions"), status: "experimental", needs: ["story"],
   },
   {
+    id: "check-push", name: "Push a missed check", area: "play", audience: "player",
+    oneLine: "After a public check misses, a Push chip lets the player try once more, at a cost the story names.",
+    what: "When a public check misses, the chips under the last reply add \"Push: <check>\", with the cost when the story names one. "
+      + "A click puts a fixed line in the box where the player types; nothing is sent. "
+      + "If the player sends that line while the check still stands missed in the same visit, the next reply's turn rolls the check once more, with seeded dice of its own; "
+      + "the new result replaces the miss from then on. What the miss already caused stays. Once per check per visit, never for a hidden check, no model call. "
+      + "A second miss costs what the story names for a push, or its weak-success cost; never a stat by default. A swipe takes a push back.",
+    where: featureAt("checkPush", "enabled", "Push a missed check"),
+    settings: [], guideTopic: "check-dice", doc: authorGuideDoc("check-dice"), status: "experimental", needs: ["story"],
+  },
+  {
     id: "codex", name: "People and Places", area: "play", audience: "player",
     oneLine: "Journal pages that fill in with the people and places you have learned about.",
     what: "A person or a place shows only once you have learned something about it, and each line appears the moment the story says you learned it. "

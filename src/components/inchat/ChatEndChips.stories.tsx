@@ -52,6 +52,28 @@ export const AcceptOfferedQuest: Story = {
   },
 };
 
+export const PushMissedCheck: Story = {
+  args: {
+    chips: { messageId: 9, yours: true, ideas: false, offers: [], accepts: [],
+      pushes: [{ key: "climb", label: "Push: Climb (costs the rope frays)", text: "I push my luck: one more try (Climb)." }] },
+  },
+  play: async ({ canvasElement, args }) => {
+    const chip = canvasElement.querySelector('[data-so="chat-end-push"]') as HTMLElement;
+    await expect(chip.textContent).toContain("Push: Climb (costs the rope frays)");
+    await expect(chip.getAttribute("data-check")).toBe("climb");
+    await userEvent.click(chip);
+    await expect(args.fill).toHaveBeenCalledWith("I push my luck: one more try (Climb).");
+    await expect(canvasElement.querySelector('[data-so="chat-end-outcome"]')?.getAttribute("data-tone")).toBe("ok");
+  },
+};
+
+export const PushWithoutCost: Story = {
+  args: { chips: { messageId: 9, yours: false, ideas: false, offers: [], accepts: [], pushes: [{ key: "climb", label: "Push: Climb", text: "I push my luck: one more try (Climb)." }] } },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('[data-so="chat-end-push"]')?.textContent).toBe("Push: Climb");
+  },
+};
+
 const chips = (canvasElement: HTMLElement) => canvasElement.querySelector('[data-so="chat-end-chips"]');
 
 export const Phone: Story = fitsAt(VIEWPORTS.phone, chips);

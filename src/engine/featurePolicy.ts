@@ -35,6 +35,7 @@ export const FEATURE_POLICY_FIELDS = {
   patterns: { enabled: toggle },
   questResolutions: { enabled: toggle },
   storyRecord: { enabled: toggle },
+  checkPush: { enabled: toggle },
   meanwhile: { enabled: toggle, acceptMode: choice("auto", "review") },
   living: { enabled: toggle },
   branching: { enabled: toggle },

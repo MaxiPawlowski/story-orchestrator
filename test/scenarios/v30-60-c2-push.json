@@ -1,0 +1,140 @@
+{
+  "model": "none",
+  "name": "v30-60-c2-push",
+  "objective": "v3.0 60 C2, no model. A public check misses; a 'Push: <check> (costs ...)' chip shows at the chat end, a click fills the fixed push line and sends nothing, the chip follows the checkPush switch; sending the line (rows written in page JS) makes the next boundary roll the check once more (check_<id>_pushed = that boundary), the outcome block names the push miss and its authored cost, and the chip is gone. A second push line changes nothing. Run: st-lanes.mts run <n> --bundle <dir> -- scripts/debug/so-scenario.mts run test/scenarios/v30-60-c2-push.json --sandbox --group 'Group: Arin, DM Narrator'.",
+  "requires": {
+    "lane": "no-model",
+    "group": "Group: Arin, DM Narrator",
+    "members": [
+      "Arin"
+    ],
+    "authorView": true,
+    "judge": "off",
+    "why": "chip, push detection and the outcome block are deterministic; rows are written in page JS, no generation; Author view for /cp set"
+  },
+  "steps": [
+    {
+      "eval": "for (const key of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[key]; globalThis.storyOrchestratorDebugExtractionResponse = 'SCENE_NONE'; globalThis.storyOrchestratorRuntime.setExtractionSettings({ cadence: 0 }); return { pinned: 'SCENE_NONE' };"
+    },
+    {
+      "import_story": {
+        "title": "SO-60C2 Push lab",
+        "description": "A public check that always misses, so a push always misses too and names its cost.",
+        "roster": [
+          {
+            "id": "arin",
+            "name": "Arin"
+          }
+        ],
+        "qualities": [
+          {
+            "key": "tried",
+            "type": "bool",
+            "source": "extractor",
+            "rubric": "Whether the player tried to climb the wall."
+          },
+          {
+            "key": "climbed",
+            "type": "bool",
+            "source": "code",
+            "rubric": "Whether the climb succeeded."
+          }
+        ],
+        "checkpoints": [
+          {
+            "id": "wall",
+            "name": "The wall",
+            "player_name": "The wall",
+            "type": "anchor",
+            "start": true,
+            "objective": "Get over the wall.",
+            "checks": [
+              {
+                "id": "climb",
+                "label": "Climb",
+                "quality": "climbed",
+                "roll": {
+                  "sides": 2,
+                  "target": 99
+                },
+                "narrate": "public",
+                "when": {
+                  "q": "tried",
+                  "op": "==",
+                  "v": true
+                },
+                "push_cost": "the guards hear you"
+              }
+            ]
+          }
+        ],
+        "transitions": []
+      }
+    },
+    {
+      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const ctx = SillyTavern.getContext(); const rt = globalThis.storyOrchestratorRuntime; const before = rt.getEngineState().boundary; const rows = [{ name: ctx.name1, is_user: true, is_system: false, send_date: new Date().toISOString(), mes: 'I look at the wall.', extra: {} }, { name: 'Arin', is_user: false, is_system: false, send_date: new Date().toISOString(), mes: 'Arin watches the wall.', extra: {} }]; for (const row of rows) { ctx.chat.push(row); ctx.addOneMessage(row); } await ctx.saveChat(); const last = ctx.chat.length - 1; await ctx.eventSource.emit(ctx.eventTypes.MESSAGE_RECEIVED, last, 'normal'); await ctx.eventSource.emit(ctx.eventTypes.CHARACTER_MESSAGE_RENDERED, last, 'normal'); for (let waited = 0; waited < 10000 && rt.getEngineState().boundary === before; waited += 100) await sleep(100); const state = rt.getEngineState(); if (state.boundary !== before + 1) throw new Error(`no boundary at ${last}: ${JSON.stringify({ before, boundary: state.boundary })}`); return { last, boundary: state.boundary };"
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 1000,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); await sleep(1000); if (document.querySelector('[data-so=\"chat-end-push\"]')) throw new Error('a Push chip shows before any miss'); return { none: true };"
+    },
+    {
+      "slash": "/cp set tried true"
+    },
+    {
+      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const ctx = SillyTavern.getContext(); const rt = globalThis.storyOrchestratorRuntime; const before = rt.getEngineState().boundary; const rows = [{ name: ctx.name1, is_user: true, is_system: false, send_date: new Date().toISOString(), mes: 'I climb the wall.', extra: {} }, { name: 'Arin', is_user: false, is_system: false, send_date: new Date().toISOString(), mes: 'Arin watches the wall.', extra: {} }]; for (const row of rows) { ctx.chat.push(row); ctx.addOneMessage(row); } await ctx.saveChat(); const last = ctx.chat.length - 1; await ctx.eventSource.emit(ctx.eventTypes.MESSAGE_RECEIVED, last, 'normal'); await ctx.eventSource.emit(ctx.eventTypes.CHARACTER_MESSAGE_RENDERED, last, 'normal'); for (let waited = 0; waited < 10000 && rt.getEngineState().boundary === before; waited += 100) await sleep(100); const state = rt.getEngineState(); if (state.boundary !== before + 1) throw new Error(`no boundary at ${last}: ${JSON.stringify({ before, boundary: state.boundary })}`); return { last, boundary: state.boundary };"
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 1000,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const v = rt.getEngineState().blackboard.values; if (v.climbed !== false || typeof v.check_climb_rolled !== 'number') throw new Error('no miss: ' + JSON.stringify({ climbed: v.climbed, rolled: v.check_climb_rolled })); if (v.check_climb_pushed !== undefined) throw new Error('pushed before the push'); return { climbed: v.climbed, rolled: v.check_climb_rolled };"
+    },
+    {
+      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); let chip = null; for (let i = 0; i < 100 && !chip; i += 1) { chip = document.querySelector('[data-so=\"chat-end-push\"]'); if (!chip) await sleep(100); } if (!chip) throw new Error('no Push chip under the last reply; chips: ' + (document.querySelector('[data-so=\"chat-end-chips\"]')?.outerHTML ?? 'none')); const ctx = SillyTavern.getContext(); const box = document.querySelector('#send_textarea'); box.value = ''; box.dispatchEvent(new Event('input', { bubbles: true })); const rows = ctx.chat.length; const label = chip.textContent.trim(); chip.click(); await sleep(800); const filled = box.value; const outcome = document.querySelector('[data-so=\"chat-end-outcome\"]')?.textContent ?? null; const result = { label, check: chip.getAttribute('data-check'), filled, outcome, rows, rowsAfter: ctx.chat.length }; if (label !== 'Push: Climb (costs the guards hear you)') throw new Error('chip label: ' + JSON.stringify(result)); if (filled !== 'I push my luck: one more try (Climb).') throw new Error('the chip did not fill the input: ' + JSON.stringify(result)); if (ctx.chat.length !== rows) throw new Error('the chip sent something: ' + JSON.stringify(result)); box.value = ''; box.dispatchEvent(new Event('input', { bubbles: true })); return result;",
+      "log": true
+    },
+    {
+      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const rt = globalThis.storyOrchestratorRuntime; rt.setFeatureOverride('checkPush', 'off'); await sleep(1500); const offShown = Boolean(document.querySelector('[data-so=\"chat-end-push\"]')); rt.setFeatureOverride('checkPush', null); let back = false; for (let i = 0; i < 50 && !back; i += 1) { await sleep(100); back = Boolean(document.querySelector('[data-so=\"chat-end-push\"]')); } const result = { offShown, back }; if (offShown || !back) throw new Error('switch: ' + JSON.stringify(result)); return result;",
+      "log": true
+    },
+    {
+      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const ctx = SillyTavern.getContext(); const rt = globalThis.storyOrchestratorRuntime; const before = rt.getEngineState().boundary; const rows = [{ name: ctx.name1, is_user: true, is_system: false, send_date: new Date().toISOString(), mes: 'I push my luck: one more try (Climb).', extra: {} }, { name: 'Arin', is_user: false, is_system: false, send_date: new Date().toISOString(), mes: 'Arin watches the wall.', extra: {} }]; for (const row of rows) { ctx.chat.push(row); ctx.addOneMessage(row); } await ctx.saveChat(); const last = ctx.chat.length - 1; await ctx.eventSource.emit(ctx.eventTypes.MESSAGE_RECEIVED, last, 'normal'); await ctx.eventSource.emit(ctx.eventTypes.CHARACTER_MESSAGE_RENDERED, last, 'normal'); for (let waited = 0; waited < 10000 && rt.getEngineState().boundary === before; waited += 100) await sleep(100); const state = rt.getEngineState(); if (state.boundary !== before + 1) throw new Error(`no boundary at ${last}: ${JSON.stringify({ before, boundary: state.boundary })}`); return { last, boundary: state.boundary };"
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 1000,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const rt = globalThis.storyOrchestratorRuntime; const state = rt.getEngineState(); const v = state.blackboard.values; const block = rt.game.outcomeBlock(); const result = { pushed: v.check_climb_pushed, boundary: state.boundary, climbed: v.climbed, block }; if (v.check_climb_pushed !== state.boundary) throw new Error('the push did not land at this boundary: ' + JSON.stringify(result)); if (!String(block ?? '').includes('- Climb: pushes and still fails; cost: the guards hear you.')) throw new Error('outcome block: ' + JSON.stringify(result)); await sleep(1000); if (document.querySelector('[data-so=\"chat-end-push\"]')) throw new Error('a Push chip still shows after the push'); return result;",
+      "log": true
+    },
+    {
+      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const ctx = SillyTavern.getContext(); const rt = globalThis.storyOrchestratorRuntime; const before = rt.getEngineState().boundary; const rows = [{ name: ctx.name1, is_user: true, is_system: false, send_date: new Date().toISOString(), mes: 'I push my luck: one more try (Climb).', extra: {} }, { name: 'Arin', is_user: false, is_system: false, send_date: new Date().toISOString(), mes: 'Arin watches the wall.', extra: {} }]; for (const row of rows) { ctx.chat.push(row); ctx.addOneMessage(row); } await ctx.saveChat(); const last = ctx.chat.length - 1; await ctx.eventSource.emit(ctx.eventTypes.MESSAGE_RECEIVED, last, 'normal'); await ctx.eventSource.emit(ctx.eventTypes.CHARACTER_MESSAGE_RENDERED, last, 'normal'); for (let waited = 0; waited < 10000 && rt.getEngineState().boundary === before; waited += 100) await sleep(100); const state = rt.getEngineState(); if (state.boundary !== before + 1) throw new Error(`no boundary at ${last}: ${JSON.stringify({ before, boundary: state.boundary })}`); return { last, boundary: state.boundary };"
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 1000,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const state = rt.getEngineState(); const v = state.blackboard.values; if (v.check_climb_pushed !== state.boundary - 1) throw new Error('a second push line moved the push: ' + JSON.stringify({ pushed: v.check_climb_pushed, boundary: state.boundary })); return { pushedStill: v.check_climb_pushed, boundary: state.boundary };",
+      "log": true
+    }
+  ]
+}

@@ -34,6 +34,12 @@ export const ChatEndChips = ({ chips, fill, openIdeas }: ChatEndChipsProps) => {
             {accept.label}
           </Button>
         ))}
+        {(chips.pushes ?? []).map((push) => (
+          <Button key={push.key} size="sm" variant="secondary" icon="fa-dice" data-so="chat-end-push" data-check={push.key} title={IN_CHAT_COPY.pushTitle}
+            onClick={() => put(push.text)}>
+            {push.label}
+          </Button>
+        ))}
         {chips.ideas && openIdeas && (
           <Button size="sm" variant="ghost" icon="fa-lightbulb" data-so="chat-end-ideas" title={IN_CHAT_COPY.ideasTitle} onClick={openIdeas}>{IN_CHAT_COPY.ideas}</Button>
         )}
