@@ -11,6 +11,7 @@ import { eligibleLoreMember, type LoreMember } from "@utils/wiCharacterFilter";
 import { lexicalPlan, type LoreLexicalOptions } from "./loreLexicalPlan";
 import { loreStateFields, loreStateTerms, type LoreState } from "@judge/loreState";
 import { aliasEntities, aliasKeys } from "./loreAliases";
+import { log } from "@utils/log";
 
 export type LoreTrigger = "MESSAGE_SENT" | "GENERATION_STARTED";
 
@@ -204,7 +205,7 @@ export class LoreSelector {
         }),
       });
       const retry = !result.answers && LORE_RETRY_FALLBACKS.includes(result.fallback ?? "");
-      if (retry) this.busyAt = this.now();
+      if (retry && run.stillOwns()) this.busyAt = this.now();
       return { scored: result.answers ? readLore(result.answers, chunk.entries) : null, retry };
     };
     const budget = this.deps.pathBudget?.() ?? null;
@@ -253,7 +254,8 @@ export class LoreSelector {
     const deadline = this.turn.deadline;
     const pending = chunks.map(ask);
     const first = await within(pending, deadline - started);
-    const later = (index: number, work: Promise<Asked>) => void work.then((outcome) => this.landLate(turn.scoreKey, chunks[index], outcome.scored, run)).catch(() => undefined);
+    const later = (index: number, work: Promise<Asked>) => void work.then((outcome) => this.landLate(turn.scoreKey, chunks[index], outcome.scored, run))
+      .catch((error: unknown) => log.warn("lore select: a late judge answer could not be kept", error));
     first.forEach((outcome, index) => { if (outcome === null) later(index, pending[index]); });
     const missed = first.flatMap((outcome, index) => (outcome?.retry ? [index] : []));
     const cooling = missed.length ? judge.coolingFor() : 0;
