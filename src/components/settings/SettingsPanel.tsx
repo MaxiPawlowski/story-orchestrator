@@ -311,6 +311,8 @@ const AuthoringPage = ({ snapshot, manager, navigate }: PageProps) => (
         read={(settings) => settings.pacing.engagement} write={(on) => setGlobalSettings({ pacing: { engagement: on } })} />
       <GlobalCheck id="so-authoring-living-leads" setting="stagecraft.livingLeads" manager={manager}
         read={(settings) => settings.stagecraft.livingLeads !== false} write={(on) => setGlobalSettings({ stagecraft: { livingLeads: on } })} />
+      <GlobalCheck id="so-authoring-living-candidates" setting="stagecraft.livingCandidates" manager={manager}
+        read={(settings) => settings.stagecraft.livingCandidates !== false} write={(on) => setGlobalSettings({ stagecraft: { livingCandidates: on } })} />
       <GlobalCheck id="so-swipe-contrast" setting="talk.swipeContrast" manager={manager}
         read={(settings) => settings.talk.swipeContrast} write={(on) => setGlobalSettings({ talk: { swipeContrast: on } })} />
     </Section>}

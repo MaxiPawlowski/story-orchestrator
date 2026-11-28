@@ -112,13 +112,14 @@ export const SETTING_CONTROLS: Record<string, string> = {
   "pacing.stuckLadder": "so-authoring-stuck-ladder",
   "pacing.engagement": "so-authoring-engagement",
   "stagecraft.livingLeads": "so-authoring-living-leads",
+  "stagecraft.livingCandidates": "so-authoring-living-candidates",
 };
 
 const AUTHOR_SETTINGS: ReadonlySet<string> = new Set(["worldInfo.lorePins", "worldInfo.seededChance", "worldInfo.budgetEvidence", "worldInfo.lexicalFallback",
   "worldInfo.lexicalPrefilter", "worldInfo.lexicalTiebreak", "worldInfo.holdRound", "worldInfo.preferKnown",
   "worldInfo.loreLifetime", "worldInfo.loreWhile", "worldInfo.loreState", "worldInfo.loreAliases", "memory.historyNotes", "memory.outwardNarration", "talk.swipeContrast",
   "memory.mentionLedger", "memory.strengthRetention", "memory.retrievalQuery", "memory.recapOutsideWindow", "pacing.pathArc",
-  "pacing.stuckLadder", "pacing.engagement", "stagecraft.livingLeads",
+  "pacing.stuckLadder", "pacing.engagement", "stagecraft.livingLeads", "stagecraft.livingCandidates",
   "memory.neighbourRead", "memory.readKeys", "memory.relationRows", "memory.socialActs", "memory.durableField"]);
 
 const firstSentence = (text: string): string => /^(.+?[.!?])(\s|$)/.exec(text)?.[1] ?? text;

@@ -287,7 +287,8 @@ export const defaultMemorySettings = (): MemoryRuntimeSettings => ({
 
 export const defaultStagecraftSettings = (): StagecraftSettings => ({
   curatorEnabled: true, acceptMode: "auto", wardenEnabled: true, wardenAcceptMode: "review", agencyAcceptMode: "auto",
-  meanwhileAcceptMode: DEFAULT_MEANWHILE_ACCEPT_MODE, livingEnabled: true, branchingEnabled: true, prefetchEnabled: true, livingLeads: true, createEnabled: true, createRequireMeasured: false,
+  meanwhileAcceptMode: DEFAULT_MEANWHILE_ACCEPT_MODE, livingEnabled: true, branchingEnabled: true, prefetchEnabled: true, livingLeads: true, livingCandidates: true,
+  createEnabled: true, createRequireMeasured: false,
 });
 
 export const defaultGlobalSettings = (): GlobalSettings => ({
@@ -351,7 +352,7 @@ const sanitizeTalkSettings = (value: unknown): GlobalSettings["talk"] => {
     gazeRepair: source.gazeRepair !== false, dashRepair: source.dashRepair !== false };
 };
 
-const LIVING_FLAGS = ["livingEnabled", "branchingEnabled", "prefetchEnabled", "livingLeads"] as const;
+const LIVING_FLAGS = ["livingEnabled", "branchingEnabled", "prefetchEnabled", "livingLeads", "livingCandidates"] as const;
 
 const livingFlags = (value: unknown): Record<(typeof LIVING_FLAGS)[number], boolean> => {
   const stored = isRecord(value) ? value : {};

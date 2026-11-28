@@ -12,6 +12,7 @@ import type { JudgeRuntime } from "./judge";
 import type { RunOwnership } from "./runToken";
 import { findStoryRecord, saveStoryRecord } from "./storyLibrary";
 import { getGlobalSettings } from "./settingsStore";
+import { storyRecordOn } from "./recordSwitch";
 import { DIRECTOR_CRITIC_TIMEOUT_MS } from "@judge/policy";
 import type { LoadedStory, RuntimeExtras } from "./types";
 
@@ -80,9 +81,10 @@ export function wireLiving(wiring: LivingWiring): LivingPort {
     },
     director: () => {
       const judge = wiring.judge();
-      const leads = getGlobalSettings().stagecraft.livingLeads !== false;
-      if (!judge?.active("directorCritic")) return { leads };
-      return { leads, judgeCritic: async (request) => (await judge.ask("directorCritic", request, { timeoutMs: DIRECTOR_CRITIC_TIMEOUT_MS })).answers };
+      const { livingLeads, livingCandidates } = getGlobalSettings().stagecraft;
+      const flags = { leads: livingLeads !== false, candidates: livingCandidates !== false };
+      if (!judge?.active("directorCritic")) return flags;
+      return { ...flags, judgeCritic: async (request) => (await judge.ask("directorCritic", request, { timeoutMs: DIRECTOR_CRITIC_TIMEOUT_MS })).answers };
     },
     authorView: () => wiring.extras().ui.authorView,
     sealsOn: () => wiring.extras().memory.settings.chapters?.seal !== false,
@@ -100,6 +102,13 @@ export function wireLiving(wiring: LivingWiring): LivingPort {
       return chatId && storyId ? { chatId, storyId } : null;
     },
     enabledIds: () => wiring.enabledIds?.() ?? [],
+    choiceSources: () => {
+      const extras = wiring.extras();
+      return {
+        log: engine.stateLog, refs: extras.recap?.refs ?? [], ledger: extras.effects?.ledger ?? [], echoes: extras.echoes ?? null, rumors: extras.rumors ?? null,
+        recordOn: storyRecordOn(wiring.view.getStory(), extras.overrides), tension: extras.tension?.history ?? [],
+      };
+    },
     sceneDrawn: (record) => {
       const ids = { chatId: wiring.chatId?.() ?? "", storyId: wiring.loaded()?.record.id ?? "" };
       announceChanceDraw({ kind: "scene", key: `scene:${record.frontierId}:${record.applied}`, boundary: record.plannedAt, unit: record.unit, ...ids });

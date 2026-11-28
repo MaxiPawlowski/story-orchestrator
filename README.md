@@ -270,6 +270,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Authoring | Help a stuck player with leads | A gated scene that has stopped moving gets its authored leads one at a time, as world pressure. |  |
 | Authoring | Tell a stalled scene from an engaged one | Before pacing pushes a quiet scene on, it reads why the scene is quiet and answers that instead. |  |
 | Authoring | Several ways into a written turning point | Each turning point the living director writes can be reached two or three different ways. | Experimental |
+| Authoring | Answer the player's acts first | The living director writes the world's answer to what changed, chosen in code, instead of always heading to the next stop. | Experimental |
 | Authoring | Try a line | Type one player line in the Studio and see which character topics it raises and which commitment evidence it passes. |  |
 | Authoring | Risky pattern keys | Warns about a lorebook pattern key that can match an empty message or that nests repeats. |  |
 | Authoring | Situation recipes | The wizard can start a quest from one of six situation recipes, each with 2-4 endings and what each costs. |  |

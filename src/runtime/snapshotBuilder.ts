@@ -257,8 +257,7 @@ const authorMoves = (extras: RuntimeExtras) => extras.journal.filter((record) =>
 
 const inlineView = (sources: SnapshotSources, story: NormalizedStory | null, live: { tension: RuntimeSnapshot["tension"]; pipeline: PipelineStatus; agencyRecovery: boolean },
   castNames: Record<string, string>) => {
-  const { extras } = sources;
-  const { memory } = extras;
+  const { extras, extras: { memory } } = sources;
   const { inline: settings, authorView } = extras.ui;
   if (!inlineComposer) {
     const level = effectiveInlineLevel(settings.level, authorView);
@@ -275,7 +274,7 @@ const inlineView = (sources: SnapshotSources, story: NormalizedStory | null, liv
     firstLines: firstLines(sources.chat), authorMoves: authorMoves(extras), resting: sources.resting,
     emptyReplies: recentEmptyReplies(sources.chat, settings.window), enabled: sources.enabled, sceneTests: authorView ? extras.living?.sceneTests : undefined,
     patternCompletions: authorView ? extras.patterns?.completed : undefined, cueReceipts: authorView ? extras.cues?.receipts : undefined,
-    echoLandings: authorView ? extras.echoes?.events : undefined,
+    echoLandings: authorView ? extras.echoes?.events : undefined, directorChoices: authorView ? extras.living?.choices : undefined,
   });
 };
 

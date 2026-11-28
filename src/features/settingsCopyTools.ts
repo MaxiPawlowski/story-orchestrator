@@ -257,6 +257,10 @@ export const SETTING_COPY_TOOLS = {
   "stagecraft.livingLeads": copy("Several ways into a written turning point (trial)",
     "The living director gives each turning point it writes two or three different leads (a place, a person, an object or a choice), any one of which heads "
       + "the story there, instead of one. Still one move per reply. No extra model call. Not rated yet."),
+  "stagecraft.livingCandidates": copy("Answer the player's acts first (trial)",
+    "Before the living director writes a turning point, code lists what the world could answer now (a consequence of your act, a relationship that moved, "
+      + "room to recover after a peak) and picks one with fixed weights and a seeded tie-break; the director writes that answer. Author view only. "
+      + "No extra model call. Not rated yet."),
   "pacing.stuckLadder": copy("Help a stuck player with leads (trial)",
     "When no exit of a gated scene has moved for a few of your turns, the narrator gets the scene's authored leads one at a time as world pressure, "
       + "then one general nudge. It never moves the story on for you. No model call. Not rated yet."),

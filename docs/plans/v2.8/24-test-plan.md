@@ -505,6 +505,7 @@ real-model carrier, or why none is needed.
 | stuck-ladder | D + RP | stuckLadder.review (rung table, reset on a watched move, rollback = replay), leadDiagnostics.test (one-clue-exit: 97 findings on 68 of 81 fixture stories) | M43-P1 (GPU, owed) |
 | pacing-engagement | D + RP | engagement jest (classifier, first match wins, ring), engagementPacing.review (pull and stuck-ladder answers per class, off = control) | v3.0 52: 40 labelled quiet windows, live pacing scenario x2, blind on/off rating (GPU, owed) |
 | living-leads | CL + RP | leads.test (one any-gate transition, every new lead counts, per-lead open/impossible refusal), directorGoldens (single-lead replay unchanged) | M43-P3 (GPU, owed) |
+| director-candidates | D + CL + RP | candidates.test (score table, 20-input replay golden, seeded tie-break, unknown-entity drop, prompt golden, wrong-id refusal), directorChoice.test, livingChoice.review (frozen, rollback by plannedAt, author only), v30-51-director-choice no-model x2 | v3.0 51: M21-style living run on Sol + blind on/off rating (owed) |
 | judge-use-director-critic | CL | livingCritic.test (recorded jev-1.13.0 answers: player-act recall 14/14, false refusals 1/28), leads.test (judge in the loop, fallback) | M43-P2 / M21 (owed) |
 
 Every judge use also gets the judge-off column through J11's off arm (CL).

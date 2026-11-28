@@ -156,6 +156,7 @@ export function parseDirectorDraft(raw: string, story: NormalizedStory): Directo
   const chapterTitle = typeof parsed.chapter_title === "string" && parsed.chapter_title.trim() ? parsed.chapter_title.trim().slice(0, 60) : undefined;
   const changed = readChanged(parsed.changed);
   const advances = typeof parsed.advances === "string" && parsed.advances.trim() ? parsed.advances.trim() : undefined;
+  const candidate = typeof parsed.candidate === "string" && parsed.candidate.trim() ? parsed.candidate.trim().slice(0, 16) : undefined;
   if (issues.length || !opensWhen || !tension) return { ok: false, issues: issues.length ? issues : ["incomplete answer"] };
   return {
     ok: true,
@@ -171,6 +172,7 @@ export function parseDirectorDraft(raw: string, story: NormalizedStory): Directo
       ...(repaired.length ? { repaired } : {}),
       ...(changed ? { changed } : {}),
       ...(advances ? { advances } : {}),
+      ...(candidate ? { candidate } : {}),
     },
   };
 }

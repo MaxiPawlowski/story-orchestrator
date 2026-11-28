@@ -7,6 +7,7 @@ export const LENGTH_LIMITS = `- Length limits, each one enforced (an answer over
   + `each rubric at most ${LIVING_MAX_RUBRIC_CHARS} characters (one short question). Count before you answer; shorter is better.`;
 import { LIVING_MAX_NEW_QUALITIES } from "./types";
 import { sceneSignalLine, type SceneSignal } from "./sceneTest";
+import { candidateLine } from "./candidates";
 
 export interface DirectorQualityLine {
   key: string;
@@ -38,6 +39,7 @@ export interface DirectorInput {
   retry?: string[];
   sceneTest?: SceneSignal;
   leads?: boolean;
+  choice?: { id: string; text: string };
 }
 
 const OPENS_ONE = `- "opens_when" says what must happen in play before the story heads there. It must NOT already be true now, and play must be able to make it true.`;
@@ -48,6 +50,7 @@ const OPENS_SHAPE = (leads: boolean) => (leads
   : `"opens_when":{"new":{"key":"...","rubric":"..."}}`);
 
 const PATH_SHOWN = 8;
+export const CHOICE_WITH_SCENE = "The scene signal changes how that answer arrives, never which candidate it answers.";
 export const DIRECTOR_STANDING_TITLE = "How groups regard the player (world pressure may follow from this)";
 const THREADS_SHOWN = 10;
 
@@ -87,7 +90,9 @@ export function renderDirectorPrompt(input: DirectorInput): string {
     ...(input.refused ? [`The player refused the prepared route at "${input.refused}". Do not bring it back; let the world answer the refusal instead.`] : []),
     list("Story values (reuse these before declaring new ones)", input.qualities.map(qualityLine)),
     `Tension: now ${input.tension.current ?? "unknown"}; the story's shape asks for about ${input.tension.suggested} next.`,
+    ...(input.choice ? [candidateLine(input.choice)] : []),
     ...(input.sceneTest ? [sceneSignalLine(input.sceneTest)] : []),
+    ...(input.choice && input.sceneTest ? [CHOICE_WITH_SCENE] : []),
     chapterLine,
     ending,
     `Rules:`,

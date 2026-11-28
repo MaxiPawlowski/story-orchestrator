@@ -9,6 +9,14 @@ export const LIVING_TOPICS = {
       + "Altered: exactly one of place, cast, timing or an obstacle changes. Interrupt: a world event advances an open thread first; within min_gap turning points of "
       + "the last interrupt it becomes altered. Frozen once, never re-rolled; author-only; never the player's act; not on liv_open.",
   },
+  "director-candidates": {
+    title: "What the world answers now",
+    fields: "stagecraft.livingCandidates",
+    text: "Install switch, no authored field: before the living director writes a turning point, code lists up to 6 candidates (a quest consequence since the "
+      + "last turning point, a relationship axis moved 2+ steps, room to recover after a peak), scores them with fixed weights (player cause +3, urgency, "
+      + "-1.5 per same kind in the last 3, +0.5 for the scene test's thread), breaks ties with a seeded draw and freezes the choice. The director writes the "
+      + "chosen answer and must name it. No candidate = the old prompt. Author view only.",
+  },
   branching: {
     title: "Branches that follow the player",
     fields: "features.branching, features.prefetch, stagecraft.branchingEnabled, stagecraft.prefetchEnabled, judge.uses.divergence",

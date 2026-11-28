@@ -1,0 +1,52 @@
+{
+  "id": "so-v30-51-director-choice",
+  "title": "SO-V30-51 Director Choice",
+  "description": "v3.0 plan 51 no-model fixture: a premise-only living story whose lamplighter keeps a trust axis toward the player; the director answer is planted.",
+  "player": {
+    "role": "a traveller who stopped at the stair town for the night"
+  },
+  "living": {
+    "premise": "In a hill town built around one long stair, the lanterns on the stair go dark one landing at a time each evening, and the lamplighter will not say why.",
+    "tone": "quiet, a little uncanny",
+    "cast": [
+      "arin",
+      "narrator"
+    ],
+    "autonomy": "suggest"
+  },
+  "qualities": [],
+  "checkpoints": [],
+  "transitions": [],
+  "roster": [
+    {
+      "id": "arin",
+      "name": "Arin",
+      "role": "lamplighter",
+      "drive": "keep the stair lit",
+      "relationships": [
+        {
+          "toward": "player",
+          "axes": [
+            "trust"
+          ],
+          "range": [
+            -5,
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "narrator",
+      "name": "DM Narrator",
+      "role": "narrator",
+      "view": "omniscient"
+    }
+  ],
+  "requirements": {
+    "members": [
+      "Arin",
+      "DM Narrator"
+    ]
+  }
+}

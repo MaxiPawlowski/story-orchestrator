@@ -8,6 +8,7 @@ import { livingChapters } from "@generation/living/frontier";
 import { planChapter, suggestedTension, usesLivingChapters } from "@generation/living/plan";
 import type { DirectorInput } from "@generation/living/prompt";
 import { sceneSignal, type SceneTestRecord } from "@generation/living/sceneTest";
+import type { DirectorCandidate } from "@generation/living/candidates";
 import type { LivingInputs } from "./livingInputs";
 
 export { livingExportId, projectLivingExport } from "@generation/living/export";
@@ -23,6 +24,7 @@ export interface DirectNextInput {
   signal?: AbortSignal;
   debugResponse: string | null;
   sceneTest?: SceneTestRecord | null;
+  choice?: DirectorCandidate | null;
   leads?: boolean;
   judgeCritic?: DirectorJudge;
 }
@@ -71,6 +73,7 @@ export function directorInput(input: DirectNextInput): DirectorInput {
     ending: { finalAllowed: false, finalRequired: false },
     ...(scene ? { sceneTest: scene } : {}),
     ...(input.leads ? { leads: true } : {}),
+    ...(input.choice ? { choice: { id: input.choice.id, text: input.choice.text } } : {}),
   };
 }
 
