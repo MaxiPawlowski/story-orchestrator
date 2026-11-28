@@ -39,6 +39,7 @@ stage 1 Vast spend on 2026-11-28.
 | R-perm, K2s, memoryVerify scoring | built (CPU), coordinator input from the §9 brainstorm | 66 §8.1 |
 | Replay vs product gap (C3) | done: union of ~10 recorded reads a window any tier 0.70; one read 0.42; replay 0.33 | 66 §8.2a |
 | Stage 2 rows | done 2026-11-28 (~5.2 box hours): no arm passes every floor; K4a FAIL (secrets +6, sessionPromoted +1 label), K3a FAIL (stopped x2), R-perm split, memoryVerify guard FAIL, K2c FAIL (4/20 leak), K2s FAIL (11/20); S2-5/S2-7/C4 not run | §Stage 2 run log below, 66 §Stage 2 record |
+| Instrument audit | done 2026-11-28 (CPU + Sol 8): no verdict flips; window-end state leak (68/248 durable labels already in the prompt context), matcher FN 0.30 (levels understated, gaps not inflated), labels and truncation pass, parity breadth 0 eligible | 66 §Instrument audit, §Instrument audit below |
 
 ## Timeline
 
@@ -332,3 +333,17 @@ Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline r
 - A1 stays off (it causes the intents12 miss); D4 neutral on intents, its GS6 half still owed.
 - Downstream recall probes (66 §4): ~3 GPU hours, not in stage 1 unless the owner adds it.
 - Fresh sessions on the current build widen parity beyond one session.
+
+## Instrument audit (2026-11-28)
+
+- Branch `v3.0-66-instrument` (worktree `C:\dev\so-66-instrument`, master `e7a59d264`), CPU + Sol only. Criteria committed first
+  (`af1d7f808`; supplementary item `8b46d2767`), results in 66 §Instrument audit. Sol calls 8 (matcher 2, labels 2, paired 4).
+- Matcher (30 hits + 30 misses, stage 2 control + K4a): FP 3/30 = 0.10, **FN 9/30 = 0.30** (fail); paired re-match (80 durable labels):
+  Sol gap K4a vs control +0.263 vs matcher +0.225: the matcher understates levels, not the gap.
+- Labels (40): 5 errors = 0.125 (pass). Truncation: <= 0.6% per arm, 2 control repetition loops (pass); the replay drops `finish`.
+- Prompt: **window-end state leak**: 78/313 labels (68/248 durable) stated by a context line written from inside the window (STORED
+  MEMORIES 57, canon 23, arcs 22) under a never-copy rule; the model never uses `same=`. Also tier-definition overlap, two durability
+  signals, claim vs hearsay gap, K4a pass cue conflict.
+- Parity breadth: 0 eligible sessions; T2-2-p61e4 re-proven on master 10/10, wire 9/9.
+- Re-score: no verdict flips (K4a leak-free headline +0.133, secrets +4 still over +2; R-perm leak-free +0.050/+0.044; K3a, K1 fail).
+- Next: rebuild eval inputs at window start, semantic scorer, record `finish`; then control x3 before any new arm.
