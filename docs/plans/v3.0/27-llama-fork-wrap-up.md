@@ -239,3 +239,20 @@ Evidence: so-sessions `evidence/phase-c/vast-gpu-queue-2026-11-28/`.
   calls codex, which serves 6.1-sol, the rater of the plan 26 seed-1234 ratings, not the 6.2-sol default):
   `node scripts/local/rate-seeds.mjs rate C:/dev/so-lanes/bench-controller/27/r2-manifest.json --out
   C:/dev/so-lanes/bench-controller/27/rate-R2 --jobs 2 --owner-approved`, then `aggregate` with the same manifest and `--out`.
+
+## W3 blind Sol rating, 2026-11-28 (branch `v3.0-sol-ratings`): PARTIAL, stopped on the OpenAI usage limit
+
+- Rater: `openai/gpt-6.2-sol` through opencode (the run's rule; `rate-seeds` would call codex 6.1-sol), 3 pairs a call with the plan 26
+  pair prompt text unchanged inside each block (`ratingPrompt`), pairs shuffled across seeds, X/Y flip seeded per pair, key sealed.
+  `node scripts/debug/so-sol-owed.mts pack 27-w3 --manifest C:/dev/so-lanes/bench-controller/27/r2-manifest.json --prior
+  C:/dev/so-lanes/bench-controller/26/rate-R2/ratings.jsonl --prior-seed 1234 --out <so-sessions evidence/sol-ratings-1128/27-w3>`,
+  `rate 27-w3 --out <same>` (resumes), `unseal 27-w3 --out <same>` (rate-seeds `aggregate` over the 75 new + the 25 plan 26 seed-1234
+  ratings, which stay codex 6.1-sol single-pair: mixed raters, stated in the summary).
+- Done: 12 of 25 calls answered = 36 of 75 new pairs; the 13th call hit "The usage limit has been reached" (5-hour window, plus plan,
+  resets 2026-11-28 21:31Z). 4 calls refused by the quota. No other model substituted.
+- **No verdict**: floor 4 (>= 80 % of 100 pairs rated) is unmet at 61 of 100. Interim, for the record only (not a verdict, floors not
+  evaluated on a partial set):
+  - new pairs only (36): deltas coherence -0.083, voice -0.028, guidance -0.139, continuity -0.194; guidanceIgnored 11 vs 7 (allowance
+    2 at 36), voiceBleed 2 vs 2, leak 1 vs 1; not closed 1 vs 1; prefer control 19, candidate 17.
+  - with seed 1234 (61): deltas -0.197 / -0.197 / -0.230 / -0.213; guidanceIgnored 21 vs 11.
+- Owed: the remaining 13 calls after the reset, the same `rate` then `unseal` command; A2 `checkpoint_at` stays off until then.

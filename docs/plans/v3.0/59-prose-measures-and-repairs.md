@@ -237,3 +237,20 @@ Repairs come after the counts, and each repair is blind-rated before it is switc
   `settings.json.after-59d2-live`).
 - **Real-model live gate: GREEN** (both arms, live passes fire on every reply, counts down). **Blind rating: still OWED**
   (Sol, 00-overview §Owner decisions 4).
+
+#### Blind Sol rating, 2026-11-28 (branch `v3.0-sol-ratings`)
+
+- Bar (declared before the run, 00-overview owner decisions 2026-10-26 4): no category below -0.2 (repaired - raw), flags <= raw + 2.
+  Pairs: arm A's raw replies vs the same replies through `repairGaze` + `repairDashes` (repair v1, offline, same context), so the pair is
+  exact; 28 real prompts, 16 unchanged by the repair (not rated, identical), 12 changed and rated. Verdict basis declared before the run:
+  the 12 changed pairs (an unchanged pair would only dilute a regression).
+- Rater `openai/gpt-6.2-sol` (opencode, `askSol`), 4 pairs a call, 3 calls; X/Y order seeded per pair, key sealed beside the pack.
+  `node scripts/debug/so-sol-owed.mts pack 59-d2 --record <lane 42 batch 2026-11-28T00-44-13-423Z arm-a record.json> --out <so-sessions
+  evidence/sol-ratings-1128/59-d2>`, then `rate`, `unseal`.
+- Categories (repaired vs raw, mean of 12): coherence 4.75 vs 4.667 (+0.083), prose 4.167 vs 4.333 (**-0.167**), voice 4.75 vs 4.75 (0),
+  continuity 4.417 vs 4.333 (+0.083). Over all 28 prompts (unchanged = 0): prose -0.072.
+- Flags (repaired / raw): brokenText 1 / 0, voiceBleed 4 / 4, leak 0 / 0. Preference: raw 7, repaired 4, tie 1.
+- **PASS** on the declared bar (lowest category -0.167 >= -0.2; flags within +2). Notes: prose is the only category that drops and
+  sits near the floor; Sol prefers the raw text 7 to 4; with a per-25 scaled allowance (0 at 12 pairs) the brokenText +1 would fail.
+  Measures beside the verdict: the counts above (gaze 18 -> 13, dash 32 -> 23 on the same 28 replies).
+- Evidence (prompts, answers, key, summary): so-sessions `evidence/sol-ratings-1128/59-d2/`.

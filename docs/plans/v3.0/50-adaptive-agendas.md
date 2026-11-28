@@ -182,3 +182,12 @@ Size M. CPU build; GPU rating about 1 h. After 48; parallel with 49 except `vali
   - Proposal step identity is recorded but only way, end and pause are re-checked at landing.
   - Aim/way lines appear only for agendas with `methods` or `priority`, so existing stories are byte-identical.
   - `validate/agendas.ts` split out of `validate/life.ts`; studio promise editor got a "Promised to" select.
+
+## Sol ratings: ready, wait for inputs (2026-11-28, branch `v3.0-sol-ratings`)
+
+- A/B (floors as declared: "different means" >= 0.6 of turns 4-10 on vs <= 0.3 off; "acted for the player" on <= off + 1):
+  `node scripts/debug/so-sol-owed.mts pack 50-ab --on <arm-on record.json> --off <arm-off record.json> --out <test/sessions/...>`, `rate`, `unseal`. On and off turns
+  are shuffled together (7 a call), the rater never sees the arm; inputs = the kept rows of `live-v30-50-methods-arm-{on,off}` (not run).
+- Proposer fit (floor 4: first proposal of each call advances the active way without crossing its limit, >= 4 of 6 per run):
+  `node scripts/debug/so-sol-owed.mts pack 50-proposer --record <run1.json> --record <run2.json> --out <...>`; an empty call counts as a miss. Inputs = the kept
+  `ask()` outputs of `live-v30-50-proposer` (not run).

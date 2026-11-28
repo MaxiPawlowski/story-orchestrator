@@ -548,6 +548,11 @@ function renderChecklist(results) {
   ].join('\n');
 }
 
+export const keptOf = (outcome: { steps?: Array<{ index: number; key: string; ok: boolean; output?: unknown }> }) => {
+  const kept = (outcome.steps ?? []).filter((step) => step.ok && 'output' in step).map(({ index, key, output }) => ({ index, key, output }));
+  return kept.length ? { kept } : {};
+};
+
 export async function runJourney(page, idOrFile, { strict = false, keep = false, only = null as string[] | null, allowConfig = true, group = null, humanRecordFile = null, judgeMode = null as JudgeMode | null, wiGating = null as WiGatingMode | null, noStop = false, model = null as ModelClass[] | null } = {}) {
   const { journey, path } = await resolveJourney(idOrFile);
   const selection = model ? modelSelection(journey.checks ?? [], model, only) : null;
@@ -628,7 +633,7 @@ export async function runJourney(page, idOrFile, { strict = false, keep = false,
           console.error(`Journey stopped: ${runnerError}`);
           continue;
         }
-        record(summary, outcome.ok ? 'pass' : 'fail', outcome.error ?? '', { firstAttempt: firstAttemptOf(check.expect, outcome), retries: outcome.retries ?? [], ...(plumbingRetry ? { plumbingRetry } : {}) });
+        record(summary, outcome.ok ? 'pass' : 'fail', outcome.error ?? '', { firstAttempt: firstAttemptOf(check.expect, outcome), retries: outcome.retries ?? [], ...(plumbingRetry ? { plumbingRetry } : {}), ...keptOf(outcome) });
         if (setupApplied.guard?.escaped) {
           runnerError = outcome.error;
           console.error(`Journey stopped: ${runnerError}`);
