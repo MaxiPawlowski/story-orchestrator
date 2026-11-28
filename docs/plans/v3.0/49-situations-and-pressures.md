@@ -179,3 +179,22 @@ Situation fields live on the quest; no top-level `situations[]`; no optional/alt
 - Decisions made while building (for the owner): pressures stop when the quest closes (they run while hidden or offered: the world moves before the player knows);
   a stakeholder also receives the quest's stakes; threshold labels are author/prompt copy, never shown to the player; `discoveries` only validates and names facts (no new latch, no surface yet);
   the time rule's first sight records the time without counting (adding a pressure mid-chat starts at 0); the 55 recipe still writes its pressure into `author_note`.
+
+## Gate record 2026-11-28 (branch `v3.0-49-situations`, not merged)
+
+- `npm run gates:quick`: green in 355.2s (typecheck, typecheck:test, lint, jest related, defect replay --cached). The first run was red on lint
+  (line lengths, unused args), the docs/README/setup-path/arrival golden, the diagnostics seeded story and code health (engine.ts and guideTopics.ts
+  1 effective line over 600, `parseStory` branches, `wireCoordinators` length); fixed by moving code, no baseline raised.
+- `node C:/dev/backups/story-orchestrator/heavy.mjs so-49 -- npm run gates -- --jobs=1` on `f9590c7be`: RED at test:release
+  (`suiteCoverage.test.mjs`: no plan 24 matrix row for `situations`, `situation-pressures`); rows added (`ca25e1ee7`).
+- Same command on `ca25e1ee7`, no `--resume`: `gates: all green in 847.9s` (test:replay, test-storybook:ci, test, build, test:debug, typecheck,
+  typecheck:test, lint, debug:typecheck, test:plugin, test:release). Storybook included.
+- Main bundle 1,261,362 B (budget 1,300,000; master build 1,257,983 B on this machine).
+- Live, no-model lane 53 (seeded fresh, image and sprites off in the lane settings before start), frozen bundle `27c39ca5` from this checkout:
+  `st-lanes.mts batch --lanes 53 --repeat 2 --strict --bundle C:/dev/so-49 test/scenarios/v30-49-pressures.json`: green 2 of 2 (152 s, 137 s),
+  evidence `C:\dev\so-lanes\53\debug\batch\2026-11-28T09-33-02-432Z\`. Earlier runs were red only on the scenario's own player-clean probe, which also
+  scanned `snapshot.library` (the raw story records the Library keeps); the probe now skips the library and names any hit path. Lane 53 stopped.
+- Owed (final batch, not run): real-model journey `situation-pressure.journey.json` (not written yet), five trials for the 4/5 floor (A15) apart from the x2 regression;
+  Sol rating of "no reply narrates a commitment the player never made" (owner-gated); a real-model reply showing a threshold development within 2 boundaries.
+- Not built: Studio editor fields for stakes/stakeholders/pressures (JSON and the wizard only), a story-record row for a reached threshold,
+  55 recipes writing `pressures` instead of `author_note`, Adolion adoption (content decision for another model).
