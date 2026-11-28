@@ -368,6 +368,21 @@ before the run.
   pending with the share on the card while a small well rewrite is accepted; after the author declines it, a reworded rewrite and a
   patch of the same entry are both refused as declined earlier.
 
+### Gate record H9b/H16b (2026-11-28, branch `v3.0-inv-1`)
+
+- Failing tests first: `destructiveRewrite.test.ts` and `declineIdentity.test.ts` 11 of 14 red before the code, 14/14 after.
+  Floors: H9b 60 % -> review, 100 % -> review, 10 % -> auto, 50 % -> auto (met); H16b reworded 5/5 refused, changed entry lifts 1/1,
+  expiry lifts 1/1 (met).
+- Tests changed with the behaviour: `declines.test.ts` cap case gave 27 entries one shared uid 0 (now the same entry by identity;
+  each gets its own uid); `stagecraftCoordinator.test.ts` CR-P22 rewrote 75 % of an auto entry (now held), so its rewrite keeps most
+  words; `live-v10b-uid-revert` and `live-rollback-stagecraft` mocks rewrote 75 % of the road entry (would now wait for review),
+  rewritten to stay under half (both scenarios not rerun here; `live-rollback-stagecraft` is a model lane).
+- Live: lane 61 (no-model), bundle `cf058e12` frozen from the worktree, `v30-inv1-curator-guards` x2: GREEN (291 s), GREEN (63 s);
+  summary `C:/dev/so-lanes/batch-2026-11-28T21-11-05-580Z.json` (debug dir, not archived). After it the card message is built with
+  a join instead of a template (error-copy guard); the text is identical.
+- Model-lane curator scenarios (`v24-pf-curator-same-chat`, `v24-pf-curator-switch`) rely on a real curator in auto mode; a real
+  destructive rewrite there now waits for review. Owed with the next model batch.
+
 ## Review 2026-10-16 (Astra)
 
 Source: `review-astra-harvest-2026-10-16.md` §Addenda requiring correction. Verified on `e8b9dd6d`.

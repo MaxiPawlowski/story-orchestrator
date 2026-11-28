@@ -128,6 +128,6 @@ export function routeByMode(records: CuratorOpRecord[], entries: CuratorEntryVie
     const held = heldShare(op, entry);
     if (held === null) return { ...record, status: "accepted" as const };
     const note = `held for review: it removes ${Math.round(held * 100)}% of this entry's words`;
-    return { ...record, message: record.message ? `${record.message} (${note})` : note };
+    return { ...record, message: [record.message, `(${note})`].filter(Boolean).join(" ") };
   });
 }

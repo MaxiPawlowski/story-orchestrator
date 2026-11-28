@@ -1,7 +1,7 @@
 {
  "model": "none",
  "name": "v30-inv1-check-pending",
- "objective": "v3.0 47 B2 live row, no model. A story with a public checkpoint check 'Climb the wall' that waits for its attempt (when tried_climb). Before the attempt the check-outcome injection holds the pending list (the reply is told to stop at the attempt); once the mocked read lands the attempt and a reply commits the boundary that rolls, the injection holds the decided outcome and no longer lists the check as pending. Run twice: node scripts/debug/so-scenario.mts run test/scenarios/v30-inv1-check-pending.json --sandbox --group \"Group: Arin, DM Narrator\" (a no-model lane).",
+ "objective": "v3.0 47 B2 live row, no model. A story with a public checkpoint check 'Climb the wall' that waits for its attempt (when tried_climb). Before the attempt the check-outcome injection holds the pending list (the reply is told to stop at the attempt); once the mocked read lands the attempt and the boundary rolls the check, the prompt for the next reply holds the decided outcome and no longer lists the check as pending. Run twice: node scripts/debug/so-scenario.mts run test/scenarios/v30-inv1-check-pending.json --sandbox --group \"Group: Arin, DM Narrator\" (a no-model lane).",
  "requires": {
   "lane": "no-model",
   "group": "Group: Arin, DM Narrator",
@@ -119,13 +119,17 @@
    "log": true
   },
   {
+   "send": "I grab the stones and start to climb."
+  },
+  {
    "extract": {
     "debugResponse": "DELTA q=tried_climb value=true evidence=\"I grab the stones and start to climb\"",
     "reason": "inv1p-attempt"
    }
   },
   {
-   "send": "I grab the stones and start to climb."
+   "eval": "const until = async (test, ms, what) => { const end = Date.now() + ms; for (;;) { const value = await test(); if (value) return value; if (Date.now() > end) throw new Error(`timed out after ${ms} ms: ${what}`); await new Promise((r) => setTimeout(r, 200)); } }; const prompt = () => String(SillyTavern.getContext().extensionPrompts?.story_orchestrator_check_outcome?.value ?? ''); const rt = globalThis.storyOrchestratorRuntime; const rolled = await until(() => (rt.getEngineState().blackboard.values.check_climb_rolled !== undefined || rt.getEngineState().activeCheckpointId === 'top') ? true : null, 15000, 'the check to roll'); const text = await until(() => /already decided/.test(prompt()) ? prompt() : null, 10000, 'the decided outcome to reach the reply prompt'); if (text.includes('- Climb the wall\\n') || /- Climb the wall$/.test(text)) throw new Error(`the rolled check is still listed as pending: ${text}`); const decided = await until(() => /already decided[\\s\\S]*- Climb the wall: /.test(prompt()) ? prompt() : null, 10000, `the decided outcome to reach the reply prompt: ${JSON.stringify({ text,  last: rt.getEngineState().lastMessageId, rolledAt: rt.getEngineState().blackboard.values.check_climb_rolled, at: rt.getEngineState().activeCheckpointId, chat: SillyTavern.getContext().chat.length })}`); return { rolled, after: decided, checkpoint: rt.getEngineState().activeCheckpointId };",
+   "log": true
   },
   {
    "slash": "/sendas name=Arin You haul yourself up the first stones."
@@ -135,10 +139,6 @@
     "idle": true,
     "timeoutMs": 30000
    }
-  },
-  {
-   "eval": "const until = async (test, ms, what) => { const end = Date.now() + ms; for (;;) { const value = await test(); if (value) return value; if (Date.now() > end) throw new Error(`timed out after ${ms} ms: ${what}`); await new Promise((r) => setTimeout(r, 200)); } }; const prompt = () => String(SillyTavern.getContext().extensionPrompts?.story_orchestrator_check_outcome?.value ?? ''); const rt = globalThis.storyOrchestratorRuntime; const rolled = await until(() => (rt.getEngineState().blackboard.values.check_climb_rolled !== undefined || rt.getEngineState().activeCheckpointId === 'top') ? true : null, 15000, 'the check to roll'); const text = prompt(); if (text.includes('- Climb the wall\\n') || /- Climb the wall$/.test(text)) throw new Error(`the rolled check is still listed as pending: ${text}`); if (!/already decided[\\s\\S]*- Climb the wall: /.test(text)) throw new Error(`the decided outcome is not in the reply prompt: ${text}`); return { rolled, after: text, checkpoint: rt.getEngineState().activeCheckpointId };",
-   "log": true
   }
  ]
 }
