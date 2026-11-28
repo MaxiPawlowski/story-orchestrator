@@ -22,6 +22,15 @@ export const MEMORY_WAVE_FEATURES: readonly Feature[] = [
     settings: ["memory.summaryGuard"], doc: "player/memory.md", status: "shipped", needs: ["story", "memory-profile"],
   },
   {
+    id: "shorter-retry", name: "A cut summary is asked again, shorter", area: "memory", audience: "author",
+    oneLine: "A summary cut off at its length limit or longer than allowed is asked for once more with a smaller word target.",
+    what: "The recent-messages summary, the story so far and a chapter record each get one more try when the reply was cut off at its token limit or came back "
+      + "longer than allowed. The second request names a word target of about two thirds of the cut draft, or of the room the first request had when the "
+      + "draft is unreadable. One retry per refused summary, shared with the dropped-names retry: never two. Not measured yet.",
+    where: at("shorterRetry", "Ask a cut or overlong summary again, shorter"),
+    settings: ["memory.shorterRetry"], doc: "player/memory.md", status: "shipped", needs: ["story", "memory-profile"],
+  },
+  {
     id: "supersede-verdicts", name: "Settle old and new versions while idle", area: "memory", audience: "author",
     oneLine: "Unclear pairs of an older and a newer memory are settled by one short question while nothing is generating.",
     what: "Consolidation leaves some pairs undecided: maybe the newer memory replaces the older, maybe both are true. These pairs wait, and while no reply is being "

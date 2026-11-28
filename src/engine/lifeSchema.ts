@@ -14,6 +14,9 @@ export const CLOCK_PART_KEY = "time_part";
 export const CLOCK_NIGHT_KEY = "is_night";
 export const CLOCK_READ_KEY = "life_time_read";
 export const CLOCK_MOVED_KEY = "life_time_moved_at";
+export const CLOCK_FLASHBACK = "flashback";
+export const CLOCK_READ_RUBRIC = "The time of day in the story's present, as the window shows it. If the window tells only the past (a flashback or a memory) "
+  + `and shows no present-time cue, answer "${CLOCK_FLASHBACK}": it moves no time`;
 export const CALENDAR_KEY_PREFIX = "cal_";
 export const TIME_REACHED_PREFIX = "time_reached_";
 export const CLOCK_SKIP_DAYS_DEFAULT = 30;

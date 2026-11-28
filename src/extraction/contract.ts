@@ -75,6 +75,15 @@ const READ_RULES = (deltasOnly: boolean, tags: ReadTagOptions = {}) => [
 
 const promiseParts = (contract: SharedReadContract) => (contract.openPromises ? { rules: contract.promiseSection ?? "", open: contract.promiseOpen ?? "" } : null);
 
+export const recallLines = (deltasOnly: boolean): string[] => [
+  "RECALL (the rules above, once more after the transcript):",
+  "1. Write only lines in the formats above, one per item: no prose, no headings, no numbering, no code fences.",
+  "2. Use only listed quality keys and allowed values.",
+  "3. Copy every evidence quote word for word from one transcript line.",
+  deltasOnly ? "4. If nothing changed, output NO_DELTA." : "4. Write a FACT or memory line only for what the transcript shows; if nothing changed, output NO_DELTA.",
+  "",
+];
+
 const readTail = (contract: SharedReadContract) => [
   ...(contract.neighbours?.length ? [...contract.neighbours, ""] : []),
   "Quality questions:",
@@ -83,6 +92,7 @@ const readTail = (contract: SharedReadContract) => [
   "Transcript:",
   renderTranscript(contract) || "(empty)",
   "",
+  ...(contract.readTags?.recall ? recallLines(contract.deltasOnly === true) : []),
   ...(readsAnyStep(contract) ? [STEP_READ_REMINDER] : []),
   "Output:",
 ];

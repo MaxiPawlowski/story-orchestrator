@@ -307,6 +307,12 @@ export const SETTING_COPY = {
       + "memory still holds, or when it shrinks below 60% of the old one. A summary that dropped names is asked for once more, naming them (one more model call); "
       + "a name whose line would restate a kept secret is never named.",
   ),
+  "memory.shorterRetry": copy(
+    "Ask a cut or overlong summary again, shorter",
+    "When the recent summary, the story so far or a chapter record comes back cut off at its length limit or longer than allowed, it is asked for once more "
+      + "with a smaller word target (about two thirds of the cut draft, or of the room it had). One more model call, only after such a refusal; a summary refused "
+      + "for another reason is not asked again by this. Not measured yet.",
+  ),
   "memory.supersedeVerdicts": copy(
     "Settle unclear old-versus-new memories while idle",
     "When two memories might be an old and a new version of the same thing, asks the memory model one short batched question while nothing is being written, "

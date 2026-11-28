@@ -4,7 +4,7 @@ import { sendModel } from "../../../test/support/modelCall";
 // stores a truncated summary and no client test notices. Each case drives the real client through a
 // fake host reply: `finish: "length"` stores nothing at that site, and the control stores the answer.
 
-const reply = { finish: "stop" as "stop" | "length" };
+const reply = { finish: "stop" as "stop" | "length", prompts: [] as string[] };
 
 const stapi = {
   settingsAreLoaded: () => true,
@@ -15,7 +15,7 @@ const stapi = {
   getActiveGroup: () => null,
   getCharacterNameById: () => null,
   countTokens: async () => 4,
-  sendConnectionProfileRequest: async () => ({ ok: true, text: "They crossed the river at dusk.", finish: reply.finish }),
+  sendConnectionProfileRequest: async (_profile: string, prompt: string) => { reply.prompts.push(prompt); return { ok: true, text: "They crossed the river at dusk.", finish: reply.finish }; },
   bindChatLorebook: async () => {},
   ensureLorebook: async () => {},
   loadLorebook: async () => null,
@@ -29,9 +29,9 @@ import { ExtractionCoordinator } from "./extractionCoordinator";
 import { MemoryCoordinator } from "./memoryCoordinator";
 import { testOwnership } from "../../../test/findings/testOwnership";
 
-function memoryHarness(presummarised: boolean) {
+function memoryHarness(presummarised: boolean, shorterRetry = true) {
   let memoryState = {
-    settings: { enabled: true, tierTokenBudgets: { facts: 400, session: 400, short_term: 400, scene_history: 400 } },
+    settings: { enabled: true, shorterRetry, tierTokenBudgets: { facts: 400, session: 400, short_term: 400, scene_history: 400 } },
     entries: [], conflicts: [], resolvedConflicts: [], writeLog: [], excluded: [], verifyDrops: [], derived: [],
     sceneCount: 0, shortTermSummaryEnd: 0,
     arcs: [{ id: "arc-0", text: "thread 0", status: "resolved" as const, summary: (presummarised ? "already summarised" : undefined) as string | undefined }],
@@ -84,7 +84,7 @@ function shortTermHarness() {
   return { coordinator, written };
 }
 
-beforeEach(() => { reply.finish = "stop"; });
+beforeEach(() => { reply.finish = "stop"; reply.prompts = []; });
 
 describe("a truncated summary is not stored, at each summary site", () => {
   it("short-term compaction", async () => {
@@ -118,5 +118,24 @@ describe("a truncated summary is not stored, at each summary site", () => {
     const truncated = memoryHarness(true);
     await truncated.coordinator.canon.regenerateCanon(true);
     expect(truncated.canon()).toBeNull();
+  });
+});
+
+describe("v3.0 64 D1: a cut canon is asked again with a word target under the canon's own limit (memory.shorterRetry)", () => {
+  it("the retry prompt is the first prompt plus one shorter line, at most 0.65 of the 450-word limit", async () => {
+    reply.finish = "length";
+    await memoryHarness(true).coordinator.canon.regenerateCanon(true);
+    expect(reply.prompts).toHaveLength(2);
+    const words = Number(/at most (\d+) words, ending on a full sentence\.$/.exec(reply.prompts[1])?.[1]);
+    expect(words).toBeGreaterThanOrEqual(40);
+    expect(words).toBeLessThanOrEqual(Math.round(450 * 0.65));
+    expect(reply.prompts[1].startsWith(`${reply.prompts[0]}\n\n`)).toBe(true);
+  });
+
+  it("switch off: the retry asks the same prompt again", async () => {
+    reply.finish = "length";
+    await memoryHarness(true, false).coordinator.canon.regenerateCanon(true);
+    expect(reply.prompts).toHaveLength(2);
+    expect(reply.prompts[1]).toBe(reply.prompts[0]);
   });
 });

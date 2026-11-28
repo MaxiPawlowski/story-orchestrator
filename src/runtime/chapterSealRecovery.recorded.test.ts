@@ -150,7 +150,7 @@ describe("T2-1: a cut seal reply is asked again at the cap, and a cut record is 
     expect(foldPreview(h.memory(), story, block, 20)).toBe(0);
     const [summary, detail] = h.journal.mock.calls.at(-1) ?? [];
     expect(summary).toBe("chapter sealed: Arrival (without a written summary; nothing folded)");
-    expect(detail).toContain(`reply cut at ${maxTokensFor("chapterSeal", 0)} tokens, asked again: cut at ${maxTokensCap("chapterSeal")}`);
+    expect(detail).toMatch(new RegExp(`reply cut at ${maxTokensFor("chapterSeal", 0)} tokens, asked again for at most [0-9]+ words: cut at ${maxTokensCap("chapterSeal")}`));
   });
 
   it("control: a complete reply seals on one call and folds its rows", async () => {

@@ -2,7 +2,8 @@ import { maxTokensCap, maxTokensForInput } from "@extraction/callBudget";
 import { lapseAsEmpty } from "@extraction/modelError";
 import { askReply, type ExtractionReply } from "@extraction/modelRoute";
 import { stripChannelNoise } from "@extraction/parse";
-import { buildCanonSummaryPrompt, canonInputHash, resolvedArcs } from "@memory/index";
+import { buildCanonSummaryPrompt, canonInputHash, CANON_WORD_LIMIT, resolvedArcs } from "@memory/index";
+import { shorterRetry, withRetryLine } from "@memory/summaryRetry";
 import { beginRun } from "./runToken";
 import type { CanonSource } from "./types";
 import { CanonView } from "./canonView";
@@ -15,17 +16,18 @@ interface CanonReply {
 export class CanonSynthesis extends CanonView {
   private inFlight = false;
 
-  private async ask(prompt: string, signal: AbortSignal): Promise<CanonReply> {
-    const call = (maxTokens: number): Promise<ExtractionReply> =>
-      askReply(this.deps.model(), prompt, { role: "synthesis", pass: "canon", maxTokens, signal, refuseIncomplete: true }).catch((error: unknown) => ({ text: lapseAsEmpty(error), finish: "stop" }));
+  private async ask(prompt: string, signal: AbortSignal, shorter: boolean): Promise<CanonReply> {
+    const call = (maxTokens: number, text = prompt): Promise<ExtractionReply> =>
+      askReply(this.deps.model(), text, { role: "synthesis", pass: "canon", maxTokens, signal, refuseIncomplete: true }).catch((error: unknown) => ({ text: lapseAsEmpty(error), finish: "stop" }));
     const cut = (reply: ExtractionReply) => !reply.text && reply.finish === "length";
     const first = maxTokensForInput("canon", prompt);
     const reply = await call(first);
     if (!cut(reply) || signal.aborted) return { text: reply.text, cut: null };
     const larger = Math.max(first, maxTokensCap("canon"));
-    const retry = await call(larger);
+    const target = shorter ? shorterRetry({ budgetTokens: first, draft: reply.cut, limitWords: CANON_WORD_LIMIT }) : null;
+    const retry = await call(larger, withRetryLine(prompt, target));
     if (!cut(retry)) return { text: retry.text, cut: null };
-    return { text: "", cut: `canon reply cut at ${first} tokens, asked again: cut at ${larger} tokens` };
+    return { text: "", cut: `canon reply cut at ${first} tokens, asked again${target ? ` for at most ${target.words} words` : ""}: cut at ${larger} tokens` };
   }
 
   async regenerateCanon(force = false, draft = false): Promise<boolean> {
@@ -47,7 +49,7 @@ export class CanonSynthesis extends CanonView {
     this.inFlight = true;
     try {
       const prompt = buildCanonSummaryPrompt(story.title, arcSummaries, facts, checkpoint);
-      const reply = await this.ask(prompt, run.signal);
+      const reply = await this.ask(prompt, run.signal, memory.settings?.shorterRetry !== false);
       if (!run.stillOwns()) return false;
       if (reply.cut) this.deps.journal?.("canon not refreshed", `${reply.cut}; the story so far keeps the text from ${memory.canon?.updatedAt ?? "no earlier pass"} until the next pass`);
       let trimmed = stripChannelNoise(reply.text);

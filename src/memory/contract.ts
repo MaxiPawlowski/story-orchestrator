@@ -1,4 +1,5 @@
 import { FACT_ENTRY_TYPES, MEMORY_EXPIRATIONS, SESSION_ENTRY_TYPES } from "./types";
+import { retryLine, type SummaryRetry } from "./summaryRetry";
 
 export const PROMISE_ARC_RULE = "Promises the player makes to a cast member are tracked separately as [promised] lines: never write them as arcs.";
 
@@ -301,7 +302,8 @@ export function buildSceneReducePrompt(partsText: string): string {
   ].join("\n");
 }
 
-export function buildShortTermSummaryPrompt(previousSummary: string | null, recentText: string, keep: readonly string[] = []): string {
+export function buildShortTermSummaryPrompt(previousSummary: string | null, recentText: string, retry: SummaryRetry | null = null): string {
+  const asked = retry?.kind === "keep" ? (previousSummary && retry.names.length ? retry : null) : retry;
   return [
     SUMMARY_TASK,
     "Maintain a rolling 3-5 sentence summary of recent play; it complements scene history during long scenes.",
@@ -310,7 +312,7 @@ export function buildShortTermSummaryPrompt(previousSummary: string | null, rece
       : "Write the summary from the messages below.",
     `Write in past tense, narrative style. ${NAMES_RULE} Output only the updated summary text. No notes, no commentary.`,
     SHARED_SUMMARY_PRIVACY_RULE,
-    ...(previousSummary && keep.length ? [`The last draft dropped names only the existing summary holds. Keep each of them: ${keep.join(", ")}.`] : []),
+    ...(asked ? [retryLine(asked)] : []),
     ...(previousSummary ? ["", "EXISTING SUMMARY:", previousSummary] : []),
     "",
     "NEW MESSAGES:",

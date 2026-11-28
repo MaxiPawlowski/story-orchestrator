@@ -14,8 +14,10 @@ export const readMemoryOf = (memory: () => MemoryRuntimeState, resting: (entries
   const durable = on && settings.durableField === true;
   const focused = on && settings.focusedPasses === true;
   const permanent = on && settings.permanentFacts === true;
-  if (!Object.values(flags).some(Boolean)) return null;
-  return { entries: flags.neighbours ? resting(state.entries) : [], ...flags, ...(durable ? { durable: true } : {}), ...(focused ? { focused: true } : {}), ...(permanent ? { permanent: true } : {}) };
+  const recall = settings.constraintRecall === true;
+  if (!Object.values(flags).some(Boolean) && !recall) return null;
+  return { entries: flags.neighbours ? resting(state.entries) : [], ...flags, ...(durable ? { durable: true } : {}), ...(focused ? { focused: true } : {}), ...(permanent ? { permanent: true } : {}),
+    ...(recall ? { recall: true } : {}) };
 };
 
 export const readMemoryFor = (extras: () => RuntimeExtras, memory: MemoryCoordinator) => (): ReadMemory | null =>

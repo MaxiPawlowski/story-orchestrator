@@ -288,3 +288,44 @@ describe("AS-7: unseal reverses the summary watermark, and the unsealed span is 
     expect(h.memory().shortTermSummaryEnd).toBe(12);
   });
 });
+
+describe("v3.0 64 D6 + D1: a cut chapter record keeps its finished required sections; a cut before them is asked again shorter", () => {
+  const replying = (replies: Array<{ text: string; finish: "length" | "stop" }>, shorterRetry = true) => {
+    const prompts: string[] = [];
+    const h = harness(700, { model: () => async (prompt: string) => { prompts.push(prompt); return (replies.shift() ?? { text: WRITTEN, finish: "stop" }) as never; } });
+    h.set({ settings: { ...h.memory().settings, shorterRetry } });
+    return { h, prompts };
+  };
+  const seal = (h: ReturnType<typeof harness>) => h.seal.seal({ chapter: arrival, part: 1, final: false }, atWalls(10));
+  const shorter = /Write a shorter one: at most \d+ words/;
+
+  it("cut inside an optional section: the record is sealed from SUMMARY and SHORT, the cut section dropped, with no second call", async () => {
+    const { h, prompts } = replying([{ text: "SUMMARY:\nThey held the walls.\nSHORT:\nThe walls held.\nPEOPLE:\n- Nobody: stood wat", finish: "length" }]);
+    const record = await seal(h);
+    expect(prompts).toHaveLength(1);
+    expect(record).toMatchObject({ status: "sealed", summary: "They held the walls.", short: "The walls held.", people: [] });
+  });
+
+  it("cut inside SHORT: nothing is salvaged and the record is asked again with a word target", async () => {
+    const { h, prompts } = replying([{ text: "SUMMARY:\nThey held the walls.\nSHORT:\nThe walls", finish: "length" }]);
+    const record = await seal(h);
+    expect(prompts).toHaveLength(2);
+    expect(prompts[0]).not.toMatch(shorter);
+    expect(prompts[1]).toMatch(shorter);
+    expect(record?.status).toBe("sealed");
+  });
+
+  it("switch off: the retry is the larger budget only, with the prompt unchanged", async () => {
+    const { h, prompts } = replying([{ text: "SUMMARY:\nThey held the walls.\nSHORT:\nThe walls", finish: "length" }], false);
+    await seal(h);
+    expect(prompts).toHaveLength(2);
+    expect(prompts[1]).toBe(prompts[0]);
+  });
+
+  it("a consequence citing no input id is dropped from the record instead of asking again", async () => {
+    const { h, prompts } = replying([{ text: `${WRITTEN}\nCONSEQUENCES:\n- the gate was barred [src: nowhere]`, finish: "stop" }]);
+    const record = await seal(h);
+    expect(prompts).toHaveLength(1);
+    expect(record).toMatchObject({ status: "sealed", consequences: [] });
+  });
+});

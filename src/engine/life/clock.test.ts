@@ -5,7 +5,7 @@ import { parseStory, parseStoryOrThrow } from "../validate";
 import { pendingStatus, questStatus, valueReader } from "../quests";
 import { rollbackMoved } from "../rollbackDetectors";
 import {
-  CLOCK_DAY_KEY, CLOCK_MOVED_KEY, CLOCK_NIGHT_KEY, CLOCK_PART_KEY, CLOCK_READ_KEY, CLOCK_STORY_TIME_KEY, CLOCK_TIME_KEY, timeReachedKey,
+  CLOCK_DAY_KEY, CLOCK_FLASHBACK, CLOCK_MOVED_KEY, CLOCK_NIGHT_KEY, CLOCK_PART_KEY, CLOCK_READ_KEY, CLOCK_STORY_TIME_KEY, CLOCK_TIME_KEY, timeReachedKey,
   type NormalizedStory, type PrimitiveValue, type StoryCalendar,
 } from "../schema";
 import { deriveLife } from "./derive";
@@ -95,7 +95,7 @@ describe("plan 50 B1a: one story_time, every clock key derived from it", () => {
     expect(STORY.qualityByKey[CLOCK_TIME_KEY]).toMatchObject({ source: "code", type: "enum", values: TIMES });
     expect(STORY.qualityByKey[CLOCK_PART_KEY]).toMatchObject({ source: "code", type: "int" });
     expect(STORY.qualityByKey[CLOCK_NIGHT_KEY]).toMatchObject({ source: "code", type: "bool" });
-    expect(STORY.qualityByKey[CLOCK_READ_KEY]).toMatchObject({ source: "extractor", read_as: "choice", values: TIMES });
+    expect(STORY.qualityByKey[CLOCK_READ_KEY]).toMatchObject({ source: "extractor", read_as: "choice", values: [...TIMES, CLOCK_FLASHBACK] });
     expect(STORY.qualityByKey[CLOCK_READ_KEY].step_rule).toBeUndefined();
     expect(STORY.qualityByKey.life_time_seen).toBeUndefined();
   });
@@ -239,18 +239,37 @@ describe("plan 50 T13: stale reads and writer order", () => {
   });
 });
 
-describe("57 B4: a flashback read and a real skip are the same read (65 G2)", () => {
+describe("57 B4: a flashback read and a real skip are the same read (65 G2); the read contract's flashback marker separates them", () => {
   const FLASHBACK = "*Arin stares at the market stalls.* That night, years ago, the docks burned while she watched from the water.";
   const SKIP = "*They sleep through the day in the loft.* When Arin wakes, night has fallen over the market.";
-  const after = (reply: string) => {
+  const after = (reply: string, read = "night") => {
     const run = play();
     run.turn({ deltas: { [CLOCK_READ_KEY]: "morning" } });
-    run.turn({ reply, deltas: { [CLOCK_READ_KEY]: "night" } });
+    run.turn({ reply, deltas: { [CLOCK_READ_KEY]: read } });
     return run;
   };
 
-  test.failing("a flashback leaves story time where it was (red until the live read picks the fix)", () => {
-    expect(after(FLASHBACK).values()).toMatchObject({ story_time: 0, time_of_day: "morning" });
+  test("a flashback, read as the marker, leaves story time where it was", () => {
+    const run = after(FLASHBACK, CLOCK_FLASHBACK);
+    expect(run.values()).toMatchObject({ story_time: 0, time_of_day: "morning", [CLOCK_READ_KEY]: CLOCK_FLASHBACK });
+    run.turn({ deltas: { [CLOCK_READ_KEY]: CLOCK_FLASHBACK } });
+    expect(run.values()).toMatchObject({ story_time: 0, time_of_day: "morning" });
+  });
+
+  test("after a flashback the next present read steps from where time stood", () => {
+    const run = after(FLASHBACK, CLOCK_FLASHBACK);
+    run.turn({ deltas: { [CLOCK_READ_KEY]: "afternoon" } });
+    expect(run.values()).toMatchObject({ story_time: 1, time_of_day: "afternoon" });
+    run.turn({ deltas: { [CLOCK_READ_KEY]: "afternoon" } });
+    expect(run.values()).toMatchObject({ story_time: 1, time_of_day: "afternoon" });
+  });
+
+  test("the marker is only a read: an author cannot set time_of_day to it and a clock cannot name a time after it", () => {
+    expect(STORY.qualityByKey[CLOCK_TIME_KEY].values).not.toContain(CLOCK_FLASHBACK);
+    for (const times of [["morning", "flashback"], ["Flashback", "night"]]) {
+      const parsed = parseStory(raw({ clock: { times } }));
+      expect(Array.isArray(parsed) && parsed.some((error) => error.path === "clock.times" && error.message.includes("reserved"))).toBe(true);
+    }
   });
 
   test("a real skip steps one part a boundary toward the read and arrives", () => {
@@ -261,9 +280,10 @@ describe("57 B4: a flashback read and a real skip are the same read (65 G2)", ()
     expect(run.values()).toMatchObject({ story_time: 3, time_of_day: "night" });
   });
 
-  test("code alone cannot tell them apart: the same read gives the same time, 3 of 4 parts ahead in both", () => {
+  test("code alone cannot tell them apart: the same read gives the same time, 3 of 4 parts ahead in both; only the marker differs", () => {
     expect(timeKeys(after(FLASHBACK).values())).toEqual(timeKeys(after(SKIP).values()));
     expect(TIMES.indexOf("night") - TIMES.indexOf("morning")).toBeGreaterThan(TIMES.length / 2);
+    expect(timeKeys(after(FLASHBACK, CLOCK_FLASHBACK).values())).not.toEqual(timeKeys(after(SKIP).values()));
   });
 });
 

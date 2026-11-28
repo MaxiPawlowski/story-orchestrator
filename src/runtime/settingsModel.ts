@@ -276,6 +276,7 @@ export const defaultMemorySettings = (): MemoryRuntimeSettings => ({
   outwardNarration: true,
   compactionTokens: true,
   summaryGuard: true,
+  shorterRetry: true,
   supersedeVerdicts: true,
   placeFold: true,
   recapOutsideWindow: true,
@@ -290,6 +291,7 @@ export const defaultMemorySettings = (): MemoryRuntimeSettings => ({
   durableField: false,
   focusedPasses: false,
   permanentFacts: false,
+  constraintRecall: false,
 });
 
 export const defaultStagecraftSettings = (): StagecraftSettings => ({
@@ -331,7 +333,7 @@ const sanitizeInnerVoice = (memory: MemoryRuntimeSettings, defaults: MemoryRunti
   if (typeof memory.deferredOutOfPrompt !== "boolean") memory.deferredOutOfPrompt = defaults.deferredOutOfPrompt;
   memory.historyNotes = memory.historyNotes !== false;
   memory.outwardNarration = memory.outwardNarration !== false;
-  for (const key of ["compactionTokens", "summaryGuard", "supersedeVerdicts", "placeFold"] as const) memory[key] = memory[key] !== false;
+  for (const key of ["compactionTokens", "summaryGuard", "shorterRetry", "supersedeVerdicts", "placeFold"] as const) memory[key] = memory[key] !== false;
   memory.recapOutsideWindow = memory.recapOutsideWindow !== false;
   memory.mentionLedger = memory.mentionLedger !== false;
   memory.strengthRetention = memory.strengthRetention !== false;
@@ -340,6 +342,7 @@ const sanitizeInnerVoice = (memory: MemoryRuntimeSettings, defaults: MemoryRunti
   memory.durableField = memory.durableField === true;
   memory.focusedPasses = memory.focusedPasses === true;
   memory.permanentFacts = memory.permanentFacts === true;
+  memory.constraintRecall = memory.constraintRecall === true;
   return memory;
 };
 

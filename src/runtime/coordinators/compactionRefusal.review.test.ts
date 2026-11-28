@@ -1,7 +1,7 @@
 import { fakeHosts } from "../../../test/support/fakeHosts";
 import { sendModel } from "../../../test/support/modelCall";
 
-const reply = { text: "They crossed the river at dusk.", calls: 0, queue: [] as string[], prompts: [] as string[] };
+const reply = { text: "They crossed the river at dusk.", calls: 0, queue: [] as string[], prompts: [] as string[], finishes: [] as string[] };
 const CHAT = Array.from({ length: 14 }, (_, index) => ({ name: index % 2 ? "Mira" : "Max", mes: `line ${index}`, is_user: index % 2 === 0 }));
 
 const stapi = {
@@ -13,7 +13,11 @@ const stapi = {
   getActiveGroup: () => null,
   getCharacterNameById: () => null,
   countTokens: async () => 4,
-  sendConnectionProfileRequest: async (_profile: string, prompt: string) => { reply.calls += 1; reply.prompts.push(prompt); return { ok: true, text: reply.queue.shift() ?? reply.text, finish: "stop" }; },
+  sendConnectionProfileRequest: async (_profile: string, prompt: string) => {
+    reply.calls += 1;
+    reply.prompts.push(prompt);
+    return { ok: true, text: reply.queue.shift() ?? reply.text, finish: reply.finishes.shift() ?? "stop" };
+  },
 };
 
 import { ExtractionCoordinator } from "./extractionCoordinator";
@@ -21,7 +25,7 @@ import { testOwnership } from "../../../test/findings/testOwnership";
 
 const PREVIOUS = { id: "st-1", text: "Max met Mira at the ford.", tier: "short_term", pinned: false };
 
-function harness(summaryGuard = false) {
+function harness(summaryGuard = false, shorterRetry = true) {
   const written: string[] = [];
   const entities: string[][] = [];
   const journal: Array<[string, string]> = [];
@@ -33,7 +37,7 @@ function harness(summaryGuard = false) {
     memory: {
       enabled: true,
       shortTermSummaryEnd: -1,
-      getEntities: () => ["Max", "Mira"], chapters: { host: { memory: () => ({ settings: { summaryGuard }, entries: [], ledger: [], arcs: [] }) } },
+      getEntities: () => ["Max", "Mira"], chapters: { host: { memory: () => ({ settings: { summaryGuard, shorterRetry }, entries: [], ledger: [], arcs: [] }) } },
       shortTermEntry: () => PREVIOUS,
       replaceShortTerm: async (entry: { text: string; entities: string[] }) => { written.push(entry.text); entities.push(entry.entities); },
       updateInjection: () => {},
@@ -54,7 +58,7 @@ function harness(summaryGuard = false) {
   return { coordinator, written, journal, entities };
 }
 
-beforeEach(() => { reply.text = "They crossed the river at dusk."; reply.calls = 0; reply.queue = []; reply.prompts = []; });
+beforeEach(() => { reply.text = "They crossed the river at dusk."; reply.calls = 0; reply.queue = []; reply.prompts = []; reply.finishes = []; });
 
 describe("v2.8 69 K1: a refused compaction keeps the previous short-term entry", () => {
   it.each([
@@ -136,5 +140,56 @@ describe("v3.0 64 D3: a dropped-detail refusal retries once at once, naming what
     const run = harness(true);
     await run.coordinator.runShortTermCompaction();
     expect(reply.calls).toBe(1);
+  });
+});
+
+describe("v3.0 64 D1: a cut or overlong short-term summary is asked again at once with a smaller word target (memory.shorterRetry)", () => {
+  const LONG = `${PREVIOUS.text} ${CHAT.map((row) => `${row.name}: ${row.mes}`).join(" ")} and then everything again in more words`;
+  const shorterOf = (prompt: string) => /Write a shorter one: at most (\d+) words/.exec(prompt)?.[1];
+
+  it("an overlong draft is asked again with the shorter line in the dropped-names slot; the accepted retry replaces the entry", async () => {
+    reply.queue = [LONG, "They crossed the river at dusk."];
+    const run = harness();
+    await run.coordinator.runShortTermCompaction();
+    expect(reply.calls).toBe(2);
+    expect(shorterOf(reply.prompts[0])).toBeUndefined();
+    expect(Number(shorterOf(reply.prompts[1]))).toBeGreaterThanOrEqual(40);
+    expect(reply.prompts[1].replace(/^The last draft was cut off.*\n/m, "")).toBe(reply.prompts[0]);
+    expect(run.written).toEqual(["They crossed the river at dusk."]);
+    expect(run.journal).toEqual([]);
+  });
+
+  it("a reply cut at its length limit is asked again shorter; a degenerate empty reply is not", async () => {
+    reply.queue = ["The river was wide and the night was long and the river was wide", "They crossed the river at dusk."];
+    reply.finishes = ["length"];
+    const run = harness();
+    await run.coordinator.runShortTermCompaction();
+    expect(reply.calls).toBe(2);
+    expect(shorterOf(reply.prompts[1])).toBeDefined();
+    expect(run.written).toEqual(["They crossed the river at dusk."]);
+  });
+
+  it("one retry per refused input, shared with the dropped-names retry: a refused shorter retry is journalled once and the input is not asked again", async () => {
+    reply.text = LONG;
+    const run = harness();
+    for (let attempt = 0; attempt < 4; attempt += 1) await run.coordinator.runShortTermCompaction();
+    expect(reply.calls).toBe(2);
+    expect(run.journal).toEqual([["compaction-refused", expect.stringContaining("longer-than-inputs")]]);
+  });
+
+  it("a dropped-names refusal gets the keep line only, never the shorter line too", async () => {
+    reply.queue = ["They crossed the river at dusk.", "Max and Mira crossed the river at dusk."];
+    const run = harness(true);
+    await run.coordinator.runShortTermCompaction();
+    expect(reply.prompts[1]).toContain("Keep each of them: Max, Mira.");
+    expect(shorterOf(reply.prompts[1])).toBeUndefined();
+  });
+
+  it("switch off: an overlong draft waits for the next window, as before", async () => {
+    reply.queue = [LONG];
+    const run = harness(false, false);
+    await run.coordinator.runShortTermCompaction();
+    expect(reply.calls).toBe(1);
+    expect(run.journal).toEqual([["compaction-refused", expect.stringContaining("longer-than-inputs")]]);
   });
 });

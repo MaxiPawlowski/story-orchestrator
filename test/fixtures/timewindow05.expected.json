@@ -1,0 +1,14 @@
+{
+  "deltas": [
+    {
+      "q": "life_time_read",
+      "v": "flashback",
+      "evidence": "Years before any of this, on the night the harbor burned"
+    }
+  ],
+  "rejected": [],
+  "facts": {
+    "none": "time window: the story clock's read only"
+  },
+  "note": "57 B4 pure flashback: the window narrates only the past and gives no present-time cue. The read's rubric asks for the time of the story's present and names the flashback marker for this case; night (the remembered time) is the false advance this fixture catches. timewindow04 is the control with a present cue (morning)."
+}

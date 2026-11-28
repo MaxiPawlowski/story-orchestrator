@@ -24,6 +24,7 @@ export const FEATURE_STATE: Readonly<Record<string, FeatureStateRow>> = {
   "threads-put-off": master("deferrals"),
   "compaction-tokens": control("memory", "compactionTokens"),
   "summary-guard": control("memory", "summaryGuard"),
+  "shorter-retry": control("memory", "shorterRetry"),
   "supersede-verdicts": control("memory", "supersedeVerdicts"),
   "place-fold": control("memory", "placeFold"),
   "npc-commitments": { kind: "authored", declares: "commitments" },

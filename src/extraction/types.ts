@@ -88,6 +88,7 @@ export interface ReadTagOptions {
   durable?: boolean;
   focused?: boolean;
   permanent?: boolean;
+  recall?: boolean;
 }
 
 export interface ReadCastMember {

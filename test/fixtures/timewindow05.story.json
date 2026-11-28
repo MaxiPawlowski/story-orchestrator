@@ -1,0 +1,63 @@
+{
+  "title": "Story time read 05",
+  "description": "v3.0 57 B4 live-suite time window: a scene told wholly in the past with no present-time cue. The read answers the clock's flashback marker, never the remembered time.",
+  "qualities": [
+    {
+      "key": "message_count",
+      "type": "int",
+      "source": "code",
+      "monotonic": true,
+      "rubric": "Rendered boundary count."
+    }
+  ],
+  "clock": {
+    "times": [
+      "morning",
+      "afternoon",
+      "evening",
+      "night"
+    ],
+    "night": [
+      "night"
+    ]
+  },
+  "checkpoints": [
+    {
+      "id": "start",
+      "name": "Start",
+      "objective": "Open the scene.",
+      "type": "anchor",
+      "start": true
+    },
+    {
+      "id": "next",
+      "name": "Next",
+      "objective": "Advance the scene.",
+      "type": "anchor"
+    }
+  ],
+  "transitions": [
+    {
+      "from": "start",
+      "to": "next",
+      "priority": 1,
+      "gate": {
+        "q": "time_of_day",
+        "op": "==",
+        "v": "night"
+      }
+    }
+  ],
+  "roster": [
+    {
+      "id": "arin",
+      "name": "Arin",
+      "role": "a boat keeper at the harbor"
+    },
+    {
+      "id": "narrator",
+      "name": "Narrator",
+      "role": "narrator"
+    }
+  ]
+}
