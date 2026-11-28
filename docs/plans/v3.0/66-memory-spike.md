@@ -769,6 +769,42 @@ Estimate: GPU hours ~2.0 (S2-1) + 1.65 + 1.3 (S2-2) + 2.0 (S2-3) + 0.8 (S2-4) + 
 while the owner plays). Without S2-7: ~6.3 box hours. Sol calls: 4 (K3a precision, one K2c+K2s adjudication, 2 format ratings), all
 waiting on the quota; the GPU rows do not depend on them and can run first.
 
+## Stage 2 record
+
+2026-11-28, Vast 62882574 (2x RTX 3090), branch `v3.0-66-s2-run` (worktree `C:\dev\so-66-s2-run`), code tree = master `06ef68b6e`
+(later commits docs only). Box use GPU 1 14:24-19:25, GPU 0 15:54-19:35 UTC (~5.2 h, ~$2.1); local session stopped 17:17-18:28 UTC (quota), box idle
+then. Sol calls 4 (planned count). Full timestamped entries: `66-memory-spike-log.md` §Stage 2 run log. Counts only; private evidence in so-sessions
+`evidence/memory-eval/` (`runs/s2-*`, `s2-compare/`, `s2-format-rating/`, `s2-2-k3a-precision/`, `s2-tools/`).
+
+Setup and parity
+- Same server line as stage 1 (tmux `s2g0`/`s2g1`, box 18180/18181, tunnels 18960/18961, lane tunnel 18087 -> GPU 1). Parity on
+  `06ef68b6e`: 10/10, wire 9/9, proven (`--sessions T2/T2-2-p61e4`). Lane 57, bundle frozen from this tree (`88c535e1`).
+- Scoring: `s2-tools/s2cmp.mts` (reproduces stage 1's compare exactly): per-label majority, paired window bootstrap 95% CI, sign test;
+  negatives per kind by majority; every run scored shipped, `--perm` and after `verify-answers` (TypeSafe memoryVerify).
+
+Verdicts vs §8.3 floors
+- Control x3 per GPU: stable (GPU 0 vs GPU 1 headline +0.004 [-0.012, +0.022]; vs stage 1 within CI). Stop rule not triggered.
+- **K4a (memory.focusedPasses): FAIL.** Headline +0.161 [+0.109, +0.217] (met, every scoring), any tier +0.169 (met), claims +2 (met),
+  **secrets +6 (over +2, every scoring)**, **sessionPromoted +0.108 shipped (over +0.10 by one label; verified +0.077)**, wall 1.72x
+  (met), live suite x3 intents precision 0.838 mean / recall 1.00, facts 20/20 vs 18/20 (met), format rating +0.50 (met). Not a floor:
+  rejected tier 35/36 -> 25-26/36 in the live suite.
+- **K3a: FAIL** (stopped after x2: claims +8 on r1). Headline +0.125 [+0.067, +0.195]; any tier -0.016 (below control); claims +4;
+  surviving added-fact precision 23/30 = 0.77 (< 0.8); gate dropped 0.39 of added facts. Format rating owed (quota).
+- **R-perm: split, not a pass on a strict reading.** Headline +0.060 / +0.065 (CI > 0) on both GPUs; claims +2 on GPU 0 (met), +3 on
+  GPU 1 (over by one label), same after memoryVerify.
+- **memoryVerify as claim guard (C2): FAIL.** Claims after verify K3 14 vs 3, K4 10 vs 2; drops 0 of 8 Sol-judged wrong K3 facts.
+- **K2c: FAIL.** Control 16/20 adjudicated leaks (precondition met), gated 4/20 (floor 0); held-list coverage of control leaks
+  9/16 = 0.56 (< 0.8); kept text 0.877 (< 0.9); privacy reads 382/382. Lexical hits 27 -> 9 (stage 1 re-ask: 16).
+- **K2s: FAIL.** 11/20 leak (floor 0); lexical hits 27 -> 31; kept text 1.66 (met).
+- K3a format rating (Sol): format -0.55, faithfulness -0.10, coverage +0.05, economy -0.30 (no K3a format floor).
+- S2-5 fresh sessions: not run (so-session pins orchestrator roles on DeepSeek, pay-per-token, outside the approval; past the hour budget).
+  S2-7: replay mode not built, not run. C4: not built.
+
+Recommendation: adopt none on by default. K2: the privacy read (K2c) is the best summary gate so far (16 -> 4 of 20) but
+misses zero, coverage and kept text; K2s (cited rebuild) does not help. K4a is the closest (recall gain large and robust, intents and format floors met) but leaks
+more secret labels and drops refusals; next step is a secret/refusal rule on the K4a passes, rerun x3. R-perm is one claim label from
+passing on one GPU: candidate for adoption together with a claim-attribution rule. K3a and memoryVerify-as-guard: drop.
+
 ## 9. Approach brainstorm (Astra 6.2, 2026-11-28)
 
 Purpose: widen the candidate list beyond §5 before stage 2 spends box time, and verify each idea against the code and the stage 0/1
