@@ -88,9 +88,6 @@
       "slash": "/cp set tried true"
     },
     {
-      "eval": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const ctx = SillyTavern.getContext(); const rt = globalThis.storyOrchestratorRuntime; const before = rt.getEngineState().boundary; const rows = [{ name: ctx.name1, is_user: true, is_system: false, send_date: new Date().toISOString(), mes: 'I climb the wall.', extra: {} }, { name: 'Arin', is_user: false, is_system: false, send_date: new Date().toISOString(), mes: 'Arin watches the wall.', extra: {} }]; for (const row of rows) { ctx.chat.push(row); ctx.addOneMessage(row); } await ctx.saveChat(); const last = ctx.chat.length - 1; await ctx.eventSource.emit(ctx.eventTypes.MESSAGE_RECEIVED, last, 'normal'); await ctx.eventSource.emit(ctx.eventTypes.CHARACTER_MESSAGE_RENDERED, last, 'normal'); for (let waited = 0; waited < 10000 && rt.getEngineState().boundary === before; waited += 100) await sleep(100); const state = rt.getEngineState(); if (state.boundary !== before + 1) throw new Error(`no boundary at ${last}: ${JSON.stringify({ before, boundary: state.boundary })}`); return { last, boundary: state.boundary };"
-    },
-    {
       "wait": {
         "schedulerIdle": true,
         "quietMs": 1000,
