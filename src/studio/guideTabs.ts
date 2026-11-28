@@ -15,7 +15,7 @@ export const STUDIO_TAB_GUIDE: Partial<Record<StudioTab, readonly GuideTopicId[]
     "opening-scene", "npc-replies", "talk-control", "talk-pacing", "convergence", "experimental-effects",
   ],
   transitions: ["gates", "transitions", "convergence"],
-  roster: ["roster", "roster-polish", "drives-motives", "inner-voice", "opening-scene", "character-life", "factions", "relationship-labels", "commitments", "cues", "topics",
+  roster: ["roster", "roster-polish", "drives-motives", "inner-voice", "opening-scene", "character-life", "adaptive-agendas", "factions", "relationship-labels", "commitments", "cues", "topics",
     "story-time", "living-cards", "poses"],
   sprites: ["poses"],
   game: ["quests", "quest-resolutions", "quest-consequences", "situation-recipes", "checks", "offers", "widgets", "clues-and-maps", "html-panels", "widget-scene", "display-narrate", "display-warn",

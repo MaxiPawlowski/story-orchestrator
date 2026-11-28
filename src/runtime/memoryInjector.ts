@@ -13,6 +13,7 @@ import { fnv1a } from "@utils/fnv";
 import { EPISTEMIC_INJECTION_DEPTH, EPISTEMIC_INJECTION_KEY, LEDGER_INJECTION_DEPTH } from "@constants/defaults";
 import type { ChapterPort } from "./chapterPort";
 import { gameLayer } from "@engine/validate/gameLayer";
+import { agendasOn } from "./agendaSwitch";
 
 import { buildScoreContext, forMember } from "./scoreContext";
 import { activeSpeakerId, enabledCharacterIds, nameForRosterId, namesForRosterId, rosterIdForName, rosterMemberName } from "./roster";
@@ -210,7 +211,7 @@ export class MemoryInjector {
     const layer = story.life || story.factions?.length ? gameLayer() : null;
     if (!layer) return "";
     const state = this.deps.getState();
-    const lines = layer.life.privateLifeLines(story, state?.blackboard.values ?? {}, id, this.deps.meanwhile?.(id) ?? [], state?.boundary ?? 0);
+    const lines = layer.life.privateLifeLines(story, state?.blackboard.values ?? {}, id, this.deps.meanwhile?.(id) ?? [], state?.boundary ?? 0, agendasOn());
     return withoutSecretLines(lines, this.secrets(story), namesForRosterId(story, id));
   }
 

@@ -29,7 +29,7 @@ const consequencesLanded = (story: NormalizedStory, entry: BoundaryLogEntry): Ea
 const agendaLanded = (story: NormalizedStory, entry: BoundaryLogEntry): EarnedEffects[] => (story.life
   ? gameLayer()?.life.landedSteps(story, entry.before.blackboard.values, entry.after.blackboard.values) ?? [] : [])
   .flatMap((landed) => (landed.step.effect
-    ? [{ kind: "agenda" as const, id: `${landed.memberId}:${landed.agendaId}:${landed.index}`, name: landed.agendaId, effects: landed.step.effect }] : []));
+    ? [{ kind: "agenda" as const, id: landed.ref, name: landed.agendaId, effects: landed.step.effect }] : []));
 
 const commitmentsKept = (story: NormalizedStory, entry: BoundaryLogEntry): EarnedEffects[] => (story.life
   ? gameLayer()?.life.keptCommitments(story, entry.before.blackboard.values, entry.after.blackboard.values) ?? [] : [])

@@ -62,6 +62,16 @@ export const LIFE_FEATURES: readonly Feature[] = [
     settings: ["characters.echoes"], guideTopic: "echoes", doc: authorGuideDoc("echoes"), status: "experimental", needs: ["story", "group-chat"],
   },
   {
+    id: "adaptive-agendas", name: "Adaptive agendas", area: "characters", audience: "author",
+    oneLine: "A character's plan can have several ways; when the story blocks one, the character tries the next, and a plan can end.",
+    what: "A story can give a plan up to three ways, each with its own steps, a condition to try it and one to give it up. The first way that fits is taken in code at a turn; "
+      + "a way given up is never taken again, and a plan can end (achieved, given up). Only that character is told its aim, its way for now, its limit and whom it could ask, "
+      + "and a character can hold a promise to another character, which only those two are told. Off pauses plans with ways and ignores promises between characters. "
+      + "A swipe takes it back. No model call.",
+    where: featureAt("agendas", "enabled", "Adaptive agendas"),
+    settings: ["characters.agendas"], guideTopic: "adaptive-agendas", doc: authorGuideDoc("adaptive-agendas"), status: "experimental", needs: ["story"],
+  },
+  {
     id: "meanwhile-proposals", name: "Off-stage events", area: "world", audience: "author",
     oneLine: "Adds what a character did off stage toward their plan; it applies on its own by default.",
     what: "When the story moves on or a scene ends, the memory model suggests one short off-stage event per character, kept inside that character's plan. "

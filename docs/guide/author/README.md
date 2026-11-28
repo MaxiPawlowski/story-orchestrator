@@ -27,7 +27,7 @@ Where the guide says "the reading model" it means the memory model that reads th
 
 ## Story fields
 
-Every field a story can carry: 84 topics on 8 pages, from the story as a whole down to the game layer.
+Every field a story can carry: 85 topics on 8 pages, from the story as a whole down to the game layer.
 
 - [The story as a whole](fields/story.md)
   - [Story feature policies](fields/story.md#feature-policies) (`feature-policies`)
@@ -45,6 +45,7 @@ Every field a story can carry: 84 topics on 8 pages, from the story as a whole d
   - [Speaker direction](fields/characters.md#talk-control) (`talk-control`)
   - [Pacing profiles and speech budget](fields/characters.md#talk-pacing) (`talk-pacing`)
   - [Character life](fields/characters.md#character-life) (`character-life`)
+  - [Adaptive agendas](fields/characters.md#adaptive-agendas) (`adaptive-agendas`)
   - [Factions and standing](fields/characters.md#factions) (`factions`)
   - [Rumors and gossip](fields/characters.md#rumors) (`rumors`)
   - [Relationship labels](fields/characters.md#relationship-labels) (`relationship-labels`)

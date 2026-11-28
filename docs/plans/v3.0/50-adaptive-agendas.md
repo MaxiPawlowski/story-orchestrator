@@ -1,6 +1,6 @@
 # v3.0 50 — Adaptive agendas
 
-Status 2026-11-08: PLANNED (docs only). Depends on 48 (resolution ids in gates). Pairs with 49 (stakeholders).
+Status 2026-11-28: BUILT on branch `v3.0-50-agendas` (unmerged); real-model rows owed (see Gate record). Depends on 48. Pairs with 49 (stakeholders).
 
 ## Why
 
@@ -121,3 +121,64 @@ Size M. CPU build; GPU rating about 1 h. After 48; parallel with 49 except `vali
 
 - At most 3 methods per agenda (validator error above that).
 - An agenda end never moves faction membership.
+
+## Build notes 2026-11-28 (as built)
+
+- Projection: `engine/life/agendaPlan.ts` is the one view of an agenda (A10): tracks (plain steps or one per method), the way
+  in use, done steps across ways, next step, end, paused. `lines.ts` (meanwhile lines, world info, landed steps, author
+  rows), `derive.ts`, `meanwhilePrompt.ts` and `agendaProposals.ts` read it; nothing reads `agenda.steps` directly for a
+  method agenda.
+- Keys: `agenda_<m>_<a>_method` (enum of method ids plus `none`), `agenda_<m>_<a>_left_<way>` (int, latching),
+  `agenda_<m>_<a>_end` (enum, latching), per-way counters `agenda_<m>_<a>_step_<way>` / `_repeats_<way>`. Steps and repeats
+  stay in `life-steps`; method, left and end are the new `life-methods` detector.
+- Order inside derive: an ended agenda writes nothing; then the first listed end that holds latches (and nothing else that
+  turn); then the way in use is given up if its `abandon_when` holds (left = the boundary being committed), the first
+  way that fits is chosen, and its step moves at the agenda's pace in the same turn. A way whose `when` lapses is set
+  aside, not given up.
+- Ends: precedence is the order listed (no separate `precedence` key). Ends also work on plain-step agendas. At most 4.
+- Private block: aim, way for now, `limit` and asks lines only for agendas with `methods` or `priority`, top 2 by
+  priority (default 3). Existing stories (no methods, no priority) get byte-identical blocks and meanwhile prompts.
+- Switch `characters.agendas` / feature `agendas` (row `adaptive-agendas`), on by default. Engine reads it through
+  `useAgendaSwitch` (derive and latch views carry `agendas`); runtime through `runtime/agendaSwitch.ts`. Off: method
+  agendas write nothing and show only the aim; done-step meanwhile lines stay (history, not a new action); a
+  member-to-member commitment never latches and is shown to nobody.
+- Meanwhile (A9): proposals record `methodId` and `step`; the parser refuses a line for an ended, paused or no-way plan;
+  `landAcceptedProposals` drops (status rejected, reason recorded, journaled) a proposal whose way is no longer the way in
+  use, whose plan ended or is paused. Step identity is recorded, not re-checked (a step landing in the same boundary as
+  the landing would drop most proposals of plain agendas).
+- Commitments `to: <roster id>`: holder line "You told <name> you would ...", promisee line "<holder> told you they would
+  ..." in the promisee's own life lines, which pass its `withoutSecretLines` filter (I13). Excluded from People pages,
+  director hooks and the player record. Studio's promise editor has a "Promised to" select.
+
+## Gate record
+
+- Date 2026-11-28, branch `v3.0-50-agendas`, code commit `8893185da` (unmerged, not staged or installed).
+- `npm run gates:quick` on `8893185da`: green (typecheck, typecheck:test, lint, jest related, replay --cached). Earlier
+  quick runs were red and fixed: lint (unused imports), codeHealth S3/S8 (`copilot/agent/tools.ts` over the packed-line
+  budget; a dead export), `sessionBaseline` (new setting added to `test/sessions/baseline-settings.json`), the setup
+  path page row, the arrival golden (new scenario story key, re-recorded) and `npcCommitments.review` (a promise to a
+  member is now allowed; the case now names an id outside the roster).
+- `node C:/dev/backups/story-orchestrator/heavy.mjs so-50 -- npm run gates -- --jobs=1`, no --resume, on `8893185da`:
+  all green in 1171.2 s (test:replay 32/32 killed, test-storybook:ci, test, build, test:debug, typecheck,
+  typecheck:test, lint, debug:typecheck, test:plugin, test:release). Main bundle `dist/index.js` 1,262,652 B (budget
+  1,300,000).
+- D floors (jest, `engine/life/agendas.test.ts`): the first way's `abandon_when` switches way at that boundary, the
+  left latch is that boundary and the way never comes back over the following turns; rollback = replay over 200 seeds;
+  another member's block never holds the aim, way, `limit` or asks text. Meanwhile prompt golden and landing re-check:
+  `runtime/adaptiveMeanwhile.test.ts`.
+- Live, no-model lane 66 (seeded fresh, images and sprites off), frozen bundle `18d94a75` from this checkout:
+  `st-lanes.mts run 66 --bundle C:/dev/so-50 -- scripts/debug/so-scenario.mts run test/scenarios/v30-50-agendas.json --sandbox --group "Group: Arin, DM Narrator"`
+  PASS x2, 13/13 steps each: `C:\dev\so-lanes\66\debug\runs\2026-11-28T09-07-06-190Z-so-scenario-run`,
+  `C:\dev\so-lanes\66\debug\runs\2026-11-28T09-10-46-254Z-so-scenario-run`. A first attempt froze the staged
+  master slot by mistake (`--bundle` with no path) and failed at `import_story` (that bundle has no methods); not a
+  product result. The bundle was built before the setup-path guide row was added (guide text only).
+  Lane 66 stopped afterwards.
+- Owed (final batch, not run): the meanwhile proposer real-model row with a floor (65 G9); the blind A/B of member
+  replies with methods on vs off (>= 0.6 on vs <= 0.3 off, "acted for the player" <= control + 1); one model journey.
+  Plan 24 matrix row `adaptive-agendas` added.
+- Deviations:
+  - Ends take their precedence from list order; no `precedence` key.
+  - Off keeps done-step meanwhile lines (history) beside the aim; the plan said "only its goal".
+  - Proposal step identity is recorded but only way, end and pause are re-checked at landing.
+  - Aim/way lines appear only for agendas with `methods` or `priority`, so existing stories are byte-identical.
+  - `validate/agendas.ts` split out of `validate/life.ts`; studio promise editor got a "Promised to" select.

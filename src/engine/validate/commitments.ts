@@ -31,12 +31,23 @@ const readWhat = (value: unknown, path: string, errors: ValidationError[]): stri
   return MACRO.test(text) ? refuse(errors, path, "plain text only: macros are not expanded", null) : text.replace(/[.!?]+$/, "");
 };
 
-const readCommitment = (value: unknown, path: string, errors: ValidationError[], readEffect: ReadEffect): Commitment | null => {
+export interface CommitmentContext {
+  member: string;
+  roster: ReadonlySet<string>;
+}
+
+const readTo = (value: unknown, path: string, ctx: CommitmentContext | undefined, errors: ValidationError[]): string => {
+  if (value === undefined || value === COMMITMENT_TO_PLAYER) return COMMITMENT_TO_PLAYER;
+  if (typeof value === "string" && ctx?.roster.has(value) && value !== ctx.member) return value;
+  return refuse(errors, path, "a commitment is to the player or to another cast member's id", COMMITMENT_TO_PLAYER);
+};
+
+const readCommitment = (value: unknown, path: string, errors: ValidationError[], readEffect: ReadEffect, ctx?: CommitmentContext): Commitment | null => {
   if (!isRecord(value)) return refuse(errors, path, "a commitment is {id, what, made_when, kept_when}", null);
   rejectUnknownKeys(value, COMMITMENT_KEYS, path, errors);
   const id = asString(value.id)?.trim() ?? "";
   if (!COMMITMENT_ID.test(id)) addError(errors, `${path}.id`, "a commitment id is lowercase letters, digits and -");
-  if (value.to !== undefined && value.to !== COMMITMENT_TO_PLAYER) addError(errors, `${path}.to`, "a commitment is to the player; between characters use an agenda");
+  const to = readTo(value.to, `${path}.to`, ctx, errors);
   const what = readWhat(value.what, `${path}.what`, errors);
   const made = value.made_when === COMMITMENT_START ? COMMITMENT_START
     : value.made_when === undefined ? refuse(errors, `${path}.made_when`, "a commitment needs made_when: a gate, or \"start\" when it was made before the story", null)
@@ -49,16 +60,16 @@ const readCommitment = (value: unknown, path: string, errors: ValidationError[],
   const effect = readEffect(value.effect, `${path}.effect`, errors);
   if (!COMMITMENT_ID.test(id) || !what || !made || !kept) return null;
   return {
-    id, to: COMMITMENT_TO_PLAYER, what, made_when: made, kept_when: kept, ...(broken ? { broken_when: broken } : {}), ...(due ? { due } : {}),
+    id, to, what, made_when: made, kept_when: kept, ...(broken ? { broken_when: broken } : {}), ...(due ? { due } : {}),
     ...(value.heard === false ? { heard: false } : {}), ...(effect ? { effect } : {}),
   };
 };
 
-export const readCommitments = (value: unknown, path: string, errors: ValidationError[], readEffect: ReadEffect): Commitment[] | undefined => {
+export const readCommitments = (value: unknown, path: string, errors: ValidationError[], readEffect: ReadEffect, ctx?: CommitmentContext): Commitment[] | undefined => {
   if (value === undefined) return undefined;
   if (!Array.isArray(value)) return refuse(errors, path, "commitments are a list", undefined);
   if (value.length > COMMITMENTS_MAX) addError(errors, path, `a member holds at most ${COMMITMENTS_MAX} commitments`);
-  const list = value.map((entry, index) => readCommitment(entry, `${path}.${index}`, errors, readEffect)).filter((entry): entry is Commitment => entry !== null);
+  const list = value.map((entry, index) => readCommitment(entry, `${path}.${index}`, errors, readEffect, ctx)).filter((entry): entry is Commitment => entry !== null);
   list.forEach((entry, index) => { if (list.findIndex((other) => other.id === entry.id) !== index) addError(errors, `${path}.${index}.id`, `duplicate commitment '${entry.id}'`); });
   return list.length ? list : undefined;
 };
@@ -66,7 +77,8 @@ export const readCommitments = (value: unknown, path: string, errors: Validation
 const latch = (key: string, rubric: string): Quality => ({ key, type: "int", source: "code", latching: true, monotonic: true, rubric });
 
 export const commitmentQualities = (member: LifeMember): Quality[] => (member.commitments ?? []).flatMap((commitment) => [
-  ...(commitment.made_when === COMMITMENT_START ? [] : [latch(commitKey(member.id, commitment.id, "made"), `The boundary at which ${member.id} made commitment ${commitment.id} to the player`)]),
+  ...(commitment.made_when === COMMITMENT_START ? [] : [latch(commitKey(member.id, commitment.id, "made"),
+    `The boundary at which ${member.id} made commitment ${commitment.id} to ${commitment.to === COMMITMENT_TO_PLAYER ? "the player" : commitment.to}`)]),
   latch(commitKey(member.id, commitment.id, "kept"), `The boundary at which ${member.id} kept commitment ${commitment.id}`),
   latch(commitKey(member.id, commitment.id, "broken"), `The boundary at which ${member.id} broke commitment ${commitment.id}`),
 ]);

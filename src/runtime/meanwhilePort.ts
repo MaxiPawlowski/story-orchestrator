@@ -1,10 +1,11 @@
 import type { EngineState, NormalizedStory } from "@engine/index";
 import type { SchedulerJob } from "@extraction/index";
 import {
-  createAgendaProposals, DEFAULT_MEANWHILE_ACCEPT_MODE, hasOpenAgenda, landAcceptedProposals, meanwhileDue, recordMeanwhilePass, storyTimeOf,
+  createAgendaProposals, DEFAULT_MEANWHILE_ACCEPT_MODE, hasOpenAgenda, landAcceptedProposals, meanwhileDue, proposalStale, recordMeanwhilePass, storyTimeOf,
   type MeanwhileAcceptMode, type ProposalLanding,
 } from "./agendaProposals";
 import { beginRun, type RunOwnership } from "./runToken";
+import { agendasOn } from "./agendaSwitch";
 import type { RuntimeExtras } from "./types";
 
 export interface MeanwhileProposer {
@@ -31,7 +32,7 @@ export function createMeanwhilePort(deps: MeanwhilePortDeps) {
   const due = (boundary: number, event = true): boolean => {
     const state = deps.getState();
     const values = state?.blackboard.values ?? {};
-    const input = { mode: mode(), boundary, openAgenda: hasOpenAgenda(deps.getStory(), values), storyTime: storyTimeOf(values), event };
+    const input = { mode: mode(), boundary, openAgenda: hasOpenAgenda(deps.getStory(), values, agendasOn()), storyTime: storyTimeOf(values), event };
     return Boolean(proposer && state) && meanwhileDue(deps.extras().agendaProposals, input);
   };
   return {
@@ -63,12 +64,16 @@ export function createMeanwhilePort(deps: MeanwhilePortDeps) {
       const extras = deps.extras();
       const current = extras.agendaProposals;
       if (!current) return 0;
-      const next = landAcceptedProposals(current, at);
+      const values = deps.getState()?.blackboard.values ?? {};
+      const next = landAcceptedProposals(current, at, (proposal) => proposalStale(deps.getStory(), values, proposal, agendasOn()));
       if (next === current) return 0;
-      const landed = next.proposals.filter((proposal, index) => proposal !== current.proposals[index]);
+      const changed = next.proposals.filter((proposal, index) => proposal !== current.proposals[index]);
+      const landed = changed.filter((proposal) => proposal.status === "applied");
+      const dropped = changed.filter((proposal) => proposal.status === "rejected");
+      if (dropped.length) deps.journal(`${dropped.length} meanwhile event(s) dropped at landing`, dropped.map((proposal) => `${proposal.memberId}: ${proposal.text}`).join("\n"));
       extras.agendaProposals = next;
       deps.updateInjection();
-      deps.journal(`${landed.length} meanwhile event(s) landed`, landed.map((proposal) => `${proposal.memberId}: ${proposal.text}`).join("\n"));
+      if (landed.length) deps.journal(`${landed.length} meanwhile event(s) landed`, landed.map((proposal) => `${proposal.memberId}: ${proposal.text}`).join("\n"));
       await deps.persist();
       if (run.stillOwns()) deps.notify();
       return landed.length;

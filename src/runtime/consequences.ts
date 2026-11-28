@@ -172,7 +172,7 @@ const checkRefs = (story: NormalizedStory, entry: BoundaryLogEntry, records: rea
 
 const agendaRefs = (story: NormalizedStory, entry: BoundaryLogEntry) => (story.life
   ? gameLayer()?.life.landedSteps(story, entry.before.blackboard.values, entry.after.blackboard.values) ?? [] : [])
-  .map((landed) => ({ kind: "agenda" as const, id: `${landed.memberId}:${landed.agendaId}:${landed.index}`, visible: landed.step.public === true, authored: false, causes: [] }));
+  .map((landed) => ({ kind: "agenda" as const, id: landed.ref, visible: landed.step.public === true, authored: false, causes: [] }));
 
 const actRefs = (story: NormalizedStory, entry: BoundaryLogEntry) => actPairs(story.life).flatMap((pair) => {
   const before = new Set(parseActLog(entry.before.blackboard.values[pair.log]).map((item) => `${item.boundary}:${item.act}`));

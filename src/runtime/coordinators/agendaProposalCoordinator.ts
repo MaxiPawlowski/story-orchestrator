@@ -2,7 +2,7 @@ import type { EngineState, NormalizedStory } from "@engine/index";
 import { askText, type ModelCall } from "@extraction/modelRoute";
 import { fnv1a } from "../hash";
 import { createAgendaProposals, decideProposal, PROPOSAL_RING_CAP, type AgendaProposalsState, type MeanwhileProposal } from "../agendaProposals";
-import { buildMeanwhilePrompt, parseMeanwhile, type MeanwhileParse } from "../meanwhilePrompt";
+import { buildMeanwhilePrompt, meanwhileTarget, parseMeanwhile, type MeanwhileParse } from "../meanwhilePrompt";
 import { beginRun, type RunOwnership } from "../runToken";
 
 export const MEANWHILE_MAX_TOKENS = 300;
@@ -18,6 +18,7 @@ export interface AgendaProposalDeps {
   journal: (summary: string, note: string) => void;
   persist: () => Promise<void>;
   notify: () => void;
+  agendas?: () => boolean;
 }
 
 export type ProposeOutcome = { ok: true; added: MeanwhileProposal[]; refused: MeanwhileParse["refused"] } | { ok: false; reason: string };
@@ -35,12 +36,15 @@ export class AgendaProposalCoordinator {
     if (!story?.life?.members.some((member) => member.agenda.length) || !state) return { ok: false, reason: "this story has no agendas" };
     const window = { from: Math.max(0, state.lastMessageId - 7), to: state.lastMessageId };
     const run = beginRun(this.deps.ownership, window);
-    const prompt = buildMeanwhilePrompt(story, state.blackboard.values, this.deps.window(window.from, window.to));
+    const on = this.deps.agendas?.() ?? true;
+    const values = state.blackboard.values;
+    const prompt = buildMeanwhilePrompt(story, values, this.deps.window(window.from, window.to), on);
     const reply = await askText(this.deps.model(), prompt, { role: "curator", pass: "curator", maxTokens: MEANWHILE_MAX_TOKENS, signal: run.signal, debugResponse });
     if (!run.stillOwns()) return { ok: false, reason: `the chat moved on (${run.lapsed()})` };
-    const parsed = parseMeanwhile(reply, story);
+    const parsed = parseMeanwhile(reply, story, (memberId, agendaId) => !meanwhileTarget(story, values, memberId, agendaId, on));
     const added = parsed.proposals.map((proposal): MeanwhileProposal => ({
-      ...proposal, id: fnv1a(`${state.boundary}:${proposal.memberId}:${proposal.agendaId}:${proposal.text}`), public: false,
+      ...proposal, ...meanwhileTarget(story, values, proposal.memberId, proposal.agendaId, on),
+      id: fnv1a(`${state.boundary}:${proposal.memberId}:${proposal.agendaId}:${proposal.text}`), public: false,
       reason: "proposed by the meanwhile curator", sourceWindow: window, boundary: state.boundary, status: "proposed",
     }));
     const known = new Set(this.state.proposals.map((proposal) => proposal.id));

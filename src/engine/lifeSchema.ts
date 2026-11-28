@@ -69,6 +69,21 @@ export interface AgendaStep {
   effect?: AgendaStepEffect;
   public?: boolean;
   repeat?: boolean;
+  asks?: string;
+}
+
+export interface AgendaMethod {
+  id: string;
+  steps: AgendaStep[];
+  when?: GateNode;
+  abandon_when?: GateNode;
+  limit?: string;
+}
+
+export interface AgendaEnd {
+  id: string;
+  when: GateNode;
+  label?: string;
 }
 
 export interface Agenda {
@@ -77,7 +92,18 @@ export interface Agenda {
   steps: AgendaStep[];
   pace: AgendaPace;
   every?: number;
+  priority?: number;
+  methods?: AgendaMethod[];
+  ends?: AgendaEnd[];
 }
+
+export const AGENDA_METHODS_MAX = 3;
+export const AGENDA_ENDS_MAX = 4;
+export const AGENDA_PRIORITY_DEFAULT = 3;
+export const AGENDA_OPEN_SHOWN = 2;
+export const AGENDA_NO_METHOD = "none";
+export const AGENDA_ASKS_PLAYER = "player";
+export const AGENDA_LIMIT_MAX = 160;
 
 export interface ScheduleEntry {
   when: GateNode;
@@ -134,7 +160,7 @@ export type CommitmentDue = { story_day: number } | { boundaries: number };
 
 export interface Commitment {
   id: string;
-  to: typeof COMMITMENT_TO_PLAYER;
+  to: string;
   what: string;
   made_when: GateNode | typeof COMMITMENT_START;
   kept_when: GateNode;
@@ -181,6 +207,12 @@ export const agendaStepKey = (member: string, agenda: string): string => `agenda
 export const agendaWaitKey = (member: string, agenda: string): string => `agenda_${member}_${agenda}_wait`;
 export const agendaChapterKey = (member: string, agenda: string): string => `agenda_${member}_${agenda}_chapter`;
 export const agendaRepeatsKey = (member: string, agenda: string): string => `agenda_${member}_${agenda}_repeats`;
+export const agendaMethodKey = (member: string, agenda: string): string => `agenda_${member}_${agenda}_method`;
+export const agendaLeftKey = (member: string, agenda: string, method: string): string => `agenda_${member}_${agenda}_left_${method}`;
+export const agendaEndKey = (member: string, agenda: string): string => `agenda_${member}_${agenda}_end`;
+export const methodStepKey = (member: string, agenda: string, method: string): string => `${agendaStepKey(member, agenda)}_${method}`;
+export const methodRepeatsKey = (member: string, agenda: string, method: string): string => `${agendaRepeatsKey(member, agenda)}_${method}`;
+export const isToPlayer = (commitment: Pick<Commitment, "to">): boolean => commitment.to === COMMITMENT_TO_PLAYER;
 
 export const LABEL_REVEAL_PREFIX = "life_reveal_";
 export const LABEL_SHOWN_PREFIX = "life_label_";

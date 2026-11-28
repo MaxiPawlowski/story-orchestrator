@@ -281,6 +281,11 @@ export const SETTING_COPY = {
     "When a story names an event and a delay, the character or narrator it names is handed one short cue about it once the delay has passed and the story still fits. "
       + "Used at most once per chat, never a posted message and never your actions. No model call.",
   ),
+  "characters.agendas": copy(
+    "Let characters change how they pursue their plans",
+    "When a story gives a plan several ways, the character takes the first that fits and switches when the story blocks it, never going back to one it gave up. "
+      + "A plan can end, and a character can hold a promise to another character. Only that character is told. Off pauses those plans. No model call.",
+  ),
   "memory.promises": copy(
     "Remember promises you make",
     "When you promise a character something, the story keeps your exact words and reminds only that character, when the scene touches it. "

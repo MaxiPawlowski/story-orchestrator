@@ -41,6 +41,7 @@ export const FEATURE_CONTROL_PATHS: Record<StoryFeatureId, readonly FeatureContr
   witness: [enabled("memory.witness")],
   rumors: [enabled("memory.rumors")],
   echoes: [enabled("characters.echoes")],
+  agendas: [enabled("characters.agendas")],
   patterns: [enabled("memory.patterns")],
   questResolutions: [enabled("featureSwitches.questResolutions")],
   storyRecord: [enabled("featureSwitches.storyRecord")],
