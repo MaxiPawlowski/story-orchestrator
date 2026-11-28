@@ -126,6 +126,21 @@ Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline r
   harness slip, one copy killed, each answer file is one pass pair): headline 0.355 [0.298, 0.416]; any-tier 0.438 (137/313);
   sessionPromoted 7/65; negatives violated 45 (claim 13, secret 32; control GPU 0: claim 4-5, secret 30-31). vs control GPU 0:
   headline +0.206 [+0.125, +0.286], 65/14, sign p < 0.001; any-tier +0.105 [+0.063, +0.148]. Any-tier floor met, continues x3.
+- 2026-11-28 10:17-11:07 UTC, S1-3 K3 r2, r3, GPU 0: headline 0.367 [0.309, 0.429], 0.383 [0.325, 0.445]; any-tier 133, 136 of 313;
+  sessionPromoted 6, 6 of 65; negatives violated 49 (claim 15, secret 33), 46 (claim 16, secret 29). **K3 x3, majority of 3 vs
+  control GPU 0 (majority of 3)**: headline 0.367 vs 0.149, **+0.218 [+0.139, +0.300]**, 65/11, sign p < 0.001; any-tier 0.428 vs
+  0.332, +0.096 [+0.055, +0.139]; facts tier (all labels) +0.188; sessionPromoted 5/65 (+0.077 [+0.016, +0.158], under the +0.10
+  ceiling). Unattributed-claim violations 13, 15, 16 of 62 per run vs control 4-5: **over its floor (<= control)**. New-row
+  precision (one Sol call, `openai/gpt-6.2-sol`, 30 of 359 verify-pass FACT lines, spread sample over the three runs): **22/30 =
+  0.73** (Wilson [0.56, 0.86]), **under the 0.8 floor**. **K3 verdict: FAIL** on two declared floors (claims, new-row precision)
+  despite the largest recall gain. Evidence `runs/s1-3-K3-g0-r{1,2,3}/`, `s1-3-K3-compare.json`, `k3-precision/`.
+- 2026-11-28 10:19-10:50 UTC, S1-3 K4 r1, GPU 1 (three passes, ~33 s a window vs ~20 s control = 1.65x, under the 2x wall
+  floor): headline 0.266 [0.215, 0.324]; any-tier 0.444 (139/313); sessionPromoted 6/65; negatives violated 49 (claim 12, secret
+  36; control GPU 1: claim 2-5, secret 24-30). vs control GPU 1: headline +0.133 [+0.071, +0.201], 44/11; any-tier +0.105
+  [+0.051, +0.159]. Any-tier floor (>= control) met, continues x3.
+- 2026-11-28 11:07 UTC: GPU 0 free; lane tunnel 18087 moved to GPU 0 for the S1-5 live suites (A1 x2, D4 x2, control x2 on the
+  same GPU). A stale tunnel process on 18087 (still pointing at GPU 1) caught the first A1 start; that start was killed before
+  any fixture ran and restarted on GPU 0.
 
 ## Open
 
