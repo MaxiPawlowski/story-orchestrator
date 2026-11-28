@@ -246,3 +246,9 @@ R5's GPU share.
   `scripts/debug/sidePassCost.test.mts` (6 tests). No product code changed.
 - Run: `node scripts/debug/so-sidepass-cost.mts test/sessions/T2/T2-2-p61e4 test/sessions/T1/T1-6-2 test/sessions/T1/T1-6-5
   test/sessions/T1/T1-6-6 --out test/sessions/evidence/sidepass-38/sessions.json` (private, so-sessions).
+- Gates on 85414e0b6: `npm run gates:quick` green 341.0 s. `node C:/dev/backups/story-orchestrator/heavy.mjs so-38-sidepass --
+  npm run gates -- --jobs=1`: test:replay and test-storybook:ci green, then RED at `test`: `src/judge/judge.test.ts` "falls back
+  on timeout..." exceeded jest's 5000 ms under box load (file untouched by this branch). Rerun with `--resume` (flake, no code
+  change): test 267.6 s, build, test:debug (includes `sidePassCost.test.mts`), typecheck, typecheck:test, lint,
+  debug:typecheck, test:plugin, test:release all green; replay and Storybook reused green on the same tree. Not a clean
+  non-resume run: owed before any merge.
