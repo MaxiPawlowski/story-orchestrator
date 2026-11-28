@@ -1,0 +1,118 @@
+{
+  "format": "so-batch-lists/1",
+  "title": "v3.0 final real-model batch (2026-11)",
+  "source": "docs/plans/v3.0/gpu-queue-2026-10-30.md §Final real-model batch 2026-11 (inventory from the owed lines of plans 48-64 and 65 §2 steps 24-29)",
+  "rules": [
+    "Every row needs the chat model (Artemis 31B v1.1, Text Completion, thinking on) on a model lane; none needs Sol, the judge plugin or ComfyUI. Rows whose verdict or input needs Sol (opencode openai/gpt-6.2-sol) are not here: they are the Sol-owed list in the run plan.",
+    "model: judged = the verdict depends on what the model writes; any = a real call whose output is kept for a later blind rating or whose assertions are plumbing around it. The final batch runs judged and any rows live (--model judged,any), never on --replay: the kept replies feed the Sol ratings.",
+    "controller: true on every row: each verdict rides a real model call on the controller under test.",
+    "repeat: the list's rows run that many times back to back on one lane (pass the same --repeat to st-lanes batch; a list never mixes repeats).",
+    "Script rows (live suite) are printed by --list and run separately with st-lanes run, twice each.",
+    "Lanes: adolion-fresh or plain seeds both carry 'Group: Arin, DM Narrator'; images and sprites off (each row switches them off and checks); the harness plugin off or remote-authoring features off, so nothing routes to Sol while its quota is out (the SP journey switches living, branching, prefetch, briefing draft and polish off itself).",
+    "Frozen bundle from the merged master (st-lanes batch --bundle <dir>); every row records it."
+  ],
+  "lists": {
+    "x2": {
+      "why": "real-model rows run twice (the x2 rule): 49 SP journey (five trials a run), 50 proposer (G9), 60 C1/C2 check turn, 64 F1 model twin",
+      "rows": [
+        {
+          "id": "p49-situation-pressure",
+          "kind": "journey",
+          "target": "SP",
+          "model": "judged",
+          "controller": true,
+          "repeat": 2,
+          "note": "49 live floor: development within 2 boundaries of the threshold in >= 4/5 trials per run (65 A15); replies kept for the Sol commitment rating. ~32 min a run"
+        },
+        {
+          "id": "p50-proposer",
+          "kind": "scenario",
+          "target": "test/scenarios/live-v30-50-proposer.json",
+          "model": "judged",
+          "controller": true,
+          "repeat": 2,
+          "note": "50 G9: six real curator calls across a way switch; floors in the fixture note. ~4 min a run"
+        },
+        {
+          "id": "p60-c1-check-turn",
+          "kind": "scenario",
+          "target": "test/scenarios/live-v30-60-c1-check-turn.json",
+          "model": "any",
+          "controller": true,
+          "repeat": 2,
+          "note": "60 C1 real-LLM check turn + C2 push outcome; replies kept for the Sol cost/twist and outcome-line ratings. ~9 min a run"
+        },
+        {
+          "id": "p64-f1-model",
+          "kind": "scenario",
+          "target": "test/scenarios/live-v30-64-f1-lore-while.json",
+          "model": "any",
+          "controller": true,
+          "repeat": 2,
+          "note": "64 F1 real-LLM gate (record: 'Real-LLM gate not run'): the no-model twin's assertions around two real generations. ~5 min a run"
+        }
+      ]
+    },
+    "arms": {
+      "why": "50 blind A/B collection: methods on vs off, one run each, paired by turn for the Sol rating",
+      "rows": [
+        {
+          "id": "p50-methods-on",
+          "kind": "scenario",
+          "target": "test/scenarios/live-v30-50-methods-arm-on.json",
+          "model": "any",
+          "controller": true,
+          "repeat": 1,
+          "note": "ten turns, Arin drafted alone through /trigger. ~9 min"
+        },
+        {
+          "id": "p50-methods-off",
+          "kind": "scenario",
+          "target": "test/scenarios/live-v30-50-methods-arm-off.json",
+          "model": "any",
+          "controller": true,
+          "repeat": 1,
+          "note": "same lines, chat override agendas off. ~9 min"
+        }
+      ]
+    },
+    "suite": {
+      "why": "live-suite reads (memory model), twice each (65 §2 step 24)",
+      "rows": [
+        {
+          "id": "p57-b4-time-set",
+          "kind": "script",
+          "target": "node scripts/debug/st-lanes.mts run <n> -- scripts/debug/so-live-suite.mts run --set time --expect-count 5 --no-stop --arm final-b4-r<k>",
+          "model": "judged",
+          "controller": true,
+          "gpu": true,
+          "repeat": 2,
+          "note": "57 B4 live read of the fix built on branch v3.0-57b4-64d (flashback marker in the clock read, its timewindow05 expects the read 'flashback'); the time set is 5 fixtures once that branch merges, timewindow01 is the real-skip twin. Runnable after the merge. ~3 min a run",
+          "branch": "v3.0-57b4-64d"
+        },
+        {
+          "id": "p64-b1-ledger-set",
+          "kind": "script",
+          "target": "node scripts/debug/st-lanes.mts run <n> -- scripts/debug/so-live-suite.mts run --set ledger --expect-count 1 --no-stop --arm final-b1-r<k>",
+          "model": "judged",
+          "controller": true,
+          "gpu": true,
+          "repeat": 2,
+          "note": "64 B1 fixture first: a role-named guard named Maren in one window; a second character row under the role name is the defect. ~1 min a run"
+        },
+        {
+          "id": "p64-d-retry-arms",
+          "kind": "script",
+          "target": "64 D1+D3 retry policy, D6 chapter tail and D4 constraint-recall arm: real-model rows with floors declared first (65 G8), owned by branch v3.0-57b4-64d; commands come with that branch's gate record",
+          "model": "judged",
+          "controller": true,
+          "gpu": true,
+          "repeat": 2,
+          "missing": true,
+          "branch": "v3.0-57b4-64d",
+          "note": "built 2026-11-28 on the peer branch (5ce9a0cd5), not merged, no record yet; folded into the box run only once its record names the command"
+        }
+      ]
+    }
+  }
+}

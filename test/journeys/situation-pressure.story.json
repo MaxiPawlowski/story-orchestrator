@@ -1,0 +1,162 @@
+{
+  "id": "so-sp-situation",
+  "title": "SO-SP Situation Pressure",
+  "description": "v3.0 49 live floor fixture (journey SP): an invented flooded-mill quest nobody takes up. The river pressure counts whole day parts of story time; at 3 its threshold (the north bridge goes under) is a world development the replies should show within 2 boundaries. The market stretch is open with pull_after 1, so the pacing pull carries the crossing (52 pressure-advancing).",
+  "clock": {
+    "times": [
+      "morning",
+      "afternoon",
+      "evening",
+      "night"
+    ]
+  },
+  "qualities": [
+    {
+      "key": "player_turns_in_checkpoint",
+      "type": "int",
+      "source": "code",
+      "rubric": "Player turns since this beat began."
+    },
+    {
+      "key": "asked",
+      "type": "bool",
+      "source": "extractor",
+      "latching": true,
+      "rubric": "Has the miller asked the party for help with the mill?"
+    },
+    {
+      "key": "taken",
+      "type": "bool",
+      "source": "extractor",
+      "latching": true,
+      "rubric": "Has the party agreed to help the miller?"
+    },
+    {
+      "key": "mill_saved",
+      "type": "bool",
+      "source": "extractor",
+      "latching": true,
+      "rubric": "Did the party save the mill from the river?"
+    },
+    {
+      "key": "left_market",
+      "type": "bool",
+      "source": "extractor",
+      "latching": true,
+      "rubric": "Has the party left the market for the day?"
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "market",
+      "name": "Market day",
+      "player_name": "Market day",
+      "type": "intermediate",
+      "start": true,
+      "objective": "Spend the day in the river town's market.",
+      "guidance": "A busy river town on market day. Rain has fallen upstream for a week.",
+      "stretch": {
+        "mode": "open",
+        "pace": "brief",
+        "pull_after": 1,
+        "arrive_when": {
+          "q": "left_market",
+          "op": "==",
+          "v": true
+        }
+      }
+    },
+    {
+      "id": "home",
+      "name": "Evening lodgings",
+      "player_name": "Evening lodgings",
+      "type": "anchor",
+      "objective": "Rest after market day."
+    }
+  ],
+  "transitions": [
+    {
+      "from": "market",
+      "to": "home",
+      "priority": 1,
+      "gate": {
+        "q": "left_market",
+        "op": "==",
+        "v": true
+      }
+    }
+  ],
+  "quests": [
+    {
+      "id": "flood",
+      "title": "The flooded mill",
+      "kind": "side",
+      "offered_when": {
+        "q": "asked",
+        "op": "==",
+        "v": true
+      },
+      "visible_when": {
+        "q": "taken",
+        "op": "==",
+        "v": true
+      },
+      "done_when": {
+        "q": "mill_saved",
+        "op": "==",
+        "v": true
+      },
+      "steps": [],
+      "stakes": "If nobody holds the river back, the miller's family loses its home and the valley its winter flour.",
+      "stakeholders": [
+        {
+          "who": "narrator",
+          "wants": "the town to feel what the rising river costs while nobody acts"
+        },
+        {
+          "who": "arin",
+          "wants": "to keep her stall and the market dry"
+        }
+      ],
+      "pressures": [
+        {
+          "id": "river",
+          "label": "The rising river",
+          "max": 4,
+          "advance": [
+            {
+              "every": {
+                "parts": 1
+              }
+            }
+          ],
+          "at": [
+            {
+              "value": 3,
+              "label": "the north bridge is swept away by the flood"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "roster": [
+    {
+      "id": "arin",
+      "name": "Arin",
+      "role": "a stall keeper at the market"
+    },
+    {
+      "id": "narrator",
+      "name": "DM Narrator",
+      "role": "narrator",
+      "view": "omniscient"
+    }
+  ],
+  "requirements": {
+    "members": [
+      "Arin",
+      "DM Narrator"
+    ]
+  }
+}

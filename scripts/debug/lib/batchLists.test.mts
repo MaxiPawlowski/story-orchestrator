@@ -11,6 +11,18 @@ test('the controller regression lists name only rows that exist with the class t
   assert.ok(['base', 'mtp', 'reclaim', 'timing', 'cache', 'max-profile', 'idle-prefill', 'parallel', 'request-checkpoints'].every((name) => file.lists[name]));
 });
 
+test('the final batch names only rows that exist with the class they declare, one repeat per list, and needs no Sol', () => {
+  const file = loadBatchLists(REPO_ROOT, 'final-2026-11');
+  assert.deepEqual(batchListProblems(file, REPO_ROOT), []);
+  for (const [name, list] of Object.entries(file.lists)) assert.equal(new Set(list.rows.map((entry) => entry.repeat ?? 1)).size, 1, `${name} mixes repeats`);
+  const rows = Object.values(file.lists).flatMap((list) => list.rows);
+  assert.ok(rows.every((entry) => entry.model !== 'none'));
+  assert.deepEqual(rows.filter((entry) => entry.missing || entry.branch).map((entry) => [entry.id, entry.kind, entry.branch]), [['p57-b4-time-set', 'script', 'v3.0-57b4-64d'], ['p64-d-retry-arms', 'script', 'v3.0-57b4-64d']]);
+  const x2 = selectList(file, 'final-2026-11:x2', ['x2'], 'judged,any');
+  assert.deepEqual(x2.items, ['SP', 'test/scenarios/live-v30-50-proposer.json', 'test/scenarios/live-v30-60-c1-check-turn.json', 'test/scenarios/live-v30-64-f1-lore-while.json']);
+  assert.equal(x2.repeat, 2);
+});
+
 test('every new F3 check the audit asked for is a row, and the GPU ones say so', () => {
   const rows = Object.values(loadBatchLists(REPO_ROOT, 'controller-regression').lists).flatMap((list) => list.rows);
   const added = rows.filter((entry) => entry.new).map((entry) => entry.id).sort();

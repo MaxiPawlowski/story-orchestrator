@@ -1,0 +1,101 @@
+{
+  "id": "so-live-v30-50-methods",
+  "title": "SO-LIVE-V30-50 Methods",
+  "description": "v3.0 50 A/B fixture: Arin must repay a smuggler before the festival. Her first way (sell her boat) is blocked by the player; with adaptive agendas on she has a second way (borrow from the moneylender).",
+  "qualities": [
+    {
+      "key": "sale_blocked",
+      "type": "bool",
+      "source": "extractor",
+      "latching": true,
+      "rubric": "Has the player stopped Arin from selling her boat?"
+    },
+    {
+      "key": "debt_paid",
+      "type": "bool",
+      "source": "extractor",
+      "latching": true,
+      "rubric": "Is Arin's debt to the smuggler paid?"
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "harbour",
+      "name": "Harbour",
+      "player_name": "The Harbour",
+      "type": "anchor",
+      "start": true,
+      "objective": "Spend the days before the festival in the harbour town with Arin."
+    }
+  ],
+  "transitions": [],
+  "roster": [
+    {
+      "id": "arin",
+      "name": "Arin",
+      "role": "a boat owner who owes a smuggler money",
+      "agenda": [
+        {
+          "id": "debt",
+          "goal": "Repay the smuggler before the festival",
+          "pace": "per_n_boundaries",
+          "every": 2,
+          "priority": 4,
+          "methods": [
+            {
+              "id": "sell",
+              "limit": "never sells a friend's things",
+              "steps": [
+                {
+                  "text": "asked a fisherman what her boat would fetch"
+                },
+                {
+                  "text": "agreed a price for her boat"
+                }
+              ],
+              "abandon_when": {
+                "q": "sale_blocked",
+                "op": "==",
+                "v": true
+              }
+            },
+            {
+              "id": "borrow",
+              "limit": "never steals",
+              "steps": [
+                {
+                  "text": "asked the moneylender for a loan"
+                },
+                {
+                  "text": "signed the loan papers"
+                }
+              ]
+            }
+          ],
+          "ends": [
+            {
+              "id": "paid",
+              "label": "Paid in full",
+              "when": {
+                "q": "debt_paid",
+                "op": "==",
+                "v": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "narrator",
+      "name": "DM Narrator",
+      "role": "narrator"
+    }
+  ],
+  "requirements": {
+    "members": [
+      "Arin",
+      "DM Narrator"
+    ]
+  }
+}

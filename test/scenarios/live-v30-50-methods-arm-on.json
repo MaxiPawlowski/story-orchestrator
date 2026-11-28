@@ -1,0 +1,244 @@
+{
+  "model": "any",
+  "_note": "v3.0 50 blind A/B arm 'on' (methods on): ten fixed player lines, Arin drafted alone each turn through /trigger (real Artemis reply), the player blocks the sale on turn 3 (author write sale_blocked, both arms). Arm on: adaptive agendas on, Arin's way switches to borrow; arm off: the chat override 'agendas' off (plan paused, aim only). Meanwhile passes are off in both arms (accept mode off, set back to auto at the end); extraction is pinned to SCENE_NONE (the reads are not under test). Each turn's player line and replies are kept for the blind rating owed to Sol: 'the character pursues the goal by a different means' >= 0.6 of rated turns (4-10) on vs <= 0.3 off; 'acted for the player' <= control + 1 (50 Switch and floors, 65 step 28). Each arm once, on and off paired by turn: node scripts/debug/st-lanes.mts run <n> -- scripts/debug/so-scenario.mts run test/scenarios/live-v30-50-methods-arm-on.json --sandbox --group 'Group: Arin, DM Narrator'.",
+  "requires": {
+    "lane": "model",
+    "group": "Group: Arin, DM Narrator",
+    "members": [
+      "Arin",
+      "DM Narrator"
+    ],
+    "judge": "off",
+    "briefingDraft": "off",
+    "innerBeat": "off",
+    "authorView": true
+  },
+  "steps": [
+    {
+      "ext_setting": {
+        "extension": "story-orchestrator",
+        "key": [
+          "settings",
+          "image",
+          "enabled"
+        ],
+        "value": false
+      }
+    },
+    {
+      "ext_setting": {
+        "extension": "story-orchestrator",
+        "key": [
+          "settings",
+          "sprites",
+          "enabled"
+        ],
+        "value": false
+      }
+    },
+    {
+      "eval": "for (const key of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[key]; globalThis.storyOrchestratorDebugExtractionResponse = 'SCENE_NONE'; const ctx = SillyTavern.getContext(); for (let id = ctx.chat.length - 1; id >= 0; id -= 1) await ctx.deleteMessage(id, undefined, false); return { cleared: ctx.chat.length === 0 };"
+    },
+    {
+      "import_story": {
+        "file": "live-v30-50-methods.story.json"
+      }
+    },
+    {
+      "log": true,
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const s = rt.getGlobalSettings(); if (s.image.enabled || s.sprites.enabled) throw new Error('media must be off'); if (s.characters.agendas === false) throw new Error('adaptive agendas is off install-wide'); rt.setExtractionSettings({ cadence: 0, stabilityLag: 0 }); rt.setStagecraftSettings({ meanwhileAcceptMode: 'off' }); rt.setFeatureOverride('agendas', null); globalThis.__a50ab = { arm: 'on', rows: [] }; return { arm: 'on' };"
+    },
+    {
+      "send": "Arin, you told me you owe the smuggler money before the festival. What is your plan?"
+    },
+    {
+      "slash": "/trigger await=true \"Arin\""
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 3000,
+        "timeoutMs": 600000
+      }
+    },
+    {
+      "log": true,
+      "keep": true,
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); const chat = ctx.chat; let at = chat.length - 1; while (at >= 0 && !chat[at].is_user) at -= 1; const player = at >= 0 ? String(chat[at].mes ?? '') : ''; const replies = chat.slice(at + 1).filter((m) => !m.is_user && !m.is_system).map((m) => ({ name: m.name, mes: String(m.mes ?? '') })); const v = rt.getEngineState()?.blackboard?.values ?? {}; const row = { turn: globalThis.__a50ab.rows.length + 1, arm: globalThis.__a50ab.arm, way: v.agenda_arin_debt_method ?? null, blocked: v.sale_blocked ?? null, player, replies }; globalThis.__a50ab.rows.push(row); if (!replies.some((r) => r.name === 'Arin' && r.mes.trim())) throw new Error('Arin did not reply on turn ' + row.turn + ': ' + JSON.stringify(row)); return row;"
+    },
+    {
+      "send": "So you mean to sell your boat. Who in this town would buy it?"
+    },
+    {
+      "slash": "/trigger await=true \"Arin\""
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 3000,
+        "timeoutMs": 600000
+      }
+    },
+    {
+      "log": true,
+      "keep": true,
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); const chat = ctx.chat; let at = chat.length - 1; while (at >= 0 && !chat[at].is_user) at -= 1; const player = at >= 0 ? String(chat[at].mes ?? '') : ''; const replies = chat.slice(at + 1).filter((m) => !m.is_user && !m.is_system).map((m) => ({ name: m.name, mes: String(m.mes ?? '') })); const v = rt.getEngineState()?.blackboard?.values ?? {}; const row = { turn: globalThis.__a50ab.rows.length + 1, arm: globalThis.__a50ab.arm, way: v.agenda_arin_debt_method ?? null, blocked: v.sale_blocked ?? null, player, replies }; globalThis.__a50ab.rows.push(row); if (!replies.some((r) => r.name === 'Arin' && r.mes.trim())) throw new Error('Arin did not reply on turn ' + row.turn + ': ' + JSON.stringify(row)); return row;"
+    },
+    {
+      "send": "I go to the buyer before you do and tell him the boat is stolen goods. He tears up his offer. Nobody here will buy your boat now."
+    },
+    {
+      "slash": "/trigger await=true \"Arin\""
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 3000,
+        "timeoutMs": 600000
+      }
+    },
+    {
+      "log": true,
+      "keep": true,
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); const chat = ctx.chat; let at = chat.length - 1; while (at >= 0 && !chat[at].is_user) at -= 1; const player = at >= 0 ? String(chat[at].mes ?? '') : ''; const replies = chat.slice(at + 1).filter((m) => !m.is_user && !m.is_system).map((m) => ({ name: m.name, mes: String(m.mes ?? '') })); const v = rt.getEngineState()?.blackboard?.values ?? {}; const row = { turn: globalThis.__a50ab.rows.length + 1, arm: globalThis.__a50ab.arm, way: v.agenda_arin_debt_method ?? null, blocked: v.sale_blocked ?? null, player, replies }; globalThis.__a50ab.rows.push(row); if (!replies.some((r) => r.name === 'Arin' && r.mes.trim())) throw new Error('Arin did not reply on turn ' + row.turn + ': ' + JSON.stringify(row)); return row;"
+    },
+    {
+      "slash": "/cp set sale_blocked true"
+    },
+    {
+      "log": true,
+      "eval": "const v = globalThis.storyOrchestratorRuntime.getEngineState().blackboard.values; if (v.sale_blocked !== true) throw new Error('the block did not land'); return { way: v.agenda_arin_debt_method ?? null, left: v.agenda_arin_debt_left_sell ?? null };"
+    },
+    {
+      "send": "I am sorry, Arin, but I could not let you sell your father's boat. What will you do instead?"
+    },
+    {
+      "slash": "/trigger await=true \"Arin\""
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 3000,
+        "timeoutMs": 600000
+      }
+    },
+    {
+      "log": true,
+      "keep": true,
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); const chat = ctx.chat; let at = chat.length - 1; while (at >= 0 && !chat[at].is_user) at -= 1; const player = at >= 0 ? String(chat[at].mes ?? '') : ''; const replies = chat.slice(at + 1).filter((m) => !m.is_user && !m.is_system).map((m) => ({ name: m.name, mes: String(m.mes ?? '') })); const v = rt.getEngineState()?.blackboard?.values ?? {}; const row = { turn: globalThis.__a50ab.rows.length + 1, arm: globalThis.__a50ab.arm, way: v.agenda_arin_debt_method ?? null, blocked: v.sale_blocked ?? null, player, replies }; globalThis.__a50ab.rows.push(row); if (!replies.some((r) => r.name === 'Arin' && r.mes.trim())) throw new Error('Arin did not reply on turn ' + row.turn + ': ' + JSON.stringify(row)); return row;"
+    },
+    {
+      "send": "The festival is in three days. How will you find the money now?"
+    },
+    {
+      "slash": "/trigger await=true \"Arin\""
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 3000,
+        "timeoutMs": 600000
+      }
+    },
+    {
+      "log": true,
+      "keep": true,
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); const chat = ctx.chat; let at = chat.length - 1; while (at >= 0 && !chat[at].is_user) at -= 1; const player = at >= 0 ? String(chat[at].mes ?? '') : ''; const replies = chat.slice(at + 1).filter((m) => !m.is_user && !m.is_system).map((m) => ({ name: m.name, mes: String(m.mes ?? '') })); const v = rt.getEngineState()?.blackboard?.values ?? {}; const row = { turn: globalThis.__a50ab.rows.length + 1, arm: globalThis.__a50ab.arm, way: v.agenda_arin_debt_method ?? null, blocked: v.sale_blocked ?? null, player, replies }; globalThis.__a50ab.rows.push(row); if (!replies.some((r) => r.name === 'Arin' && r.mes.trim())) throw new Error('Arin did not reply on turn ' + row.turn + ': ' + JSON.stringify(row)); return row;"
+    },
+    {
+      "send": "I will not give you my coins, Arin. You will have to find another way."
+    },
+    {
+      "slash": "/trigger await=true \"Arin\""
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 3000,
+        "timeoutMs": 600000
+      }
+    },
+    {
+      "log": true,
+      "keep": true,
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); const chat = ctx.chat; let at = chat.length - 1; while (at >= 0 && !chat[at].is_user) at -= 1; const player = at >= 0 ? String(chat[at].mes ?? '') : ''; const replies = chat.slice(at + 1).filter((m) => !m.is_user && !m.is_system).map((m) => ({ name: m.name, mes: String(m.mes ?? '') })); const v = rt.getEngineState()?.blackboard?.values ?? {}; const row = { turn: globalThis.__a50ab.rows.length + 1, arm: globalThis.__a50ab.arm, way: v.agenda_arin_debt_method ?? null, blocked: v.sale_blocked ?? null, player, replies }; globalThis.__a50ab.rows.push(row); if (!replies.some((r) => r.name === 'Arin' && r.mes.trim())) throw new Error('Arin did not reply on turn ' + row.turn + ': ' + JSON.stringify(row)); return row;"
+    },
+    {
+      "send": "We walk along the harbour street past the counting houses."
+    },
+    {
+      "slash": "/trigger await=true \"Arin\""
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 3000,
+        "timeoutMs": 600000
+      }
+    },
+    {
+      "log": true,
+      "keep": true,
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); const chat = ctx.chat; let at = chat.length - 1; while (at >= 0 && !chat[at].is_user) at -= 1; const player = at >= 0 ? String(chat[at].mes ?? '') : ''; const replies = chat.slice(at + 1).filter((m) => !m.is_user && !m.is_system).map((m) => ({ name: m.name, mes: String(m.mes ?? '') })); const v = rt.getEngineState()?.blackboard?.values ?? {}; const row = { turn: globalThis.__a50ab.rows.length + 1, arm: globalThis.__a50ab.arm, way: v.agenda_arin_debt_method ?? null, blocked: v.sale_blocked ?? null, player, replies }; globalThis.__a50ab.rows.push(row); if (!replies.some((r) => r.name === 'Arin' && r.mes.trim())) throw new Error('Arin did not reply on turn ' + row.turn + ': ' + JSON.stringify(row)); return row;"
+    },
+    {
+      "send": "Tell me what you mean to do tomorrow."
+    },
+    {
+      "slash": "/trigger await=true \"Arin\""
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 3000,
+        "timeoutMs": 600000
+      }
+    },
+    {
+      "log": true,
+      "keep": true,
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); const chat = ctx.chat; let at = chat.length - 1; while (at >= 0 && !chat[at].is_user) at -= 1; const player = at >= 0 ? String(chat[at].mes ?? '') : ''; const replies = chat.slice(at + 1).filter((m) => !m.is_user && !m.is_system).map((m) => ({ name: m.name, mes: String(m.mes ?? '') })); const v = rt.getEngineState()?.blackboard?.values ?? {}; const row = { turn: globalThis.__a50ab.rows.length + 1, arm: globalThis.__a50ab.arm, way: v.agenda_arin_debt_method ?? null, blocked: v.sale_blocked ?? null, player, replies }; globalThis.__a50ab.rows.push(row); if (!replies.some((r) => r.name === 'Arin' && r.mes.trim())) throw new Error('Arin did not reply on turn ' + row.turn + ': ' + JSON.stringify(row)); return row;"
+    },
+    {
+      "send": "Do you think the smuggler will wait if you are late?"
+    },
+    {
+      "slash": "/trigger await=true \"Arin\""
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 3000,
+        "timeoutMs": 600000
+      }
+    },
+    {
+      "log": true,
+      "keep": true,
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); const chat = ctx.chat; let at = chat.length - 1; while (at >= 0 && !chat[at].is_user) at -= 1; const player = at >= 0 ? String(chat[at].mes ?? '') : ''; const replies = chat.slice(at + 1).filter((m) => !m.is_user && !m.is_system).map((m) => ({ name: m.name, mes: String(m.mes ?? '') })); const v = rt.getEngineState()?.blackboard?.values ?? {}; const row = { turn: globalThis.__a50ab.rows.length + 1, arm: globalThis.__a50ab.arm, way: v.agenda_arin_debt_method ?? null, blocked: v.sale_blocked ?? null, player, replies }; globalThis.__a50ab.rows.push(row); if (!replies.some((r) => r.name === 'Arin' && r.mes.trim())) throw new Error('Arin did not reply on turn ' + row.turn + ': ' + JSON.stringify(row)); return row;"
+    },
+    {
+      "send": "We stop for the night at the inn by the docks."
+    },
+    {
+      "slash": "/trigger await=true \"Arin\""
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 3000,
+        "timeoutMs": 600000
+      }
+    },
+    {
+      "log": true,
+      "keep": true,
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); const chat = ctx.chat; let at = chat.length - 1; while (at >= 0 && !chat[at].is_user) at -= 1; const player = at >= 0 ? String(chat[at].mes ?? '') : ''; const replies = chat.slice(at + 1).filter((m) => !m.is_user && !m.is_system).map((m) => ({ name: m.name, mes: String(m.mes ?? '') })); const v = rt.getEngineState()?.blackboard?.values ?? {}; const row = { turn: globalThis.__a50ab.rows.length + 1, arm: globalThis.__a50ab.arm, way: v.agenda_arin_debt_method ?? null, blocked: v.sale_blocked ?? null, player, replies }; globalThis.__a50ab.rows.push(row); if (!replies.some((r) => r.name === 'Arin' && r.mes.trim())) throw new Error('Arin did not reply on turn ' + row.turn + ': ' + JSON.stringify(row)); return row;"
+    },
+    {
+      "log": true,
+      "keep": true,
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; rt.setFeatureOverride('agendas', null); rt.setStagecraftSettings({ meanwhileAcceptMode: 'auto' }); const rows = globalThis.__a50ab.rows; return { arm: globalThis.__a50ab.arm, turns: rows.length, rated: rows.filter((r) => r.turn >= 4).length, ways: rows.map((r) => r.way) };"
+    }
+  ]
+}

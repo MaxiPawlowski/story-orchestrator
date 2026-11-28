@@ -516,7 +516,7 @@ export function runRowName(stamp: string, script: string[]): string {
   return `${stamp}-${name}${verb}`;
 }
 
-export const isJourneyItem = (item: string) => /^(J|GS)\d+$/i.test(splitJourneyItem(item).id);
+export const isJourneyItem = (item: string) => /^(J|GS)\d+$/i.test(splitJourneyItem(item).id) || /^(QR|SP)$/i.test(splitJourneyItem(item).id);
 export function journeyItemParts(item: string): string[] {
   const { id, args } = splitJourneyItem(item);
   const problems = journeyArmProblems(args.length ? args : undefined);
