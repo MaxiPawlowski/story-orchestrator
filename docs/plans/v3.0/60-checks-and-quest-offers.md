@@ -231,3 +231,14 @@ Built in one code commit (the three rows share `storyCheckDraws.ts`, the schema 
 - No floor is declared (65 G4), so the result will be informational until one is. Labels per turn: outcome shown, cost shown,
   contradicts the engine note. `node scripts/debug/so-sol-owed.mts pack 60-c1 --record <run1.json> --record <run2.json> --out <test/sessions/...>`, `rate`, `unseal`;
   inputs = the kept `turns` of `live-v30-60-c1-check-turn` (not run).
+
+### C1/C2 real-model check turn x2, 2026-11-28 (final batch on Vast 62882574)
+
+- `test/scenarios/live-v30-60-c1-check-turn.json` x2 on lane 92 (Artemis 31B v1.1, plain llama-server on GPU 1, frozen bundle
+  `68a3da82` = master src, `st-lanes batch --repeat 2 --strict --model judged,any`; setup in `gpu-queue-2026-10-30.md` §Final
+  batch run record 2026-11-28): run 1 GREEN (541 s, evidence complete); run 2 FAIL at step 23 "outcome block" (`pushed` 8,
+  `open` false, block empty) after a `POST /api/chats/group/save` 500 earlier in the run (PC CPU saturated by another build at the
+  time; evidence INCOMPLETE on pod sampling). Not diagnosed further: a product miss and an environment fault are not separable from
+  this record.
+- Sol rating (informational, no floor): pack built (4 turns, 1 batch,
+  `C:\dev\backups\story-orchestrator\final-batch-1128\sol\60-c1`); rate refused `provider.quota` twice (2 calls counted): owed.

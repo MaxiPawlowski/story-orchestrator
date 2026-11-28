@@ -234,3 +234,15 @@ Branch `v3.0-57-58-rest` (worktree `C:/dev/so-57-58`, from master `e8358e7a5`), 
   `playerSurfaces.review.test.ts` (top-level await), made lazy), then green in 221.4 s. Full: `node C:/dev/backups/story-orchestrator/heavy.mjs so-57-58 -- npm run gates -- --jobs=1` (no `--resume`, Storybook included) on `294c4e166`: **all green in 794.6s**, 11 steps (test:replay 96.1s, test-storybook:ci 266.4s 1201 passed, test 238.2s 12285 passed 4 skipped, build, test:debug, typecheck, typecheck:test, lint, debug:typecheck, test:plugin, test:release). Two earlier full runs were RED on real defects, not flakes: run 1 on `021b1923e` test-storybook:ci (axe color-contrast on the raw `so-link-btn` outside the author console scope; 12 plays in OpenInEditor/StagecraftPanel/WorldInfoGatingGroup, plus the gating story's text matcher), fixed in `25177f764` (kit ghost Button); run 2 on `25177f764` test (errorCopy guard: a silent `.catch`), fixed in `294c4e166`. The records were added after the green run (docs only).
 - Deviations: B2's live polish answer is planted (plumbing only, per the real-LLM rule the rating stays owed). B4 adds no code by
   design.
+
+## Gate record (2026-11-28, final batch on Vast 62882574): B4 (a) live read
+
+- Real model: Artemis 31B v1.1 on a plain llama-server (GPU 0 of Vast 62882574, the memory stage 1/2 line), lane 91
+  (`SO_LANES_ROOT=D:/so-vast-lanes`, plain seed, server plugins off, images/sprites off), frozen bundle `68a3da82` (master src,
+  built in `C:\dev\so-final-batch-harness`). Command x2:
+  `node scripts/debug/st-lanes.mts run 91 --bundle C:/dev/so-final-batch-harness -- scripts/debug/so-live-suite.mts run --set time --expect-count 5 --no-stop --arm final-b4-r<k>`.
+- Both runs, prompt fingerprint `ebef4f5d`: timewindow01 `night`, 02 `afternoon`, 03 `evening`, 04 `morning` PASS; **timewindow05 FAIL**
+  (read `night`, expected `flashback`). deltas 4/5, rejected 4/5 (floor 0.9) each run.
+- Floor (all five pass in both runs; 05 only on `flashback`): **MISS x2**. The pure flashback is still read as a clock time, the B4
+  defect. Per the declared rule the marker stays (owner rule) and the row reopens with the failing reads (reports
+  `D:/so-vast-lanes/91/debug/*so-live-suite-final-b4-r{1,2}-report.json`, archived to so-sessions `final-batch-1128`).

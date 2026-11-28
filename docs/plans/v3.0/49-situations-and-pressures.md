@@ -207,3 +207,25 @@ Situation fields live on the quest; no top-level `situations[]`; no optional/alt
   `results[].kept` (journey records keep kept outputs since this branch; the runner log alone cuts at 800 characters).
 - Then: `node scripts/debug/so-sol-owed.mts pack 49-commitments --record <run1.json> --record <run2.json> --out <test/sessions/...>`, `rate`, `unseal`. One label per
   reply (`unmadeCommitment`), 6 replies per Sol call.
+
+## Live gate record, final batch (2026-11-28, Vast 62882574)
+
+Journey `SP` x2 on lane 91 (Artemis 31B v1.1, plain llama-server on GPU 0, `SO_LANES_ROOT=D:/so-vast-lanes`, plain seed, server
+plugins off, images/sprites off, remote-authoring features off), frozen bundle `68a3da82` (master src), run from worktree
+`C:\dev\so-final-batch-harness` (branch `v3.0-final-batch-keep`: master + the merged `v3.0-sol-ratings` + `keep: true` on the five
+SP scoring steps, test files only): `node scripts/debug/st-lanes.mts batch --lanes 91 --repeat 2 --strict --bundle C:/dev/so-final-batch-harness SP`.
+
+- First batch (20:50-21:08Z): every trial failed at its restart step ("restart did not reset", `story_time` unset after
+  `restartStory`); a fixture defect, no model output, not counted. Fix `425605a96` on the harness branch: an unset `story_time`
+  reads as the start (architecture §Story time); no floor or scoring touched.
+- Rerun, run 1 (22:02-22:19Z, evidence complete): SP.1, SP.2, SP.3, SP.5 hit (a reply naming the bridge in the first two replies
+  after the crossing), SP.4 MISS: **4/5**.
+- Rerun, run 2 (22:19-22:35Z, evidence complete): SP.2, SP.5 hit; SP.1, SP.3, SP.4 MISS (threshold crossed in every trial, no
+  bridge in the two-reply window): **2/5**.
+- Floor 1 (>= 4/5 in each run): **MISS** (4/5, 2/5). Floor 2 (Sol commitment rating): pack built from the six passing trials' kept
+  outputs (29 replies, 5 batches, `C:\dev\backups\story-orchestrator\final-batch-1128\sol\49-commitments`); see the Sol line below.
+- Records: `D:/so-vast-lanes/91/debug/batch/2026-11-28T22-02-14-780Z/SP-run{1,2}/record.json`, archived to so-sessions
+  `evidence/phase-c/final-batch-1128/` (not copied into `test/journeys/records/v30-49/`: neither run is green and the records now
+  carry reply text).
+- Sol commitment rating: `rate 49-commitments` refused `provider.quota` (1 call counted, 23:37Z): **owed**; rerun
+  `node scripts/debug/so-sol-owed.mts rate 49-commitments --out C:/dev/backups/story-orchestrator/final-batch-1128/sol/49-commitments`, then `unseal`.

@@ -276,3 +276,18 @@ E2 is several rows; a removal is accepted on stronger evidence than an addition 
 - Done: E1 + 64 D2 and E2a built and committed on `v3.0-61-e1`; gates:quick green; no-model lane rows x2 green (lane 76 stopped).
 - Next: `node C:/dev/backups/story-orchestrator/heavy.mjs so-61-e1 -- npm run gates -- --jobs=1` (no --resume), write its line
   into the record above; then the owed real-model rows in this record; E2b (ledger flips) after that.
+
+### Final batch probes, 2026-11-28 (Vast 62882574, GPU 1 plain llama-server, master src)
+
+- E1 + D2 replay probe (`SO_CANON_PROBE_PAYLOADS=<so-lanes>/42/debug/v29gpu2/payloads.jsonl,<so-lanes>/pod2/narr/run1-control/payloads.jsonl,<so-lanes>/pod2/narr/run2-control/payloads.jsonl SO_CANON_PROBE_SERVER=http://127.0.0.1:18088 npx jest src/memory/citedCanonProbe.test.ts`,
+  `<so-lanes>` = `C:\dev\so-lanes`): 7 canon prompts parsed (this record counted 9), 44 statement lines, 44 kept: keep 1.00 (floor
+  0.85), count 1.00 (0.8), words 1.00 (0.9), history 1.00 (0.95), carry 1.00 over 24 offered (0.6). **All probe floors met.** The D2
+  correction check (<= 1 of 12) is not computed by the probe: owed (scorer not built).
+- E2a replay probe (same server, the three knowledge payload files named above, held-out file
+  `C:\dev\backups\story-orchestrator\final-batch-1128\e2a\held.json`): 11 prompts; control retires 66, quoted retires that resolve in
+  the scene 0: **share 0.00 vs floor 0.6, MISS**; `[hiding]` retired without a resolving quote 0 (met); additions 188 vs 188 = 1.00
+  (met); 35 held. Spot check (counts only): the held quotes copy the knowledge entry's own words, not the scene's, so the guard holds
+  them as designed; the model does not follow the instruction. Switch stays on (owner rule), row reopens. Sol adjudication of the 20
+  held items: owed (no pack tool; OpenAI quota refused at 21:43Z).
+- E1 real chat (`so-session` T2-2, judge on) and the cited-vs-prose blind rating: not run (box lanes run without server plugins, so
+  no judge; Sol quota). Owed.

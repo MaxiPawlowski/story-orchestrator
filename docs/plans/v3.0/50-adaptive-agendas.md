@@ -195,3 +195,24 @@ Size M. CPU build; GPU rating about 1 h. After 48; parallel with 49 except `vali
 - Proposer fit (floor 4: first proposal of each call advances the active way without crossing its limit, >= 4 of 6 per run):
   `node scripts/debug/so-sol-owed.mts pack 50-proposer --record <run1.json> --record <run2.json> --out <...>`; an empty call counts as a miss. Inputs = the kept
   `ask()` outputs of `live-v30-50-proposer` (not run).
+
+## Gate record (2026-11-28, final batch on Vast 62882574): proposer row (G9) x2, methods arms
+
+Real model Artemis 31B v1.1 on plain llama-servers (both 3090s of Vast 62882574), lanes 91/92 (`SO_LANES_ROOT=D:/so-vast-lanes`,
+plain seeds, server plugins off, images/sprites off, remote-authoring features off), frozen bundle `68a3da82` (master src). Run
+log: `gpu-queue-2026-10-30.md` §Final batch run record 2026-11-28. Every row's evidence carries the PC-CPU note there.
+
+- Proposer `test/scenarios/live-v30-50-proposer.json` x2 (`st-lanes batch --lanes 92 --repeat 2 --strict --model judged,any`):
+  - run 1 (897 s): floors 1 and 2 passed (6 calls, ways carried, nothing `sell` after the switch); **floor 3 FAIL**: after the turn
+    that follows the decisions, the accepted post-switch proposal and the accepted pre-switch one were both still `accepted`
+    (neither applied nor dropped at landing), so the text was in neither member's block. Code read: `meanwhile-land` boundary
+    work (order 6) lands or drops every accepted proposal synchronously before its first await, so either the turn's boundary did
+    not run that work or the step read too early (800 ms after the boundary, PC CPU saturated). Not diagnosed further here.
+  - run 2 (168 s): **floor 1 MISS**, 4 of 6 calls added a proposal (`sell-2`, `sell-3` empty); stopped there.
+  - Evidence INCOMPLETE on both runs (pod capture stalls, run log). **G9: FAIL** (floor 3 run 1, floor 1 run 2).
+- Methods arms `live-v30-50-methods-arm-{on,off}.json` x1 each (lane 91): on GREEN (571 s), off GREEN (685 s), evidence complete;
+  ten turns kept per arm.
+- Sol: proposer fit pack built (12 items, 2 batches, `C:\dev\backups\story-orchestrator\final-batch-1128\sol\50-proposer`); the rate
+  call was refused `provider.quota` (1 call counted): **owed**. A/B pack **refused by `so-sol-owed` itself** ("the pack names
+  moneylender": the leak guard's word list matches the replies and the player's own lines, which are identical in both arms, so the
+  pack cannot be built as the tool stands): owed on a tool fix.

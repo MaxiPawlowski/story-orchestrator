@@ -518,3 +518,22 @@ New measurement on the changed fixture (precedence `abandoned, ransomed, freed`;
   check's kept `reflection` with its closed resolution), `rate`, `unseal`. Blind design: the rater sees only the later-scene replies and
   the three outcomes in a per-item shuffled order plus "cannot tell"; a resolution counts when at least half of its closed samples are
   read as it (declared 2026-11-28, before any rating).
+
+## Live gate record, final batch (2026-11-28, Vast 62882574): QR x2 with kept reflections
+
+New runs of the fixed fixture for the Sol reflection inputs (the 2026-11-28 records kept no output). Lane 92 (Artemis 31B v1.1,
+plain llama-server on GPU 1, `SO_LANES_ROOT=D:/so-vast-lanes`, plain seed, server plugins off, images/sprites off, remote-authoring
+features off), frozen bundle `68a3da82` (master src), run from `C:\dev\so-final-batch-harness` (master + merged
+`v3.0-sol-ratings`: `so-journey` writes `results[].kept`, the six reflection steps carry `keep: true`):
+`node scripts/debug/st-lanes.mts batch --lanes 92 --repeat 2 --strict --bundle C:/dev/so-final-batch-harness QR`.
+
+- Run 1 (21:42-22:35Z, 3,202 s): QR.1 `freed`, QR.2 `freed`, QR.3 `ransomed`, QR.4 `ransomed`, QR.5 MISS, QR.6 `abandoned`; method
+  clause true in 5. Correct 5/6, wrong 0, method 5/6.
+- Run 2 (22:35-23:32Z, 3,397 s): QR.1 `freed`, QR.2 `freed`, QR.3 `ransomed`, QR.4 MISS (no close; the trace shows `paid_ransom`
+  never read true), QR.5 MISS, QR.6 `abandoned`; method true in 4. Correct 4/6, wrong 0, method 4/6.
+- Floors: correct >= 5/6: run 1 PASS, **run 2 MISS**; wrong = 0: PASS both; method >= 4/6: PASS both. QR.5 (walk away without
+  naming the boy) missed in both runs, as in run 2 of the earlier record.
+- Sol reflection rating: 9 kept reflections with their closes (`C:\dev\backups\story-orchestrator\final-batch-1128\sol\48-samples.json`);
+  `so-sol-owed pack 48-reflection` **refused by its own leak guard** ("the pack names freed / abandoned": the later-scene replies use
+  the outcome words themselves), so no call was made: owed on a tool decision (a reply that says the outcome is the effect under
+  test, not a leak). Records archived to so-sessions `evidence/phase-c/final-batch-1128/`.
