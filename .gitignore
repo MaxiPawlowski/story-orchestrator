@@ -76,3 +76,5 @@ notes/
 /.guide-site-build-*/
 /test/sessions/adolion-stories.json
 /.guide-deny.txt
+# scripts/remote/vast-gates.mjs: the rented box, one line user@host:port
+/.vast-target

@@ -310,3 +310,51 @@ Gate record 2026-11-28: master `e8358e7a5` merged into the branch (`60593fb81`, 
 green in 952.9 s. The run before it (2026-11-28) went red at test:debug on environment only: the worktree's gitignored campaign story
 index was at an older pin (rebuilt with `so-session.mts index`), plus two page-driven harness tests that pass alone under load. The
 red run of 2026-11-27 was Storybook timeouts under load. Not merged into master.
+
+## Remote gates (CPU only, 2026-11-28)
+
+`npm run gates` on the rented box's idle CPU instead of the owner's 16 cores. Nothing touches the GPUs, their ports,
+tmux sessions or GPU memory; the box only needs ssh.
+
+- **Box layout** (`/root/gates`, `scripts/remote/vast-gates-box.sh`, uploaded by the wrapper on every call): `node/`
+  (Node 22.22.0, the PC's version, sha256-checked from nodejs.org), `repo/` (clone of the public GitHub repo, object
+  store only, `core.autocrlf=true`), `SillyTavern/` (shallow fetch of the owner's ST commit, `.st-root` of every
+  checkout), `private/adolion-stories.json` (0600, copied by scp from the main checkout; never printed, never
+  pushed), `slots/<n>/` (detached worktrees, own `node_modules` reinstalled only when `package-lock.json` or node
+  changes, own `.build` caches), `locks/slot-<n>` (`flock`), `runs/<id>/` (log, exit, pid; pruned after 3 days,
+  refs `refs/so-gates/*` capped at 40). Playwright 1.58.2 OS deps installed once (`npx playwright install-deps chromium`).
+  No secrets: no ST `secrets.json`, keys or CLI logins on the box.
+- **Limits**: the container's CPU quota is 15.36 CPUs (`/sys/fs/cgroup/cpu.max`) though `nproc` says 32. The run is
+  pinned with `taskset -c 4-15` (12 CPUs, so `availableParallelism()` and jest's default workers see 12, gates
+  `--jobs` defaults to 4) and `nice -n 10`; the two llama-servers kept ~100% each throughout. `GATES_CPUS`,
+  `GATES_NICE`, `GATES_SLOTS` (default 2 checkouts; a third run waits for a free slot) are env knobs of the box script.
+- **New box**: write `user@host:port` into `.vast-target` at the main checkout (gitignored), then
+  `node scripts/remote/vast-gates.mjs --setup` (node, clone, ST at the commit in `.st-root`), scp the story index to
+  `/root/gates/private/adolion-stories.json` (`chmod 600`), and once `npx -y playwright@<lock version> install-deps
+  chromium` with `/root/gates/node/bin` on PATH. Disk: ~2.5 GB per slot.
+
+Use (Git Bash or PowerShell, any worktree):
+
+```bash
+node scripts/remote/vast-gates.mjs                        # full gates: box + test:debug here
+node scripts/remote/vast-gates.mjs --worktree C:/dev/so-x -- --no-storybook
+node scripts/remote/vast-gates.mjs --attach <run id>      # after a dropped ssh
+node scripts/remote/vast-gates.mjs --status               # slots and the last runs
+```
+
+What runs where: every gates step runs on the box except **`test:debug`**, which the wrapper runs here (its `build`
+first, below normal priority, `SO_BUILD_TYPECHECK=0`) while the box runs the rest with `--skip=test:debug`. Exit code
+red when either side is. `--remote-only` puts every step on the box (expect the 6 failures below).
+
+Linux differences found (all in `test:debug`, all hard-coded Windows paths, none a product fault):
+- `scripts/debug/b1Runs.test.mts` "B1 runs: --run is 1 or 2, the lab stays outside this repo…": `C:/…` lab path is
+  relative on Linux, so it resolves inside the repo.
+- `scripts/debug/hookScore.test.mts` "35 M2 runs file: kept out of this repo…": same, `C:/elsewhere/runs.json`.
+- `scripts/debug/laneFirewall.test.mts` "firewalledServerEnv preloads the firewall…": expects `C:/x/…` kept absolute.
+- `scripts/debug/lib/pageCapture.test.mts` "capture is opt-in…": expects `C:/rows/r1/page.jsonl` kept as is.
+- `scripts/lib/stRoot.test.mjs` "ST_ROOT wins over .st-root": `D:/other` resolves against different roots.
+- `scripts/local/pluginBrokerLiConfig.test.mjs` "a local config maps to a supervise config…": the broker validator
+  wants an absolute binary path; `C:/…` is not absolute on Linux.
+Making these platform-neutral (`path.win32` or real temp paths) would let `test:debug` move to the box too.
+
+Parity record: see the gate record below.
