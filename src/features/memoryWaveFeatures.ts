@@ -22,6 +22,26 @@ export const MEMORY_WAVE_FEATURES: readonly Feature[] = [
     settings: ["memory.summaryGuard"], doc: "player/memory.md", status: "shipped", needs: ["story", "memory-profile"],
   },
   {
+    id: "cited-canon", name: "Story so far from cited memories", area: "memory", audience: "author",
+    oneLine: "The story so far is a short list of statements, each naming the memories it rests on.",
+    what: "The canon (the story so far) is rewritten as at most 8 statements plus 2 per finished chapter (16 at most), each a key event, where things stand, or a "
+      + "lasting fact, and each citing the remembered rows it rests on. A statement citing nothing, or a row it was not given, is dropped. A rewrite starts from the "
+      + "previous statements, so a corrected fact stays corrected. A statement is left out of every reader when a row it cites is corrected, conflicted, withheld "
+      + "as a kept secret or removed by a swipe, edit or delete; a rollback restores the statements as they were at that point, with no model call. The player's "
+      + "Memory tab shows only the key events. Same one model call as before.",
+    where: at("citedCanon", "Build the story so far from cited memories"),
+    settings: ["memory.citedCanon"], doc: "player/memory.md", status: "shipped", needs: ["story", "memory-profile"],
+  },
+  {
+    id: "removal-evidence", name: "Knowledge retired only on the scene's words", area: "memory", audience: "author",
+    oneLine: "A read may end what a character knows or hides only by quoting the scene that shows the change.",
+    what: "The knowledge read can retire an existing row (what a character knows, believes, suspects or keeps hidden). With this on, each retire must carry "
+      + "words copied from the scene that show the change; a retire without them, or with words the scene does not contain, is ignored and the row kept. "
+      + "Removing state now needs stronger evidence than adding it, so one weak read cannot end a kept secret. Adding knowledge is unchanged. No extra model call.",
+    where: at("removalEvidence", "Retire what a character knows only on words from the scene"),
+    settings: ["memory.removalEvidence"], doc: "player/memory.md", status: "shipped", needs: ["story", "memory-profile"],
+  },
+  {
     id: "supersede-verdicts", name: "Settle old and new versions while idle", area: "memory", audience: "author",
     oneLine: "Unclear pairs of an older and a newer memory are settled by one short question while nothing is generating.",
     what: "Consolidation leaves some pairs undecided: maybe the newer memory replaces the older, maybe both are true. These pairs wait, and while no reply is being "

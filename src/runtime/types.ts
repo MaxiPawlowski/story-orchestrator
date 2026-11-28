@@ -8,6 +8,7 @@ import type {
 } from "@memory/index";
 import type { ChapterSettings, ChapterView } from "./chapters";
 import type { SealSkip } from "@memory/reverse";
+import type { CitedCanon } from "@memory/citedCanon";
 import type { CuedLine, OnEnterPost } from "./npcReplyRewind";
 import type { BriefingRecord, BriefingState } from "./briefing";
 import type { PlayerSetupRecord, PlayerSetupView } from "./playerSetup";
@@ -209,7 +210,7 @@ export interface MemoryRuntimeSettings {
   relationRows?: boolean;
   socialActs?: boolean;
   copierFilter?: boolean;
-  durableField?: boolean; focusedPasses?: boolean; permanentFacts?: boolean;
+  durableField?: boolean; focusedPasses?: boolean; permanentFacts?: boolean; citedCanon?: boolean; removalEvidence?: boolean;
   chapters?: Partial<ChapterSettings>;
 }
 
@@ -256,10 +257,8 @@ export interface CanonState {
   /** A decided conflict or a rollback changed what this text was built from, so it is
    *  held out of play until the next pass re-derives it. */
   stale?: boolean;
-  /** What the text was built from, with each input's envelope AT THE TIME it was read.
-   *  The canon is prose, so its sentences cannot carry envelopes of their own; this is what a reader
-   *  can check against, and what says the text is derived rather than read. */
-  sources?: CanonSource[];
+  /** What the text was built from, with each input's envelope AT THE TIME it was read; a cited canon also names the rows of each statement. */
+  sources?: CanonSource[]; cited?: CitedCanon;
 }
 
 export interface MemoryMirrorBook {

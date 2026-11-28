@@ -2,15 +2,36 @@ import { maxTokensCap, maxTokensForInput } from "@extraction/callBudget";
 import { lapseAsEmpty } from "@extraction/modelError";
 import { askReply, type ExtractionReply } from "@extraction/modelRoute";
 import { stripChannelNoise } from "@extraction/parse";
-import { buildCanonSummaryPrompt, canonInputHash, resolvedArcs } from "@memory/index";
+import { buildCanonSummaryPrompt, canonInputHash, canonPickHash, canonRowHash, canonStatementCount, renderCanon, resolvedArcs, rowCheck, visibleStatements } from "@memory/index";
+import type { CanonCheckpoint, CanonRow, CanonStatement, StoredCanon } from "@memory/index";
+import { buildCitedCanonPrompt, parseCitedCanon } from "@memory/citedCanonPrompt";
 import { beginRun } from "./runToken";
-import type { CanonSource } from "./types";
+import type { CanonSource, CanonState, MemoryRuntimeState } from "./types";
 import { CanonView } from "./canonView";
 
 interface CanonReply {
   text: string;
   cut: string | null;
 }
+
+interface CanonInputs {
+  arcRows: CanonRow[];
+  factRows: CanonRow[];
+  sources: CanonSource[];
+  checkpoint: CanonCheckpoint | null;
+  checkpointId: string | null;
+  basis: string | undefined;
+  inputHash: string;
+  checkHash: string;
+}
+
+const snapshotOf = (canon: CanonState | null | undefined): StoredCanon | null => {
+  if (!canon) return null;
+  const { sources: _sources, ...rest } = canon;
+  return rest;
+};
+
+const recordInputs = (canon: CanonState): string[] => canon.cited ? Object.keys(canon.cited.rows) : (canon.sources ?? []).map((source) => source.id);
 
 export class CanonSynthesis extends CanonView {
   private inFlight = false;
@@ -28,61 +49,88 @@ export class CanonSynthesis extends CanonView {
     return { text: "", cut: `canon reply cut at ${first} tokens, asked again: cut at ${larger} tokens` };
   }
 
+  private inputs(memory: MemoryRuntimeState, cited: boolean): CanonInputs | null {
+    const story = this.deps.getStory();
+    if (!story) return null;
+    const arcs = resolvedArcs(memory.arcs).filter((arc) => !arc.foldedInto);
+    const arcRows = arcs.map((arc) => ({ id: arc.id, text: arc.summary ? this.deps.restingLines(arc.summary) : "" })).filter((row) => row.text);
+    if (!arcRows.length) return null;
+    const facts = this.canonFacts(memory);
+    const factRows = facts.map((entry) => ({ id: entry.id, text: entry.text }));
+    const active = story.checkpointById[this.deps.getState()?.activeCheckpointId ?? ""];
+    const checkpoint = active ? { id: active.id, name: active.name, objective: active.objective } : null;
+    const basis = cited ? canonPickHash(memory.canon) : undefined;
+    const sources: CanonSource[] = [
+      ...facts.map((entry) => ({ store: "memory" as const, id: entry.id, ...(entry.provenance ? { provenance: entry.provenance } : {}) })),
+      ...arcs.map((arc) => ({ store: "memory" as const, id: arc.id })),
+    ];
+    const hash = (pick: string | undefined) => canonInputHash(arcRows.map((row) => row.text), factRows.map((row) => row.text), checkpoint, pick);
+    const checkHash = cited ? hash(memory.canon?.cited?.basis ?? "-") : hash(undefined);
+    return { arcRows, factRows, sources, checkpoint, checkpointId: active?.id ?? null, basis, inputHash: hash(basis), checkHash };
+  }
+
+  private previousPick(memory: MemoryRuntimeState, rows: CanonRow[]): CanonStatement[] {
+    const cited = memory.canon && !memory.canon.stale ? memory.canon.cited : undefined;
+    if (!cited) return [];
+    return visibleStatements(cited, rowCheck(rows)).filter((statement) => this.deps.restingLines(statement.text) === statement.text);
+  }
+
   async regenerateCanon(force = false, draft = false): Promise<boolean> {
     const story = this.deps.getStory();
     const memory = this.deps.memory();
     if (!story || !this.deps.enabled() || this.inFlight) return false;
     if (draft && !this.deps.judge?.()?.active("canonDraft")) return false;
-    const arcSummaries = resolvedArcs(memory.arcs).filter((arc) => !arc.foldedInto).map((arc) => (arc.summary ? this.deps.restingLines(arc.summary) : "")).filter(Boolean);
-    if (!arcSummaries.length) return false;
-    const facts = this.canonFacts(memory).map((entry) => entry.text);
-    const active = story.checkpointById[this.deps.getState()?.activeCheckpointId ?? ""];
-    const checkpoint = active ? { id: active.id, name: active.name, objective: active.objective } : null;
-    const inputHash = canonInputHash(arcSummaries, facts, checkpoint);
-    // Stale rebuilds even when the hash matches: the validity change it saw is invisible to the hash.
-    if (!force && !memory.canon?.stale && memory.canon?.inputHash === inputHash) return false;
-    // No window: the canon is synthesised from arc summaries and facts, not from a span of the
-    // transcript, so an ordinary edit must not discard it. Chat, story, version and epoch still do.
+    const cited = this.citedOn();
+    const input = this.inputs(memory, cited);
+    if (!input?.arcRows.length) return false;
+    if (!force && !memory.canon?.stale && memory.canon?.inputHash === input.checkHash) return false;
     const run = beginRun(this.deps.ownership());
     this.inFlight = true;
     try {
-      const prompt = buildCanonSummaryPrompt(story.title, arcSummaries, facts, checkpoint);
+      const rows = [...input.arcRows, ...input.factRows];
+      const count = canonStatementCount(memory.chapters?.length ?? 0);
+      const prompt = cited
+        ? buildCitedCanonPrompt({ storyTitle: story.title, checkpoint: input.checkpoint, rows, previous: this.previousPick(memory, rows), count })
+        : buildCanonSummaryPrompt(story.title, input.arcRows.map((row) => row.text), input.factRows.map((row) => row.text), input.checkpoint);
       const reply = await this.ask(prompt, run.signal);
       if (!run.stillOwns()) return false;
       if (reply.cut) this.deps.journal?.("canon not refreshed", `${reply.cut}; the story so far keeps the text from ${memory.canon?.updatedAt ?? "no earlier pass"} until the next pass`);
-      let trimmed = stripChannelNoise(reply.text);
-      if (!trimmed) return false;
+      const raw = stripChannelNoise(reply.text);
+      if (!raw) return false;
+      let text = raw;
+      let statements: CanonStatement[] = [];
+      if (cited) {
+        const parsed = parseCitedCanon(raw, rows, count);
+        statements = parsed.statements;
+        const lost = parsed.written - statements.length;
+        if (lost > 0) this.deps.journal?.("canon statements dropped", `${lost} of ${parsed.written} statements cited no note, a note not given, or ran past ${count}`);
+      }
       const judge = this.deps.judge?.() ?? null;
       const use = draft ? "canonDraft" : "canonVerify";
       if (judge?.active(use)) {
         const kit = await import("./canonVerification");
         if (!run.stillOwns()) return false;
-        trimmed = await kit.verifyCanonText(judge, trimmed, { storyTitle: story.title, cast: story.roster.map((member) => member.name ?? member.id), checkpoint, arcSummaries, facts }, use);
+        const cast = story.roster.map((member) => member.name ?? member.id);
+        const sources = { storyTitle: story.title, cast, checkpoint: input.checkpoint, arcSummaries: input.arcRows.map((row) => row.text), facts: input.factRows.map((row) => row.text) };
+        if (cited) statements = await kit.verifyCanonStatements(judge, statements, sources, use);
+        else text = await kit.verifyCanonText(judge, text, sources, use);
         if (!run.stillOwns()) return false;
       }
+      if (cited && !statements.length) return false;
       const current = this.deps.memory();
-      const arcs = resolvedArcs(current.arcs).filter((arc) => !arc.foldedInto);
-      const sourceFacts = this.canonFacts(current);
-      const currentActive = story.checkpointById[this.deps.getState()?.activeCheckpointId ?? ""];
-      const currentCheckpoint = currentActive ? { id: currentActive.id, name: currentActive.name, objective: currentActive.objective } : null;
-      const currentSummaries = arcs.map((arc) => arc.summary ? this.deps.restingLines(arc.summary) : "").filter(Boolean);
-      if (canonInputHash(currentSummaries, sourceFacts.map((entry) => entry.text), currentCheckpoint) !== inputHash) return false;
-      const sources: CanonSource[] = [
-        ...sourceFacts.map((entry) => ({ store: "memory" as const, id: entry.id, ...(entry.provenance ? { provenance: entry.provenance } : {}) })),
-        ...arcs.map((arc) => ({ store: "memory" as const, id: arc.id }))
-      ];
-      if (!draft) this.deps.record({ kind: "canon", inputs: sources.map((source) => source.id) });
-      // The prose cannot carry envelopes sentence by sentence, so what a reader can check is what
-      // it was built from — recorded as it was at the moment of synthesis.
-      const canon = { text: trimmed, inputHash, updatedAt: new Date().toISOString(), stale: false, sources, ...(active ? { checkpointId: active.id } : {}) };
+      if (this.inputs(current, cited)?.inputHash !== input.inputHash) return false;
+      const byId = new Map(rows.map((row) => [row.id, row.text]));
+      const citedIds = [...new Set(statements.flatMap((statement) => statement.cites))];
+      const canon: CanonState = {
+        text: cited ? renderCanon(statements) : text, inputHash: input.inputHash, updatedAt: new Date().toISOString(), stale: false, sources: input.sources,
+        ...(input.checkpointId ? { checkpointId: input.checkpointId } : {}),
+        ...(cited ? { cited: { statements, rows: Object.fromEntries(citedIds.map((id) => [id, canonRowHash(byId.get(id) ?? "")])), basis: input.basis ?? "" } } : {}),
+      };
+      if (!draft) this.deps.record({ kind: "canon", inputs: recordInputs(canon), ...(cited ? { previousCanon: snapshotOf(current.canon) } : {}) });
       this.deps.patch(draft ? { canonDraft: { ...canon, messageId: this.deps.getState()?.lastMessageId ?? -1 } } : { canon, canonDraft: null });
       await this.deps.save();
       return true;
     } finally {
-      // Deliberately NOT guarded. This flag is this runtime's own in-flight bookkeeping, not
-      // chat state; leaving it set because the world moved would wedge canon regeneration for
-      // the rest of the session. A `finally` that releases something the run itself took is the
-      // one kind of post-await write that must always run.
       this.inFlight = false;
     }
   }
@@ -92,14 +140,10 @@ export class CanonSynthesis extends CanonView {
     const story = this.deps.getStory();
     const memory = this.deps.memory();
     if (!draft || !story || !this.deps.enabled()) return false;
-    const active = story.checkpointById[this.deps.getState()?.activeCheckpointId ?? ""];
-    const checkpoint = active ? { id: active.id, name: active.name, objective: active.objective } : null;
-    const summaries = resolvedArcs(memory.arcs).filter((arc) => !arc.foldedInto).map((arc) => arc.summary ? this.deps.restingLines(arc.summary) : "").filter(Boolean);
-    const hash = canonInputHash(summaries, this.canonFacts(memory).map((entry) => entry.text), checkpoint);
-    if (accept && (hash !== draft.inputHash || draft.stale)) return false;
+    if (accept && (this.inputs(memory, Boolean(draft.cited))?.inputHash !== draft.inputHash || draft.stale)) return false;
     const run = beginRun(this.deps.ownership());
     if (!run.stillOwns()) return false;
-    if (accept) this.deps.record({ kind: "canon", inputs: (draft.sources ?? []).map((source) => source.id) });
+    if (accept) this.deps.record({ kind: "canon", inputs: recordInputs(draft), ...(draft.cited ? { previousCanon: snapshotOf(memory.canon) } : {}) });
     this.deps.patch({ canonDraft: null, ...(accept ? { canon: draft } : {}) });
     await this.deps.save();
     return true;

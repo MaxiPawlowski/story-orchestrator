@@ -219,7 +219,7 @@ export function storySoFar(host: ChapterHost): string {
   const story = host.deps.getStory();
   const chapter = chapterOf(story, host.deps.getState()?.activeCheckpointId);
   const resting = host.coordinator.injector.restingFilter();
-  const canon = memory.canon && !memory.canon.stale ? resting(memory.canon.text) : "";
+  const canon = memory.canon?.cited ? host.coordinator.canon.canonText() : memory.canon && !memory.canon.stale ? resting(memory.canon.text) : "";
   return story ? storySoFarText({ records: recordsOf(host), eras: memory.chronicle?.eras ?? [], canon, resting,
     chapterTitle: chapter ? playerTitleOf(chapter) : null, threads: injectedThreads(withoutExcludedThreads(memory.arcs, memory.derived), memory.settings), settings: settingsOf(host) }) : "";
 }

@@ -102,7 +102,7 @@ Story settings → Threads you put off** (or for every chat in **Settings → Fe
 
 ## Memory upkeep switches
 
-Four switches under **This chat → Story settings → Prompt memory** (or **Settings → Features**) tune how memory looks after
+Six switches under **This chat → Story settings → Prompt memory** (or **Settings → Features**) tune how memory looks after
 itself. All are on; each can be switched off on its own to compare.
 
 - **Count real tokens when dropping old messages**: when chunked dropping of old messages is on, each message is measured
@@ -111,6 +111,15 @@ itself. All are on; each can be switched off on its own to compare.
   kept, when it drops a person, place or thing that no other memory still holds, or shrinks below 60% of the old one.
   A summary that dropped names is asked for once more, naming them (one more model call); a name whose line would
   restate a kept secret is never named.
+- **Build the story so far from cited memories**: the story so far is written as short statements (8, plus 2 per
+  finished chapter, at most 16), each a key event, where things stand, or a lasting fact, and each naming the memories
+  it rests on; a statement that names none, or one it was not given, is dropped. Each rewrite starts from the last one,
+  so a corrected fact stays corrected. A statement leaves play when a memory it names is corrected, held back as a
+  kept secret, or taken back by a swipe, edit or delete; a swipe or delete brings back the statements as they were at
+  that point, without a new model call. The Memory tab shows only the key events. Off: one prose summary, as before.
+- **Retire what a character knows only on words from the scene**: the knowledge read may end something a character
+  knew, believed or kept hidden only by copying the words of the scene that show the change; a retire without them is
+  ignored and the row kept, so one weak read cannot end a kept secret. Adding knowledge is unchanged.
 - **Settle unclear old-versus-new memories while idle**: when two memories might be an old and a new version of the same
   thing, the memory model gets one short question while nothing is being written; the answer applies at the next reply
   (the old memory is retired, or both are kept). A swipe or edit takes it back.

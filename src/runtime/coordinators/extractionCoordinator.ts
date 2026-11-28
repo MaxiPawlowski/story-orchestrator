@@ -17,7 +17,7 @@ import type {
 } from "@extraction/index";
 import {
   innerRender, loadInnerRender, detectSceneBreakHeuristic, fitShortTerm, rowTags,
-  generateMemoryId, parseEpistemicLine, parseEpistemicRetire, parseLedgerLine, provenance, summarizeScene, type ArcEntry,
+  generateMemoryId, parseLedgerLine, provenance, readKnowledgeAnswer, summarizeScene, type ArcEntry,
   type MemoryEntry, type ParsedArcSignal, type ParsedEpistemicSignal, type ParsedLedgerSignal, type ParsedMemoryLine,
 } from "@memory/index";
 import { loadMemoryContract } from "@memory/contractKit";
@@ -476,21 +476,15 @@ export class ExtractionCoordinator {
     const { buildEpistemicPassPrompt, buildLedgerPassPrompt } = await loadMemoryContract();
     const inner = innerRender() ?? (await loadInnerRender());
     const existing = memory.activeEpistemic();
+    const quoted = memory.quotesRetires;
     const epistemicPrompt = buildEpistemicPassPrompt(sceneText, enabledCharacterNames(story, this.deps.hosts.roster),
         existing.map((entry) => ({ tag: entry.tag, subject: entry.subject, content: entry.content,
-        hiddenFrom: entry.hiddenFrom })), memory.harvestsReasoning ? inner.harvestReasoning(withoutStaleReasoning(this.deps.hosts.chat.chatRows()), audit.window) : "");
+        hiddenFrom: entry.hiddenFrom })), memory.harvestsReasoning ? inner.harvestReasoning(withoutStaleReasoning(this.deps.hosts.chat.chatRows()), audit.window) : "", quoted);
     const epistemicResponse = await askText(this.deps.model, epistemicPrompt, { role: "read", pass: "epistemic", maxTokens: maxTokensForInput("epistemic", sceneText), signal: run.signal });
     if (!run.stillOwns()) return false;
-    const epistemicSignals: ParsedEpistemicSignal[] = [];
-    const retireIndices = new Set<number>();
-    for (const line of stripChannelNoise(epistemicResponse).split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.toUpperCase() === "NONE") continue;
-      parseEpistemicRetire(trimmed).forEach((index) => retireIndices.add(index));
-      const signal = parseEpistemicLine(trimmed);
-      if (signal) epistemicSignals.push(signal);
-    }
-    const retireIds = [...retireIndices].map((index) => existing[index - 1]?.id).filter((id): id is string => Boolean(id));
+    const answer = readKnowledgeAnswer(stripChannelNoise(epistemicResponse), existing.map((entry) => entry.id), quoted ? window.messages.map((message) => message.text) : null);
+    if (answer.held.length) this.deps.journal?.("knowledge retire held", `${answer.held.length} retire(s) kept: no words copied from the scene showed the change`);
+    const { signals: epistemicSignals, retire: retireIds } = answer;
     memory.applyEpistemic(epistemicSignals, audit.window.to, retireIds, audit.window);
 
     const ledgerResponse = await askText(this.deps.model, buildLedgerPassPrompt(sceneText, memory.ledgerEntityList()), {

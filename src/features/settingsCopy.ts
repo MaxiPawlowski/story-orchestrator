@@ -307,6 +307,18 @@ export const SETTING_COPY = {
       + "memory still holds, or when it shrinks below 60% of the old one. A summary that dropped names is asked for once more, naming them (one more model call); "
       + "a name whose line would restate a kept secret is never named.",
   ),
+  "memory.citedCanon": copy(
+    "Build the story so far from cited memories",
+    "The story so far is written as short statements (8, plus 2 per finished chapter, at most 16), each naming the memories it rests on; a statement that names "
+      + "none, or one it was not given, is dropped. Each rewrite starts from the last one, so a corrected fact stays corrected. A statement leaves play when a "
+      + "memory it names is corrected, withheld as a kept secret or taken back by a swipe or edit, without a new model call. Off: one prose summary as before.",
+  ),
+  "memory.removalEvidence": copy(
+    "Retire what a character knows only on words from the scene",
+    "The knowledge read may retire something a character knew, believed or kept hidden only by copying the words of the scene that show the change; a "
+      + "retire without such words, or with words the scene does not contain, is ignored and the row kept, so one weak read cannot end a kept secret. "
+      + "Adding knowledge is unchanged. No extra model call.",
+  ),
   "memory.supersedeVerdicts": copy(
     "Settle unclear old-versus-new memories while idle",
     "When two memories might be an old and a new version of the same thing, asks the memory model one short batched question while nothing is being written, "

@@ -1,3 +1,4 @@
+import { reverseCitedCanon, type StoredCanon } from "./citedCanon";
 import { rollbackDerived, type DerivedRecord } from "./derived";
 import { rollbackEpistemic } from "./epistemic";
 import { rollbackBeats } from "./innerVoice";
@@ -16,7 +17,7 @@ export interface MemoryRollbackState extends MemoryStoreState {
   arcs: ArcEntry[];
   epistemic: Parameters<typeof rollbackEpistemic>[0];
   ledger: Parameters<typeof rollbackLedger>[0];
-  canon: { text: string; inputHash: string; updatedAt: string } | null;
+  canon: StoredCanon | null;
   verifyDrops: Array<{ entry: MemoryEntry }>;
   derived: DerivedRecord[];
   storyStart: number;
@@ -74,6 +75,8 @@ export function reverseMemoryState<S extends MemoryRollbackState>(state: S, mess
   });
   const stillResolved = new Set(arcs.filter((arc) => arc.status === "resolved").map((arc) => arc.id));
   const canonStale = reversal.reDerive || state.arcs.some((arc) => arc.status === "resolved" && !stillResolved.has(arc.id));
+  const goneArcs = state.arcs.filter((arc) => !arcs.some((kept) => kept.id === arc.id)).map((arc) => arc.id);
+  const canon = state.canon?.cited ? reverseCitedCanon(state.canon, reversal.dropped, new Set([...removedIds, ...reversal.outputIds, ...goneArcs]), messageId) : canonStale ? null : state.canon;
   return {
     entries,
     excluded,
@@ -84,7 +87,7 @@ export function reverseMemoryState<S extends MemoryRollbackState>(state: S, mess
     derived: reversal.records,
     verifyDrops: state.verifyDrops.filter((drop) => (drop.entry.messageId ?? -1) < messageId),
     shortTermSummaryEnd: reversal.watermark === null ? state.shortTermSummaryEnd : Math.min(state.shortTermSummaryEnd, reversal.watermark),
-    ...(canonStale ? { canon: null } : {}),
+    ...(canon !== state.canon ? { canon } : {}),
     ...(unfolded ? { chapters: unfolded.chapters, chronicle: unfolded.chronicle } : {}),
     ...(state.storyStart > messageId ? { storyStart: messageId } : {}),
     ...(state.innerBeats ? { innerBeats: rollbackBeats(state.innerBeats, messageId) } : {}),

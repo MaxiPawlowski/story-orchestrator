@@ -64,7 +64,7 @@ const modelGate = {
     this.calls += 1;
     this.prompts.push(prompt);
     this.onCall?.(this.calls);
-    return this.answer;
+    return prompt.includes("PREVIOUS CANON:") ? `happened | ${this.answer}. [r1]` : this.answer;
   },
   /** Arc prompts carry the arc text; the canon prompt at the end of the pass does not. */
   arcCalls() { return this.prompts.filter((text) => text.includes("thread ")).length; },

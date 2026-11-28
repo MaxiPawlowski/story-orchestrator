@@ -9,6 +9,7 @@ function harness(replies: Array<ExtractionReply["finish"]>) {
   const asks: ModelAsk[] = [];
   const notes: Array<{ summary: string; note: string }> = [];
   let memory = {
+    settings: { citedCanon: false },
     entries: [],
     arcs: [{ id: "arc-0", text: "the wall", status: "resolved" as const, summary: "They held the south wall until dawn." }],
     canon: { text: "WHAT HAS HAPPENED:\nThe party formed at the guild hall.", inputHash: "old", updatedAt: "2026-10-01T14:14:51.969Z", stale: false, sources: [] } as { text: string; updatedAt: string } | null,

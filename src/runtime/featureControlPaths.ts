@@ -15,6 +15,8 @@ export const FEATURE_CONTROL_PATHS: Record<StoryFeatureId, readonly FeatureContr
     enabled("memory.enabled"),
     control("compactionTokens", "memory.compactionTokens"),
     control("summaryGuard", "memory.summaryGuard"),
+    control("citedCanon", "memory.citedCanon"),
+    control("removalEvidence", "memory.removalEvidence"),
     control("supersedeVerdicts", "memory.supersedeVerdicts"),
     control("placeFold", "memory.placeFold"),
   ],

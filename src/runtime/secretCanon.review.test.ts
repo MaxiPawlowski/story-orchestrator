@@ -61,12 +61,13 @@ const STORED = [
 ].join("\n");
 
 const REPLY = "WHAT HAS HAPPENED:\nKel and Bram held the ford.\nCURRENT STATE:\nThe company rests.";
+const CITED_REPLY = "happened | Kel and Bram held the ford. [r1]\nstate | The company rests. [r1]";
 
 function harness(epistemic: EpistemicEntry[], canon: { text: string; stale?: boolean } | null = null, entries: MemoryEntry[] = ENTRIES) {
   const context: RunContext = { chatId: "chat-a", storyId: "secret-canon", storyHash: "h1", sessionEpoch: 1, windowRevision: 0, lowestMutatedMessageId: null };
   const ownership: RunOwnership = { mint: (window = null) => mintToken(context, window), check: (token) => tokenMatches(context, token) };
   const prompts: string[] = [];
-  const model = async (prompt: string, _ask: ModelAsk) => { prompts.push(prompt); return { text: REPLY, finish: "stop" as const }; };
+  const model = async (prompt: string, _ask: ModelAsk) => { prompts.push(prompt); return { text: prompt.includes("PREVIOUS CANON:") ? CITED_REPLY : REPLY, finish: "stop" as const }; };
   const hosts = {
     prompt: { setStoryExtensionPrompt: () => undefined, clearStoryExtensionPrompt: () => undefined },
     roster: { getActiveGroup: () => ({ id: "g", members: [], disabled_members: [] }), resolveGroupMemberId: (name: string) => `${name}.png`, chatRows: () => [], systemUserName: "SillyTavern System" },
