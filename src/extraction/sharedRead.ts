@@ -9,6 +9,7 @@ import { onlyOutOfCharacter } from "./chatRows";
 import { detectDegenerate } from "./degenerate";
 import { evidenceSources } from "./evidence";
 import { parseSharedReadResponse } from "./parse";
+import { askFocused, type FocusedReply } from "./focusedRead";
 import { inputBudget, tailFit } from "./inputBudget";
 import { maxTokensCap } from "./callBudget";
 import { sharedReadWindow, transcriptPrefixCost } from "./sharedReadEntry";
@@ -275,8 +276,9 @@ export async function runSharedRead(options: RunSharedReadOptions): Promise<Shar
   const promises = options.openPromises ? promiseSections(await import("@memory/promises/contract"), options.openPromises, options.readPrompt) : {};
   const contract = { ...readContract(options, window, residual), ...promises, ...memoryParts.contract };
   const prompt = renderSharedReadPrompt(contract);
-  const ask = (maxTokens: number): Promise<ExtractionReply> => (scope.length && !silent
-    ? options.model(prompt, { ...options.ask, maxTokens })
+  const focused = memoryParts.contract.readTags?.focused === true;
+  const ask = (maxTokens: number): Promise<ExtractionReply | FocusedReply> => (scope.length && !silent
+    ? (focused ? askFocused(options.model, prompt, { ...options.ask, maxTokens }) : options.model(prompt, { ...options.ask, maxTokens }))
     : Promise.resolve({ text: "NO_DELTA", finish: "stop" }));
   let responseTokens = options.ask.maxTokens ?? DEFAULT_RESPONSE_TOKENS;
   let reply = await ask(responseTokens);
@@ -325,6 +327,7 @@ export async function runSharedRead(options: RunSharedReadOptions): Promise<Shar
     ...(reask ? { reask: { keys: reask.keys, rawResponse: reask.rawResponse, accepted: reask.accepted.map((entry) => entry.delta.q) } } : {}),
     ...(!refused && options.openPromises && parsed.promises?.length ? { promiseLines: parsed.promises } : {}),
     ...(witness ? { witness } : {}),
+    ...("passes" in reply ? { focusedPasses: reply.passes } : {}),
   };
   // A refused response is refused whole: the lines that survived a truncation are not more
   // trustworthy than the ones that did not, and the fact/memory/arc lines have no bound of their own.

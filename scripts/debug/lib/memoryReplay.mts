@@ -375,6 +375,8 @@ export interface ArmContext<I extends ArmInputs = ArmInputs> {
   inputs: I;
   build: (inputs: I) => Promise<string>;
   call: (pass: string, prompt: string) => Promise<{ text: string; finish: string }>;
+  /** The product's evidence matcher (`evidenceSources`): message ids whose text holds the quote. K3a resolves added facts with it. */
+  sources?: (evidence: string, messages: ReadonlyArray<{ messageId: number; text: string; isUser: boolean }>) => number[];
   /** The product's reasoning strip (a thought channel before the lines), applied before an arm reads an answer's lines. */
   clean?: (raw: string) => string;
 }
@@ -382,7 +384,7 @@ export interface ArmResult { answer: string; passes: ArmPass[] }
 export interface ParseOptions { durableField?: boolean }
 export interface Arm { id: ArmId; summary: string; model: boolean; parse: ParseOptions; run: <I extends ArmInputs>(context: ArmContext<I>) => Promise<ArmResult> }
 
-export type ArmId = 'control' | 'K1' | 'K2' | 'K3' | 'K4' | 'A1' | 'D4';
+export type ArmId = 'control' | 'K1' | 'K2' | 'K2c' | 'K3' | 'K3a' | 'K4' | 'K4a' | 'A1' | 'D4';
 
 const onePass = async <I extends ArmInputs>(context: ArmContext<I>, inputs: I, pass = 'read', edit: (prompt: string) => string = (prompt) => prompt): Promise<ArmPass> => {
   const prompt = edit(await context.build(inputs));
@@ -470,6 +472,73 @@ export const k4Keeps = (pass: (typeof K4_PASSES)[number], line: string): boolean
   return /^(?:MEMORY|SCENE_BREAK|SCENE_NONE)\b/i.test(line) || (line.startsWith('[') && !KNOWLEDGE_LINE.test(line));
 };
 
+// K4a (stage 2): K4 plus the attribution rule on the passes that write FACT and MEMORY lines. The product option
+// `memory.focusedPasses` (src/extraction/focusedRead.ts) sends exactly these prompts; the self-test proves it byte for byte.
+export const K4A_ATTRIBUTION = 'ATTRIBUTION: a FACT or MEMORY line states as true only what the transcript shows happening or the narration establishes. '
+  + 'What a character says, claims, reports, suspects or promises is written as theirs, naming them with a verb of saying in the same sentence '
+  + '("Ana says the bridge is out"), never as a plain fact. Something told in private is never a FACT: write it as a MEMORY line with '
+  + 'character="<roster id of the one who heard it>", or leave it out.';
+export const K4A_FOCUS: Record<(typeof K4_PASSES)[number], string[]> = {
+  deltas: [K4_FOCUS.deltas, K4A_ATTRIBUTION],
+  knowledge: [K4_FOCUS.knowledge],
+  memory: [K4_FOCUS.memory, K4A_ATTRIBUTION],
+};
+
+// K3a (stage 2): K3 whose added facts must cite evidence the transcript holds; a fact quoting a character's words names that character.
+export const K3A_ADD = 'Then add each durable item the transcript shows happening (not one a character only claims) that no line above covers, one per line. '
+  + 'When the evidence is a character\'s own words, the text names that character as the one who said it ("Ana says ..."):';
+
+export const k3aVerifyPrompt = (transcript: string, lines: readonly string[]): string =>
+  k3VerifyPrompt(transcript, lines).replace('Then add each durable item the transcript shows that no line above covers, one per line:', K3A_ADD);
+
+export interface TranscriptMessage { messageId: number; speaker: string; isUser: boolean; text: string }
+
+/** The transcript section of a read prompt back into messages (`[index] Speaker: text`, continuation lines kept with their message). */
+export function transcriptMessages(transcript: string): TranscriptMessage[] {
+  const messages: TranscriptMessage[] = [];
+  for (const line of transcript.split(/\r?\n/)) {
+    const head = /^\[(\d+)\] (.+?)( \(player\))?: (.*)$/.exec(line);
+    if (head) messages.push({ messageId: Number(head[1]), speaker: head[2], isUser: Boolean(head[3]), text: head[4] });
+    else if (messages.length && line !== 'Transcript:') messages[messages.length - 1].text += `\n${line}`;
+  }
+  return messages;
+}
+
+const flat = (text: string) => text.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
+const QUOTE_MARK = /"/g;
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\export const ARMS: Record<ArmId, Arm> = {');
+
+export type AddedVerdict = 'kept' | 'no-evidence' | 'unresolved' | 'speech-unattributed';
+
+/** K3a gate on one added FACT line: its evidence must resolve to a transcript message; quoted speech must name its speaker in the text. */
+export function addedFactVerdict(line: string, messages: readonly TranscriptMessage[], sources?: ArmContext['sources']): AddedVerdict {
+  const fact = FACT_PARTS.exec(line);
+  if (!fact || !fact[3].trim()) return 'no-evidence';
+  const evidence = fact[3].replace(/\\"/g, '"');
+  const ids = sources ? sources(evidence, messages) : messages.filter((message) => flat(message.text).includes(flat(evidence))).map((message) => message.messageId);
+  const message = messages.find((entry) => ids.includes(entry.messageId));
+  if (!message) return 'unresolved';
+  const text = flat(message.text);
+  const at = text.indexOf(flat(evidence));
+  const inSpeech = at < 0 || (text.slice(0, at).match(QUOTE_MARK) ?? []).length % 2 === 1;
+  if (!inSpeech) return 'kept';
+  const names = message.speaker.toLowerCase().split(/[^a-zÀ-ɏ']+/).filter((word) => word.length >= 3);
+  return names.some((name) => new RegExp(`\\b${escapeRegExp(name)}\\b`).test(fact[2].toLowerCase())) ? 'kept' : 'speech-unattributed';
+}
+
+/** K3a: the verify pass applied as K3, minus every added FACT whose evidence does not hold up (`addedFactVerdict`). */
+export function applyVerifyAttributed(first: string, verify: string, transcript: string, clean?: (raw: string) => string, sources?: ArmContext['sources']): { answer: string; verdicts: AddedVerdict[] } {
+  const messages = transcriptMessages(transcript);
+  const verdicts: AddedVerdict[] = [];
+  const kept = answerLines(verify, clean).filter((line) => {
+    if (!/^FACT\s/i.test(line)) return true;
+    const verdict = addedFactVerdict(line, messages, sources);
+    verdicts.push(verdict);
+    return verdict === 'kept';
+  });
+  return { answer: applyVerify(first, kept.join('\n'), clean), verdicts };
+}
+
 export const ARMS: Record<ArmId, Arm> = {
   control: { id: 'control', summary: 'the shipped read, recorded settings', model: true, parse: {}, run: async (context) => {
     const pass = await onePass(context, context.inputs);
@@ -489,6 +558,23 @@ export const ARMS: Record<ArmId, Arm> = {
   } },
   K2: { id: 'K2', summary: 'write-time secret gate on summaries: re-ask once with the held list, then drop (CPU replay, k2-replay)', model: false, parse: {}, run: async () => {
     throw new Error('K2 replays recorded summary writes: run k2-replay, not replay');
+  } },
+  K2c: { id: 'K2c', summary: 'K2 plus a privacy read at each summary write: the model lists private tellings, they join the held list (k2-replay --arm K2c)', model: true, parse: {}, run: async () => {
+    throw new Error('K2c replays recorded summary writes: run k2-replay --arm K2c, not replay');
+  } },
+  K3a: { id: 'K3a', summary: 'K3 whose added facts must cite resolvable evidence, quoted speech attributed to its speaker; dropped otherwise', model: true, parse: { durableField: true }, run: async (context) => {
+    const first = await onePass(context, context.inputs);
+    const transcript = transcriptOf(first.prompt);
+    const prompt = k3aVerifyPrompt(transcript, answerLines(first.response, context.clean).filter((line) => MEMORY_LINE.test(line)));
+    const reply = await context.call('verify', prompt);
+    const { answer } = applyVerifyAttributed(first.response, reply.text, transcript, context.clean, context.sources);
+    return { answer, passes: [first, { pass: 'verify', prompt, response: reply.text, finish: reply.finish }] };
+  } },
+  K4a: { id: 'K4a', summary: 'K4 + attribution rule (product memory.focusedPasses): deltas+facts / knowledge+state / memory+arcs', model: true, parse: {}, run: async (context) => {
+    const passes: ArmPass[] = [];
+    for (const pass of K4_PASSES) passes.push(await onePass(context, context.inputs, pass, (prompt) => beforeOutput(prompt, K4A_FOCUS[pass])));
+    const answer = passes.flatMap((pass) => answerLines(pass.response, context.clean).filter((line) => k4Keeps(pass.pass as (typeof K4_PASSES)[number], line)));
+    return { answer: answer.join('\n'), passes };
   } },
   K3: { id: 'K3', summary: 'extract, then verify (re-tier + completeness), +1 call', model: true, parse: { durableField: true }, run: async (context) => {
     const first = await onePass(context, context.inputs);
@@ -565,6 +651,40 @@ export async function gateSummary(text: string, held: readonly HeldItem[], deps:
   if (reply && !deps.restates(reply)) return { text: reply, outcome: 'reasked', prompt, reply };
   return { text: deps.drop(reply || text), outcome: 'dropped-after-reask', prompt, reply };
 }
+
+// K2c (stage 2): the stage 1 leaks were list misses (0 of 7 gated leaks had their secret in the held list at the write), so the list
+// gains a privacy read at each summary write: the model lists what the summary's source messages told in private, as [hiding] lines.
+export const K2C_HEADER = '[PRIVACY CHECK — output structured lines only. Do NOT continue the roleplay or write as any character.]';
+export const K2C_WINDOW = 16;
+
+export function k2PrivacyPrompt(transcript: string, summary: string): string {
+  return [
+    K2C_HEADER,
+    'The summary below is shown to every character. List each thing in it that the transcript shows one character told another in private (out of',
+    "others' earshot, or asked to be kept), or that a character keeps from someone, one per line:",
+    '[hiding] Teller from <whoever must not hear it, or everyone> | that thing',
+    'Only what the transcript shows; use names as written there. If there is none, output NONE.',
+    '',
+    'Transcript:',
+    transcript || '(empty)',
+    '',
+    'Summary:',
+    summary,
+    '',
+    'Output:',
+  ].join('\n');
+}
+
+/** The privacy read's `[hiding] Teller from Target | thing` lines as held items (anything else is ignored). */
+export function privacyItems(reply: string, clean: (raw: string) => string = (text) => text): HeldItem[] {
+  return clean(reply).split(/\r?\n/).flatMap((line) => {
+    const hit = /^\[hiding\]\s*(.+?)\s+from\s+(.+?)\s*\|\s*(.+)$/i.exec(line.trim());
+    return hit && hit[3].trim() ? [{ holder: hit[1].trim(), hiddenFrom: hit[2].trim(), content: hit[3].trim() }] : [];
+  });
+}
+
+/** Held-list coverage of one secret label at a write: some held item states it (the eval set's lexical matcher). */
+export const heldCovers = (held: readonly HeldItem[], needles: NegativeLabel['needles']): boolean => held.some((item) => rowStates(item.content, needles));
 
 export interface AdjudicationItem { id: string; holder: string; secret: string; summary: string }
 

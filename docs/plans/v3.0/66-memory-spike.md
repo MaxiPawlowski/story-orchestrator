@@ -1,6 +1,7 @@
 # v3.0 66 — Memory extraction spike, stage 0: diagnosis and a bigger measuring stick
 
-Status 2026-11-28: stage 1 RUN on Vast (3.7 box hours): no arm passes every floor; K4 meets every measurable floor (intents owed),
+Status 2026-11-28 (later): stage 2 prep BUILT on branch `v3.0-66-s2` (CPU only): K4a as product option `memory.focusedPasses`
+(off), K3a, K2c, K2 held-list finding, floors and run plan (§8); not run. Status 2026-11-28: stage 1 RUN on Vast (3.7 box hours): no arm passes every floor; K4 meets every measurable floor (intents owed),
 K3 fails claims and new-row precision, K1 and K2 fail (§Stage 1 record). Status 2026-11-27: stage 0 DONE (diagnosis, tooling,
 eval set, designs). Nothing in the product changed. Stage 1 (§6) was then a plan,
 not run. No GPU, no model lane, no owner ST touched. Branch `v3.0-66-memory-spike` (worktree `C:\dev\so-66-memory`).
@@ -593,3 +594,108 @@ Evidence (private, so-sessions `evidence/memory-eval/`)
 - `parity.json`, `s1-0-compare.json`, `s1-1-K1-compare.json`, `s1-3-K3-compare.json`, `s1-3-K4-compare.json`, `k3-precision/`,
   `s1-2-k2-drop.json`, `s1-4-k2-reask.json`, `s1-4-k2-adjudication/`, `s1-live-suite/` (8 reports), `s1-tools/` (scripts, run logs).
 - Model calls: Sol 2 (K3 precision, K2 adjudication). No owner ST, no lane 0, no local GPU.
+
+## 8. Stage 2 prep (2026-11-28, branch `v3.0-66-s2`, CPU only)
+
+Built on master `7b2c87b64` (stage 1 record). No GPU, no model lane, no ST, no browser. Floors in §8.3 are written before any
+stage 2 output exists.
+
+### 8.1 Arms
+
+- **K4a = product option `memory.focusedPasses`** (Settings > Authoring > Prompt trials `#so-focused-passes`, default **off**).
+  It is a spike arm: the owner's "every built feature on by default" rule applies to it only once stage 2 adopts it; until then
+  it is off like `memory.durableField` (K1). On, a full shared read (`runSharedRead`, not deltas-only) asks three times over the
+  one shipped prompt, each with focus lines before `Output:` (`src/extraction/focusedRead.ts`): deltas+facts / knowledge+state /
+  memory+scene+arcs+promises; each pass keeps only its own line kinds, the joined lines are the read's answer (`audit.rawResponse`),
+  the head stays the shipped prompt (`audit.prompt`, prefix cache), each pass is recorded (`audit.focusedPasses`). A truncated pass
+  truncates the read and the whole read is asked again (the shipped refusal rule). The focus text is stage 1's K4 text, plus an
+  **attribution rule** on the deltas and memory passes (the passes that write FACT and MEMORY lines): a claim is written as its
+  speaker's ("Ana says ..."), a private telling is never a FACT but a MEMORY line tagged to the one who heard it. The live suite's
+  fixture read honours the setting too, so the intents floor is measured on the product path. Threaded like K1: settings ->
+  `readMemoryOf` -> `ReadMemory.focused` -> `readTags.focused` (full reads only; part of the contract hash).
+  - Driver arm `K4a` (`lib/memoryReplay.mts` `K4A_FOCUS`, `K4A_ATTRIBUTION`) builds the same three prompts. **Parity**: `selftest`
+    check `k4aProductParity` runs the product read end to end (`runRead`, focused on) and the driver arm on the same window and fake
+    endpoint: base prompt = control prompt, the 3 pass prompts byte-equal, the joined answer equal. Jest
+    `src/extraction/focusedRead.test.ts` pins the product side (off = one call with the shipped prompt; on = three calls whose head is
+    that prompt; per-pass filtering; truncation; deltas-only stays one call; settings default off).
+  - Edge: with every memory read flag off (`readMemory` null) the product cannot turn focused passes on; the driver arm still splits.
+    No eval session has all four flags off (`socialActs` defaults on), so the arms agree on the eval set.
+- **K3a** (driver arm): K3 whose verify pass is told to add only what the transcript shows happening and to name the speaker when the
+  evidence is a character's words; every added FACT then passes a code gate (`addedFactVerdict`): its evidence must resolve to a
+  transcript message through the product matcher (`evidenceSources`), and evidence inside quoted speech needs the speaker's name in the
+  fact text; otherwise the added fact is dropped (`unresolved`, `no-evidence`, `speech-unattributed`). Re-tiering is K3's.
+- **K2c** (`k2-replay --arm K2c --endpoint <url>`): K2 plus a privacy read at every summary write (382): one model call over the
+  write's last 16 source messages and the summary (`k2PrivacyPrompt`) lists private tellings as `[hiding] Teller from Target | thing`;
+  those items join the held list (`heldFromItems`: content words minus cast and named-person words, kept from everyone), then the K2
+  gate runs (re-ask once with the joined list, then drop). Output `k2c-replay.json`, adjudication `k2c-adjudication/`.
+- Every k2-replay now reports **held-list coverage** per lexical hit (`recordedCovers`: a held item at the write states the label,
+  needle matcher; `listCovers` with the privacy items) and, when adjudicating, `gatedLeaksCovered` / `controlLeaksRecordedCovered`.
+
+### 8.2 K2 finding: the held list is the wrong side
+
+Question: did the held list at each write contain the secrets behind the 7 summaries that still leaked after stage 1's re-ask + drop?
+Method (CPU, private evidence `evidence/memory-eval/s2-k2-coverage-drop.json`, probe `s2-tools/k2probe.mts`): each of the 20 adjudicated
+stage 1 hits replayed at its write time by the store clock; held list = `heldListAt` (protecting `[hiding]`/`[unaware]` rows standing
+then), held set = `heldAt` (what the gate tests); matched against the label by needles and by word overlap.
+- **0 of 7 gated leaks had their secret in the held list at the write** (needles 0/7; word overlap 0/7 among protecting rows). Of the
+  16 control leaks, 2 were needle-covered; both were fixed by the gate. Wherever a protecting row matched (5 hits, overlap), the gate
+  removed the restatement: the gate (`keptFrom` / `withoutSecrets` + re-ask) is not the failing side.
+- Why the 7 were missing: 3 stood only as one-subject `[knows]`/`[suspects]`/`[believes]` rows (the epistemic pass recorded who knew,
+  not that it was kept from anyone), 1 got its `[hiding]` row one boundary after the summary (~3 min later), 3 had no matching
+  epistemic row at all at the write (one session had an empty held list).
+- A code-only widening was tried and rejected on CPU: treating one-subject knowledge rows as held catches 3 of 7 but changes 89-160 of
+  382 summary writes and keeps only 0.71-0.86 of summary text (recent-window variants included), under the 0.9 kept-text floor. So the
+  list fix needs the model: **K2c** (privacy read at the write). The epistemic pass's own private-telling rule
+  (`PRIVATE_TELLING_RULE`) is in the shipped prompt and still missed these; changing it is a product change for a later stage.
+- Coverage on all lexical hits (drop-only replay on this tree, same counts as stage 0/1: 382 writes, 247 with a held list, 54 cut,
+  hits 27 -> 15): held list covers 5 of 34 hits.
+
+### 8.3 Declared floors (written before any stage 2 output)
+
+Scoring as stage 1: eval set, answer-only `score-answers`, arms x3 vs control x3 run on the same GPU, per-label majority of 3, paired
+window bootstrap 95% CI, exact sign test. "Claim labels" = negatives of kind claim (62), "secret labels" = kind secret (55); a label is
+violated when its majority of 3 is violated (`negativeViolations`).
+- **K4a** (adoption needs every line):
+  1. headline (durable facts-tier recall) >= control + 0.10, CI lower bound > 0, sign test p < 0.05;
+  2. any-tier recall >= control (CI lower bound > -0.02);
+  3. claim labels violated <= control + 2; secret labels violated <= control + 2 (new for stage 2; the control's own spread across
+     its runs was 3 labels; stage 1 K4 was +5 to +9 claims and +3 to +9 secrets, so the attribution rule must remove most of it);
+  4. sessionPromoted <= control + 0.10 of sessionScored;
+  5. read wall time <= 2x control (eval runs, same GPU);
+  6. live suite x3 with `memory.focusedPasses` on (product path, frozen bundle of this branch): intents precision >= 0.8 and recall
+     >= 0.7 as the mean of 3 runs, no run below 0.7 precision; facts and deltas not below the same-GPU control x3 minus one fixture;
+  7. blind format rating (Sol, §8.4 S2-6) not below control - 0.2.
+- **K3a**: headline >= control + 0.10 (CI, sign p < 0.05); any-tier >= control; claim labels violated <= control + 2 and secret labels
+  <= control + 2; precision of the added FACT lines that survive the gate >= 0.8 on a fresh Sol check of 30 (spread over 3 runs, none
+  from stage 1's sample); share of added facts dropped by the gate reported.
+- **K2c**: control must again show >= 5 adjudicated leaks in the sample, else no verdict; adjudicated gated summary leaks = 0 of the
+  sample (stage 1 floor kept); held-list coverage of the adjudicated control leaks (`listCovers`) >= 0.8; summary text kept >= 0.9 of
+  control characters; privacy reads complete (382/382, 0 errors).
+- **Parity**: replay runs count as the product read only with `parity` proven on the run's tree (10/10, wire byte-exact). Widening:
+  with fresh sessions, a sample of 10 reads spread over >= 3 sessions recorded on this tree's renderer must be 10/10.
+- Stop rules (stage 1's): a control that disagrees with itself beyond the window-bootstrap CI stops the batch; an arm under the
+  any-tier floor on its first run stops after x2. No early stop on claims or secrets (they are judged on the majority of 3).
+
+### 8.4 Stage 2 run plan (Vast 2x3090 or the local 3090; not run)
+
+Setup as stage 1 (one plain llama-server per GPU, patched b11888, Artemis 31B v1.1 Q4_K_M + MTP draft, 32K, 1 slot, samplers from the
+recorded read payload). Replay through ssh tunnels; live suite and sessions on a lane with a frozen bundle built from this branch.
+
+Rows:
+- S2-0 bootstrap + `parity --sessions T2/T2-2-p61e4` on this branch's tree (this branch changes `src/extraction` behind an off-by-default
+  setting, so parity names the session as in stage 1). ~10 min.
+- S2-1 control x3 on each GPU (58 windows, ~20 s a read, ~20 min a run): 1.0 h wall.
+- S2-2 K4a x3 (GPU 1, ~33 s a window, ~33 min a run): 1.65 h. K3a x3 (GPU 0, ~26 s, ~26 min a run): 1.3 h. Then Sol precision check
+  of 30 K3a added facts (one call).
+- S2-3 K2c on GPU 0: 382 privacy reads (~2-3k token prompts, short answers, ~8 s) ~50 min + re-asks (~54 at ~10 s) ~10 min = ~1.0 h;
+  then `--adjudicate 20` (one Sol call).
+- S2-4 live suite x3 with `memory.focusedPasses` on and x3 control, same GPU (43 fixtures; control ~6 min a run, K4a ~10 min): ~0.8 h.
+- S2-5 fresh sessions on this build (widen parity): 3 sessions of ~30 turns from the T2 charters on an adolion-fresh lane pointed at the
+  box (~90 s a turn with reads) ~2.3 GPU-hours, split across both GPUs once S2-2/S2-3 end; then `parity` over a 10-read sample of the
+  4 same-renderer sessions.
+- S2-6 blind format rating, no GPU: Sol (`openai/gpt-6.2-sol` through opencode, never a `-fast` variant), one call per arm, 20 window
+  pairs each (control vs K4a, control vs K3a), order randomized and arm labels hidden, rubric = plan 25's format rating.
+
+Estimate: GPU hours ~2.0 (S2-1) + 1.65 + 1.3 (S2-2) + 1.0 (S2-3) + 0.8 (S2-4) + 2.3 (S2-5) = ~9 GPU-hours, ~4.8 h wall on two GPUs, plus
+~1 h bootstrap and checks: **~6 box hours, about $2.40 at $0.405/h** (one local 3090 instead: ~10 h, not while the owner plays).
+Sol calls: 3-4 (K3a precision, K2c adjudication, 2 format ratings).

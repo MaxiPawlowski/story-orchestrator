@@ -245,6 +245,10 @@ export const SETTING_COPY_TOOLS = {
   "memory.relationRows": copy("Relations with several partners (trial)",
     "The story read may record standing relations between two named people or things; one can hold a relation to several others, an ended one "
       + "stays as history, opposites are queued as a conflict. Not rated yet."),
+  "memory.focusedPasses": copy("Three focused story reads (trial, off)",
+    "The story read asks three times over the same prompt, each time for one kind of line: changes and facts, who knows what, then memories and arcs; "
+      + "fact and memory lines must name who said a claim, and a private telling stays with the one who heard it. Three model calls a read (about 1.65x the read "
+      + "time with the prompt cache). Off until the memory spike measures it. Not rated yet."),
   "memory.durableField": copy("Durable or session on every memory (trial, off)",
     "The story read marks each memory durable=yes or durable=no (would a character need it in a later chapter?) and that mark, not the memory's type, "
       + "decides whether it is kept with the lasting facts. Off until the memory spike measures it. Not rated yet."),

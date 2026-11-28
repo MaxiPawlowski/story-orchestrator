@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ARMS, armOf, complete, promptParity, promptSections, wirePrompt, wireTemplate, type FetchLike, type RecordedSession } from './memoryReplay.mts';
+import { ARMS, armOf, complete, K3A_ADD, K4A_ATTRIBUTION, privacyItems, promptParity, promptSections, wirePrompt, wireTemplate, type FetchLike, type RecordedSession } from './memoryReplay.mts';
 import { loadProduct, type ReadInputs } from './memoryReplayProduct.mts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -83,6 +83,13 @@ export async function selfTest() {
   const k1 = await armOf('K1').run(context);
   const k3 = await armOf('K3').run(context);
   const k4 = await armOf('K4').run(context);
+  const k4a = await armOf('K4a').run(context);
+  const k3a = await armOf('K3a').run({ ...context, sources: product.sources });
+  const productPrompts: string[] = [];
+  const focusedInputs = { ...windowInputs, readMemory: { ...(windowInputs.readMemory as NonNullable<typeof windowInputs.readMemory>), focused: true } };
+  const productK4 = await product.runRead(focusedInputs, (prompt) => { productPrompts.push(prompt); return complete('http://fake:1', template as never, prompt, fake); });
+  const items = privacyItems('[hiding] Mara from everyone | the cellar key hangs on the hook behind the barrel\nNONE');
+  const privacyHeld = product.heldFromItems(session, items);
   const rows = product.parseRows(control.answer);
   const durableRows = product.parseRows('MEMORY type=scene durable=yes importance=2 expiration=session text="The cellar door is now open." evidence="x"', { durableField: true });
   const typeRows = product.parseRows('MEMORY type=scene durable=yes importance=2 expiration=session text="The cellar door is now open." evidence="x"');
@@ -101,6 +108,12 @@ export async function selfTest() {
     durableFieldFilesFacts: durableRows[0]?.tier === 'facts' && typeRows[0]?.tier === 'session_details',
     k3VerifyPass: k3.passes.length === 2 && k3.passes[1].prompt.startsWith('[MEMORY CHECK') && k3.passes[1].prompt.includes('[m1] FACT'),
     k4ThreePasses: k4.passes.map((pass) => pass.pass).join(',') === 'deltas,knowledge,memory' && k4.passes.every((pass) => pass.prompt.includes('THIS PASS:')),
+    k4aProductParity: productK4.prompt === control.passes[0].prompt && productPrompts.length === 3 && productPrompts.every((prompt, at) => prompt === k4a.passes[at].prompt)
+      && productK4.answer === k4a.answer && productK4.passes.map((pass) => pass.pass).join(',') === 'deltas,knowledge,memory',
+    k4aAttribution: k4a.passes.map((pass) => pass.prompt.includes(K4A_ATTRIBUTION)).join(',') === 'true,false,true' && !k4.passes.some((pass) => pass.prompt.includes(K4A_ATTRIBUTION)),
+    k3aVerifyPass: k3a.passes.length === 2 && k3a.passes[1].prompt.includes(K3A_ADD) && k3a.answer.includes('brass key'),
+    k2cPrivacyHeld: items.length === 1 && privacyHeld.length === 1 && product.keptFrom('Mara hides the cellar key on the hook behind the barrel.', privacyHeld as never[], null)
+      && !product.keptFrom('Max walks to the door.', privacyHeld as never[], null),
   };
   return { ok: Object.entries(checks).every(([key, value]) => key === 'diverging' || value === true), checks };
 }

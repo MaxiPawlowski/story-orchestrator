@@ -210,6 +210,7 @@ export interface MemoryRuntimeSettings {
   socialActs?: boolean;
   copierFilter?: boolean;
   durableField?: boolean;
+  focusedPasses?: boolean;
   chapters?: Partial<ChapterSettings>;
 }
 

@@ -16,7 +16,8 @@ stage 1 Vast spend on 2026-11-28.
 - **Stage 0, diagnosis** (DONE 2026-11-27/28, CPU only): miss taxonomy, a bigger private eval set, replay driver, real arms.
 - **Stage 1, measure arms on the real model** (DONE 2026-11-28, Vast 62882574, 2x3090, 3.7 box hours): rows S1-0..S1-5, plan §6.
   No arm passed every declared floor; K4 passed every floor stage 1 can measure (its intents floor needs a product build).
-- **Stage 2, adopt** (NOT STARTED): the winning arm (if any) as a product default, blind Sol rating, live suite x2, guide update.
+- **Stage 2, adopt** (PREP BUILT 2026-11-28, CPU only, branch `v3.0-66-s2`; not run): K4a as product option `memory.focusedPasses`
+  (off), K3a, K2c, K2 held-list finding, declared floors and run plan (66 §8). Box rows wait for a GPU slot.
 
 ## Status table
 
@@ -33,7 +34,9 @@ stage 1 Vast spend on 2026-11-28.
 | K2 secret gate on summaries | CPU replay done: 54 of 247 writes cut; Sol: 14/20 control summaries leak, 5 still leak after drop | 66 §6.2 |
 | Owner questions 1-4 | decided by Claude for the owner 2026-11-28 | 66 §6.2 |
 | Stage 1 rows | done 2026-11-28: control stable; K1 FAIL (stopped x2); K3 FAIL (claims, new-row precision) despite +0.22; K4 measurable floors met (+0.14 headline, +0.12 any tier), intents floor owed; K2 re-ask FAIL (7/20 still leak); A1 = the intents12 cause, D4 neutral | §Stage 1 run log below, 66 §Stage 1 record |
-| Stage 2 | not started | — |
+| Stage 2 prep | built (CPU): K4a product option (off) with attribution rule, product = driver proven by selftest; K3a; K2c; floors declared | 66 §8, §Stage 2 run log below |
+| K2 held-list coverage | done: 0 of 7 gated leaks had their secret in the held list at the write; gate removes what the list holds | 66 §8.2 |
+| Stage 2 rows | not run (~6 box hours planned) | 66 §8.4 |
 
 ## Timeline
 
@@ -73,7 +76,8 @@ Floors and stop rules: 66 §5 and §6, declared before any stage 1 output.
 ## Commits and branches
 
 - Merged: `27d66d349` (stage 0), `e74deaade` (replay), `d7e617fcf` (arms).
-- Unmerged: `v3.0-66-s1` (stage 1 record and this log; docs only, no code change).
+- Merged: `7b2c87b64` (stage 1 record).
+- Unmerged: `v3.0-66-s2` (stage 2 prep: K4a product option, K3a/K2c driver arms, coverage, floors, plan).
 
 ## Evidence (private, so-sessions `evidence/memory-eval/`)
 
@@ -173,9 +177,24 @@ Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline r
 - Totals: 17 complete eval-window runs (986 windows answered, 0 errors; plus 1 killed partial), 8 live-suite runs, 1 K2 re-ask replay, 2 Sol calls.
   Box hours 3.7 (08:10-11:53 UTC). Archived to so-sessions commit `7fa11bbec` (`evidence/memory-eval/` + lane 57 run evidence under `evidence/phase-c/memory-s1/`).
 
+## Stage 2 run log
+
+Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline recall with CI, claim/secret labels violated, stop-rule events.
+
+- 2026-11-28, prep (CPU, branch `v3.0-66-s2` from master `7b2c87b64`, worktree `C:\dev\so-66-s2`): K4a built as product option
+  `memory.focusedPasses` (default off; the three stage 1 K4 passes plus an attribution rule on the FACT/MEMORY passes); driver arms
+  `K4a`, `K3a`, `K2c`. `selftest` 18/18 incl. `k4aProductParity` (product read with the option on = driver K4a: 3 pass prompts and
+  joined answer byte-equal). Fake-endpoint plumbing: K4a and K3a 4 windows each (12 and 8 prompts; K3a dropped the fake's unresolved
+  fact), score-answers ran (incomplete by design); K2c 382 privacy reads + 54 re-asks; plumbing runs deleted.
+- 2026-11-28, K2 coverage (CPU): drop-only replay on this tree reproduces stage 0/1 (382 writes, 247 with a held list, 54 cut,
+  secret-label hits 27 -> 15); held list covers 5 of 34 lexical hits. Joined with the stage 1 adjudication (20 hits): 0 of 7 gated
+  leaks covered at their write (3 only as one-subject knowledge rows, 1 tagged `[hiding]` one boundary later, 3 with no matching
+  epistemic row); 2 of 16 control leaks covered, both fixed by the gate. One-subject widening rejected on CPU: 89-160 of 382 writes
+  changed, kept text 0.71-0.86 (< 0.9). Evidence `evidence/memory-eval/s2-k2-coverage-drop.json`, `s2-tools/`.
+
 ## Open
 
-- Stage 2 decision: no arm passed every floor. Candidate: K4 as a product option behind a switch, then the live suite x3 for
+- Stage 2 box rows (66 §8.4, ~6 box hours): waiting for a GPU slot. Stage 2 decision: no arm passed every floor. Candidate: K4 as a product option behind a switch, then the live suite x3 for
   its intents floor and a claim-attribution check (K3 and K4 both triple unattributed-claim violations). K3 needs its added-fact
   precision (0.73) and claims fixed before a rerun. K2 needs held-list coverage (7/20 still leak) before a rerun.
 - Owner: the ~0.02 GPU 1 offset against GPU 0 in the control repeat (S1-1 note) was not treated as an environment stop.

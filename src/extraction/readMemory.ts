@@ -11,6 +11,7 @@ export interface ReadMemory {
   relations: boolean;
   acts: boolean;
   durable?: boolean;
+  focused?: boolean;
 }
 
 export interface ReadMemoryParts {
@@ -31,6 +32,7 @@ export function readMemoryParts(memory: ReadMemory | null | undefined, window: S
     ...(full && memory.keys ? { keys: true } : {}),
     ...(full && memory.relations && options.capable ? { relations: true } : {}),
     ...(full && memory.durable ? { durable: true } : {}),
+    ...(full && memory.focused ? { focused: true } : {}),
     ...(memory.acts && scope.some((entry) => entry.key.startsWith("rel_")) ? { acts: true } : {}),
   };
   return { contract: { ...(set ? { neighbours: [set.section] } : {}), ...(Object.keys(tags).length ? { readTags: tags } : {}) }, rows: set?.rows ?? null };

@@ -22,6 +22,16 @@ export const READ_CONTRACT_FEATURES: readonly Feature[] = [
     settings: ["memory.readKeys"], doc: "player/memory.md", status: "shipped", needs: ["story"],
   },
   {
+    id: "focused-passes", name: "Three focused story reads", area: "memory", audience: "author",
+    oneLine: "The story read asks three times over the same prompt, each time for one kind of line, and names who said every claim.",
+    what: "One pass writes changes and facts, one who knows what and what people want, one memories, scene breaks and arcs. Each pass keeps only its own lines; "
+      + "the prompt head is the same, so the prompt cache serves passes two and three. Fact and memory lines must attribute a claim to the one who made it, and "
+      + "a private telling goes to the one who heard it. Three model calls a read (about 1.65x the read time). Off by default until the memory spike measures it "
+      + "(a spike arm: on by default only once adopted). Not rated yet.",
+    where: settingsAt("#so-focused-passes", "Authoring › Prompt trials"),
+    settings: ["memory.focusedPasses"], doc: "player/memory.md", status: "shipped", needs: ["story"],
+  },
+  {
     id: "durable-field", name: "Durable or session on every memory", area: "memory", audience: "author",
     oneLine: "The story read marks every memory durable=yes or durable=no, and that mark decides whether it is kept with the lasting facts.",
     what: "A MEMORY line carries durable=yes when a character would need it in a later chapter (a bond, a promise, an injury, a secret learned) and durable=no "

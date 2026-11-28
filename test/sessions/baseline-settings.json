@@ -111,6 +111,7 @@
       "relationRows": true,
       "socialActs": true,
       "durableField": false,
+      "focusedPasses": false,
       "injectionDepths": {
         "facts": 4,
         "session_details": 3,

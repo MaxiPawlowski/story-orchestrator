@@ -4,6 +4,7 @@ import type { ContextLimit } from "./inputBudget";
 import type { WindowForm } from "./windowHygiene";
 import type { OpenPromiseRef } from "@memory/promises/types";
 import type { WitnessAudit } from "@memory/witness/types";
+import type { FocusedPassRecord } from "./focusedRead";
 
 export type { OpenPromiseRef };
 
@@ -85,6 +86,7 @@ export interface ReadTagOptions {
   relations?: boolean;
   acts?: boolean;
   durable?: boolean;
+  focused?: boolean;
 }
 
 export interface ReadCastMember {
@@ -164,6 +166,7 @@ export interface SharedReadAudit {
   reask?: { keys: string[]; rawResponse: string; accepted: string[] };
   promiseLines?: string[];
   witness?: WitnessAudit;
+  focusedPasses?: FocusedPassRecord[];
 }
 
 export interface ReadBudgetRecord {

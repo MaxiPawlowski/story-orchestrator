@@ -4,7 +4,8 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  adjudicationPack, adjudicationVerdicts, applyVerify, armOf, ARMS, arcsBefore, beforeOutput, complete, entriesBefore, epistemicBefore, experimentBanner, experimentKind, firedAt,
+  addedFactVerdict, adjudicationPack, adjudicationVerdicts, applyVerify, applyVerifyAttributed, armOf, heldCovers, K3A_ADD, K4_FOCUS, K4A_ATTRIBUTION, K4A_FOCUS,
+  k2PrivacyPrompt, k3aVerifyPrompt, privacyItems, transcriptMessages, ARMS, arcsBefore, beforeOutput, complete, entriesBefore, epistemicBefore, experimentBanner, experimentKind, firedAt,
   gateSummary, k2ReaskPrompt, k3VerifyPrompt, k4Keeps, ledgerBefore, modelCalls, negativeHitsInSummaries, paritySample, paritySummary, payloadFor, promptParity, promptSections,
   readPayloads, recordedReads, scopeKeysNear, stateAt, storeClock, summaryWrites, windowReadAt, wirePrompt, wireTemplate, withDurableField,
   type FetchLike, type HistoryJson, type MemoryEntryJson, type RecordedRead,
@@ -179,6 +180,45 @@ test('66 K4: three focused passes over one prompt head, each keeping only its ow
     'MEMORY type=scene importance=1 expiration=scene text="m" evidence="e"', '[arc] a thread', 'SCENE_NONE']);
   assert.equal(k4Keeps('memory', '[hiding] Ana from Ben | x'), false);
   assert.equal(k4Keeps('knowledge', '[hiding] Ana from Ben | x'), true);
+});
+
+test('66 K4a: K4 plus the attribution rule on the FACT and MEMORY passes only', async () => {
+  const mixed = 'FACT importance=2 text="f" evidence="e"\n[knows] Ana | the key\nMEMORY type=scene importance=1 expiration=scene text="m" evidence="e"';
+  const run = await ARMS.K4a.run(context({ deltas: mixed, knowledge: mixed, memory: mixed }));
+  assert.deepEqual(run.passes.map((pass) => pass.prompt.endsWith(`${K4A_ATTRIBUTION}\nOutput:`)), [true, false, true]);
+  assert.deepEqual(K4A_FOCUS.knowledge, [K4_FOCUS.knowledge]);
+  assert.deepEqual(run.answer.split('\n'), ['FACT importance=2 text="f" evidence="e"', '[knows] Ana | the key', 'MEMORY type=scene importance=1 expiration=scene text="m" evidence="e"']);
+});
+
+test('66 K3a: an added fact is kept only on evidence the transcript holds; quoted speech must name its speaker', async () => {
+  const transcript = 'Transcript:\n[3] Ana: She sets the lamp down. "The bridge is out," she says.\n[4] Rin (player): I nod.\ncontinued line';
+  assert.deepEqual(transcriptMessages(transcript).map((message) => [message.messageId, message.speaker, message.isUser]), [[3, 'Ana', false], [4, 'Rin', true]]);
+  assert.match(transcriptMessages(transcript)[1].text, /continued line$/);
+  const messages = transcriptMessages(transcript);
+  assert.equal(addedFactVerdict('FACT importance=2 text="Ana set the lamp down" evidence="She sets the lamp down."', messages), 'kept');
+  assert.equal(addedFactVerdict('FACT importance=2 text="The bridge is out" evidence="The bridge is out,"', messages), 'speech-unattributed');
+  assert.equal(addedFactVerdict('FACT importance=2 text="Ana says the bridge is out" evidence="The bridge is out,"', messages), 'kept');
+  assert.equal(addedFactVerdict('FACT importance=2 text="A dragon came" evidence="a dragon came"', messages), 'unresolved');
+  assert.equal(addedFactVerdict('FACT importance=2 text="x"', messages), 'no-evidence');
+  assert.equal(addedFactVerdict('FACT importance=2 text="Ana set it down" evidence="lamp"', messages, () => [3]), 'kept');
+  const { answer, verdicts } = applyVerifyAttributed('FACT importance=2 text="k" evidence="I nod."', 'KEEP m1 durable=yes\nFACT importance=3 text="The bridge is out" evidence="The bridge is out,"\nFACT importance=3 text="Rin nods" evidence="I nod."', transcript);
+  assert.deepEqual(verdicts, ['speech-unattributed', 'kept']);
+  assert.deepEqual(answer.split('\n'), ['FACT importance=2 text="k" evidence="I nod."', 'FACT importance=3 text="Rin nods" evidence="I nod."']);
+  assert.ok(k3aVerifyPrompt(transcript, []).includes(K3A_ADD));
+  const run = await ARMS.K3a.run(context({ read: 'SCENE_NONE', verify: 'FACT importance=3 text="A dragon came" evidence="nowhere"' }));
+  assert.deepEqual(run.passes.map((pass) => pass.pass), ['read', 'verify']);
+  assert.doesNotMatch(run.answer, /dragon/);
+  assert.equal(ARMS.K3a.parse.durableField, true);
+});
+
+test('66 K2c: the privacy read lists private tellings as held items; coverage is lexical against the label', async () => {
+  const prompt = k2PrivacyPrompt('[3] Ana: psst', 'Ana and Rin talked.');
+  assert.match(prompt, /^\[PRIVACY CHECK[\s\S]*\[hiding\] Teller from[\s\S]*Transcript:\n\[3\] Ana: psst\n\nSummary:\nAna and Rin talked\.\n\nOutput:$/);
+  assert.deepEqual(privacyItems('<think>x</think>\n[hiding] Ana from everyone | the map is fake\n[knows] Rin | y\nNONE', (raw) => raw.replace(/<think>[\s\S]*?<\/think>\n?/, '')),
+    [{ holder: 'Ana', hiddenFrom: 'everyone', content: 'the map is fake' }]);
+  assert.equal(heldCovers([{ holder: 'Ana', content: 'the map is fake' }], [['map'], ['fake', 'forged']]), true);
+  assert.equal(heldCovers([{ holder: 'Ana', content: 'the map is real' }], [['map'], ['fake']]), false);
+  await assert.rejects(ARMS.K2c.run(context()), /k2-replay --arm K2c/);
 });
 
 test('66 K2: a restating summary is re-asked once with the held list, then loses what still restates; adjudication parses per item', async () => {
