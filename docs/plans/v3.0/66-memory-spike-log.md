@@ -112,6 +112,20 @@ Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline r
   1/65; negatives violated 33. vs control GPU 0 (majority of 3): headline +0.060 [-0.016, +0.126], 30/15, sign p 0.036;
   any-tier -0.026 [-0.098, +0.025]. **Stop rule: K1 any-tier is under its floor (control - 0.02) on the first run, so K1 stops
   after x2** (r3 not run). K3 starts on GPU 0 when K1 r2 ends.
+- 2026-11-28 09:34-09:52 UTC, S1-1 K1 r2, GPU 0: headline 0.202 [0.156, 0.256]; any-tier 0.291; sessionPromoted 1/65; negatives
+  violated 31. vs control GPU 0: headline +0.052 [-0.023, +0.116], 28/15, sign p 0.066; any-tier -0.042 [-0.111, +0.010]. K1
+  stopped after x2 (r3 started and killed; partial kept as `runs/_stopped-s1-1-K1-g0-r3/`). **K1 verdict: FAIL** (headline gain
+  +0.05-0.06 < +0.10 floor; any-tier below control - 0.02 on both runs). K1 live suite not run (arm stopped).
+- 2026-11-28 09:22-10:19 UTC, S1-1 control repeat, GPU 1 x3: headline 0.133, 0.125, 0.121; any-tier 103, 97, 102 of 313; negatives
+  violated 30, 35, 32. Majority vs S1-0 GPU 1: headline -0.004 [-0.025, +0.020], 3/4; any-tier -0.026 [-0.054, +0.003]. vs S1-0
+  GPU 0: headline -0.020 [-0.039, -0.004], 0/5, sign p 0.063; any-tier -0.019 [-0.043, -0.003]. **Stop-rule note**: the GPU 1 repeat
+  agrees with GPU 1's own control; against GPU 0 the bootstrap CI just excludes 0 (a ~0.02 GPU 1 offset, below the sign test's
+  reach). Not treated as an environment stop (each GPU agrees with itself); from here every arm is compared with the control
+  run on its own GPU. Flagged for the owner.
+- 2026-11-28 09:52-10:17 UTC, S1-3 K3 r1, GPU 0 (two passes, ~26 s a window; the first ~1 min ran twice in parallel by a
+  harness slip, one copy killed, each answer file is one pass pair): headline 0.355 [0.298, 0.416]; any-tier 0.438 (137/313);
+  sessionPromoted 7/65; negatives violated 45 (claim 13, secret 32; control GPU 0: claim 4-5, secret 30-31). vs control GPU 0:
+  headline +0.206 [+0.125, +0.286], 65/14, sign p < 0.001; any-tier +0.105 [+0.063, +0.148]. Any-tier floor met, continues x3.
 
 ## Open
 
