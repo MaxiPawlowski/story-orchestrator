@@ -304,3 +304,9 @@ Lane 41 wiring (a copy; re-seed to undo; backup `settings.json.pre-vast-62882574
 - Real chat turn (`st-actions send`, group of 4): a 1,006-char reply in 11.6 s. `/so-image scene`: rendered through
   ST's ComfyUI path on the box in 108 s ComfyUI time (~112 s in all, director prompt included), attached to the last
   message as `extra.media`.
+
+Gate record 2026-11-28: master `e8358e7a5` merged into the branch (`60593fb81`, no conflicts); `npm run gates:quick` green (289.2 s);
+`node C:/dev/backups/story-orchestrator/heavy.mjs vast-images-2 -- npm run gates -- --jobs=1` (no `--resume`, Storybook included) all
+green in 952.9 s. The run before it (2026-11-28) went red at test:debug on environment only: the worktree's gitignored campaign story
+index was at an older pin (rebuilt with `so-session.mts index`), plus two page-driven harness tests that pass alone under load. The
+red run of 2026-11-27 was Storybook timeouts under load. Not merged into master.
