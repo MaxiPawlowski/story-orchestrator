@@ -3,6 +3,7 @@ import { workspaceNavigation } from "@runtime/workspaceNavigation";
 import { log } from "@utils/log";
 import type { WriteResult } from "@utils/writeResult";
 import { ActionStatus, useActionStatus } from "./ActionStatus";
+import { Button } from "@components/ui/Button";
 
 export interface LoreOpener {
   prepare: (target: LoreEditorTarget) => Promise<WriteResult<PreparedLoreEntry>>;
@@ -34,9 +35,9 @@ export function OpenInEditor({ target, opener = hostOpener }: OpenInEditorProps)
   });
   return (
     <span data-so="open-in-editor-wrap">
-      <button type="button" className="so-link-btn" data-so="open-in-editor" aria-label={`Open ${named} in the lorebook editor`} onClick={() => void open()}>
+      <Button variant="ghost" size="sm" data-so="open-in-editor" aria-label={`Open ${named} in the lorebook editor`} onClick={() => void open()}>
         Open in editor
-      </button>
+      </Button>
       <ActionStatus text={status.text} />
     </span>
   );

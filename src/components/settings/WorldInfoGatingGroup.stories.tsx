@@ -60,8 +60,9 @@ export const DriftNamesTheEntryAndOffersTheFix: Story = {
   args: { authorView: true, status: status({ drift: [{ lorebook: "Xentar Checkpoints", comment: "CP2 - Scenario" }], missingKey: [{ lorebook: "Xentar Checkpoints", comment: "CP3 - Gate" }] }) },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(/Switched on outside the story.*Xentar Checkpoints: CP2 - Scenario/)).toBeInTheDocument();
-    await expect(canvas.getByText(/Cannot be switched off per chat: Xentar Checkpoints: CP3 - Gate/)).toBeInTheDocument();
+    await expect(canvasElement.querySelector('[data-so="wi-drift-entries"]')).toHaveTextContent(/Switched on outside the story: Xentar Checkpoints: CP2 - Scenario/);
+    await expect(canvas.getByRole("button", { name: "Open \"CP2 - Scenario\" in Xentar Checkpoints in the lorebook editor" })).toBeInTheDocument();
+    await expect(canvasElement.querySelector('[data-so="wi-missing-key-entries"]')).toHaveTextContent(/Cannot be switched off per chat: Xentar Checkpoints: CP3 - Gate/);
     await userEvent.click(canvas.getByRole("button", { name: "Switch them off again" }));
     await expect(args.onRenormalize).toHaveBeenCalledTimes(1);
   },
