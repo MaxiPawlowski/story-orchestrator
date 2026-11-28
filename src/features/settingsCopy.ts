@@ -191,6 +191,11 @@ export const SETTING_COPY = {
     "Under the last reply: the story's own suggestions for what you could do here, \"Your move\" when the turn is yours, and Ideas. "
       + "Clicking a suggestion puts it in the box where you type; nothing is sent.",
   ),
+  "display.inChat.questAccept": copy(
+    "Accept chips for offered quests",
+    "Under the last reply, while a quest is offered to you: \"Accept: <quest>\". Clicking it puts \"I'll take it: <quest>.\" in the box where you type; "
+      + "nothing is sent, and the story still reads your acceptance from the reply.",
+  ),
   "display.inChat.discovery": copy(
     "Journal cards when you learn something new",
     "A small card under the reply where a person or place first goes into your journal, or where you learn more about one. Open shows it in the story sheet.",

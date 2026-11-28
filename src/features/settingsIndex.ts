@@ -42,6 +42,7 @@ export const SETTING_CONTROLS: Record<string, string> = {
   "display.inChat.discovery": "so-in-chat-discovery",
   "display.inChat.dividers": "so-in-chat-dividers",
   "display.inChat.gateMeter": "so-in-chat-gate-meter",
+  "display.inChat.questAccept": "so-in-chat-quest-accept",
   "display.inline.level": "so-inline-level",
   "display.inline.window": "so-inline-window",
   "display.inline.categories": "so-inline-categories",

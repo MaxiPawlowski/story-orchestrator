@@ -97,4 +97,5 @@ export const DIAGNOSTIC_CODES = [
   "echo-gate-holds-never",
   "consequence-write-conflict",
   "quest-label-long",
+  "quest-reads-unlatched-flag",
 ] as const;

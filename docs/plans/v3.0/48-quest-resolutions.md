@@ -490,3 +490,17 @@ New measurement on the changed fixture (precedence `abandoned, ransomed, freed`;
     floor, not a product or fixture-structure defect; not tuned.
 - Sol reflection rating: owed (OpenAI usage limit); no other model substituted.
 - Lane 41 left as found: images on, sprites off, profiles on 18890, bundle unfrozen and the page reloaded on the staged bundle.
+
+## Diagnosis follow-up: `quest-reads-unlatched-flag` (2026-11-28, branch `v3.0-60c4-latch`, code 432d536dc, gates on 0ea527cef)
+
+- Studio warning (never a refusal) in `studio/questDiagnostics.ts`: a quest lifecycle gate (`offered_when`, `visible_when`, `done_when`,
+  `failed_when`), a resolution `when` or a consequence `when` reading a `bool` `extractor` quality without `latching: true`. One row per
+  quest and key at its first gate, the message lists every gate; path `quests.<i>.<gate>`, so Go to opens the Quests tab. Consequence in
+  `DIAGNOSTIC_CONSEQUENCES`; topic `quest-resolutions`, guide line "Latch the yes/no reads", `docs:guide`.
+- Jest `studio/questLatchDiagnostics.test.ts` (fires on resolution/consequence/lifecycle, dedupe, target, topic; quiet on latching, code and
+  int reads; the story still parses), red first; seeded-error story in `diagnostics.test.ts` fires it once.
+- The pinned campaign: the nine campaign stories are clean; only the three generated lab quest-scale arms fire (35 rows, all `done_when` on
+  filler flags). `adolionPinnedBuild.test.ts` exempts those arms for this code only. Open: latch the filler flags in the campaign's arm
+  generator and bump the pin, then drop the exemption.
+- Gates and live: see 60 §Gate record C4 (same branch); the live scenario's Studio step found the row (warn, consequence, Go to selected
+  `#so-studio-tab-game`) twice.

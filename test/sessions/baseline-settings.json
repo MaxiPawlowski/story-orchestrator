@@ -42,6 +42,7 @@
         "dividers": true,
         "because": true,
         "chips": true,
+        "questAccept": true,
         "discovery": true,
         "gateMeter": true
       },

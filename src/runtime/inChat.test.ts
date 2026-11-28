@@ -85,10 +85,37 @@ describe("in-chat elements (v3.0 44): one view composed from the snapshot source
     const lastId = run.chat.length - 1;
     const decisions = [{ checkpointId: "start", kind: "player", messageId: lastId, source: "rotation", revision: messageRevision(run.chat[lastId]) }] as unknown as InChatSources["decisions"];
     const view = composeInChat(sources(run, { decisions }));
-    expect(view.chips).toEqual({ messageId: lastId, yours: true, offers: [{ key: "ask", text: "I ask the keeper about the gate." }], ideas: true });
+    expect(view.chips).toEqual({ messageId: lastId, yours: true, offers: [{ key: "ask", text: "I ask the keeper about the gate." }], accepts: [], ideas: true });
     expect(composeInChat(sources(run, { generating: true })).chips).toBeNull();
     expect(composeInChat(sources(run, { chat: [...run.chat, { is_user: true, mes: "hi", name: "You" }] })).chips).toBeNull();
     expect(composeInChat(sources(run, { resting: (text) => text.replace(/keeper/, "") })).chips?.offers).toEqual([]);
+  });
+
+  it("chat-end chips (60 C4): Accept for each offered quest, never a hidden, taken or unknown-naming one, behind its own switch", () => {
+    const story = parseStoryOrThrow({
+      title: "Quest chips", description: "Offered quests.",
+      roster: [{ id: "mara", name: "Mara" }],
+      qualities: [bool("met_keeper"), bool("asked"), bool("took"), bool("done"), bool("hinted"), bool("never")],
+      codex: { people: [{ id: "keeper", name: "The keeper", known_when: is("met_keeper"), facts: [] }] },
+      checkpoints: [{ id: "start", name: "The Gate", player_name: "The Gate", type: "anchor", start: true, objective: "o" }],
+      transitions: [],
+      quests: [
+        { id: "key", title: "Find the lost key", kind: "side", offered_when: is("asked"), visible_when: is("took"), done_when: is("done"), steps: [] },
+        { id: "secret", title: "Help the keeper", kind: "side", offered_when: is("hinted"), visible_when: is("took"), done_when: is("done"), steps: [] },
+        { id: "later", title: "Mend the wall", kind: "side", offered_when: is("met_keeper"), visible_when: is("never"), done_when: is("done"), steps: [] },
+      ],
+    });
+    const run = played(story);
+    const of = (extra: Partial<InChatSources> = {}) => composeInChat({ ...sources(run, extra), story });
+    run.turn({});
+    expect(of().chips?.accepts ?? []).toEqual([]);
+    run.turn({ asked: true, hinted: true });
+    expect(of().chips?.accepts).toEqual([{ key: "key", label: "Accept: Find the lost key", text: "I'll take it: Find the lost key." }]);
+    expect(of({ resting: (text) => text.replace(/lost /, "") }).chips?.accepts ?? []).toEqual([]);
+    const off = { ...sources(run).ui, inChat: { ...defaultChatElements(), questAccept: false } };
+    expect(of({ ui: off }).chips?.accepts ?? []).toEqual([]);
+    run.turn({ took: true });
+    expect(of().chips?.accepts ?? []).toEqual([]);
   });
 
   it("the gate meter is author-only: Author view at level 3 or more, never in player view", () => {
@@ -111,7 +138,7 @@ describe("in-chat elements (v3.0 44): one view composed from the snapshot source
     const run = played();
     run.turn({ [CLOCK_READ_KEY]: "evening", met_keeper: true });
     expect(composeInChat(sources(run, {}, 0))).toBe(EMPTY_IN_CHAT);
-    const off = composeInChat(sources(run, { ui: { authorView: true, inChat: { dividers: false, because: false, chips: false, discovery: false, gateMeter: false }, inline: defaultInlineSettings() } }, 4, true));
+    const off = composeInChat(sources(run, { ui: { authorView: true, inChat: { dividers: false, because: false, chips: false, questAccept: false, discovery: false, gateMeter: false }, inline: defaultInlineSettings() } }, 4, true));
     expect([off.dividers, off.discovery, off.meter, off.because, off.chips]).toEqual([{}, {}, {}, {}, null]);
     for (let index = 0; index < 30; index += 1) run.turn({});
     const late = composeInChat(sources(run));
