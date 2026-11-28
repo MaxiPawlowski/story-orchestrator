@@ -136,6 +136,7 @@ export function scoreCorpus(prose: ProseModule, corpus: ProseCorpus) {
   return {
     version: prose.PROSE_MEASURES_VERSION,
     chats: corpus.chats,
+    repliesWithPlayer: corpus.replies.filter((reply) => reply.player).length,
     replies,
     openerVariety: { chats: ratios.length, meanRatio: ratios.length ? Number((ratios.reduce((sum, ratio) => sum + ratio, 0) / ratios.length).toFixed(3)) : null },
     summaries,

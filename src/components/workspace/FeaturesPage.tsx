@@ -122,6 +122,7 @@ export const FeaturesPage = ({ snapshot, manager, scope, expanded, navigate, pro
         <CheckRow id="so-dry-names" setting="talk.dryNames" checked={talk.dryNames} onChange={(on) => save({ dryNames: on })} />
         <CheckRow id="so-gaze-repair" setting="talk.gazeRepair" checked={talk.gazeRepair} onChange={(on) => save({ gazeRepair: on })} />
         <CheckRow id="so-dash-repair" setting="talk.dashRepair" checked={talk.dashRepair} onChange={(on) => save({ dashRepair: on })} />
+        <CheckRow id="so-history-repair" setting="talk.historyRepair" checked={talk.historyRepair} onChange={(on) => save({ historyRepair: on })} />
       </>;
     }
     if (feature === "inner") return <InnerHarvestNotes snapshot={snapshot} />;

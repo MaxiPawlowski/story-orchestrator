@@ -74,7 +74,7 @@ export interface GlobalSettings {
   copilot: CopilotRuntimeSettings;
   memory: MemoryRuntimeSettings;
   talk: { enabled: boolean; chain: TalkChainSettings; keepLastQuestion: boolean; swipeContrast: boolean; skipAhead: boolean; crossVoiceTrim: boolean; dryNames: boolean;
-    gazeRepair: boolean; dashRepair: boolean };
+    gazeRepair: boolean; dashRepair: boolean; historyRepair: boolean };
   stagecraft: StagecraftSettings;
   judge: JudgeSettings;
   worldInfo: WorldInfoSettings;
@@ -308,7 +308,7 @@ export const defaultGlobalSettings = (): GlobalSettings => ({
   copilot: { enabled: true, ask: true, askStarters: true, tryLine: true, regexLint: true, situationRecipes: true },
   memory: defaultMemorySettings(),
   talk: { enabled: true, chain: { enabled: true, max: TALK_CHAIN_MAX_DEFAULT }, keepLastQuestion: true, swipeContrast: false, skipAhead: false, crossVoiceTrim: true, dryNames: true,
-    gazeRepair: true, dashRepair: true },
+    gazeRepair: true, dashRepair: true, historyRepair: true },
   stagecraft: defaultStagecraftSettings(),
   judge: defaultJudgeSettings(),
   worldInfo: defaultWorldInfoSettings(),
@@ -358,7 +358,7 @@ const sanitizeTalkSettings = (value: unknown): GlobalSettings["talk"] => {
   const source = isRecord(value) ? value : {};
   return { enabled: source.enabled !== false, chain: sanitizeTalkChain(source.chain), keepLastQuestion: source.keepLastQuestion !== false, swipeContrast: source.swipeContrast === true,
     skipAhead: source.skipAhead === true, crossVoiceTrim: source.crossVoiceTrim !== false, dryNames: source.dryNames !== false,
-    gazeRepair: source.gazeRepair !== false, dashRepair: source.dashRepair !== false };
+    gazeRepair: source.gazeRepair !== false, dashRepair: source.dashRepair !== false, historyRepair: source.historyRepair !== false };
 };
 
 const LIVING_FLAGS = ["livingEnabled", "branchingEnabled", "prefetchEnabled", "livingLeads", "livingCandidates"] as const;

@@ -1,0 +1,85 @@
+{
+  "model": "none",
+  "_note": "v3.0 59 D3 prefix stability, no model. Raw past replies are planted (D2 switches off while planting), then five real sends (requests fail on the closed port) with talk.historyRepair off for sends 1-2 and on for sends 3-5. Run under st-payload arm --persist; so-payload-golden prefix on the JSONL must show the 2->3 pair (the switch flip) diverging above the boundary, and every other same-member pair stable.",
+  "requires": {
+    "lane": "no-model",
+    "group": "Group: Arin, DM Narrator",
+    "members": [
+      "Arin",
+      "DM Narrator"
+    ],
+    "judge": "off",
+    "briefingDraft": "off",
+    "innerBeat": "off",
+    "why": "requests go to the closed port; only the prompt ST builds is checked"
+  },
+  "steps": [
+    {
+      "eval": "for (const name of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[name]; globalThis.storyOrchestratorDebugExtractionResponse = 'SCENE_NONE'; return { cleared: true };"
+    },
+    {
+      "import_story": {
+        "file": "v27-34-player-setup.story.json"
+      },
+      "log": true
+    },
+    {
+      "send": "I check the knots on the mooring line."
+    },
+    {
+      "eval": "const ctx = SillyTavern.getContext(); const rt = globalThis.storyOrchestratorRuntime; const root = ctx.extensionSettings['story-orchestrator']; const setTalk = (patch) => { root.settings ??= {}; const talk = { ...(root.settings.talk ?? {}), ...patch }; for (const key of ['gazeRepair', 'dashRepair', 'historyRepair']) if (talk[key] === true) delete talk[key]; root.settings.talk = talk; }; const raw = 'SO-D3 *Arin ties the rope off at the post, his gaze fixed on the water. The dock is quiet—too quiet. A gull cries—once—and the rope creaks.*'; try { setTalk({ gazeRepair: false, dashRepair: false }); const result = await ctx.executeSlashCommandsWithOptions(`/sendas name=Arin ${raw}`, { handleParserErrors: false }); if (result?.isError) throw new Error(`sendas failed: ${result.errorMessage}`); } finally { setTalk({ gazeRepair: true, dashRepair: true }); } const id = ctx.chat.length - 1; if (ctx.chat[id].mes !== raw) throw new Error(`the planted reply is not raw: ${ctx.chat[id].mes}`); const talk = rt.getGlobalSettings().talk; if (!talk.gazeRepair || !talk.dashRepair) throw new Error('switches not restored'); globalThis.__soD3Row = id; globalThis.__soD3Raw = raw; return { planted: id };",
+      "log": true
+    },
+    {
+      "send": "We walk down to the end of the dock."
+    },
+    {
+      "eval": "const ctx = SillyTavern.getContext(); const rt = globalThis.storyOrchestratorRuntime; const root = ctx.extensionSettings['story-orchestrator']; const setTalk = (patch) => { root.settings ??= {}; const talk = { ...(root.settings.talk ?? {}), ...patch }; for (const key of ['gazeRepair', 'dashRepair', 'historyRepair']) if (talk[key] === true) delete talk[key]; root.settings.talk = talk; }; const raw = 'SO-D3b *Arin coils the spare line, his eyes locked on the far shore. The tide turns—slow, then fast. Gulls wheel—low—and scatter.*'; try { setTalk({ gazeRepair: false, dashRepair: false }); const result = await ctx.executeSlashCommandsWithOptions(`/sendas name=Arin ${raw}`, { handleParserErrors: false }); if (result?.isError) throw new Error(`sendas failed: ${result.errorMessage}`); } finally { setTalk({ gazeRepair: true, dashRepair: true }); } const id = ctx.chat.length - 1; if (ctx.chat[id].mes !== raw) throw new Error(`the planted reply is not raw: ${ctx.chat[id].mes}`); const talk = rt.getGlobalSettings().talk; if (!talk.gazeRepair || !talk.dashRepair) throw new Error('switches not restored'); return { planted: id };"
+    },
+    {
+      "eval": "const root = SillyTavern.getContext().extensionSettings['story-orchestrator']; root.settings ??= {}; root.settings.talk = { ...(root.settings.talk ?? {}), historyRepair: false }; return { historyRepair: false };"
+    },
+    {
+      "send_generate": {
+        "text": "I sit on a crate and wait for the boat.",
+        "timeoutMs": 120000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "I ask Arin how long the crossing takes.",
+        "timeoutMs": 120000
+      },
+      "log": true
+    },
+    {
+      "eval": "const root = SillyTavern.getContext().extensionSettings['story-orchestrator']; const talk = { ...(root.settings.talk ?? {}) }; delete talk.historyRepair; root.settings.talk = talk; if (globalThis.storyOrchestratorRuntime.getGlobalSettings().talk.historyRepair !== true) throw new Error('switch not on'); return { historyRepair: true };"
+    },
+    {
+      "send_generate": {
+        "text": "I stand and stretch my legs.",
+        "timeoutMs": 120000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "I point at the boat coming in.",
+        "timeoutMs": 120000
+      },
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "I pick up my pack and wait at the edge.",
+        "timeoutMs": 120000
+      },
+      "log": true
+    },
+    {
+      "eval": "delete globalThis.__soD3Row; delete globalThis.__soD3Raw; const ctx = SillyTavern.getContext(); const raw = ctx.chat.filter((row) => String(row.mes).startsWith('SO-D3')).map((row) => row.mes); if (raw.length !== 2 || !raw.every((text) => text.includes('—'))) throw new Error('the saved replies were changed'); return { savedRaw: raw.length };",
+      "log": true
+    }
+  ]
+}
