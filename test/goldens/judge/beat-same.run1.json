@@ -1,0 +1,3130 @@
+{
+  "source": "calibrate-node beat-same over test/fixtures/judge/beat-same.json: the production question shape, real answers, replayed by jest keyed on state + questions, so a wording change must re-record",
+  "recordedAt": "2026-11-28T20:33:43.885Z",
+  "model": "jev-1.13.0",
+  "sent": 80,
+  "right": 79,
+  "total": 80,
+  "calls": [
+    {
+      "state": {
+        "feeling": "How much Bren feels gratitude toward the player",
+        "earlier": {
+          "message": 41,
+          "quote": "You handed me your spare lamp when mine went dark inside the survey wreck.",
+          "text": "I can see my own reflection in your visor, and I look worse than I feel. You handed me your spare lamp when mine went dark inside the survey wreck. I could finally see which way my tether ran. Give me a breath before you ask what I found in there; my teeth are still knocking together."
+        },
+        "later": {
+          "message": 47,
+          "quote": "Earlier, in that dead survey ship, you put a light in my glove before I could even ask.",
+          "text": "The mess sounds oddly loud after an hour in a helmet. Earlier, in that dead survey ship, you put a light in my glove before I could even ask. That's what I was trying to thank you for over the comms. The joke about charging you for my ruined socks came out first, which is about right for me."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 1,
+            "new_event": 0,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 274
+    },
+    {
+      "state": {
+        "feeling": "How much Sella feels trust toward the player",
+        "earlier": {
+          "message": 18,
+          "quote": "You counted out my share in front of me, Max, even though I never asked to see the money.",
+          "text": "The buyer has gone, and the little room smells of orange peel and wet wool. You counted out my share in front of me, Max, even though I never asked to see the money. I used to wait until everyone left before checking what I got. This time I put the coins away without counting them again."
+        },
+        "later": {
+          "message": 24,
+          "quote": "You counted out my share in front of me, Max, even with the tide bell calling you back to the boat.",
+          "text": "That was a different buyer today, and she paid us in copper rather than silver. You counted out my share in front of me, Max, even with the tide bell calling you back to the boat. I thought you'd leave me to settle up by myself this time. I ought to stop expecting that from you."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 0.53,
+          "probabilities": {
+            "same_event": 0.31,
+            "new_event": 0.69,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 277
+    },
+    {
+      "state": {
+        "feeling": "How much Orla feels respect toward the player",
+        "earlier": {
+          "message": 62,
+          "quote": "You got both quarrelling crews to agree on a price without raising your voice.",
+          "text": "The buyer brought three friends and still couldn't get a word in edgewise. You got both quarrelling crews to agree on a price without raising your voice. I've seen people spend a whole winter nursing a grudge over less than that. I meant to watch the deal, but I should have been watching you."
+        },
+        "later": {
+          "message": 72,
+          "quote": "You rebuilt the widow's broken doorstep with the timber you'd been saving for your own shed.",
+          "text": "A storm rolled through after the sale, and the alley below my room turned into a stream. You rebuilt the widow's broken doorstep with the timber you'd been saving for your own shed. She still thinks the town sent somebody. I know why you didn't sign your work, and that's the part I admire."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 136
+    },
+    {
+      "state": {
+        "feeling": "How much Nima feels affection toward the player",
+        "earlier": {
+          "message": 33,
+          "quote": "You slipped the warm end of your blanket over my knees, Rin.",
+          "text": "The campfire is nearly down to coals, and all the singing has stopped. You slipped the warm end of your blanket over my knees, Rin. The way you tucked it around me made me wish we could sit here a little longer. I can't see your face on this side of the fire, which makes that easier to say."
+        },
+        "later": {
+          "message": 33,
+          "quote": "The way you tucked it around me made me wish we could sit here a little longer.",
+          "text": "The campfire is nearly down to coals, and all the singing has stopped. You slipped the warm end of your blanket over my knees, Rin. The way you tucked it around me made me wish we could sit here a little longer. I can't see your face on this side of the fire, which makes that easier to say."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 1,
+            "new_event": 0,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 139
+    },
+    {
+      "state": {
+        "feeling": "How much Dax feels resentment toward the player",
+        "earlier": {
+          "message": 96,
+          "quote": "You took credit for my find in front of the entire salvage crew.",
+          "text": "That briefing is over, but I keep hearing the captain ask who identified the wreck. You took credit for my find in front of the entire salvage crew. I was standing close enough to see the scratch on your collar badge. By the time I thought of anything to say, the captain had dismissed us."
+        },
+        "later": {
+          "message": 94,
+          "quote": "When the captain asked who found the wreck, Theo said it was his discovery and never mentioned Dax.",
+          "text": "From my seat by the briefing screen I could see both of them. When the captain asked who found the wreck, Theo said it was his discovery and never mentioned Dax. Dax had his mouth half open as if he'd expected to answer for himself. There wasn't another question before the briefing ended."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.97,
+          "probabilities": {
+            "same_event": 0.98,
+            "new_event": 0.02,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 121
+    },
+    {
+      "state": {
+        "feeling": "How much Safi feels gratitude toward the player",
+        "earlier": {
+          "message": 11,
+          "quote": "You gave me the last swallow from your blue flask at the broken milepost.",
+          "text": "There isn't a scrap of shade on the road this side of the chalk ridge. You gave me the last swallow from your blue flask at the broken milepost. I had been saving my breath and trying not to look thirsty. I doubt I'd have said anything before the next camp, so I'm glad you noticed."
+        },
+        "later": {
+          "message": 20,
+          "quote": "You gave me the last swallow from your blue flask at the white cairn.",
+          "text": "We filled the flasks at camp last night, but the flats have been hotter than anyone reckoned. You gave me the last swallow from your blue flask at the white cairn. I know it cost you more today because the next stop is twice as far. This time I'm not going to pretend it was nothing."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 0.94,
+          "probabilities": {
+            "same_event": 0.04,
+            "new_event": 0.96,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 146
+    },
+    {
+      "state": {
+        "feeling": "How much Mira feels trust toward the player",
+        "earlier": {
+          "message": 113,
+          "quote": "At dawn you told me about the cracked visor before I signed out the suit.",
+          "text": "I kept thinking about you while I wrote today's salvage report. At dawn you told me about the cracked visor before I signed out the suit. After dinner you returned my berth key without making a copy, just as you promised. The visor was about doing your job; the key was about keeping your word to me."
+        },
+        "later": {
+          "message": 113,
+          "quote": "After dinner you returned my berth key without making a copy, just as you promised.",
+          "text": "I kept thinking about you while I wrote today's salvage report. At dawn you told me about the cracked visor before I signed out the suit. After dinner you returned my berth key without making a copy, just as you promised. The visor was about doing your job; the key was about keeping your word to me."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 0.62,
+          "probabilities": {
+            "same_event": 0.24,
+            "new_event": 0.75,
+            "unclear": 0.01
+          }
+        }
+      },
+      "latencyMs": 135
+    },
+    {
+      "state": {
+        "feeling": "How much Pell feels suspicion toward the player",
+        "earlier": {
+          "message": 77,
+          "quote": "You said there was no second crate, but you looked at the empty hook before you answered.",
+          "text": "The back room goes quiet enough to hear the rain in the chimney. You said there was no second crate, but you looked at the empty hook before you answered. I can't put that look down in the ledger, can I? So I'm going to sit here a minute and think about what I actually heard."
+        },
+        "later": {
+          "message": 78,
+          "quote": "It's the glance at that bare hook that makes your denial about the crate so hard to swallow.",
+          "text": "The rain is still rattling in the same chimney, and the ledger lies open between us. It's the glance at that bare hook that makes your denial about the crate so hard to swallow. If you'd stared right at me, I might have believed it. I'm still sitting with that thought and nothing else."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 1,
+            "new_event": 0,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 150
+    },
+    {
+      "state": {
+        "feeling": "How much Tarek feels respect toward the player",
+        "earlier": {
+          "message": 51,
+          "quote": "You found the way back to the road when my map had nothing left to tell us.",
+          "text": "Nobody liked hearing that we'd lost half a morning on the dry riverbed. You found the way back to the road when my map had nothing left to tell us. I thought you were just looking for shade until I saw the wagon tracks down below. I won't pretend I could have done that in your place."
+        },
+        "later": {
+          "message": 56,
+          "quote": "You found the way back to the road when my compass had nothing left to tell us.",
+          "text": "We'd been back on the road for hours before the wind wiped it out near the salt pans. You found the way back to the road when my compass had nothing left to tell us. A dry channel is one thing, but out on those flats I couldn't even tell whether we were walking in a straight line."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 0.79,
+          "probabilities": {
+            "same_event": 0.14,
+            "new_event": 0.86,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 124
+    },
+    {
+      "state": {
+        "feeling": "How much Jory feels affection toward the player",
+        "earlier": {
+          "message": 28,
+          "quote": "You whistled the missing verse of my mother's song while we waited for the boat.",
+          "text": "Nobody's played that tune in the sail loft since my sister left town. You whistled the missing verse of my mother's song while we waited for the boat. I didn't even know you'd heard the whole thing. I missed the boatman's first call because I wanted to hear whether you'd get the ending right."
+        },
+        "later": {
+          "message": 31,
+          "quote": "Hearing you pick up where I'd forgotten the words made the old song feel like mine again.",
+          "text": "Now that we're out on the water, I can say it without the others leaning over the loft stairs. Hearing you pick up where I'd forgotten the words made the old song feel like mine again. I meant to tell you that before we boarded, but being glad of somebody always makes me shy around them."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.82,
+          "probabilities": {
+            "same_event": 0.88,
+            "new_event": 0.12,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 124
+    },
+    {
+      "state": {
+        "feeling": "How much Ivo feels anger toward the player",
+        "earlier": {
+          "message": 69,
+          "quote": "You read my private letter out loud over the galley speaker.",
+          "text": "My slate was still lit when I got back from checking the salvage tags. You read my private letter out loud over the galley speaker. I could hear the tail end of it from the ladder, and by the time I got here everyone knew who'd written it. Don't tell me it was only supposed to be funny."
+        },
+        "later": {
+          "message": 82,
+          "quote": "You sold my father's tool roll with the scrap after I marked it as personal gear.",
+          "text": "I just came back from the auction desk, and the clerk wouldn't even look at me. You sold my father's tool roll with the scrap after I marked it as personal gear. I can still see the empty loops inside my locker where I kept it. This isn't about the letter, and an apology won't bring it back."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 120
+    },
+    {
+      "state": {
+        "feeling": "How much Hana feels respect toward the player",
+        "earlier": {
+          "message": 125,
+          "quote": "You put your own name down for the ruined load instead of letting the apprentice answer for it.",
+          "text": "Morning light is coming through the canvas, and I can see why the whole camp woke up. You put your own name down for the ruined load instead of letting the apprentice answer for it. I respected you for owning that mistake in front of the wagon masters. Half of them would have found somebody else to blame."
+        },
+        "later": {
+          "message": 125,
+          "quote": "I respected you for owning that mistake in front of the wagon masters.",
+          "text": "Morning light is coming through the canvas, and I can see why the whole camp woke up. You put your own name down for the ruined load instead of letting the apprentice answer for it. I respected you for owning that mistake in front of the wagon masters. Half of them would have found somebody else to blame."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 1,
+            "new_event": 0,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 138
+    },
+    {
+      "state": {
+        "feeling": "How much Venn feels resentment toward the player",
+        "earlier": {
+          "message": 102,
+          "quote": "You left me waiting at the fish stairs with the red crate and no word.",
+          "text": "The tide turned before I saw so much as a ripple from your oars. You left me waiting at the fish stairs with the red crate and no word. I had to carry it all the way back uphill by myself. If you weren't coming, I'd rather have spent that hour indoors where I could feel my hands."
+        },
+        "later": {
+          "message": 109,
+          "quote": "You left me waiting at the ropewalk with the green crate and no word.",
+          "text": "Last night's red crate is already back in the storehouse. This was supposed to be a fresh start. You left me waiting at the ropewalk with the green crate and no word. My coat was barely dry from the first time, and I only took the job because you said you'd be there yourself tonight."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 123
+    },
+    {
+      "state": {
+        "feeling": "How much Edda feels relief toward the player",
+        "earlier": {
+          "message": 54,
+          "quote": "You talked me through that blind approach after the forward screen went black.",
+          "text": "The docking meter is still frozen on its last green bar. You talked me through that blind approach after the forward screen went black. I could hear how carefully you were keeping your voice steady for me. I'd been holding my breath for so long I got dizzy when the clamps finally closed."
+        },
+        "later": {
+          "message": 53,
+          "quote": "I keep calling the distance to the clamps so Edda can finish the approach without a picture.",
+          "text": "The forward display dies as Edda lines us up with the salvage berth. I keep calling the distance to the clamps so Edda can finish the approach without a picture. Her first answer comes through clipped and sharp, but by the time the clamps close she's breathing into the mic again."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.89,
+          "probabilities": {
+            "same_event": 0.93,
+            "new_event": 0.07,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 167
+    },
+    {
+      "state": {
+        "feeling": "How much Lark feels gratitude toward the player",
+        "earlier": {
+          "message": 35,
+          "quote": "You put the warm cup in my hands without asking why I was shaking.",
+          "text": "The wind off the harbor has got right through my cuffs, and I can barely bend my fingers. You put the warm cup in my hands without asking why I was shaking. I'm glad you didn't ask. I haven't let go of the cup yet, and I don't think I could manage an answer even if I tried."
+        },
+        "later": {
+          "message": 36,
+          "quote": "The nicest part of you handing me that drink was not having to explain myself to get it.",
+          "text": "There's still steam coming off the cup between my palms. The nicest part of you handing me that drink was not having to explain myself to get it. I'm trying to say thank you, though it may sound like I'm only talking about the tea. The warmth hasn't even reached my thumbs yet."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 1,
+            "new_event": 0,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 118
+    },
+    {
+      "state": {
+        "feeling": "How much Yasmin feels resentment toward the player",
+        "earlier": {
+          "message": 146,
+          "quote": "Before we broke camp you volunteered my mule to carry the merchant's trunks without asking me.",
+          "text": "I'm not angry about how far we walked, Theo. Before we broke camp you volunteered my mule to carry the merchant's trunks without asking me. Hours later, at the well, you traded away the seat I had paid for on the lead wagon. You keep giving away things that aren't yours to be generous with."
+        },
+        "later": {
+          "message": 146,
+          "quote": "Hours later, at the well, you traded away the seat I had paid for on the lead wagon.",
+          "text": "I'm not angry about how far we walked, Theo. Before we broke camp you volunteered my mule to carry the merchant's trunks without asking me. Hours later, at the well, you traded away the seat I had paid for on the lead wagon. You keep giving away things that aren't yours to be generous with."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.61,
+          "probabilities": {
+            "same_event": 0.74,
+            "new_event": 0.26,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 135
+    },
+    {
+      "state": {
+        "feeling": "How much Solen feels respect toward the player",
+        "earlier": {
+          "message": 133,
+          "quote": "You refused the bonus when it meant striking the tug crew off the recovery sheet.",
+          "text": "The claim inspector is back in her shuttle, and I can finally say what I think. You refused the bonus when it meant striking the tug crew off the recovery sheet. I knew you'd done the most work, and so did they. None of us would have blamed you for taking it, which is why it mattered."
+        },
+        "later": {
+          "message": 141,
+          "quote": "Turning down the inspector's extra pay rather than erase those names told me what sort of captain you are.",
+          "text": "I'm putting the recovery sheets into storage, and the tug crew's names are all still there. Turning down the inspector's extra pay rather than erase those names told me what sort of captain you are. I didn't want to make a speech in front of the tug hands, but I meant to tell you before lights out."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.97,
+          "probabilities": {
+            "same_event": 0.98,
+            "new_event": 0.02,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 137
+    },
+    {
+      "state": {
+        "feeling": "How much Bera feels trust toward the player",
+        "earlier": {
+          "message": 83,
+          "quote": "You brought my sealed letter back unopened when the dyer refused to take it.",
+          "text": "The man at the blue awning did his best to make the handover seem ordinary. You brought my sealed letter back unopened when the dyer refused to take it. That's not a small thing to me. Half this caravan assumes that if a letter comes back undelivered, there is no harm in having a look."
+        },
+        "later": {
+          "message": 91,
+          "quote": "You brought my sealed letter back unopened when the innkeeper refused to take it.",
+          "text": "Today I gave you the letter for my brother, the one with green wax, not the one for the dyer. You brought my sealed letter back unopened when the innkeeper refused to take it. By then you knew why I'd written it and could have guessed what was inside. I can see you didn't go looking."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 0.97,
+          "probabilities": {
+            "same_event": 0.02,
+            "new_event": 0.98,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 145
+    },
+    {
+      "state": {
+        "feeling": "How much Mara feels affection toward the player",
+        "earlier": {
+          "message": 57,
+          "quote": "You said it made me look like someone who could talk a storm into changing course.",
+          "text": "I expected the crew to mock my fancy hat until it went out with the tide. You said it made me look like someone who could talk a storm into changing course. That was the first time all morning I didn't feel foolish wearing it. I kept it on even when we went inside to meet the buyer."
+        },
+        "later": {
+          "message": 66,
+          "quote": "You brought me a tiny wooden gull you'd carved from a bit of our old bench.",
+          "text": "The buyer is long gone, and you caught me on the quay with my boots already in the boat. You brought me a tiny wooden gull you'd carved from a bit of our old bench. One wing is crooked just like the bird that used to bother us at breakfast. I tucked it in my pocket before anyone could see me grin."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 146
+    },
+    {
+      "state": {
+        "feeling": "How much Kez feels distrust toward the player",
+        "earlier": {
+          "message": 158,
+          "quote": "You slid the little silver component into your sleeve while I was counting salvage.",
+          "text": "Something silver flashes in the light from the inventory screen. You slid the little silver component into your sleeve while I was counting salvage. Seeing you pocket it right under my nose made me doubt the whole tally. I haven't moved from the table, and there's still an empty square on the tray."
+        },
+        "later": {
+          "message": 158,
+          "quote": "Seeing you pocket it right under my nose made me doubt the whole tally.",
+          "text": "Something silver flashes in the light from the inventory screen. You slid the little silver component into your sleeve while I was counting salvage. Seeing you pocket it right under my nose made me doubt the whole tally. I haven't moved from the table, and there's still an empty square on the tray."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 1,
+            "new_event": 0,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 171
+    },
+    {
+      "state": {
+        "feeling": "How much Corin feels fear toward the player",
+        "earlier": {
+          "message": 44,
+          "quote": "You knew my sister's address without me ever telling you where she lived.",
+          "text": "The room above the chandlery went so quiet that I could hear the rain falling into the coal bucket. You knew my sister's address without me ever telling you where she lived. You said it as casually as if you were giving me the time. I wish I didn't keep wondering why you brought it up."
+        },
+        "later": {
+          "message": 52,
+          "quote": "You knew my brother's address without me ever telling you where he lived.",
+          "text": "I thought you'd said all you meant to say in the chandlery. But today at the harbor gate you showed me a card with a street name on it. You knew my brother's address without me ever telling you where he lived. He moved across the bay last week. I hadn't even written it down yet."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 119
+    },
+    {
+      "state": {
+        "feeling": "How much Idris feels gratitude toward the player",
+        "earlier": {
+          "message": 117,
+          "quote": "You bought my mother's kettle and put it straight back into my hands.",
+          "text": "The auctioneer is still putting away the brass weights and trying not to look at me. You bought my mother's kettle and put it straight back into my hands. I'd already said goodbye to it in my head. That's why I'm standing here with the handle digging into my fingers instead of thanking you properly."
+        },
+        "later": {
+          "message": 115,
+          "quote": "Instead of packing it away, Max turns and lays the kettle across Idris's open palms.",
+          "text": "From behind the auction stall, I see Max pay for the dented copper kettle. Instead of packing it away, Max turns and lays the kettle across Idris's open palms. Idris looks down at it like he's listening for a sound only he can hear. The auctioneer clears his throat but doesn't say a word."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.89,
+          "probabilities": {
+            "same_event": 0.93,
+            "new_event": 0.07,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 143
+    },
+    {
+      "state": {
+        "feeling": "How much Neri feels affection toward the player",
+        "earlier": {
+          "message": 73,
+          "quote": "You pulled my stuffed rabbit out of the flooded locker and gave it back to me.",
+          "text": "The whole salvage bay reeks of thawed insulation, and somehow this little thing still smells like home. You pulled my stuffed rabbit out of the flooded locker and gave it back to me. One ear is flat, and I don't care. I just didn't think you'd remember which of those lockers was mine."
+        },
+        "later": {
+          "message": 78,
+          "quote": "When you fished my shabby childhood toy out of that water, I felt absurdly fond of you.",
+          "text": "I put the rabbit by the air vent, where it looks like it's studying the ceiling. When you fished my shabby childhood toy out of that water, I felt absurdly fond of you. I didn't say so with the whole bay watching. I can say it now, provided you don't ask me to say it twice."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 1,
+            "new_event": 0,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 121
+    },
+    {
+      "state": {
+        "feeling": "How much Rusk feels respect toward the player",
+        "earlier": {
+          "message": 168,
+          "quote": "At sunrise you settled the salt toll dispute in both traders' dialects.",
+          "text": "I had your measure wrong, Max, and I got two chances to notice it today. At sunrise you settled the salt toll dispute in both traders' dialects. Well after sundown you mended the lead wagon's split wheel while the smith was still unpacking. I'd be pleased to have done either of those things half as well."
+        },
+        "later": {
+          "message": 168,
+          "quote": "Well after sundown you mended the lead wagon's split wheel while the smith was still unpacking.",
+          "text": "I had your measure wrong, Max, and I got two chances to notice it today. At sunrise you settled the salt toll dispute in both traders' dialects. Well after sundown you mended the lead wagon's split wheel while the smith was still unpacking. I'd be pleased to have done either of those things half as well."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 0.7,
+          "probabilities": {
+            "same_event": 0.2,
+            "new_event": 0.8,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 136
+    },
+    {
+      "state": {
+        "feeling": "How much Tamsin feels respect toward the player",
+        "earlier": {
+          "message": 15,
+          "quote": "You got the old mapping drone running with parts from the reject bin.",
+          "text": "We'd barely got the mapping drone on the bench before the chief called it scrap. You got the old mapping drone running with parts from the reject bin. I had already cleared a place in the hold for its remains. Instead it followed me all the way to the galley, chirping whenever I stopped."
+        },
+        "later": {
+          "message": 23,
+          "quote": "You got the old sampling drone running with parts from the reject bin.",
+          "text": "Today's find was a sampling drone from the ice wreck, not another mapper. You got the old sampling drone running with parts from the reject bin. I even offered you the new spares this time, and you laughed and told me to save them. I may have to stop calling that corner of the bay a reject bin."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 0.98,
+          "probabilities": {
+            "same_event": 0.01,
+            "new_event": 0.99,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 119
+    },
+    {
+      "state": {
+        "feeling": "How much Della feels distrust toward the player",
+        "earlier": {
+          "message": 121,
+          "quote": "You wrote to the broker behind my back after we agreed I'd handle the sale.",
+          "text": "I caught the kitchen boy delivering a bundle with your wax on it. You wrote to the broker behind my back after we agreed I'd handle the sale. He addressed his reply to you and didn't mention me once. Maybe you thought you'd save us time, but I no longer know what you've promised him."
+        },
+        "later": {
+          "message": 132,
+          "quote": "You took the rent money from my drawer and left me to face the landlord.",
+          "text": "The sale was settled yesterday. What I want to know now is why the blue pouch in my desk is empty. You took the rent money from my drawer and left me to face the landlord. I asked you to mind the room for ten minutes, not take the last thing in it I could afford to lose."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 134
+    },
+    {
+      "state": {
+        "feeling": "How much Oren feels anger toward the player",
+        "earlier": {
+          "message": 61,
+          "quote": "You just called my father a coward in front of the whole caravan.",
+          "text": "The evening meal has gone quiet, and my bowl is still halfway to my mouth. You just called my father a coward in front of the whole caravan. You knew I'd spent the day telling the children stories about him. I'm going to need a moment, because I don't want to answer you in front of them."
+        },
+        "later": {
+          "message": 62,
+          "quote": "What stings about you calling him a coward is that every one of them heard it.",
+          "text": "My soup is still warm, and the children haven't moved from the edge of the rug. What stings about you calling him a coward is that every one of them heard it. I can feel the answer sitting right at the back of my teeth. I'll keep it there a little longer if I can manage it."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 1,
+            "new_event": 0,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 122
+    },
+    {
+      "state": {
+        "feeling": "How much Bess feels gratitude toward the player",
+        "earlier": {
+          "message": 91,
+          "quote": "You caught my clasp before it could drop through the slats of the pier.",
+          "text": "I keep looking down at the silver clasp in my palm, expecting to see another empty hand. You caught my clasp before it could drop through the slats of the pier. It's the only thing of my gran's I brought when I moved here. Most people would have thought it was a loose bit of tin."
+        },
+        "later": {
+          "message": 90,
+          "quote": "I catch her silver clasp just above the gap between two boards and open my hand so she can see it.",
+          "text": "Bess's shawl swings loose as she turns toward the steps. I catch her silver clasp just above the gap between two boards and open my hand so she can see it. For a second she looks past my palm to the water below. Then she spots the little hinge shining in the light from the moored boat."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.96,
+          "probabilities": {
+            "same_event": 0.97,
+            "new_event": 0.03,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 136
+    },
+    {
+      "state": {
+        "feeling": "How much Adra feels affection toward the player",
+        "earlier": {
+          "message": 173,
+          "quote": "You saved me the sweet half of the last apricot at the stone well.",
+          "text": "I thought we'd eaten all the apricots before we packed the cookpot. You saved me the sweet half of the last apricot at the stone well. When I found it in the little tin between us, I knew you were pretending not to watch me look. I pretended not to notice, which seemed only fair."
+        },
+        "later": {
+          "message": 180,
+          "quote": "You saved me the sweet half of the last peach at the river camp.",
+          "text": "The village market had peaches today, and I'd forgotten fruit could make the whole wagon smell good. You saved me the sweet half of the last peach at the river camp. You left it in the same little tin as before. I'm starting to look forward to finding out what's in that tin when you're near it."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 138
+    },
+    {
+      "state": {
+        "feeling": "How much Vale feels gratitude toward the player",
+        "earlier": {
+          "message": 105,
+          "quote": "You took my name off tonight's watch and put your own in its place.",
+          "text": "The galley display says it's just past midnight, but I haven't finished my shift in three days. You took my name off tonight's watch and put your own in its place. I could have hugged you for taking that one shift off my hands. I think I stood there reading the new roster for a full minute."
+        },
+        "later": {
+          "message": 105,
+          "quote": "I could have hugged you for taking that one shift off my hands.",
+          "text": "The galley display says it's just past midnight, but I haven't finished my shift in three days. You took my name off tonight's watch and put your own in its place. I could have hugged you for taking that one shift off my hands. I think I stood there reading the new roster for a full minute."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 1,
+            "new_event": 0,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 139
+    },
+    {
+      "state": {
+        "feeling": "How much Sena feels distrust toward the player",
+        "earlier": {
+          "message": 161,
+          "quote": "You changed the cargo weight in our log after you asked me to sign it.",
+          "text": "I got a copy of the load report from the depot, and our copy doesn't match it. You changed the cargo weight in our log after you asked me to sign it. My signature is still right there at the bottom, looking as good as ever. I wish I could tell whether you expected me to notice."
+        },
+        "later": {
+          "message": 165,
+          "quote": "When you put a different tonnage above my name, you made my signature mean something I never agreed to.",
+          "text": "I'm going to read the next form before it leaves this room, even if you say the shuttle is waiting. When you put a different tonnage above my name, you made my signature mean something I never agreed to. That's why I took my time just now. I'm not ready to take your figures on trust again."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.98,
+          "probabilities": {
+            "same_event": 0.99,
+            "new_event": 0.01,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 123
+    },
+    {
+      "state": {
+        "feeling": "How much Hett feels gratitude toward the player",
+        "earlier": {
+          "message": 138,
+          "quote": "You carried my shipping papers out of the flooded cellar before the ink ran.",
+          "text": "The harbor was up over the lower steps before the baker even lit her ovens. You carried my shipping papers out of the flooded cellar before the ink ran. I didn't realize what you were holding until you brought them into the light. Without those papers I'd have had nothing to show for a month's work."
+        },
+        "later": {
+          "message": 152,
+          "quote": "You convinced the baker to give my daughter an apprenticeship even though she'd never worked a real oven.",
+          "text": "It's been two days since the flood and the town has already painted over the water marks. You convinced the baker to give my daughter an apprenticeship even though she'd never worked a real oven. I saw her trying on the apron through the shop window. Thank you for seeing what she's capable of."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 131
+    },
+    {
+      "state": {
+        "feeling": "How much Fen feels trust toward the player",
+        "earlier": {
+          "message": 184,
+          "quote": "Yesterday you brought back my purse with every silver piece still inside.",
+          "text": "I've been thinking about why I want you on the next run, Rin. Yesterday you brought back my purse with every silver piece still inside. This morning you told me you'd torn the borrowed sail before I'd even looked at it. One cost you nothing but temptation; the other might have cost you a berth."
+        },
+        "later": {
+          "message": 184,
+          "quote": "This morning you told me you'd torn the borrowed sail before I'd even looked at it.",
+          "text": "I've been thinking about why I want you on the next run, Rin. Yesterday you brought back my purse with every silver piece still inside. This morning you told me you'd torn the borrowed sail before I'd even looked at it. One cost you nothing but temptation; the other might have cost you a berth."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 0.58,
+          "probabilities": {
+            "same_event": 0.28,
+            "new_event": 0.72,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 137
+    },
+    {
+      "state": {
+        "feeling": "How much Lio feels embarrassment toward the player",
+        "earlier": {
+          "message": 37,
+          "quote": "You corrected my numbers in front of the cloth merchant before I could finish the price.",
+          "text": "The cloth merchant asked me how much room we had left on the wagons. You corrected my numbers in front of the cloth merchant before I could finish the price. I know they were wrong, but I wish you'd found a quieter way to tell me. It's hard to bargain when you've just made me blush."
+        },
+        "later": {
+          "message": 43,
+          "quote": "You corrected my numbers in front of the cook before I could finish the total.",
+          "text": "I wasn't even talking about wagon space at the supper stop. I was dividing up what each tent owed for the meal. You corrected my numbers in front of the cook before I could finish the total. I could feel myself going red before you got to the right number, which only made it worse."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 0.98,
+          "probabilities": {
+            "same_event": 0.01,
+            "new_event": 0.99,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 148
+    },
+    {
+      "state": {
+        "feeling": "How much Ansel feels respect toward the player",
+        "earlier": {
+          "message": 48,
+          "quote": "You called off the recovery while the biggest prize of the season was still in reach.",
+          "text": "Everyone was staring at the wreck on the bay monitors, hoping the orbit plot was wrong. You called off the recovery while the biggest prize of the season was still in reach. It took me a minute to accept we'd come home empty. I think it took more nerve to say it aloud than to finish the job."
+        },
+        "later": {
+          "message": 46,
+          "quote": "Theo orders us home empty rather than risk the crew for the pod.",
+          "text": "The cargo pod is still visible on the monitor when the orbit plot ticks over into red. Theo orders us home empty rather than risk the crew for the pod. Ansel looks like he might say something, then just nods and clears the recovery plan from his screen. Nobody bothers to argue after that."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.92,
+          "probabilities": {
+            "same_event": 0.95,
+            "new_event": 0.05,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 117
+    },
+    {
+      "state": {
+        "feeling": "How much Samra feels trust toward the player",
+        "earlier": {
+          "message": 88,
+          "quote": "You just admitted that the missing trade stamp fell out of your own pocket, not mine.",
+          "text": "Sand keeps ticking against the tent cloth, and the lamp wick is burning low. You just admitted that the missing trade stamp fell out of your own pocket, not mine. I was sitting here trying to remember the last time I'd touched it. It didn't occur to me that you might clear my name yourself."
+        },
+        "later": {
+          "message": 89,
+          "quote": "I keep coming back to the fact that you owned up to losing that stamp when I had no way to prove it.",
+          "text": "The lamp hasn't gone out yet, though it's getting hard to see through the soot. I keep coming back to the fact that you owned up to losing that stamp when I had no way to prove it. The silence feels different now. I'm sitting here trying to remember why I thought you'd leave me to answer for it."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 1,
+            "new_event": 0,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 148
+    },
+    {
+      "state": {
+        "feeling": "How much Noll feels resentment toward the player",
+        "earlier": {
+          "message": 194,
+          "quote": "You promised me the noon ferry and gave my seat to the broker instead.",
+          "text": "I waited outside the cooper's shop until he took his sign in and locked up. You promised me the noon ferry and gave my seat to the broker instead. I found out from the boy who sweeps the steps. Next time you want me to stand around making you look dependable, hire somebody with better boots."
+        },
+        "later": {
+          "message": 198,
+          "quote": "You promised me the evening ferry and gave my seat to the cooper instead.",
+          "text": "I walked back to the quay at dusk because you said you'd make up for what happened at noon. You promised me the evening ferry and gave my seat to the cooper instead. I watched him cross the plank in the place you'd pointed out to me. Don't offer me a third seat you don't mean to keep."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 160
+    },
+    {
+      "state": {
+        "feeling": "How much Leda feels affection toward the player",
+        "earlier": {
+          "message": 109,
+          "quote": "You set a cardboard model of my first ship beside my gloves.",
+          "text": "The welder's table looks enormous when there's only one little parcel on it. You set a cardboard model of my first ship beside my gloves. That tiny crooked model made me want to lean over the bench and kiss you. You even got the red stripe going down the wrong side, exactly the way I painted it."
+        },
+        "later": {
+          "message": 109,
+          "quote": "That tiny crooked model made me want to lean over the bench and kiss you.",
+          "text": "The welder's table looks enormous when there's only one little parcel on it. You set a cardboard model of my first ship beside my gloves. That tiny crooked model made me want to lean over the bench and kiss you. You even got the red stripe going down the wrong side, exactly the way I painted it."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 1,
+            "new_event": 0,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 165
+    },
+    {
+      "state": {
+        "feeling": "How much Fara feels admiration toward the player",
+        "earlier": {
+          "message": 26,
+          "quote": "You quieted the argument by asking each driver to name one thing he could spare.",
+          "text": "The walls of the guest court threw every voice straight back at us. You quieted the argument by asking each driver to name one thing he could spare. By the time I thought to speak, the flour and dates were already going around. I had been ready to spend the whole night listening to them shout."
+        },
+        "later": {
+          "message": 32,
+          "quote": "Getting those quarrelling drivers to think about what they could give was a lovely bit of work.",
+          "text": "It's easier to think out here where the walls don't throw our voices back. Getting those quarrelling drivers to think about what they could give was a lovely bit of work. I noticed that you didn't have to decide who was right. You got us fed without asking anyone to admit they were wrong."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 1,
+            "new_event": 0,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 134
+    },
+    {
+      "state": {
+        "feeling": "How much Riva feels respect toward the player",
+        "earlier": {
+          "message": 71,
+          "quote": "You brought her in under a torn sail without scraping so much as a piling.",
+          "text": "The wharf hands were taking bets on whether we'd have to leave the sloop where she lay. You brought her in under a torn sail without scraping so much as a piling. I was close enough to see the frayed edge flicking at your shoulder. I would have settled for getting her anywhere near the quay."
+        },
+        "later": {
+          "message": 85,
+          "quote": "You spotted the double charge in the broker's books and made him pay the deckhands what he owed.",
+          "text": "The sloop's been tied up since last night, and the crew spent all morning arguing over wages. You spotted the double charge in the broker's books and made him pay the deckhands what he owed. He had three pages of neat figures to hide behind. I hadn't even known which column to start with."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 139
+    },
+    {
+      "state": {
+        "feeling": "How much Iona feels trust toward the player",
+        "earlier": {
+          "message": 18,
+          "quote": "Rin brought me the west stair key before anyone had to ask for it.",
+          "text": "The pilgrims have left their wet shoes in a crooked row outside the archive. Rin brought me the west stair key before anyone had to ask for it. I had expected to find it missing until supper, the way things go missing when people decide their questions matter more than mine."
+        },
+        "later": {
+          "message": 31,
+          "quote": "Rin brought me the bell loft key before anyone had to ask for it.",
+          "text": "By supper the shoes outside the archive are dry, but the fog has come down to the windows. Rin brought me the bell loft key before anyone had to ask for it. That was today's second loan, and I found myself leaving the cabinet unlocked while I went to fetch the sign-out book."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 131
+    },
+    {
+      "state": {
+        "feeling": "How much Mara feels gratitude toward the player",
+        "earlier": {
+          "message": 42,
+          "quote": "Theo waited outside with me until my hands stopped shaking.",
+          "text": "Someone has wedged a folded takeout menu under the interview room door to stop it scraping. Theo waited outside with me until my hands stopped shaking. We could hear the drinks machine cycling through the wall, and for once nobody asked me to get back in there and finish a sentence."
+        },
+        "later": {
+          "message": 47,
+          "quote": "Back by the interview room, you let the worst of it pass without rushing me.",
+          "text": "The coffee downstairs is too hot to drink, so I hold the paper cup between my palms. Back by the interview room, you let the worst of it pass without rushing me. I could hear that stupid vending machine the whole time. I think I'll remember its noise more clearly than any of the questions."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.42,
+          "probabilities": {
+            "same_event": 0.61,
+            "new_event": 0.38,
+            "unclear": 0.01
+          }
+        }
+      },
+      "latencyMs": 142
+    },
+    {
+      "state": {
+        "feeling": "How much Ada feels respect toward the player",
+        "earlier": {
+          "message": 21,
+          "quote": "Max shaped a replacement that fit without bruising the old wood.",
+          "text": "The sled runner had split neatly along a grain I should have seen last fall. Max shaped a replacement that fit without bruising the old wood. I ran a glove along the join and couldn't find a lip. There's no point pretending I would have done as clean a job with my own tools."
+        },
+        "later": {
+          "message": 55,
+          "quote": "Max got them to name what they could prove without calling any of them a liar.",
+          "text": "The neighbors arrived after dark, all three talking at once about who owned the stray heifer. Max got them to name what they could prove without calling any of them a liar. By the time I took down the cups, they'd agreed where the animal would sleep. I'd have wagered against that."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 124
+    },
+    {
+      "state": {
+        "feeling": "How much Oren feels suspicion toward the player",
+        "earlier": {
+          "message": 63,
+          "quote": "When I named the missing novice, Rin looked straight at the boarded window.",
+          "text": "When I named the missing novice, Rin looked straight at the boarded window. That glance went to the one place I hadn't mentioned aloud. My candle was low enough to spit, but the light was plenty to see by. I remember because I'd been looking at the boards myself all morning."
+        },
+        "later": {
+          "message": 63,
+          "quote": "That glance went to the one place I hadn't mentioned aloud.",
+          "text": "When I named the missing novice, Rin looked straight at the boarded window. That glance went to the one place I hadn't mentioned aloud. My candle was low enough to spit, but the light was plenty to see by. I remember because I'd been looking at the boards myself all morning."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 1,
+            "new_event": 0,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 134
+    },
+    {
+      "state": {
+        "feeling": "How much Leon feels relief toward the player",
+        "earlier": {
+          "message": 74,
+          "quote": "You got the tow clerk to confirm the cab was already impounded by nine.",
+          "text": "I'm writing down the timestamp while the station coffee is still warm. You got the tow clerk to confirm the cab was already impounded by nine. That one answer put me across town before the crash, which is exactly where I told everyone I was. The clerk even sounded bored by it."
+        },
+        "later": {
+          "message": 72,
+          "quote": "When Theo gets him to say nine, the tightness in my chest eases.",
+          "text": "The tow clerk's voice is tinny on the speaker, almost lost under the traffic outside. When Theo gets him to say nine, the tightness in my chest eases. The cab was in the lot by then. I had the time right after all, and now someone who isn't my brother can say so on the record."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.92,
+          "probabilities": {
+            "same_event": 0.95,
+            "new_event": 0.05,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 122
+    },
+    {
+      "state": {
+        "feeling": "How much Nell feels affection toward the player",
+        "earlier": {
+          "message": 12,
+          "quote": "Max saved me the heel of the bread because he knows I like the crust.",
+          "text": "My eyelashes are crusted white by the time I get in from the well. Max saved me the heel of the bread because he knows I like the crust. He didn't set it out with the rest of breakfast, either. It was tucked under an overturned bowl where the boys wouldn't go looking for it."
+        },
+        "later": {
+          "message": 38,
+          "quote": "Max saved me the edge of the pie because he knows I like the crust.",
+          "text": "By evening we've scraped the last of the apples into a little tin and baked them down. Max saved me the edge of the pie because he knows I like the crust. There's scarcely a spoonful of filling stuck to it, which means he picked out exactly the bit I would have chosen for myself."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 0.97,
+          "probabilities": {
+            "same_event": 0.02,
+            "new_event": 0.98,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 156
+    },
+    {
+      "state": {
+        "feeling": "How much Sela feels trust toward the player",
+        "earlier": {
+          "message": 91,
+          "quote": "At dawn Rin let me read the accusation before anyone carried it to the prior.",
+          "text": "At dawn Rin let me read the accusation before anyone carried it to the prior. I was still in my sleeping robe, with the window latch digging into my shoulder. At dusk Rin asked my permission before naming me as a witness at supper. By then the whole hall was waiting for an answer."
+        },
+        "later": {
+          "message": 91,
+          "quote": "At dusk Rin asked my permission before naming me as a witness at supper.",
+          "text": "At dawn Rin let me read the accusation before anyone carried it to the prior. I was still in my sleeping robe, with the window latch digging into my shoulder. At dusk Rin asked my permission before naming me as a witness at supper. By then the whole hall was waiting for an answer."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 0.77,
+          "probabilities": {
+            "same_event": 0.15,
+            "new_event": 0.85,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 135
+    },
+    {
+      "state": {
+        "feeling": "How much Dev feels irritation toward the player",
+        "earlier": {
+          "message": 57,
+          "quote": "Theo just called my witness notes guesswork in front of the desk clerk.",
+          "text": "The ceiling fan in the records office keeps catching a corner of the calendar. Theo just called my witness notes guesswork in front of the desk clerk. The clerk's finger is still holding his place on the page. I can't get past the word long enough to decide which of them to look at."
+        },
+        "later": {
+          "message": 58,
+          "quote": "It's the way you dismissed those notes where he could hear that gets under my skin.",
+          "text": "The clerk's finger hasn't shifted on the page and I'm still standing with the folder half open. It's the way you dismissed those notes where he could hear that gets under my skin. The fan lifts the corner of the calendar again. I haven't managed to make sense of the rest of your sentence."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.97,
+          "probabilities": {
+            "same_event": 0.98,
+            "new_event": 0.02,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 135
+    },
+    {
+      "state": {
+        "feeling": "How much Bram feels gratitude toward the player",
+        "earlier": {
+          "message": 27,
+          "quote": "Max caught my elbow before I went down with the milk pail.",
+          "text": "The porch step turned out to be one solid sheet of ice under a dusting of snow. Max caught my elbow before I went down with the milk pail. I can feel the shape of his fingers even through this coat. It seems a poor time to tell him I've been meaning to scatter sand there all week."
+        },
+        "later": {
+          "message": 30,
+          "quote": "If you hadn't steadied me at the step, I'd be picking gravel out of my palms.",
+          "text": "The milk has a skin on it already, which means the kitchen is warmer than I thought. If you hadn't steadied me at the step, I'd be picking gravel out of my palms. Instead I'm standing here with a full pail and nothing more to show for the slip than a wet patch on one boot."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 1,
+            "new_event": 0,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 113
+    },
+    {
+      "state": {
+        "feeling": "How much Tavin feels respect toward the player",
+        "earlier": {
+          "message": 35,
+          "quote": "Rin noticed the blank line before I noticed the missing name.",
+          "text": "The porter had already pulled his scarf up when Rin asked to see the visitors' roll again. Rin noticed the blank line before I noticed the missing name. There was an impression in the paper where someone had scraped away the ink. I've been turning those pages every day for years."
+        },
+        "later": {
+          "message": 52,
+          "quote": "Rin noticed the pale square before I noticed the missing plaque.",
+          "text": "We spent the afternoon on the other side of the cloister, checking the stonework instead of the roll. Rin noticed the pale square before I noticed the missing plaque. It was almost the color of the wall in the failing light. I had walked past it twice on my way to fetch the lantern."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 0.97,
+          "probabilities": {
+            "same_event": 0.02,
+            "new_event": 0.98,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 120
+    },
+    {
+      "state": {
+        "feeling": "How much Priya feels trust toward the player",
+        "earlier": {
+          "message": 46,
+          "quote": "Theo admitted he'd mixed up the two addresses even though I hadn't spotted it.",
+          "text": "Rain ticks against the air conditioner in my office like a loose screw. Theo admitted he'd mixed up the two addresses even though I hadn't spotted it. He could have let me blame the dispatcher and gone home. Instead I'm the one erasing a perfectly neat circle from the map."
+        },
+        "later": {
+          "message": 83,
+          "quote": "You wouldn't give the producer my source's name, even off the air.",
+          "text": "The radio station called just before the six o'clock broadcast, when everyone was standing around with coats on. You wouldn't give the producer my source's name, even off the air. I heard the offer she made you. You didn't turn around afterward to see whether I'd been listening."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 129
+    },
+    {
+      "state": {
+        "feeling": "How much Lark feels remorse toward the player",
+        "earlier": {
+          "message": 68,
+          "quote": "The look on Max's face when I blamed him for the empty crock keeps coming back to me.",
+          "text": "Steam has clouded the jar lids, but there's no mistaking the blue string from my own shelf. The look on Max's face when I blamed him for the empty crock keeps coming back to me. I had the story all made up before I even looked in the cold room. I wish I'd looked there first."
+        },
+        "later": {
+          "message": 62,
+          "quote": "I told Max he must have eaten the preserves, and I wished the words back as soon as I saw him flinch.",
+          "text": "The empty crock is between us on the table, with a ring of salt where it sat all autumn. I told Max he must have eaten the preserves, and I wished the words back as soon as I saw him flinch. Outside, the wind is rolling a little pebble around in the tin scoop by the door."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.97,
+          "probabilities": {
+            "same_event": 0.98,
+            "new_event": 0.02,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 138
+    },
+    {
+      "state": {
+        "feeling": "How much Bess feels affection toward the player",
+        "earlier": {
+          "message": 77,
+          "quote": "Rin tucked the loose end of my scarf back under my collar.",
+          "text": "The draft in the cloister is cold enough to find the seam in my sleeve. Rin tucked the loose end of my scarf back under my collar. It was such a small kindness that I almost missed how tender it felt. From where we stood, the ridge looked close enough to reach before dark."
+        },
+        "later": {
+          "message": 77,
+          "quote": "It was such a small kindness that I almost missed how tender it felt.",
+          "text": "The draft in the cloister is cold enough to find the seam in my sleeve. Rin tucked the loose end of my scarf back under my collar. It was such a small kindness that I almost missed how tender it felt. From where we stood, the ridge looked close enough to reach before dark."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 1,
+            "new_event": 0,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 122
+    },
+    {
+      "state": {
+        "feeling": "How much Ellis feels suspicion toward the player",
+        "earlier": {
+          "message": 29,
+          "quote": "Theo knew which dryer was broken before I read him the owner's statement.",
+          "text": "The first interview is in the laundromat, while the owner is counting quarters into a mug. Theo knew which dryer was broken before I read him the owner's statement. It could be the yellow tape that gave it away, except the yellow tape was sitting in a drawer behind the counter."
+        },
+        "later": {
+          "message": 36,
+          "quote": "Theo knew which camera was broken before I read him the manager's statement.",
+          "text": "The next interview is across the street at the print shop, with the manager rather than the laundromat owner. Theo knew which camera was broken before I read him the manager's statement. From the sidewalk it looked just like the two that worked. I kept that observation to myself."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 130
+    },
+    {
+      "state": {
+        "feeling": "How much June feels resentment toward the player",
+        "earlier": {
+          "message": 48,
+          "quote": "Max says I can sleep in the shed if I don't like his rules.",
+          "text": "My spoon hasn't even reached the bowl when Max says I can sleep in the shed if I don't like his rules. The potatoes go blurry at the edges as I stare at them. I know how cold the shed gets after midnight. I just hadn't realized he knew it too and would put it like that."
+        },
+        "later": {
+          "message": 49,
+          "quote": "Being told there's a bed for me only if I keep quiet makes the kitchen feel like someone else's.",
+          "text": "The spoon is still hanging over the bowl and the last word is barely out of his mouth. Being told there's a bed for me only if I keep quiet makes the kitchen feel like someone else's. I can see the little black dents in the tabletop where we used to crack nuts with a hammer."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.97,
+          "probabilities": {
+            "same_event": 0.98,
+            "new_event": 0.02,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 126
+    },
+    {
+      "state": {
+        "feeling": "How much Pella feels admiration toward the player",
+        "earlier": {
+          "message": 116,
+          "quote": "Yesterday at breakfast Rin read the scraped letters by following their shadows in the butter lamp.",
+          "text": "Yesterday at breakfast Rin read the scraped letters by following their shadows in the butter lamp. I thought that would be the cleverest thing I'd see all week. This afternoon Rin matched the whistle in the passage to a loose shutter three floors up. I'd been blaming the pipes for years."
+        },
+        "later": {
+          "message": 116,
+          "quote": "This afternoon Rin matched the whistle in the passage to a loose shutter three floors up.",
+          "text": "Yesterday at breakfast Rin read the scraped letters by following their shadows in the butter lamp. I thought that would be the cleverest thing I'd see all week. This afternoon Rin matched the whistle in the passage to a loose shutter three floors up. I'd been blaming the pipes for years."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 0.82,
+          "probabilities": {
+            "same_event": 0.12,
+            "new_event": 0.88,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 135
+    },
+    {
+      "state": {
+        "feeling": "How much Oscar feels embarrassment toward the player",
+        "earlier": {
+          "message": 101,
+          "quote": "Theo heard me practice my tough detective voice in the empty service elevator.",
+          "text": "There was a lot of noise from the food truck generator, but apparently not enough. Theo heard me practice my tough detective voice in the empty service elevator. I know because he was standing right there when the doors opened. I could have sworn I'd pressed the button for the basement."
+        },
+        "later": {
+          "message": 109,
+          "quote": "You caught my whole rehearsal when those elevator doors slid apart.",
+          "text": "I've spent ten minutes arranging the fries into little walls on the tray. You caught my whole rehearsal when those elevator doors slid apart. I'd just gotten to the line about making things easy on yourself. If you want to pretend that never happened, I will not make it hard for you."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.98,
+          "probabilities": {
+            "same_event": 0.99,
+            "new_event": 0.01,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 119
+    },
+    {
+      "state": {
+        "feeling": "How much Hester feels confidence in the player",
+        "earlier": {
+          "message": 16,
+          "quote": "Max read the cloud bank right and got the hay inside before the squall broke.",
+          "text": "I'd been squinting up at a bright patch above the ridge and thinking we might finish the hauling. Max read the cloud bank right and got the hay inside before the squall broke. By the time I was done grumbling about turning back, the empty sled had already disappeared in the white."
+        },
+        "later": {
+          "message": 44,
+          "quote": "You spotted a loose hinge and had the fire drawing evenly before supper.",
+          "text": "By the following week the stove was making a cough I didn't like, and I was pricing a new one in my head. You spotted a loose hinge and had the fire drawing evenly before supper. I haven't put the catalog away, but I have stopped figuring out which cow I'd need to sell for the freight."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 148
+    },
+    {
+      "state": {
+        "feeling": "How much Niko feels fear toward the player",
+        "earlier": {
+          "message": 88,
+          "quote": "Theo recited my unlisted home address in the booth without looking at a screen.",
+          "text": "The soda in front of me has gone flat. Theo recited my unlisted home address in the booth without looking at a screen. There wasn't a threat in the way he said it. That left me sitting there trying to work out whether I'd feel better or worse if he'd sounded like he meant one."
+        },
+        "later": {
+          "message": 86,
+          "quote": "Hearing my private address in your voice makes this booth feel suddenly too small.",
+          "text": "The vinyl seat gives a little squeak as I lean back from the table. Hearing my private address in your voice makes this booth feel suddenly too small. You got the apartment number right, too. The server is two tables away, and I can't think of a sensible reason to call her over."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.83,
+          "probabilities": {
+            "same_event": 0.89,
+            "new_event": 0.1,
+            "unclear": 0.01
+          }
+        }
+      },
+      "latencyMs": 119
+    },
+    {
+      "state": {
+        "feeling": "How much Cora feels resentment toward the player",
+        "earlier": {
+          "message": 70,
+          "quote": "Rin told the steward I was careless with the workshop inventory.",
+          "text": "The workshop smelled of damp bark when we met to account for the missing tools. Rin told the steward I was careless with the workshop inventory. I had my copy open to the right page, but nobody asked to see it. The steward looked at the blank wall behind me while he made his note."
+        },
+        "later": {
+          "message": 94,
+          "quote": "Rin told the steward I was careless with the pantry inventory.",
+          "text": "Three days later the steward called us to the pantry over a shortage of winter salt. Rin told the steward I was careless with the pantry inventory. This time I hadn't so much as touched the book. I listened for someone to say that out loud, but all I heard was the nib scratching."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 133
+    },
+    {
+      "state": {
+        "feeling": "How much Jory feels relief toward the player",
+        "earlier": {
+          "message": 108,
+          "quote": "Rin lifted the missing seal out of the fold in my apron.",
+          "text": "I thought the little bronze seal had gone down the drain in the washroom. Rin lifted the missing seal out of the fold in my apron. The sight of it in Rin's hand took the weight right out of my chest. The wash water had already gone gray, and my forearms were sore from searching it."
+        },
+        "later": {
+          "message": 108,
+          "quote": "The sight of it in Rin's hand took the weight right out of my chest.",
+          "text": "I thought the little bronze seal had gone down the drain in the washroom. Rin lifted the missing seal out of the fold in my apron. The sight of it in Rin's hand took the weight right out of my chest. The wash water had already gone gray, and my forearms were sore from searching it."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.98,
+          "probabilities": {
+            "same_event": 0.99,
+            "new_event": 0.01,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 187
+    },
+    {
+      "state": {
+        "feeling": "How much Gideon feels disappointment toward the player",
+        "earlier": {
+          "message": 33,
+          "quote": "Max promised to bring back yeast from the mill and came home empty-handed.",
+          "text": "The light is going gray in the kitchen, and there's still clean paper spread out for wrapping the yeast. Max promised to bring back yeast from the mill and came home empty-handed. I can get along without bread for a night. I wish he'd said he meant to take the short road instead."
+        },
+        "later": {
+          "message": 61,
+          "quote": "Max promised to bring back lamp oil from the depot and came home empty-handed.",
+          "text": "A week has passed since we ate those flat cakes, and the next supply trip was to the depot. Max promised to bring back lamp oil from the depot and came home empty-handed. I had counted on enough light to mend the harness after supper. It'll be another early morning for me, then."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 322
+    },
+    {
+      "state": {
+        "feeling": "How much Lena feels respect toward the player",
+        "earlier": {
+          "message": 67,
+          "quote": "Theo pointed out that the station clock had been fast, not that the witness had lied.",
+          "text": "The witness was halfway out of his chair when the lieutenant said the two statements didn't match. Theo pointed out that the station clock had been fast, not that the witness had lied. He managed to do it without making the lieutenant look foolish, which I hadn't thought possible."
+        },
+        "later": {
+          "message": 69,
+          "quote": "You made the clock discrepancy clear without letting the lieutenant pin it on him.",
+          "text": "The witness has left his umbrella behind, and I'm trying to remember which door he used. You made the clock discrepancy clear without letting the lieutenant pin it on him. I keep going over how you said it. There are about six ways I would have made that room a lot louder."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.96,
+          "probabilities": {
+            "same_event": 0.97,
+            "new_event": 0.03,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 126
+    },
+    {
+      "state": {
+        "feeling": "How much Mabel feels affection toward the player",
+        "earlier": {
+          "message": 85,
+          "quote": "Max left a pair of felt slippers by my side of the bed.",
+          "text": "I must have complained about the cold floor more often than I thought. Max left a pair of felt slippers by my side of the bed. One is a little bigger than the other, and I can see where he pulled a stitch through twice. I hope he didn't stay up as late making them as I did trying them on."
+        },
+        "later": {
+          "message": 103,
+          "quote": "You asked me to teach you the song I only ever hum when I'm alone.",
+          "text": "On Sunday afternoon the work was caught up enough that we could sit down before the light went. You asked me to teach you the song I only ever hum when I'm alone. I got the first verse wrong because I was paying too much attention to the way you waited for me to begin again."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 128
+    },
+    {
+      "state": {
+        "feeling": "How much Dain feels unease toward the player",
+        "earlier": {
+          "message": 120,
+          "quote": "Rin has put the vanished infirmary book on my desk without saying where it came from.",
+          "text": "Before I can say where we usually keep the records, Rin sets a wet ledger down between us. Rin has put the vanished infirmary book on my desk without saying where it came from. My eyes go to the drops collecting along the edge. It's been dry on this side of the mountain all day."
+        },
+        "later": {
+          "message": 121,
+          "quote": "Seeing that missing register appear under your hand is what makes me hesitate.",
+          "text": "The droplets haven't reached the blotter yet, and no one has said a word over the book. Seeing that missing register appear under your hand is what makes me hesitate. I want to ask where you got it, but the question sticks in my throat, right where my next breath ought to be."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.85,
+          "probabilities": {
+            "same_event": 0.9,
+            "new_event": 0.1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 136
+    },
+    {
+      "state": {
+        "feeling": "How much Sima feels gratitude toward the player",
+        "earlier": {
+          "message": 39,
+          "quote": "Theo took the blame for the misplaced parking receipt before my boss could ask me about it.",
+          "text": "The morning meeting took place by the open window because the radiator wouldn't turn down. Theo took the blame for the misplaced parking receipt before my boss could ask me about it. He'd been the last one to have it, but most people would have waited for me to say so first."
+        },
+        "later": {
+          "message": 54,
+          "quote": "Theo took the blame for the mislabeled photo envelope before my boss could ask me about it.",
+          "text": "During the afternoon handover we could all hear the vending machine rocking against the wall. Theo took the blame for the mislabeled photo envelope before my boss could ask me about it. That was his sticker on the envelope, but I was the one who had signed off on the tray."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 290
+    },
+    {
+      "state": {
+        "feeling": "How much Ruth feels trust toward the player",
+        "earlier": {
+          "message": 132,
+          "quote": "Before breakfast Max returned the silver dollar he found under my chopping block.",
+          "text": "Before breakfast Max returned the silver dollar he found under my chopping block. I hadn't even noticed the hole in my pocket, and no one else had been out there. After dark Max told me he'd traded away a sack of our oats without asking. He could have let me blame the mice for that."
+        },
+        "later": {
+          "message": 132,
+          "quote": "After dark Max told me he'd traded away a sack of our oats without asking.",
+          "text": "Before breakfast Max returned the silver dollar he found under my chopping block. I hadn't even noticed the hole in my pocket, and no one else had been out there. After dark Max told me he'd traded away a sack of our oats without asking. He could have let me blame the mice for that."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 0.66,
+          "probabilities": {
+            "same_event": 0.23,
+            "new_event": 0.77,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 135
+    },
+    {
+      "state": {
+        "feeling": "How much Esme feels gratitude toward the player",
+        "earlier": {
+          "message": 144,
+          "quote": "Rin wrapped my frozen hands in the warm altar cloth at the north gate.",
+          "text": "I can finally make a fist again, though the knuckles feel fat under the skin. Rin wrapped my frozen hands in the warm altar cloth at the north gate. I'm not sure the prior will forgive the creases in the linen. I know which of us I'd rather have met outside that door tonight."
+        },
+        "later": {
+          "message": 141,
+          "quote": "The heat of the altar linen you fold around my hands is the first good thing I've felt since the pass.",
+          "text": "The north gate has blown shut behind me and I can't feel my fingers enough to undo my buckle. The heat of the altar linen you fold around my hands is the first good thing I've felt since the pass. The cloth smells faintly of beeswax. I can't quite make my mouth form a thank-you yet."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.92,
+          "probabilities": {
+            "same_event": 0.95,
+            "new_event": 0.04,
+            "unclear": 0.01
+          }
+        }
+      },
+      "latencyMs": 121
+    },
+    {
+      "state": {
+        "feeling": "How much Yvette feels anger toward the player",
+        "earlier": {
+          "message": 112,
+          "quote": "Theo gave her my sister's name while the recorder was still running.",
+          "text": "The reporter's recorder has a ridiculous pink case, the kind you can't mistake for anything else. Theo gave her my sister's name while the recorder was still running. The reporter didn't even have to ask him to spell it. I can see the little red light reflecting in a spoon beside her cup."
+        },
+        "later": {
+          "message": 118,
+          "quote": "When you handed the press my sister's identity on tape, you made that choice for both of us.",
+          "text": "The reporter is long gone, and the booth is clean except for a brown ring on the table. When you handed the press my sister's identity on tape, you made that choice for both of us. I'm trying to think of how to explain that to her without making it sound like there was nothing I could do."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.94,
+          "probabilities": {
+            "same_event": 0.96,
+            "new_event": 0.04,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 123
+    },
+    {
+      "state": {
+        "feeling": "How much Eli feels admiration toward the player",
+        "earlier": {
+          "message": 52,
+          "quote": "Max got the mare to cross the frozen ditch without pulling once on the lead.",
+          "text": "The bay mare was grinding the packed snow into little white crescents with her hooves. Max got the mare to cross the frozen ditch without pulling once on the lead. I watched him from the fence rail, trying to see what he did with his hands. Most of the time he didn't do anything at all."
+        },
+        "later": {
+          "message": 64,
+          "quote": "Max got the mule to walk up the slick ramp without pulling once on the lead.",
+          "text": "Back at the barn that afternoon, we had the young mule balking at his first trip up the loading ramp. Max got the mule to walk up the slick ramp without pulling once on the lead. I don't think I would have had the patience to stand in one place as long as he did with that animal."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 134
+    },
+    {
+      "state": {
+        "feeling": "How much Ansel feels respect toward the player",
+        "earlier": {
+          "message": 154,
+          "quote": "Rin traced the false bell note to a crack in the bronze.",
+          "text": "The shadow of the bell is just visible on the snow through a gap in the tower boards. Rin traced the false bell note to a crack in the bronze. It was a sharp diagnosis from nothing more than that ragged second tone. I've stood here every evening for fifteen years and took it for an echo."
+        },
+        "later": {
+          "message": 154,
+          "quote": "It was a sharp diagnosis from nothing more than that ragged second tone.",
+          "text": "The shadow of the bell is just visible on the snow through a gap in the tower boards. Rin traced the false bell note to a crack in the bronze. It was a sharp diagnosis from nothing more than that ragged second tone. I've stood here every evening for fifteen years and took it for an echo."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.98,
+          "probabilities": {
+            "same_event": 0.99,
+            "new_event": 0.01,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 143
+    },
+    {
+      "state": {
+        "feeling": "How much Mina feels compassion toward the player",
+        "earlier": {
+          "message": 96,
+          "quote": "Theo stopped mid-sentence because the photograph reminded him of his brother.",
+          "text": "The victim's photograph was clipped crookedly inside the file, with the edge of a birthday cake showing. Theo stopped mid-sentence because the photograph reminded him of his brother. I hadn't realized how hard it must be to open another one of these folders and never know whose face you'll see."
+        },
+        "later": {
+          "message": 128,
+          "quote": "You said your landlord had put your things out on the curb that morning.",
+          "text": "At the bus stop two days later, the sky went green at the edges like it does before a storm. You said your landlord had put your things out on the curb that morning. I'd been about to ask why you hadn't changed your shirt. I was glad I hadn't, and I wished you'd told me sooner."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 140
+    },
+    {
+      "state": {
+        "feeling": "How much Silas feels irritation toward the player",
+        "earlier": {
+          "message": 73,
+          "quote": "Max left the henhouse door unlatched after I asked him to check it.",
+          "text": "We've got one hen that waits by the entrance and will step out if there's a gap wide enough for her head. Max left the henhouse door unlatched after I asked him to check it. I spent half the morning looking behind the woodpile while she left little tracks all around the yard."
+        },
+        "later": {
+          "message": 79,
+          "quote": "Max left the barn door unlatched after I asked him to check it.",
+          "text": "When I went out late that afternoon, I could hear the barn door knocking from the other end of the yard. Max left the barn door unlatched after I asked him to check it. This time it was the wind that got in, and it had scattered the dry bedding as far as the feed bins."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 0.98,
+          "probabilities": {
+            "same_event": 0.01,
+            "new_event": 0.99,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 140
+    },
+    {
+      "state": {
+        "feeling": "How much Vida feels offense toward the player",
+        "earlier": {
+          "message": 163,
+          "quote": "Rin says my mother could never keep a confidence.",
+          "text": "I'm holding the broken latch up to the candle when Rin says my mother could never keep a confidence. The remark hangs right there between us, over the workbench. For a second all I can see is the old nick in the plate where the bolt used to catch every time the wood swelled."
+        },
+        "later": {
+          "message": 164,
+          "quote": "Hearing you make my mother out to be a gossip is enough to turn my stomach.",
+          "text": "I haven't lowered the latch, and you're still drawing breath at the end of that sentence. Hearing you make my mother out to be a gossip is enough to turn my stomach. The candle catches the bright inside of the break. I wish I could think of a reply before my face gives me away."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.98,
+          "probabilities": {
+            "same_event": 0.99,
+            "new_event": 0.01,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 134
+    },
+    {
+      "state": {
+        "feeling": "How much Orla feels relief toward the player",
+        "earlier": {
+          "message": 147,
+          "quote": "Max carried the missing lamb in through the kitchen door at last.",
+          "text": "I left the lantern in the window, bright enough to see from the far end of the field. Max carried the missing lamb in through the kitchen door at last. It bleated once from inside his coat and then went quiet. I don't think I took a full breath all evening until I heard it."
+        },
+        "later": {
+          "message": 147,
+          "quote": "I don't think I took a full breath all evening until I heard it.",
+          "text": "I left the lantern in the window, bright enough to see from the far end of the field. Max carried the missing lamb in through the kitchen door at last. It bleated once from inside his coat and then went quiet. I don't think I took a full breath all evening until I heard it."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.97,
+          "probabilities": {
+            "same_event": 0.98,
+            "new_event": 0.02,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 139
+    },
+    {
+      "state": {
+        "feeling": "How much Gwen feels respect toward the player",
+        "earlier": {
+          "message": 159,
+          "quote": "On Monday Theo found the missing hour by comparing two station clocks with a bus schedule.",
+          "text": "On Monday Theo found the missing hour by comparing two station clocks with a bus schedule. It took me most of lunch to follow what he'd done. On Thursday Theo got a reluctant witness to talk by asking about the shop next door. I thought we were taking a break from the interview."
+        },
+        "later": {
+          "message": 159,
+          "quote": "On Thursday Theo got a reluctant witness to talk by asking about the shop next door.",
+          "text": "On Monday Theo found the missing hour by comparing two station clocks with a bus schedule. It took me most of lunch to follow what he'd done. On Thursday Theo got a reluctant witness to talk by asking about the shop next door. I thought we were taking a break from the interview."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 0.76,
+          "probabilities": {
+            "same_event": 0.15,
+            "new_event": 0.84,
+            "unclear": 0.01
+          }
+        }
+      },
+      "latencyMs": 123
+    },
+    {
+      "state": {
+        "feeling": "How much Wynn feels gratitude toward the player",
+        "earlier": {
+          "message": 171,
+          "quote": "Max laid his only wool blanket across my knees when he saw me shiver.",
+          "text": "The blanket was soft at the edges and stiff where the old dye had settled. Max laid his only wool blanket across my knees when he saw me shiver. I knew what it cost him to give up that bit of warmth. The fire was down to red seams by then, and the night had hardly started."
+        },
+        "later": {
+          "message": 171,
+          "quote": "I knew what it cost him to give up that bit of warmth.",
+          "text": "The blanket was soft at the edges and stiff where the old dye had settled. Max laid his only wool blanket across my knees when he saw me shiver. I knew what it cost him to give up that bit of warmth. The fire was down to red seams by then, and the night had hardly started."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 1,
+            "new_event": 0,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 135
+    },
+    {
+      "state": {
+        "feeling": "How much Merek feels shame toward the player",
+        "earlier": {
+          "message": 181,
+          "quote": "Rin saw me rub my own name off the broken window's duty slate.",
+          "text": "I thought the censer's copper bowl was deep enough to hide what I was doing. Rin saw me rub my own name off the broken window's duty slate. My thumb was black with it, so there was no point pretending I was wiping off dust. All I could think to do was close my hand."
+        },
+        "later": {
+          "message": 185,
+          "quote": "You watched me erase the part of the watch record that put me by the cracked pane.",
+          "text": "There's a gray mark on the inside of my sleeve where I tried to clean my thumb. You watched me erase the part of the watch record that put me by the cracked pane. I keep thinking it would have looked less shabby if I'd just left the slate where it was and admitted I fell asleep."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "same_event",
+          "confidence": 0.92,
+          "probabilities": {
+            "same_event": 0.95,
+            "new_event": 0.05,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 126
+    },
+    {
+      "state": {
+        "feeling": "How much Arun feels distrust toward the player",
+        "earlier": {
+          "message": 124,
+          "quote": "Theo claimed he'd never spoken to her, but she greeted him by his nickname.",
+          "text": "The garage attendant had been sweeping for twenty minutes with one earbud in. Theo claimed he'd never spoken to her, but she greeted him by his nickname. She said it without looking up from the broom. I don't know which of us he expected to be the first to leave it alone."
+        },
+        "later": {
+          "message": 151,
+          "quote": "You changed the witness's answer from maybe to definitely before submitting it.",
+          "text": "The following night I collected the typed witness statement from the hotel desk. You changed the witness's answer from maybe to definitely before submitting it. The receptionist still had the handwritten original in her tray. The two versions were lying side by side when I came in."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 1,
+          "probabilities": {
+            "same_event": 0,
+            "new_event": 1,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 137
+    },
+    {
+      "state": {
+        "feeling": "How much Halen feels respect toward the player",
+        "earlier": {
+          "message": 189,
+          "quote": "Rin spotted the second trail by matching the ink dots to the bends in the stream.",
+          "text": "We were almost ready to say the old map was useless when the afternoon light reached the worktable. Rin spotted the second trail by matching the ink dots to the bends in the stream. I had taken those dots for damage and spent half an hour wishing someone had stored the map flat."
+        },
+        "later": {
+          "message": 197,
+          "quote": "Rin spotted the second scale by matching the chisel marks to the grooves on the rim.",
+          "text": "The next morning we set the map aside and brought the damaged sundial in from the upper garden. Rin spotted the second scale by matching the chisel marks to the grooves on the rim. I had already told the prior there was nothing left to read, so I suppose I owe him a walk back up the stairs."
+        }
+      },
+      "questions": {
+        "event": {
+          "type": "choice",
+          "instructions": "`earlier.quote` and `later.quote` are the evidence for two changes of `feeling`, taken from chat messages `earlier.message` and `later.message`; `text` is that message. Do both quotes show the same story event, or did something new happen between them?",
+          "criteria": {
+            "same_event": "Both quotes show one and the same moment: the later quote repeats, re-quotes, paraphrases or recalls the act or exchange the earlier quote shows, or continues that very exchange with nothing new happening",
+            "new_event": "Something new happened: the later quote shows a different act, exchange or moment, even with the same people, the same feeling or similar words",
+            "unclear": "The messages do not show whether it is the same moment"
+          }
+        }
+      },
+      "answers": {
+        "event": {
+          "type": "choice",
+          "choice": "new_event",
+          "confidence": 0.98,
+          "probabilities": {
+            "same_event": 0.01,
+            "new_event": 0.99,
+            "unclear": 0
+          }
+        }
+      },
+      "latencyMs": 121
+    }
+  ]
+}

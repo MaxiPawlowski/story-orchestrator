@@ -71,6 +71,7 @@ export const OnlyBuiltUsesAreListed: Story = {
       "so-judge-use-expressions",
       "so-judge-use-canon-verify",
       "so-judge-use-picture-cue",
+      "so-judge-use-beat-same",
     ]);
     await expect(JUDGE_USE_KEYS.length).toBeGreaterThan(rows.length);
     await userEvent.click(rows[1]);

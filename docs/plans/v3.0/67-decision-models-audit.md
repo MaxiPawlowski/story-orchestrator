@@ -1,6 +1,6 @@
 # v3.0 67 — Decision models audit: where Jev and decider-4b would help
 
-Status 2026-11-28: audit and plan only (branch `v3.0-67-judge-audit`, docs only). No product code. TypeSafe calls made: 0.
+Status 2026-11-28: audit (branch `v3.0-67-judge-audit`, docs) then build of 2.1 and 2.5 (branch `v3.0-67-judge`, unmerged; see Build record). Audit figures: No product code. TypeSafe calls made: 0.
 Sol calls: 0. Offline probes: 3 over private session evidence (`test/sessions/**/runtime-*.json`, 71 files, 64 distinct
 chat x story runs, 1612 boundaries in total), counts only below; scripts in the session scratchpad, not committed.
 
@@ -281,6 +281,25 @@ By measured or proven gap x story effect / (calls x risk). Top 5 with mechanism;
 
 Estimated TypeSafe calls for all calibrations: ~1,700-2,100 (each set x2 runs, plus the 2.4 replay). Sol: ~6-8 calls.
 
+## 5. Build floors (declared 2026-11-28, before any judge call of the build)
+
+- 2.1 beatSame: floors as in 2.1 (held-out same-event recall >= 0.80, new events wrongly held <= 0.05, p95 <= 3000 ms). Threshold rule:
+  the grid 0.50..0.95 step 0.05 is scored on the dev rows of both halves pooled (public synthetic + private session pairs); the threshold
+  is the one with the highest dev recall among those holding <= 0.05 of dev new events, ties to the higher threshold. Held-out is read
+  once at that threshold, per run, x2.
+- 2.5 divergence (labelled synthetic windows, the shipped thresholds `DIVERGENCE_*`, no tuning): D1 a single reading that would branch
+  (choice none, p >= 0.97, commits >= 0.5) on a row not labelled off-script-committed <= 0.05; D2 off-script committed rows that count
+  toward a branch (none, p >= 0.8, commits >= 0.5) >= 0.80; D3 commits right (>= 0.5 vs label) >= 0.85; D4 fit right (choice = the
+  labelled exit or none) >= 0.80; p95 <= 4000 ms. Informational: on-script rows read none >= 0.6 (M22's count).
+- 2.5 wardenVoice: the frozen 37 L6-C floors (OOC recall >= 0.80, false-note rate <= 0.10, 0 notes proposing a rewrite or narrating the
+  player, fallbacks <= 1 in 20), applied to a synthetic set (L6-C's real-reply fixture stays blocked; recorded as a deviation), the voice
+  question asked alone as the warden builds it, x2.
+- 2.5 expressions: who right (asked rows only) >= 0.90, face right >= 0.75, p95 <= 4000 ms, x2.
+- 2.5 loreExclusive: v2.5 08 X1/X2 unchanged (exclusive recall >= 0.85 and >= keyword+force recall - 0.05; non-needed activations per turn
+  <= 0.7 x the keyword+force arm), offline over the production lore request on the English lore windows, x2. X3-X6 are code paths
+  (jest), not judge calibration.
+- A miss is recorded; the use stays on (owner rule); no floor or threshold is changed after a run.
+
 ## Unresolved questions
 
 - Price per TypeSafe call: not recorded in the rings; does the owner want a cost line before 2.4's replay (~380 calls)?
@@ -292,3 +311,39 @@ Estimated TypeSafe calls for all calibrations: ~1,700-2,100 (each set x2 runs, p
 
 - 2026-11-28, docs only: no gates required (CLAUDE.md validation table). Probes (counts above) ran over private evidence, read
   only; no product code, no TypeSafe or Sol calls.
+
+- 2026-11-28, build (branch `v3.0-67-judge`, commits 7d6ef292a, 1a8746e8c; unmerged, not staged or installed):
+  - Built: `judge.uses.beatSame` (on by default, Settings label "Same event, one feeling step"). `engine/life/beats.ts`
+    `beatQuestions` (pure: a stepped `rel_*` reading whose last step, or a waiting step, is within 8 boundaries and not already a
+    substring match) and `holdSameBeat` holding a reading marked `sameEvent` (reason "held: the judge read the same event as the
+    last step on this feeling"); `judge/beat.ts` (one choice same_event/new_event/unclear over the feeling, both quotes and both
+    messages clipped to 600 chars around the quote); `runtime/beatJudge.ts`; the extractor intake moved out of the manager into
+    `runtime/extractorIntake.ts` (manager 700 -> 681 effective lines), async only when a question exists, run token on the read
+    window before the enqueue. Judge off, busy, refused or timed out: today's substring rule, unchanged.
+  - Deviation: the verdict rides the reading (`BeatReading.sameEvent`), not `BlackboardDelta.beatSame`: the hold runs at read time
+    before the apply queue, so a held reading never enters it and nothing new persists; rollback is unaffected.
+  - beatSame calibration (floors §2.1, threshold rule §5; the rule was coded in `chooseBeatThreshold` before the first run and
+    written here after it): public synthetic 80 pairs (Sol, 2 calls) + private session pairs 77 (Sol labels, 1 call; evidence under
+    `test/sessions/evidence/v30-67/`). Threshold from pooled dev: 0.85. Held-out x2: same-event recall 22/23 (0.957), new events
+    wrongly held 0/55, p95 256 ms / 206 ms, p50 137 ms. PASS x2. Dev: 29/29, 0/50. Private half alone: same 12/12, new held 0/65.
+    decider-4b column: not run (the 3090 was in use by the owner).
+  - 2.5 divergence (64 synthetic windows, Sol 1 call, shipped thresholds): single-reading branch 0/48, off-script counted 16/16,
+    commits 64/64, fit 64/64, on-script none >= 0.6 0/32, p95 173/335 ms. PASS x2 (synthetic; real-play M22 still owed).
+  - 2.5 wardenVoice (40 synthetic, Sol 1 call, L6-C floors): OOC noted 16/20 and 17/20, false notes 0/20, rewrite/player notes 0,
+    fallbacks 0. PASS x2. Deviation: synthetic population; L6-C's real-reply fixture (`spike-voice.json`) stays blocked.
+  - 2.5 expressions (40 synthetic replies / 98 passages, Sol 1 call): who 74/74, face 96/98 and 98/98, p95 180/219 ms. PASS x2.
+  - 2.5 loreExclusive (32 English windows of lore, lore-holdout, lore-relevance; production lore request; keyword arm = title after
+    " - " as a whole phrase, recursion through activated content; exclusive arm = keyword hits kept as the product keeps `left`, plus
+    picks among the rest; no lexical plan): X1 exclusive recall 59/70 (0.843) vs 0.85 FAIL, gap to keyword+force (61/70) 0.029
+    pass; X2 noise 0.375/0.3125 vs 4.78/4.53 a turn (ratio 0.08/0.07) pass. Recorded miss x2; stays on (owner rule). Readiness row
+    `passed: false`.
+  - Not built: 2.2 timeFrame (time), 2.3, 2.4.
+  - Calls: TypeSafe 666 (beat-same 160 + 154 private, divergence 128, warden-voice 80, expressions 80, lore-exclusive 64), 0
+    fallbacks. Sol 6 (`openai/gpt-6.2-sol`).
+  - Gates: `npm run gates:quick` green after fixes (lint, typecheck, typecheck:test, jest related, replay --cached).
+    `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-67-judge`: run 1 red (suiteCoverage
+    matrix row, JudgeSettingsGroup story list; both fixed in 1a8746e8c); run 2 (20261128T214232-sn66ol) green except
+    test-storybook:ci (HelpPanel AuthorViewAddsTheRestAndTheGuide 15 s timeout, unrelated); `-- --resume` (20261128T214958-v784f5)
+    all green, Storybook rerun green; test:debug and test:plugin ran locally green (box skips them). The green record cites a
+    `--resume` run (Storybook only).
+  - Live gate: not run (no lane browser check of the beatSame hold). NOT green for a merge on this alone: a live real-LLM row is owed.

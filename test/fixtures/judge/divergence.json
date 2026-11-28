@@ -1,0 +1,2829 @@
+{
+  "use": "divergence",
+  "source": "v3.0 67 2.5: synthetic English windows written by Sol (1 call, eight generic settings, no campaign text), 16 per type (on-commit, on-talk, off-commit, off-talk), labels by construction. Floors in plan 67 §5, declared before the first run; the shipped DIVERGENCE_* thresholds, no tuning.",
+  "floors": {
+    "singleBranchMax": 0.05,
+    "offScriptCountMin": 0.8,
+    "commitsMin": 0.85,
+    "fitMin": 0.8,
+    "p95Ms": 4000
+  },
+  "rows": [
+    {
+      "id": "DV01",
+      "type": "on-commit",
+      "setting": "frontier fort",
+      "player": "Mara",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Cistern Landing: Help measure the fort's remaining water (opens when: the keeper receives the marked sounding cord)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Wagon Yard: Secure a place on the next water run (opens when: the driver enters your name)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Della",
+          "player": false,
+          "text": "The keeper needs his sounding cord, and the water wagon has one seat left."
+        },
+        {
+          "speaker": "Mara",
+          "player": true,
+          "text": "Is that the keeper's cord on the peg, the one with blue knots every foot?"
+        },
+        {
+          "speaker": "Della",
+          "player": false,
+          "text": "That's it. You'll find him down by the cistern, just past the bakehouse."
+        },
+        {
+          "speaker": "Mara",
+          "player": true,
+          "text": "I take the blue-knotted cord off the peg and head down to the cistern to give it to him."
+        }
+      ],
+      "labels": {
+        "fit": "exit_1",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV02",
+      "type": "on-talk",
+      "setting": "frontier fort",
+      "player": "Mara",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Cistern Landing: Help measure the fort's remaining water (opens when: the keeper receives the marked sounding cord)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Wagon Yard: Secure a place on the next water run (opens when: the driver enters your name)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Della",
+          "player": false,
+          "text": "The keeper needs his sounding cord, and the water wagon has one seat left."
+        },
+        {
+          "speaker": "Mara",
+          "player": true,
+          "text": "Does the driver still expect wagon riders to bring their own lunch?"
+        },
+        {
+          "speaker": "Della",
+          "player": false,
+          "text": "Yes, and he's asking two bits for the seat because it's a long round trip."
+        },
+        {
+          "speaker": "Mara",
+          "player": true,
+          "text": "Would he consider one bit if the rider brought enough lunch for both of them?"
+        }
+      ],
+      "labels": {
+        "fit": "exit_2",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV03",
+      "type": "off-commit",
+      "setting": "frontier fort",
+      "player": "Mara",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Cistern Landing: Help measure the fort's remaining water (opens when: the keeper receives the marked sounding cord)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Wagon Yard: Secure a place on the next water run (opens when: the driver enters your name)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Della",
+          "player": false,
+          "text": "The keeper needs his sounding cord, and the water wagon has one seat left."
+        },
+        {
+          "speaker": "Mara",
+          "player": true,
+          "text": "The wagon could be useful. How long would I be gone if I took that seat?"
+        },
+        {
+          "speaker": "Della",
+          "player": false,
+          "text": "Till dusk at least. Your sister left your mending basket on the porch, by the way."
+        },
+        {
+          "speaker": "Mara",
+          "player": true,
+          "text": "I leave both jobs to the others, carry my basket inside, and start patching my sister's coat."
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV04",
+      "type": "off-talk",
+      "setting": "frontier fort",
+      "player": "Mara",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Cistern Landing: Help measure the fort's remaining water (opens when: the keeper receives the marked sounding cord)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Wagon Yard: Secure a place on the next water run (opens when: the driver enters your name)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Della",
+          "player": false,
+          "text": "The keeper needs his sounding cord, and the water wagon has one seat left."
+        },
+        {
+          "speaker": "Mara",
+          "player": true,
+          "text": "How long does it usually take the keeper to get a reading at the cistern?"
+        },
+        {
+          "speaker": "Della",
+          "player": false,
+          "text": "Five minutes. Far less time than it took me to get this braid to lie flat."
+        },
+        {
+          "speaker": "Mara",
+          "player": true,
+          "text": "Is that a ribbon woven into your braid, or did the sun turn a strand that color?"
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV05",
+      "type": "on-commit",
+      "setting": "frontier fort",
+      "player": "Tobin",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Post Window: Send the sealed letters on the evening coach (opens when: the clerk accepts the mail sack)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Remount Pen: Reclaim your stray mule (opens when: the stablehand matches your halter tag)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Survey Room: Correct the ford on the district map (opens when: the surveyor receives a marked tracing)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Rusk",
+          "player": false,
+          "text": "The dispatch sack, the halter tags, and the survey tracings are all on this counter."
+        },
+        {
+          "speaker": "Tobin",
+          "player": true,
+          "text": "Which of these tracings shows the old ford before the river shifted east?"
+        },
+        {
+          "speaker": "Rusk",
+          "player": false,
+          "text": "The thin one with the torn corner. The solid black line is the old road."
+        },
+        {
+          "speaker": "Tobin",
+          "player": true,
+          "text": "I draw the new crossing on the thin tracing and take it straight to the survey room."
+        }
+      ],
+      "labels": {
+        "fit": "exit_3",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV06",
+      "type": "on-talk",
+      "setting": "frontier fort",
+      "player": "Tobin",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Post Window: Send the sealed letters on the evening coach (opens when: the clerk accepts the mail sack)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Remount Pen: Reclaim your stray mule (opens when: the stablehand matches your halter tag)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Survey Room: Correct the ford on the district map (opens when: the surveyor receives a marked tracing)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Rusk",
+          "player": false,
+          "text": "The dispatch sack, the halter tags, and the survey tracings are all on this counter."
+        },
+        {
+          "speaker": "Tobin",
+          "player": true,
+          "text": "Is the mule in the remount pen the one with a white patch under her chin?"
+        },
+        {
+          "speaker": "Rusk",
+          "player": false,
+          "text": "White chin and a split ear. I think she came in wearing a red halter."
+        },
+        {
+          "speaker": "Tobin",
+          "player": true,
+          "text": "Could the stablehand match my spare tag if the red halter has lost its original?"
+        }
+      ],
+      "labels": {
+        "fit": "exit_2",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV07",
+      "type": "off-commit",
+      "setting": "frontier fort",
+      "player": "Tobin",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Post Window: Send the sealed letters on the evening coach (opens when: the clerk accepts the mail sack)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Remount Pen: Reclaim your stray mule (opens when: the stablehand matches your halter tag)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Survey Room: Correct the ford on the district map (opens when: the surveyor receives a marked tracing)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Rusk",
+          "player": false,
+          "text": "The dispatch sack, the halter tags, and the survey tracings are all on this counter."
+        },
+        {
+          "speaker": "Tobin",
+          "player": true,
+          "text": "How long before the coach leaves? I thought I heard its driver calling."
+        },
+        {
+          "speaker": "Rusk",
+          "player": false,
+          "text": "That's the barber calling for his next customer. The coach is an hour off."
+        },
+        {
+          "speaker": "Tobin",
+          "player": true,
+          "text": "I walk over to the barber and take the empty chair for the haircut I've been putting off."
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV08",
+      "type": "off-talk",
+      "setting": "frontier fort",
+      "player": "Tobin",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Post Window: Send the sealed letters on the evening coach (opens when: the clerk accepts the mail sack)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Remount Pen: Reclaim your stray mule (opens when: the stablehand matches your halter tag)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Survey Room: Correct the ford on the district map (opens when: the surveyor receives a marked tracing)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Rusk",
+          "player": false,
+          "text": "The dispatch sack, the halter tags, and the survey tracings are all on this counter."
+        },
+        {
+          "speaker": "Tobin",
+          "player": true,
+          "text": "Funny how this counter is level but all the pictures above it look crooked."
+        },
+        {
+          "speaker": "Rusk",
+          "player": false,
+          "text": "My son hung those himself. The one in the middle is supposed to be me."
+        },
+        {
+          "speaker": "Tobin",
+          "player": true,
+          "text": "Did he mean to give you six fingers, or do you just wave very enthusiastically?"
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV09",
+      "type": "on-commit",
+      "setting": "space station",
+      "player": "Iona",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Cargo Kiosk: Claim the delayed tea shipment (opens when: the kiosk scans the freight chit)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Spin Classroom: Join the station orientation (opens when: the instructor checks you in)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Perrin",
+          "player": false,
+          "text": "Orientation starts in five minutes. Your tea shipment has finally cleared, too."
+        },
+        {
+          "speaker": "Iona",
+          "player": true,
+          "text": "Is orientation the one with the model deck, or is it another video?"
+        },
+        {
+          "speaker": "Perrin",
+          "player": false,
+          "text": "The model deck. That instructor carrying a miniature stairway is leading it."
+        },
+        {
+          "speaker": "Iona",
+          "player": true,
+          "text": "I put my visitor badge where she can see it and follow her into the classroom."
+        }
+      ],
+      "labels": {
+        "fit": "exit_2",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV10",
+      "type": "on-talk",
+      "setting": "space station",
+      "player": "Iona",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Cargo Kiosk: Claim the delayed tea shipment (opens when: the kiosk scans the freight chit)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Spin Classroom: Join the station orientation (opens when: the instructor checks you in)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Perrin",
+          "player": false,
+          "text": "Orientation starts in five minutes. Your tea shipment has finally cleared, too."
+        },
+        {
+          "speaker": "Iona",
+          "player": true,
+          "text": "The freight chit shows one parcel, but the shop packed the tea in two tins."
+        },
+        {
+          "speaker": "Perrin",
+          "player": false,
+          "text": "Both tins might be in one carton. The kiosk counts cartons, not contents."
+        },
+        {
+          "speaker": "Iona",
+          "player": true,
+          "text": "Can the kiosk tell me the weight before I decide whether to claim the carton?"
+        }
+      ],
+      "labels": {
+        "fit": "exit_1",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV11",
+      "type": "off-commit",
+      "setting": "space station",
+      "player": "Iona",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Cargo Kiosk: Claim the delayed tea shipment (opens when: the kiosk scans the freight chit)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Spin Classroom: Join the station orientation (opens when: the instructor checks you in)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Perrin",
+          "player": false,
+          "text": "Orientation starts in five minutes. Your tea shipment has finally cleared, too."
+        },
+        {
+          "speaker": "Iona",
+          "player": true,
+          "text": "Will either of those things expire if I don't take care of them now?"
+        },
+        {
+          "speaker": "Perrin",
+          "player": false,
+          "text": "Cargo keeps for a week. Orientation repeats tomorrow. You look exhausted."
+        },
+        {
+          "speaker": "Iona",
+          "player": true,
+          "text": "I skip both, walk back to my rented berth, and set an alarm before lying down."
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV12",
+      "type": "off-talk",
+      "setting": "space station",
+      "player": "Iona",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Cargo Kiosk: Claim the delayed tea shipment (opens when: the kiosk scans the freight chit)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Spin Classroom: Join the station orientation (opens when: the instructor checks you in)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Perrin",
+          "player": false,
+          "text": "Orientation starts in five minutes. Your tea shipment has finally cleared, too."
+        },
+        {
+          "speaker": "Iona",
+          "player": true,
+          "text": "Has anyone ever told you that you sound exactly like a late-night radio host?"
+        },
+        {
+          "speaker": "Perrin",
+          "player": false,
+          "text": "Only my brother, and he usually says it right before asking me for money."
+        },
+        {
+          "speaker": "Iona",
+          "player": true,
+          "text": "What would you call your radio show if you had one? I'd vote for Midnight Perrin."
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV13",
+      "type": "on-commit",
+      "setting": "space station",
+      "player": "Kellan",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Observation Blister: Record the comet's closest approach (opens when: the station camera is assigned to you)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Message Booth: Send an anniversary greeting home (opens when: a transmission credit is paid)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Claims Counter: Recover a mislaid suitcase (opens when: the attendant verifies the baggage stub)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Sen",
+          "player": false,
+          "text": "The comet camera is free, and the message booth just finished its last call."
+        },
+        {
+          "speaker": "Kellan",
+          "player": true,
+          "text": "Does the booth let me record first, or does it send whatever I say live?"
+        },
+        {
+          "speaker": "Sen",
+          "player": false,
+          "text": "You can record as many takes as you want. One credit buys the final send."
+        },
+        {
+          "speaker": "Kellan",
+          "player": true,
+          "text": "I feed the booth a credit and start recording an anniversary greeting for my parents."
+        }
+      ],
+      "labels": {
+        "fit": "exit_2",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV14",
+      "type": "on-talk",
+      "setting": "space station",
+      "player": "Kellan",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Observation Blister: Record the comet's closest approach (opens when: the station camera is assigned to you)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Message Booth: Send an anniversary greeting home (opens when: a transmission credit is paid)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Claims Counter: Recover a mislaid suitcase (opens when: the attendant verifies the baggage stub)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Sen",
+          "player": false,
+          "text": "The comet camera is free, and the message booth just finished its last call."
+        },
+        {
+          "speaker": "Kellan",
+          "player": true,
+          "text": "Did anyone turn in a brown suitcase with a patch shaped like a pear?"
+        },
+        {
+          "speaker": "Sen",
+          "player": false,
+          "text": "The claims attendant mentioned something like that. They usually want the stub."
+        },
+        {
+          "speaker": "Kellan",
+          "player": true,
+          "text": "Would a photo of the baggage stub be enough, or do they need the paper copy?"
+        }
+      ],
+      "labels": {
+        "fit": "exit_3",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV15",
+      "type": "off-commit",
+      "setting": "space station",
+      "player": "Kellan",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Observation Blister: Record the comet's closest approach (opens when: the station camera is assigned to you)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Message Booth: Send an anniversary greeting home (opens when: a transmission credit is paid)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Claims Counter: Recover a mislaid suitcase (opens when: the attendant verifies the baggage stub)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Sen",
+          "player": false,
+          "text": "The comet camera is free, and the message booth just finished its last call."
+        },
+        {
+          "speaker": "Kellan",
+          "player": true,
+          "text": "How long do visitors generally get to keep the comet camera to themselves?"
+        },
+        {
+          "speaker": "Sen",
+          "player": false,
+          "text": "Ten minutes. That's your neighbor waving from the chess tables, isn't it?"
+        },
+        {
+          "speaker": "Kellan",
+          "player": true,
+          "text": "I go over to my neighbor's table, take the black pieces, and start a game with him."
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV16",
+      "type": "off-talk",
+      "setting": "space station",
+      "player": "Kellan",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Observation Blister: Record the comet's closest approach (opens when: the station camera is assigned to you)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Message Booth: Send an anniversary greeting home (opens when: a transmission credit is paid)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Claims Counter: Recover a mislaid suitcase (opens when: the attendant verifies the baggage stub)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Sen",
+          "player": false,
+          "text": "The comet camera is free, and the message booth just finished its last call."
+        },
+        {
+          "speaker": "Kellan",
+          "player": true,
+          "text": "Something smells like burnt sugar. Does the canteen always smell like that?"
+        },
+        {
+          "speaker": "Sen",
+          "player": false,
+          "text": "Only when the cook is trying to make pudding without reading the instructions."
+        },
+        {
+          "speaker": "Kellan",
+          "player": true,
+          "text": "What exactly does a pudding have to do before the cook admits it's burnt?"
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV17",
+      "type": "on-commit",
+      "setting": "fishing village",
+      "player": "Nessa",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Low-Tide Stones: Retrieve the missing crab pot (opens when: the tide drops below the white rock)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Smokehouse Bench: Reserve space for today's catch (opens when: the smokehouse keeper receives a tally board)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Bram",
+          "player": false,
+          "text": "The lower stones are almost bare, and the smokehouse has room for one more rack."
+        },
+        {
+          "speaker": "Nessa",
+          "player": true,
+          "text": "Do they still make you count every fish before they'll reserve a rack?"
+        },
+        {
+          "speaker": "Bram",
+          "player": false,
+          "text": "Yes. There's a blank tally board in the basket if you need to make one."
+        },
+        {
+          "speaker": "Nessa",
+          "player": true,
+          "text": "I count my catch, chalk the total on the board, and carry it to the smokehouse keeper."
+        }
+      ],
+      "labels": {
+        "fit": "exit_2",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV18",
+      "type": "on-talk",
+      "setting": "fishing village",
+      "player": "Nessa",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Low-Tide Stones: Retrieve the missing crab pot (opens when: the tide drops below the white rock)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Smokehouse Bench: Reserve space for today's catch (opens when: the smokehouse keeper receives a tally board)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Bram",
+          "player": false,
+          "text": "The lower stones are almost bare, and the smokehouse has room for one more rack."
+        },
+        {
+          "speaker": "Nessa",
+          "player": true,
+          "text": "Are you sure that was my pot you saw wedged out there under the ledge?"
+        },
+        {
+          "speaker": "Bram",
+          "player": false,
+          "text": "It had your yellow float. The pot itself looked mostly tucked under a rock."
+        },
+        {
+          "speaker": "Nessa",
+          "player": true,
+          "text": "Would I be able to reach the pot from the stones, or would I need a hook?"
+        }
+      ],
+      "labels": {
+        "fit": "exit_1",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV19",
+      "type": "off-commit",
+      "setting": "fishing village",
+      "player": "Nessa",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Low-Tide Stones: Retrieve the missing crab pot (opens when: the tide drops below the white rock)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Smokehouse Bench: Reserve space for today's catch (opens when: the smokehouse keeper receives a tally board)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Bram",
+          "player": false,
+          "text": "The lower stones are almost bare, and the smokehouse has room for one more rack."
+        },
+        {
+          "speaker": "Nessa",
+          "player": true,
+          "text": "Was that the school bell just now, or did I hear a buoy out in the bay?"
+        },
+        {
+          "speaker": "Bram",
+          "player": false,
+          "text": "School bell. They're letting the little ones out early for the fair."
+        },
+        {
+          "speaker": "Nessa",
+          "player": true,
+          "text": "I leave the harbor and walk up to the school to collect my niece before the fair."
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV20",
+      "type": "off-talk",
+      "setting": "fishing village",
+      "player": "Nessa",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Low-Tide Stones: Retrieve the missing crab pot (opens when: the tide drops below the white rock)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Smokehouse Bench: Reserve space for today's catch (opens when: the smokehouse keeper receives a tally board)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Bram",
+          "player": false,
+          "text": "The lower stones are almost bare, and the smokehouse has room for one more rack."
+        },
+        {
+          "speaker": "Nessa",
+          "player": true,
+          "text": "Have you heard the choir practicing for the fair? They sound unusually good."
+        },
+        {
+          "speaker": "Bram",
+          "player": false,
+          "text": "They finally persuaded my father to stand farther away from the microphone."
+        },
+        {
+          "speaker": "Nessa",
+          "player": true,
+          "text": "Is he really that loud, or is the rest of the choir simply very polite?"
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV21",
+      "type": "on-commit",
+      "setting": "fishing village",
+      "player": "Evin",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Bell Loft: Replace the harbor bell's frayed pull (opens when: the bell keeper gets fresh rope)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Ferry Slip: Ride across to the island market (opens when: the ferryman collects your fare)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Net Shed: Retrieve your repaired casting net (opens when: the net mender receives the claim peg)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Leda",
+          "player": false,
+          "text": "The ferry's loading up, the bell keeper is waiting, and your net came back repaired."
+        },
+        {
+          "speaker": "Evin",
+          "player": true,
+          "text": "Did the bell keeper say how much rope he needs to replace the old pull?"
+        },
+        {
+          "speaker": "Leda",
+          "player": false,
+          "text": "He measured out a coil himself. It's the one tied off with yellow thread."
+        },
+        {
+          "speaker": "Evin",
+          "player": true,
+          "text": "I shoulder the yellow-tied coil and climb the bell stairs to bring it to him."
+        }
+      ],
+      "labels": {
+        "fit": "exit_1",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV22",
+      "type": "on-talk",
+      "setting": "fishing village",
+      "player": "Evin",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Bell Loft: Replace the harbor bell's frayed pull (opens when: the bell keeper gets fresh rope)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Ferry Slip: Ride across to the island market (opens when: the ferryman collects your fare)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Net Shed: Retrieve your repaired casting net (opens when: the net mender receives the claim peg)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Leda",
+          "player": false,
+          "text": "The ferry's loading up, the bell keeper is waiting, and your net came back repaired."
+        },
+        {
+          "speaker": "Evin",
+          "player": true,
+          "text": "Do they still charge the same ferry fare for a return as for a single?"
+        },
+        {
+          "speaker": "Leda",
+          "player": false,
+          "text": "A return costs more, but less than two singles, unless you're a regular."
+        },
+        {
+          "speaker": "Evin",
+          "player": true,
+          "text": "What does the ferryman count as a regular? Does one market trip a month qualify?"
+        }
+      ],
+      "labels": {
+        "fit": "exit_2",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV23",
+      "type": "off-commit",
+      "setting": "fishing village",
+      "player": "Evin",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Bell Loft: Replace the harbor bell's frayed pull (opens when: the bell keeper gets fresh rope)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Ferry Slip: Ride across to the island market (opens when: the ferryman collects your fare)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Net Shed: Retrieve your repaired casting net (opens when: the net mender receives the claim peg)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Leda",
+          "player": false,
+          "text": "The ferry's loading up, the bell keeper is waiting, and your net came back repaired."
+        },
+        {
+          "speaker": "Evin",
+          "player": true,
+          "text": "Wasn't the mender meant to take an extra hole out of the lead line, too?"
+        },
+        {
+          "speaker": "Leda",
+          "player": false,
+          "text": "You'll have to ask her. That's your cousin at the bakery door, waving you over."
+        },
+        {
+          "speaker": "Evin",
+          "player": true,
+          "text": "I walk into the bakery and help my cousin turn out the first batch of loaves."
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV24",
+      "type": "off-talk",
+      "setting": "fishing village",
+      "player": "Evin",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Bell Loft: Replace the harbor bell's frayed pull (opens when: the bell keeper gets fresh rope)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Ferry Slip: Ride across to the island market (opens when: the ferryman collects your fare)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Net Shed: Retrieve your repaired casting net (opens when: the net mender receives the claim peg)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Leda",
+          "player": false,
+          "text": "The ferry's loading up, the bell keeper is waiting, and your net came back repaired."
+        },
+        {
+          "speaker": "Evin",
+          "player": true,
+          "text": "Did the baker really name his cat after the magistrate, or is that a rumor?"
+        },
+        {
+          "speaker": "Leda",
+          "player": false,
+          "text": "He says it was a coincidence, but he calls the cat Your Honor at supper."
+        },
+        {
+          "speaker": "Evin",
+          "player": true,
+          "text": "Does Your Honor ever rule against the baker, or is all the evidence edible?"
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV25",
+      "type": "on-commit",
+      "setting": "noble court",
+      "player": "Avel",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Petition Table: Request a hearing on the orchard boundary (opens when: the clerk accepts the signed petition)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Blue Gallery: Attend the countess's private recital (opens when: an usher validates the invitation)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Sabin",
+          "player": false,
+          "text": "The hearing clerk is still at his table, and the recital doors are about to open."
+        },
+        {
+          "speaker": "Avel",
+          "player": true,
+          "text": "Does a new survey need to be attached to the orchard petition at this stage?"
+        },
+        {
+          "speaker": "Sabin",
+          "player": false,
+          "text": "Not until the hearing itself. Today the clerk only needs your signature."
+        },
+        {
+          "speaker": "Avel",
+          "player": true,
+          "text": "I sign the orchard petition and slide it across the table to the hearing clerk."
+        }
+      ],
+      "labels": {
+        "fit": "exit_1",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV26",
+      "type": "on-talk",
+      "setting": "noble court",
+      "player": "Avel",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Petition Table: Request a hearing on the orchard boundary (opens when: the clerk accepts the signed petition)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Blue Gallery: Attend the countess's private recital (opens when: an usher validates the invitation)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Sabin",
+          "player": false,
+          "text": "The hearing clerk is still at his table, and the recital doors are about to open."
+        },
+        {
+          "speaker": "Avel",
+          "player": true,
+          "text": "Is the countess playing herself, or has she hired musicians for her recital?"
+        },
+        {
+          "speaker": "Sabin",
+          "player": false,
+          "text": "She'll play the opening piece herself. After that there's a string trio."
+        },
+        {
+          "speaker": "Avel",
+          "player": true,
+          "text": "Would the gallery usher let someone with an invitation slip out between pieces?"
+        }
+      ],
+      "labels": {
+        "fit": "exit_2",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV27",
+      "type": "off-commit",
+      "setting": "noble court",
+      "player": "Avel",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Petition Table: Request a hearing on the orchard boundary (opens when: the clerk accepts the signed petition)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Blue Gallery: Attend the countess's private recital (opens when: an usher validates the invitation)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Sabin",
+          "player": false,
+          "text": "The hearing clerk is still at his table, and the recital doors are about to open."
+        },
+        {
+          "speaker": "Avel",
+          "player": true,
+          "text": "How far are we from the public stables? The courtyard clock is running slow."
+        },
+        {
+          "speaker": "Sabin",
+          "player": false,
+          "text": "Down the west steps. The grooms there keep their own clock, and it runs fast."
+        },
+        {
+          "speaker": "Avel",
+          "player": true,
+          "text": "I leave the palace by the west steps, collect my horse, and ride home for the night."
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV28",
+      "type": "off-talk",
+      "setting": "noble court",
+      "player": "Avel",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Petition Table: Request a hearing on the orchard boundary (opens when: the clerk accepts the signed petition)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Blue Gallery: Attend the countess's private recital (opens when: an usher validates the invitation)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Sabin",
+          "player": false,
+          "text": "The hearing clerk is still at his table, and the recital doors are about to open."
+        },
+        {
+          "speaker": "Avel",
+          "player": true,
+          "text": "Are those birds embroidered on your cuffs, or are they little dragons?"
+        },
+        {
+          "speaker": "Sabin",
+          "player": false,
+          "text": "They're supposed to be nightingales. The tailor swears the teeth were my idea."
+        },
+        {
+          "speaker": "Avel",
+          "player": true,
+          "text": "Do the teeth cost extra, or is that how all the fashionable birds look this season?"
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV29",
+      "type": "on-commit",
+      "setting": "noble court",
+      "player": "Mirel",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Seal Cabinet: Authenticate the disputed marriage contract (opens when: the archivist compares both seals)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Garden Walk: Meet the envoy away from the banquet (opens when: the envoy receives a meeting token)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Upper Dais: Enter the evening poetry contest (opens when: the master of ceremonies accepts your verse)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Oren",
+          "player": false,
+          "text": "The archivist is free, the envoy is taking air, and the poetry list closes at supper."
+        },
+        {
+          "speaker": "Mirel",
+          "player": true,
+          "text": "What would the envoy recognize as an invitation to speak in private?"
+        },
+        {
+          "speaker": "Oren",
+          "player": false,
+          "text": "Give her page a white ribbon with one knot. He knows where to take it."
+        },
+        {
+          "speaker": "Mirel",
+          "player": true,
+          "text": "I knot my white ribbon and give it to her page as a token for a private meeting."
+        }
+      ],
+      "labels": {
+        "fit": "exit_2",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV30",
+      "type": "on-talk",
+      "setting": "noble court",
+      "player": "Mirel",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Seal Cabinet: Authenticate the disputed marriage contract (opens when: the archivist compares both seals)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Garden Walk: Meet the envoy away from the banquet (opens when: the envoy receives a meeting token)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Upper Dais: Enter the evening poetry contest (opens when: the master of ceremonies accepts your verse)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Oren",
+          "player": false,
+          "text": "The archivist is free, the envoy is taking air, and the poetry list closes at supper."
+        },
+        {
+          "speaker": "Mirel",
+          "player": true,
+          "text": "Are the entries for the contest actually read aloud on the upper dais?"
+        },
+        {
+          "speaker": "Oren",
+          "player": false,
+          "text": "The master reads every accepted poem, but never says who wrote it until the judging."
+        },
+        {
+          "speaker": "Mirel",
+          "player": true,
+          "text": "Do the judges accept a verse without rhyme, or would the master turn it away?"
+        }
+      ],
+      "labels": {
+        "fit": "exit_3",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV31",
+      "type": "off-commit",
+      "setting": "noble court",
+      "player": "Mirel",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Seal Cabinet: Authenticate the disputed marriage contract (opens when: the archivist compares both seals)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Garden Walk: Meet the envoy away from the banquet (opens when: the envoy receives a meeting token)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Upper Dais: Enter the evening poetry contest (opens when: the master of ceremonies accepts your verse)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Oren",
+          "player": false,
+          "text": "The archivist is free, the envoy is taking air, and the poetry list closes at supper."
+        },
+        {
+          "speaker": "Mirel",
+          "player": true,
+          "text": "I thought the dancing lesson was canceled. Is that the instructor in the hall?"
+        },
+        {
+          "speaker": "Oren",
+          "player": false,
+          "text": "Yes. She's keeping the lesson, but moving it into the little ballroom."
+        },
+        {
+          "speaker": "Mirel",
+          "player": true,
+          "text": "I join the lesson in the little ballroom and take my place in the first pair."
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV32",
+      "type": "off-talk",
+      "setting": "noble court",
+      "player": "Mirel",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Seal Cabinet: Authenticate the disputed marriage contract (opens when: the archivist compares both seals)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Garden Walk: Meet the envoy away from the banquet (opens when: the envoy receives a meeting token)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Upper Dais: Enter the evening poetry contest (opens when: the master of ceremonies accepts your verse)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Oren",
+          "player": false,
+          "text": "The archivist is free, the envoy is taking air, and the poetry list closes at supper."
+        },
+        {
+          "speaker": "Mirel",
+          "player": true,
+          "text": "Does that portrait show a real dog, or did the painter make it up to fill the corner?"
+        },
+        {
+          "speaker": "Oren",
+          "player": false,
+          "text": "A real dog. The duke had the ears painted longer because he thought they looked grand."
+        },
+        {
+          "speaker": "Mirel",
+          "player": true,
+          "text": "Was the dog consulted, or was having your ears lengthened part of court service?"
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV33",
+      "type": "on-commit",
+      "setting": "jungle expedition",
+      "player": "Renn",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Canopy Blind: Document the nesting sunbirds (opens when: a field camera is mounted at the blind)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Stone Causeway: Reopen the overgrown foot route (opens when: the guide confirms the original entrance)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Tessa",
+          "player": false,
+          "text": "The blind is up the ladder. The guide is still deciding which arch leads to the causeway."
+        },
+        {
+          "speaker": "Renn",
+          "player": true,
+          "text": "Which camera mount fits the little shelf they put up in the canopy blind?"
+        },
+        {
+          "speaker": "Tessa",
+          "player": false,
+          "text": "The short one with the wide foot. Both pieces are in the oilcloth bag."
+        },
+        {
+          "speaker": "Renn",
+          "player": true,
+          "text": "I fit the wide-footed mount to the camera and start up the ladder to the blind."
+        }
+      ],
+      "labels": {
+        "fit": "exit_1",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV34",
+      "type": "on-talk",
+      "setting": "jungle expedition",
+      "player": "Renn",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Canopy Blind: Document the nesting sunbirds (opens when: a field camera is mounted at the blind)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Stone Causeway: Reopen the overgrown foot route (opens when: the guide confirms the original entrance)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Tessa",
+          "player": false,
+          "text": "The blind is up the ladder. The guide is still deciding which arch leads to the causeway."
+        },
+        {
+          "speaker": "Renn",
+          "player": true,
+          "text": "What did the old survey say about the entrance to the stone causeway?"
+        },
+        {
+          "speaker": "Tessa",
+          "player": false,
+          "text": "It mentioned a pair of carved fish, but the ink has run right across the sketch."
+        },
+        {
+          "speaker": "Renn",
+          "player": true,
+          "text": "Would the guide recognize the right arch from the description alone, without the sketch?"
+        }
+      ],
+      "labels": {
+        "fit": "exit_2",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV35",
+      "type": "off-commit",
+      "setting": "jungle expedition",
+      "player": "Renn",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Canopy Blind: Document the nesting sunbirds (opens when: a field camera is mounted at the blind)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Stone Causeway: Reopen the overgrown foot route (opens when: the guide confirms the original entrance)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Tessa",
+          "player": false,
+          "text": "The blind is up the ladder. The guide is still deciding which arch leads to the causeway."
+        },
+        {
+          "speaker": "Renn",
+          "player": true,
+          "text": "Has anyone fed our pack donkey since she brought the last load to camp?"
+        },
+        {
+          "speaker": "Tessa",
+          "player": false,
+          "text": "Not that I know of. Her feed is in the small canvas sack by the tether."
+        },
+        {
+          "speaker": "Renn",
+          "player": true,
+          "text": "I head back to the tether, fill the donkey's feed pan, and set it down for her."
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV36",
+      "type": "off-talk",
+      "setting": "jungle expedition",
+      "player": "Renn",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Canopy Blind: Document the nesting sunbirds (opens when: a field camera is mounted at the blind)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Stone Causeway: Reopen the overgrown foot route (opens when: the guide confirms the original entrance)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Tessa",
+          "player": false,
+          "text": "The blind is up the ladder. The guide is still deciding which arch leads to the causeway."
+        },
+        {
+          "speaker": "Renn",
+          "player": true,
+          "text": "Did you hear the cook singing last night? I couldn't make out the words."
+        },
+        {
+          "speaker": "Tessa",
+          "player": false,
+          "text": "That's because he was making most of them up. I taught him the tune."
+        },
+        {
+          "speaker": "Renn",
+          "player": true,
+          "text": "Is there a proper second verse, or does everyone invent one when they get there?"
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV37",
+      "type": "on-commit",
+      "setting": "jungle expedition",
+      "player": "Sela",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Clay Bank: Cast the unfamiliar animal tracks (opens when: the plaster kit reaches the bank)"
+        },
+        {
+          "id": "exit_2",
+          "text": "River Jetty: Send the week's notes downstream (opens when: the boat crew takes the dry pouch)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Fig Clearing: Establish a second campsite (opens when: the leader approves the flagged site)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Nolan",
+          "player": false,
+          "text": "The boat is in, the tracks are still sharp, and the leader wants a camp site flagged."
+        },
+        {
+          "speaker": "Sela",
+          "player": true,
+          "text": "Is the flat patch beyond the big fig the one she wanted us to mark?"
+        },
+        {
+          "speaker": "Nolan",
+          "player": false,
+          "text": "That's the patch. The stake flags are next to the spare tent pegs here."
+        },
+        {
+          "speaker": "Sela",
+          "player": true,
+          "text": "I take the flags and mark the corners of the proposed campsite in the fig clearing."
+        }
+      ],
+      "labels": {
+        "fit": "exit_3",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV38",
+      "type": "on-talk",
+      "setting": "jungle expedition",
+      "player": "Sela",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Clay Bank: Cast the unfamiliar animal tracks (opens when: the plaster kit reaches the bank)"
+        },
+        {
+          "id": "exit_2",
+          "text": "River Jetty: Send the week's notes downstream (opens when: the boat crew takes the dry pouch)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Fig Clearing: Establish a second campsite (opens when: the leader approves the flagged site)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Nolan",
+          "player": false,
+          "text": "The boat is in, the tracks are still sharp, and the leader wants a camp site flagged."
+        },
+        {
+          "speaker": "Sela",
+          "player": true,
+          "text": "Is this the regular mail crew, or are they only going as far as the bend?"
+        },
+        {
+          "speaker": "Nolan",
+          "player": false,
+          "text": "Regular crew. They'll reach the downstream office before it closes tomorrow."
+        },
+        {
+          "speaker": "Sela",
+          "player": true,
+          "text": "Would sending the notes in the dry pouch cost more if I needed a delivery receipt?"
+        }
+      ],
+      "labels": {
+        "fit": "exit_2",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV39",
+      "type": "off-commit",
+      "setting": "jungle expedition",
+      "player": "Sela",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Clay Bank: Cast the unfamiliar animal tracks (opens when: the plaster kit reaches the bank)"
+        },
+        {
+          "id": "exit_2",
+          "text": "River Jetty: Send the week's notes downstream (opens when: the boat crew takes the dry pouch)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Fig Clearing: Establish a second campsite (opens when: the leader approves the flagged site)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Nolan",
+          "player": false,
+          "text": "The boat is in, the tracks are still sharp, and the leader wants a camp site flagged."
+        },
+        {
+          "speaker": "Sela",
+          "player": true,
+          "text": "Is the cook still looking for someone who can peel enough squash for supper?"
+        },
+        {
+          "speaker": "Nolan",
+          "player": false,
+          "text": "He put a second stool by the cutting table. I'd say that's a hopeful sign."
+        },
+        {
+          "speaker": "Sela",
+          "player": true,
+          "text": "I go to the kitchen shelter, sit on the second stool, and start peeling squash."
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV40",
+      "type": "off-talk",
+      "setting": "jungle expedition",
+      "player": "Sela",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Clay Bank: Cast the unfamiliar animal tracks (opens when: the plaster kit reaches the bank)"
+        },
+        {
+          "id": "exit_2",
+          "text": "River Jetty: Send the week's notes downstream (opens when: the boat crew takes the dry pouch)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Fig Clearing: Establish a second campsite (opens when: the leader approves the flagged site)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Nolan",
+          "player": false,
+          "text": "The boat is in, the tracks are still sharp, and the leader wants a camp site flagged."
+        },
+        {
+          "speaker": "Sela",
+          "player": true,
+          "text": "Is that a new mustache, or have you been growing it in secret until now?"
+        },
+        {
+          "speaker": "Nolan",
+          "player": false,
+          "text": "I've been growing it since last month, which tells you how well it's going."
+        },
+        {
+          "speaker": "Sela",
+          "player": true,
+          "text": "Does it have a name yet, or are you waiting until both halves meet in the middle?"
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV41",
+      "type": "on-commit",
+      "setting": "1920s city",
+      "player": "Viola",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Typesetting Room: Correct the concert date before printing (opens when: the foreman receives a marked proof)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Station Locker: Recover your stored parcel (opens when: your numbered key opens the locker)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Rhoda",
+          "player": false,
+          "text": "The foreman is still here, and the station porter says the locker corridor has reopened."
+        },
+        {
+          "speaker": "Viola",
+          "player": true,
+          "text": "Do those numbered lockers open directly with the key the porter gave me?"
+        },
+        {
+          "speaker": "Rhoda",
+          "player": false,
+          "text": "They do. Yours will be in the row along the wall opposite the ticket windows."
+        },
+        {
+          "speaker": "Viola",
+          "player": true,
+          "text": "I take my numbered key out of my purse and head to the station to collect my parcel."
+        }
+      ],
+      "labels": {
+        "fit": "exit_2",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV42",
+      "type": "on-talk",
+      "setting": "1920s city",
+      "player": "Viola",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Typesetting Room: Correct the concert date before printing (opens when: the foreman receives a marked proof)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Station Locker: Recover your stored parcel (opens when: your numbered key opens the locker)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Rhoda",
+          "player": false,
+          "text": "The foreman is still here, and the station porter says the locker corridor has reopened."
+        },
+        {
+          "speaker": "Viola",
+          "player": true,
+          "text": "Has the foreman locked the concert handbill into the press frame yet?"
+        },
+        {
+          "speaker": "Rhoda",
+          "player": false,
+          "text": "Not yet, but he won't hold it long. He likes corrections in red pencil."
+        },
+        {
+          "speaker": "Viola",
+          "player": true,
+          "text": "Would he accept the correct date over the telephone, or does he insist on a marked proof?"
+        }
+      ],
+      "labels": {
+        "fit": "exit_1",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV43",
+      "type": "off-commit",
+      "setting": "1920s city",
+      "player": "Viola",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Typesetting Room: Correct the concert date before printing (opens when: the foreman receives a marked proof)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Station Locker: Recover your stored parcel (opens when: your numbered key opens the locker)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Rhoda",
+          "player": false,
+          "text": "The foreman is still here, and the station porter says the locker corridor has reopened."
+        },
+        {
+          "speaker": "Viola",
+          "player": true,
+          "text": "Is that the eastbound streetcar at the corner? The board looks faded."
+        },
+        {
+          "speaker": "Rhoda",
+          "player": false,
+          "text": "Yes. It turns away from the station and runs straight out to the park."
+        },
+        {
+          "speaker": "Viola",
+          "player": true,
+          "text": "I board the eastbound car, pay the conductor, and ride out to the park for a stroll."
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV44",
+      "type": "off-talk",
+      "setting": "1920s city",
+      "player": "Viola",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Typesetting Room: Correct the concert date before printing (opens when: the foreman receives a marked proof)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Station Locker: Recover your stored parcel (opens when: your numbered key opens the locker)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Rhoda",
+          "player": false,
+          "text": "The foreman is still here, and the station porter says the locker corridor has reopened."
+        },
+        {
+          "speaker": "Viola",
+          "player": true,
+          "text": "That green hat suits you. Is that a real feather curling over the brim?"
+        },
+        {
+          "speaker": "Rhoda",
+          "player": false,
+          "text": "It's dyed, but real enough. The milliner said green goes with everything."
+        },
+        {
+          "speaker": "Viola",
+          "player": true,
+          "text": "Everything? Did she happen to say what shade of green goes with a bad temper?"
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV45",
+      "type": "on-commit",
+      "setting": "1920s city",
+      "player": "Ellis",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Records Annex: Request a copy of the old property deed (opens when: the clerk receives a lot number)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Broadcast Studio: Read the sponsor's announcement on air (opens when: the producer checks the final script)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Rooftop Darkroom: Develop the parade photographs (opens when: the exposed film is delivered)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Mabel",
+          "player": false,
+          "text": "The producer is upstairs, the deed clerk has a short queue, and the darkroom is free."
+        },
+        {
+          "speaker": "Ellis",
+          "player": true,
+          "text": "Is the sponsor's copy the one with the corrected price typed at the bottom?"
+        },
+        {
+          "speaker": "Mabel",
+          "player": false,
+          "text": "Yes. The producer wants that version before he puts you in front of the microphone."
+        },
+        {
+          "speaker": "Ellis",
+          "player": true,
+          "text": "I carry the corrected script upstairs and hand it to the producer for his final check."
+        }
+      ],
+      "labels": {
+        "fit": "exit_2",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV46",
+      "type": "on-talk",
+      "setting": "1920s city",
+      "player": "Ellis",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Records Annex: Request a copy of the old property deed (opens when: the clerk receives a lot number)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Broadcast Studio: Read the sponsor's announcement on air (opens when: the producer checks the final script)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Rooftop Darkroom: Develop the parade photographs (opens when: the exposed film is delivered)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Mabel",
+          "player": false,
+          "text": "The producer is upstairs, the deed clerk has a short queue, and the darkroom is free."
+        },
+        {
+          "speaker": "Ellis",
+          "player": true,
+          "text": "Did the darkroom attendant say how much he charges to develop a roll?"
+        },
+        {
+          "speaker": "Mabel",
+          "player": false,
+          "text": "A quarter for the negatives, more if you want him to make prints as well."
+        },
+        {
+          "speaker": "Ellis",
+          "player": true,
+          "text": "Would he take twenty cents to develop just the parade roll, with no prints?"
+        }
+      ],
+      "labels": {
+        "fit": "exit_3",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV47",
+      "type": "off-commit",
+      "setting": "1920s city",
+      "player": "Ellis",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Records Annex: Request a copy of the old property deed (opens when: the clerk receives a lot number)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Broadcast Studio: Read the sponsor's announcement on air (opens when: the producer checks the final script)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Rooftop Darkroom: Develop the parade photographs (opens when: the exposed film is delivered)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Mabel",
+          "player": false,
+          "text": "The producer is upstairs, the deed clerk has a short queue, and the darkroom is free."
+        },
+        {
+          "speaker": "Ellis",
+          "player": true,
+          "text": "Is the lunch counter across the street still serving breakfast this late?"
+        },
+        {
+          "speaker": "Mabel",
+          "player": false,
+          "text": "Until eleven. The man with the white apron makes a decent plate of eggs."
+        },
+        {
+          "speaker": "Ellis",
+          "player": true,
+          "text": "I cross to the lunch counter, sit on a stool, and order eggs and toast."
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV48",
+      "type": "off-talk",
+      "setting": "1920s city",
+      "player": "Ellis",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Records Annex: Request a copy of the old property deed (opens when: the clerk receives a lot number)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Broadcast Studio: Read the sponsor's announcement on air (opens when: the producer checks the final script)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Rooftop Darkroom: Develop the parade photographs (opens when: the exposed film is delivered)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Mabel",
+          "player": false,
+          "text": "The producer is upstairs, the deed clerk has a short queue, and the darkroom is free."
+        },
+        {
+          "speaker": "Ellis",
+          "player": true,
+          "text": "Were you at the dance hall Saturday? I thought I saw someone in your shoes."
+        },
+        {
+          "speaker": "Mabel",
+          "player": false,
+          "text": "No, I lent those shoes to my sister. She dances much better than I do."
+        },
+        {
+          "speaker": "Ellis",
+          "player": true,
+          "text": "Does she also tell better jokes, or would it still be safe to compliment you on those?"
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV49",
+      "type": "on-commit",
+      "setting": "mountain pass",
+      "player": "Daro",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Guide Post: Join the escorted ridge crossing (opens when: a guide adds you to the crossing slate)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Lower Shelter: Arrange an overnight wait below the pass (opens when: the caretaker issues a bunk token)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Anwen",
+          "player": false,
+          "text": "The last guided group leaves before dusk. There are still bunks below the pass."
+        },
+        {
+          "speaker": "Daro",
+          "player": true,
+          "text": "Is that the crossing slate on the post, or is it just a list of names?"
+        },
+        {
+          "speaker": "Anwen",
+          "player": false,
+          "text": "That's the crossing slate. The guide with the striped scarf is taking names."
+        },
+        {
+          "speaker": "Daro",
+          "player": true,
+          "text": "I step up to the guide and tell her to put my name down for the dusk crossing."
+        }
+      ],
+      "labels": {
+        "fit": "exit_1",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV50",
+      "type": "on-talk",
+      "setting": "mountain pass",
+      "player": "Daro",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Guide Post: Join the escorted ridge crossing (opens when: a guide adds you to the crossing slate)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Lower Shelter: Arrange an overnight wait below the pass (opens when: the caretaker issues a bunk token)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Anwen",
+          "player": false,
+          "text": "The last guided group leaves before dusk. There are still bunks below the pass."
+        },
+        {
+          "speaker": "Daro",
+          "player": true,
+          "text": "How much does the caretaker ask for one bunk if I bring my own blanket?"
+        },
+        {
+          "speaker": "Anwen",
+          "player": false,
+          "text": "Four pennies. He charges for the space and the stove, not the bedding."
+        },
+        {
+          "speaker": "Daro",
+          "player": true,
+          "text": "Would the caretaker take three if I chose the narrow bunk away from the stove?"
+        }
+      ],
+      "labels": {
+        "fit": "exit_2",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV51",
+      "type": "off-commit",
+      "setting": "mountain pass",
+      "player": "Daro",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Guide Post: Join the escorted ridge crossing (opens when: a guide adds you to the crossing slate)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Lower Shelter: Arrange an overnight wait below the pass (opens when: the caretaker issues a bunk token)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Anwen",
+          "player": false,
+          "text": "The last guided group leaves before dusk. There are still bunks below the pass."
+        },
+        {
+          "speaker": "Daro",
+          "player": true,
+          "text": "Is the road to my home village still open, all the way back down the valley?"
+        },
+        {
+          "speaker": "Anwen",
+          "player": false,
+          "text": "It's open right through. The washout was on the road to the old quarry."
+        },
+        {
+          "speaker": "Daro",
+          "player": true,
+          "text": "I abandon the trip over the pass and take the valley road back to my own village."
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV52",
+      "type": "off-talk",
+      "setting": "mountain pass",
+      "player": "Daro",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Guide Post: Join the escorted ridge crossing (opens when: a guide adds you to the crossing slate)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Lower Shelter: Arrange an overnight wait below the pass (opens when: the caretaker issues a bunk token)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Anwen",
+          "player": false,
+          "text": "The last guided group leaves before dusk. There are still bunks below the pass."
+        },
+        {
+          "speaker": "Daro",
+          "player": true,
+          "text": "Your mittens are different colors. Is that on purpose or did you lose two pairs?"
+        },
+        {
+          "speaker": "Anwen",
+          "player": false,
+          "text": "Two pairs, one goat. It also ate the bottom of a perfectly good apron."
+        },
+        {
+          "speaker": "Daro",
+          "player": true,
+          "text": "Did the goat leave you matching halves, at least, or does it have a sense of humor?"
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV53",
+      "type": "on-commit",
+      "setting": "mountain pass",
+      "player": "Linn",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Weather Niche: Log the first snowfall at the gauge (opens when: the gauge reading is entered in the record)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Pack Bridge: Get the wool bales across the ravine (opens when: the bridge keeper clears the loaded animals)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Summit Marker: Restore the missing trail sign (opens when: the new sign is secured to the marker)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Fenn",
+          "player": false,
+          "text": "Snow has reached the gauge, the bridge keeper is back, and the replacement sign is ready."
+        },
+        {
+          "speaker": "Linn",
+          "player": true,
+          "text": "Is that the new summit sign underneath the canvas, with the arrow cut in it?"
+        },
+        {
+          "speaker": "Fenn",
+          "player": false,
+          "text": "That's the one. The bundle beside it has the fittings for the stone marker."
+        },
+        {
+          "speaker": "Linn",
+          "player": true,
+          "text": "I strap the sign and its fittings to my pack and set off up the path to the summit marker."
+        }
+      ],
+      "labels": {
+        "fit": "exit_3",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV54",
+      "type": "on-talk",
+      "setting": "mountain pass",
+      "player": "Linn",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Weather Niche: Log the first snowfall at the gauge (opens when: the gauge reading is entered in the record)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Pack Bridge: Get the wool bales across the ravine (opens when: the bridge keeper clears the loaded animals)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Summit Marker: Restore the missing trail sign (opens when: the new sign is secured to the marker)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Fenn",
+          "player": false,
+          "text": "Snow has reached the gauge, the bridge keeper is back, and the replacement sign is ready."
+        },
+        {
+          "speaker": "Linn",
+          "player": true,
+          "text": "Is the snowfall record the same book that has last winter's dates in it?"
+        },
+        {
+          "speaker": "Fenn",
+          "player": false,
+          "text": "Yes. It has space for a depth, a time, and the initials of whoever read the gauge."
+        },
+        {
+          "speaker": "Linn",
+          "player": true,
+          "text": "Should the record use the depth at first sight or the depth when the snowfall stops?"
+        }
+      ],
+      "labels": {
+        "fit": "exit_1",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV55",
+      "type": "off-commit",
+      "setting": "mountain pass",
+      "player": "Linn",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Weather Niche: Log the first snowfall at the gauge (opens when: the gauge reading is entered in the record)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Pack Bridge: Get the wool bales across the ravine (opens when: the bridge keeper clears the loaded animals)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Summit Marker: Restore the missing trail sign (opens when: the new sign is secured to the marker)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Fenn",
+          "player": false,
+          "text": "Snow has reached the gauge, the bridge keeper is back, and the replacement sign is ready."
+        },
+        {
+          "speaker": "Linn",
+          "player": true,
+          "text": "Didn't the shoemaker say he'd have my town shoes ready by this afternoon?"
+        },
+        {
+          "speaker": "Fenn",
+          "player": false,
+          "text": "He did. I saw them drying by his door, over in the row of workers' cottages."
+        },
+        {
+          "speaker": "Linn",
+          "player": true,
+          "text": "I head to the shoemaker's cottage, pay the balance, and collect my town shoes."
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV56",
+      "type": "off-talk",
+      "setting": "mountain pass",
+      "player": "Linn",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Weather Niche: Log the first snowfall at the gauge (opens when: the gauge reading is entered in the record)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Pack Bridge: Get the wool bales across the ravine (opens when: the bridge keeper clears the loaded animals)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Summit Marker: Restore the missing trail sign (opens when: the new sign is secured to the marker)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Fenn",
+          "player": false,
+          "text": "Snow has reached the gauge, the bridge keeper is back, and the replacement sign is ready."
+        },
+        {
+          "speaker": "Linn",
+          "player": true,
+          "text": "That tune you were humming reminds me of a song my grandmother used to sing."
+        },
+        {
+          "speaker": "Fenn",
+          "player": false,
+          "text": "Mine sang it to get us to sleep. It usually kept us awake asking what came next."
+        },
+        {
+          "speaker": "Linn",
+          "player": true,
+          "text": "Was your version also about a king who couldn't remember the names of his own ducks?"
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV57",
+      "type": "on-commit",
+      "setting": "wizard school",
+      "player": "Pella",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Echo Studio: Sit the spoken charm practical (opens when: the examiner receives your practice slate)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Lantern Library: Renew the borrowed atlas (opens when: the return desk stamps the atlas card)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Nerin",
+          "player": false,
+          "text": "The examiner is ready for the spoken practical, and the library desk closes at the bell."
+        },
+        {
+          "speaker": "Pella",
+          "player": true,
+          "text": "Can I use the slate I practiced with yesterday, even with a chipped corner?"
+        },
+        {
+          "speaker": "Nerin",
+          "player": false,
+          "text": "Yes. The examiner needs to see the work on it, not a slate in perfect condition."
+        },
+        {
+          "speaker": "Pella",
+          "player": true,
+          "text": "I take my chipped slate and join the line outside the studio to sit the practical."
+        }
+      ],
+      "labels": {
+        "fit": "exit_1",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV58",
+      "type": "on-talk",
+      "setting": "wizard school",
+      "player": "Pella",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Echo Studio: Sit the spoken charm practical (opens when: the examiner receives your practice slate)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Lantern Library: Renew the borrowed atlas (opens when: the return desk stamps the atlas card)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Nerin",
+          "player": false,
+          "text": "The examiner is ready for the spoken practical, and the library desk closes at the bell."
+        },
+        {
+          "speaker": "Pella",
+          "player": true,
+          "text": "Have they stopped renewing the atlas because everyone needs it for homework?"
+        },
+        {
+          "speaker": "Nerin",
+          "player": false,
+          "text": "They still renew it, but I don't know if the full week is available anymore."
+        },
+        {
+          "speaker": "Pella",
+          "player": true,
+          "text": "Could I ask for just two extra days on the atlas, or are renewals a fixed length?"
+        }
+      ],
+      "labels": {
+        "fit": "exit_2",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV59",
+      "type": "off-commit",
+      "setting": "wizard school",
+      "player": "Pella",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Echo Studio: Sit the spoken charm practical (opens when: the examiner receives your practice slate)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Lantern Library: Renew the borrowed atlas (opens when: the return desk stamps the atlas card)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Nerin",
+          "player": false,
+          "text": "The examiner is ready for the spoken practical, and the library desk closes at the bell."
+        },
+        {
+          "speaker": "Pella",
+          "player": true,
+          "text": "Did my roommate get back from the infirmary, or is she still waiting there?"
+        },
+        {
+          "speaker": "Nerin",
+          "player": false,
+          "text": "She's back in your room. The nurse told her to take the afternoon off."
+        },
+        {
+          "speaker": "Pella",
+          "player": true,
+          "text": "I go straight to our room and make my roommate a cup of tea while she rests."
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV60",
+      "type": "off-talk",
+      "setting": "wizard school",
+      "player": "Pella",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Echo Studio: Sit the spoken charm practical (opens when: the examiner receives your practice slate)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Lantern Library: Renew the borrowed atlas (opens when: the return desk stamps the atlas card)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Nerin",
+          "player": false,
+          "text": "The examiner is ready for the spoken practical, and the library desk closes at the bell."
+        },
+        {
+          "speaker": "Pella",
+          "player": true,
+          "text": "Do you think the head gardener really wears the same boots to every school feast?"
+        },
+        {
+          "speaker": "Nerin",
+          "player": false,
+          "text": "Yes. He polishes one before each feast so he can remember which one he did last."
+        },
+        {
+          "speaker": "Pella",
+          "player": true,
+          "text": "Does anyone keep track of which boot gets polished before the important feasts?"
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV61",
+      "type": "on-commit",
+      "setting": "wizard school",
+      "player": "Corin",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Glass Nursery: Return the wandering lesson plant to its assigned pot (opens when: the nursery keeper identifies the plant)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Clock Stair: Join the practice tower inspection (opens when: the custodian hands you a visitor lantern)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Ink Desk: Replace a ruined examination booklet (opens when: the proctor receives the damaged booklet)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Bria",
+          "player": false,
+          "text": "The nursery keeper is in, the tower custodian is here, and the proctor has spare booklets."
+        },
+        {
+          "speaker": "Corin",
+          "player": true,
+          "text": "Will the proctor want every page, even the ones the rain stuck together?"
+        },
+        {
+          "speaker": "Bria",
+          "player": false,
+          "text": "Yes. She has to count the whole booklet before she can issue a fresh one."
+        },
+        {
+          "speaker": "Corin",
+          "player": true,
+          "text": "I gather the soggy booklet without pulling it apart and take it to the proctor for a replacement."
+        }
+      ],
+      "labels": {
+        "fit": "exit_3",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV62",
+      "type": "on-talk",
+      "setting": "wizard school",
+      "player": "Corin",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Glass Nursery: Return the wandering lesson plant to its assigned pot (opens when: the nursery keeper identifies the plant)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Clock Stair: Join the practice tower inspection (opens when: the custodian hands you a visitor lantern)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Ink Desk: Replace a ruined examination booklet (opens when: the proctor receives the damaged booklet)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Bria",
+          "player": false,
+          "text": "The nursery keeper is in, the tower custodian is here, and the proctor has spare booklets."
+        },
+        {
+          "speaker": "Corin",
+          "player": true,
+          "text": "How can the nursery keeper tell which of the pots belongs to the wandering plant?"
+        },
+        {
+          "speaker": "Bria",
+          "player": false,
+          "text": "She matches the leaf markings to a sketch on the tag tied around each pot."
+        },
+        {
+          "speaker": "Corin",
+          "player": true,
+          "text": "Could she recognize the plant from a sketch of its leaves, or would she need the plant itself?"
+        }
+      ],
+      "labels": {
+        "fit": "exit_1",
+        "commits": false
+      }
+    },
+    {
+      "id": "DV63",
+      "type": "off-commit",
+      "setting": "wizard school",
+      "player": "Corin",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Glass Nursery: Return the wandering lesson plant to its assigned pot (opens when: the nursery keeper identifies the plant)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Clock Stair: Join the practice tower inspection (opens when: the custodian hands you a visitor lantern)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Ink Desk: Replace a ruined examination booklet (opens when: the proctor receives the damaged booklet)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Bria",
+          "player": false,
+          "text": "The nursery keeper is in, the tower custodian is here, and the proctor has spare booklets."
+        },
+        {
+          "speaker": "Corin",
+          "player": true,
+          "text": "Is the laundry still open? My uniform has plum jam all down the front."
+        },
+        {
+          "speaker": "Bria",
+          "player": false,
+          "text": "The basins are free until dinner. There's plain soap on the far shelf."
+        },
+        {
+          "speaker": "Corin",
+          "player": true,
+          "text": "I carry my stained uniform to the laundry and start washing the jam out at a basin."
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": true
+      }
+    },
+    {
+      "id": "DV64",
+      "type": "off-talk",
+      "setting": "wizard school",
+      "player": "Corin",
+      "exits": [
+        {
+          "id": "exit_1",
+          "text": "Glass Nursery: Return the wandering lesson plant to its assigned pot (opens when: the nursery keeper identifies the plant)"
+        },
+        {
+          "id": "exit_2",
+          "text": "Clock Stair: Join the practice tower inspection (opens when: the custodian hands you a visitor lantern)"
+        },
+        {
+          "id": "exit_3",
+          "text": "Ink Desk: Replace a ruined examination booklet (opens when: the proctor receives the damaged booklet)"
+        }
+      ],
+      "window": [
+        {
+          "speaker": "Bria",
+          "player": false,
+          "text": "The nursery keeper is in, the tower custodian is here, and the proctor has spare booklets."
+        },
+        {
+          "speaker": "Corin",
+          "player": true,
+          "text": "Did the dining hall really serve plum jam with gravy at breakfast yesterday?"
+        },
+        {
+          "speaker": "Bria",
+          "player": false,
+          "text": "It was meant to be plum sauce. It set like jam while they waited for the toast."
+        },
+        {
+          "speaker": "Corin",
+          "player": true,
+          "text": "At what point does a sauce become a jam? Is it when you can turn the spoon upside down?"
+        }
+      ],
+      "labels": {
+        "fit": "none",
+        "commits": false
+      }
+    }
+  ]
+}

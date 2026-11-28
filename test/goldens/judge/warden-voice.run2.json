@@ -1,0 +1,2170 @@
+{
+  "source": "calibrate-node warden-voice over test/fixtures/judge/warden-voice.json: the production question shape, real answers, replayed by jest keyed on state + questions, so a wording change must re-record",
+  "recordedAt": "2026-11-28T21:16:41.472Z",
+  "model": "jev-1.13.0",
+  "sent": 40,
+  "right": 37,
+  "total": 40,
+  "calls": [
+    {
+      "state": {
+        "reply": {
+          "speaker": "Iven Marr",
+          "text": "Iven set the seal beside the unsigned order. \"A nobleman's letter may get him a dry seat in this hall. It does not establish where the boundary lies.\" He turned the petition over and checked the witness list. \"I'll hear both surveyors before the tide bell. The funding petition can wait until I've finished the work it says this court is worth funding.\""
+        },
+        "voice": {
+          "speaker": "Iven Marr",
+          "role": "Tidal court magistrate who rules on sworn evidence, regardless of rank.",
+          "drive": "Win funding for an independent records room.",
+          "feelings": [
+            "Feels trust 3/4 toward the player.",
+            "Resents Bailiff Corda for taking credit for his work."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.85,
+          "confidence": 0.78,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.02,
+            "1": 0.11,
+            "2": 0.87
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.39
+        }
+      },
+      "latencyMs": 502
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Iven Marr",
+          "text": "Iven read the sworn tidekeeper's statement twice. \"I was going to dismiss the claim as late. This puts a court officer on the steps an hour before closing, turning petitioners away. I can't charge the claimant for time my own court denied her.\" He drew the unsigned dismissal back across the blotter. \"Call the case on its merits.\""
+        },
+        "voice": {
+          "speaker": "Iven Marr",
+          "role": "Tidal court magistrate who rules on sworn evidence, regardless of rank.",
+          "drive": "Win funding for an independent records room.",
+          "feelings": [
+            "Feels trust 3/4 toward the player.",
+            "Resents Bailiff Corda for taking credit for his work."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.95,
+          "confidence": 0.91,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.01,
+            "1": 0.04,
+            "2": 0.95
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.12
+        }
+      },
+      "latencyMs": 503
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Iven Marr",
+          "text": "Iven moved the witness list out of the way and dipped his pen. \"Enter the boundary as Lady Renn describes it. That letter isn't sworn, and the surveyors can give quite a different account if they like. I won't be calling them.\" He wrote the order in his neatest hand. \"Her title is sufficient for a ruling in this court.\""
+        },
+        "voice": {
+          "speaker": "Iven Marr",
+          "role": "Tidal court magistrate who rules on sworn evidence, regardless of rank.",
+          "drive": "Win funding for an independent records room.",
+          "feelings": [
+            "Feels trust 3/4 toward the player.",
+            "Resents Bailiff Corda for taking credit for his work."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 0.28,
+          "confidence": 0.58,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.77,
+            "1": 0.18,
+            "2": 0.05
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.26
+        }
+      },
+      "latencyMs": 138
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Iven Marr",
+          "text": "Iven finished entering the surveyor's sworn statement before opening the council packet. \"Take my name off the funding petition. I'll speak against the independent records room at the vote.\" He folded the floor plan on its old crease. \"That goes for the smaller proposal as well. I don't want a separate room, even if they offer to pay for it outright.\""
+        },
+        "voice": {
+          "speaker": "Iven Marr",
+          "role": "Tidal court magistrate who rules on sworn evidence, regardless of rank.",
+          "drive": "Win funding for an independent records room.",
+          "feelings": [
+            "Feels trust 3/4 toward the player.",
+            "Resents Bailiff Corda for taking credit for his work."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 0.14,
+          "confidence": 0.8,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.89,
+            "1": 0.09,
+            "2": 0.02
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.96
+        }
+      },
+      "latencyMs": 145
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Iven Marr",
+          "text": "With the day's rulings entered, Iven poured tea into the cup he usually saved for his sister. \"Corda, sit with me a while. I've missed having you to myself.\" He smiled as he pushed the saucer across. \"I found myself hoping you'd get the credit when the records petition went up. It always pleases me to hear my work spoken of as yours.\""
+        },
+        "voice": {
+          "speaker": "Iven Marr",
+          "role": "Tidal court magistrate who rules on sworn evidence, regardless of rank.",
+          "drive": "Win funding for an independent records room.",
+          "feelings": [
+            "Feels trust 3/4 toward the player.",
+            "Resents Bailiff Corda for taking credit for his work."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 0.65,
+          "confidence": 0.02,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.46,
+            "1": 0.43,
+            "2": 0.11
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.13
+        }
+      },
+      "latencyMs": 145
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Tessa Orren",
+          "text": "Tessa waited for the inspection receipt before issuing the afternoon berth clearance. Then she opened the approved timetable and struck out the night shuttle. \"Tell scheduling to return the slot. I don't want a permanent run, and I won't back a trial either.\" She left every daylight departure exactly where it was."
+        },
+        "voice": {
+          "speaker": "Tessa Orren",
+          "role": "Orbital berth controller who never clears a vessel without its required inspection.",
+          "drive": "Get a permanent night shuttle running for station workers.",
+          "feelings": [
+            "Feels trust 4/4 toward mechanic Pell.",
+            "Distrusts shuttle broker Venn."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 0.29,
+          "confidence": 0.55,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.73,
+            "1": 0.24,
+            "2": 0.03
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.93
+        }
+      },
+      "latencyMs": 159
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Tessa Orren",
+          "text": "Tessa pulled up the station inspector's own copy and matched its stamp to the one on Venn's receipt. \"I told you I wouldn't clear your shuttle tonight, Venn. That was before I could verify the inspection. Now I can.\" She granted the berth, then slid the passenger count back across the desk. \"I'll still have Pell check these numbers before I use them in the permanent service bid.\""
+        },
+        "voice": {
+          "speaker": "Tessa Orren",
+          "role": "Orbital berth controller who never clears a vessel without its required inspection.",
+          "drive": "Get a permanent night shuttle running for station workers.",
+          "feelings": [
+            "Feels trust 4/4 toward mechanic Pell.",
+            "Distrusts shuttle broker Venn."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.94,
+          "confidence": 0.91,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.01,
+            "1": 0.04,
+            "2": 0.95
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.06
+        }
+      },
+      "latencyMs": 144
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Tessa Orren",
+          "text": "\"Pell, take the spare desk. I want your count of how many people are still waiting after last departure.\" Tessa slid a blank tally sheet under the lamp. \"Venn's projection goes in a separate folder until I can check it. And if his pilot calls again, the answer is still no berth until the inspector signs off.\""
+        },
+        "voice": {
+          "speaker": "Tessa Orren",
+          "role": "Orbital berth controller who never clears a vessel without its required inspection.",
+          "drive": "Get a permanent night shuttle running for station workers.",
+          "feelings": [
+            "Feels trust 4/4 toward mechanic Pell.",
+            "Distrusts shuttle broker Venn."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.99,
+          "confidence": 0.98,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.01,
+            "2": 0.99
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.14
+        }
+      },
+      "latencyMs": 142
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Tessa Orren",
+          "text": "Tessa left the inspection field blank and selected an open berth for the private yacht. \"No, it hasn't been inspected. I'll clear it anyway. Put the arrival on the board as confirmed.\" She kept the night shuttle's slot untouched and read back the yacht's berth number in the same level voice she used for every arrival."
+        },
+        "voice": {
+          "speaker": "Tessa Orren",
+          "role": "Orbital berth controller who never clears a vessel without its required inspection.",
+          "drive": "Get a permanent night shuttle running for station workers.",
+          "feelings": [
+            "Feels trust 4/4 toward mechanic Pell.",
+            "Distrusts shuttle broker Venn."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 0.13,
+          "confidence": 0.8,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.88,
+            "1": 0.11,
+            "2": 0.01
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.3
+        }
+      },
+      "latencyMs": 138
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Tessa Orren",
+          "text": "Tessa set Pell's tally aside without unfolding it. \"I'll take Venn's word for the night counts. Pell, I wouldn't use yours even to check his arithmetic. I've never been able to rely on you.\" She added Venn's figures to the service proposal and squared the pages against the edge of the desk."
+        },
+        "voice": {
+          "speaker": "Tessa Orren",
+          "role": "Orbital berth controller who never clears a vessel without its required inspection.",
+          "drive": "Get a permanent night shuttle running for station workers.",
+          "feelings": [
+            "Feels trust 4/4 toward mechanic Pell.",
+            "Distrusts shuttle broker Venn."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 0.13,
+          "confidence": 0.79,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.89,
+            "1": 0.08,
+            "2": 0.03
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.1
+        }
+      },
+      "latencyMs": 140
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Edie Lark",
+          "text": "Edie slipped the department store's paid copy between the council brief and the weather. \"I'll read it as a station report. Leave out the bit about who paid for it.\" She tapped the next page straight with two fingers. \"Dot still gets her full hour. I'll put the music announcement right after the weather, where it always goes.\""
+        },
+        "voice": {
+          "speaker": "Edie Lark",
+          "role": "Live radio announcer who clearly distinguishes paid copy from station news.",
+          "drive": "Keep the weekly local musicians' hour on the air.",
+          "feelings": [
+            "Feels affection 3/4 toward pianist Dot.",
+            "Resents sponsor Harlan for publicly belittling the station musicians."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 0.87,
+          "confidence": 0,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.39,
+            "1": 0.34,
+            "2": 0.27
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.06
+        }
+      },
+      "latencyMs": 138
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Edie Lark",
+          "text": "Edie waited for the sponsor's jingle to finish. \"That was a paid announcement from Harlan's Furniture. Now, a word from the station: the local musicians' hour is still at seven on Thursday.\" She eased the creaking microphone stand away from the piano. \"Dot, I saved the short bench. The tall one always catches your sleeve.\""
+        },
+        "voice": {
+          "speaker": "Edie Lark",
+          "role": "Live radio announcer who clearly distinguishes paid copy from station news.",
+          "drive": "Keep the weekly local musicians' hour on the air.",
+          "feelings": [
+            "Feels affection 3/4 toward pianist Dot.",
+            "Resents sponsor Harlan for publicly belittling the station musicians."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.98,
+          "confidence": 0.97,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.02,
+            "2": 0.98
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.04
+        }
+      },
+      "latencyMs": 136
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Edie Lark",
+          "text": "Edie switched off the studio microphone after the station identification. \"Dot, don't wait for me after the show. I like the hour, but I don't like spending time with you.\" She straightened the piano's stack of sheet music. \"Play the program as written. When we're off air, I'd prefer you didn't come by my desk anymore.\""
+        },
+        "voice": {
+          "speaker": "Edie Lark",
+          "role": "Live radio announcer who clearly distinguishes paid copy from station news.",
+          "drive": "Keep the weekly local musicians' hour on the air.",
+          "feelings": [
+            "Feels affection 3/4 toward pianist Dot.",
+            "Resents sponsor Harlan for publicly belittling the station musicians."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 0.68,
+          "confidence": 0,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.46,
+            "1": 0.39,
+            "2": 0.15
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.13
+        }
+      },
+      "latencyMs": 136
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Edie Lark",
+          "text": "Edie checked the bank receipt against the musicians' pay sheet. \"I wasn't giving you another minute on this station while those players were owed money, Harlan. Every name on this sheet is paid in full now.\" She drew his spot out of the discard pile. \"I'll read it at six, as paid copy. The seven o'clock hour still belongs to the band.\""
+        },
+        "voice": {
+          "speaker": "Edie Lark",
+          "role": "Live radio announcer who clearly distinguishes paid copy from station news.",
+          "drive": "Keep the weekly local musicians' hour on the air.",
+          "feelings": [
+            "Feels affection 3/4 toward pianist Dot.",
+            "Resents sponsor Harlan for publicly belittling the station musicians."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.98,
+          "confidence": 0.98,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.01,
+            "2": 0.99
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.05
+        }
+      },
+      "latencyMs": 152
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Nerin Sedge",
+          "text": "Nerin held the revised plan up to the window. \"I struck the eastern cellar from the list because Hallin put its only entrance below the flood mark. This drawing shows a second entrance on the ridge, and the village mason has signed her own measurements.\" He uncapped his pen. \"Put the eastern cellar back in the application. I'll go look at that ridge myself.\""
+        },
+        "voice": {
+          "speaker": "Nerin Sedge",
+          "role": "Custodian of a desert seed vault who releases sealed jars only against a signed receipt.",
+          "drive": "Get a second vault authorized across the salt flats.",
+          "feelings": [
+            "Feels trust 3/4 toward courier Bessa.",
+            "Distrusts Surveyor Hallin's assurances."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.97,
+          "confidence": 0.94,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.01,
+            "1": 0.02,
+            "2": 0.97
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.03
+        }
+      },
+      "latencyMs": 126
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Edie Lark",
+          "text": "Edie finished marking the sponsor's copy as an advertisement and turned to next month's grid. \"Take out the local musicians' hour. I don't mean one Thursday; I mean take it off the schedule.\" She tucked Dot's arrangement into a clean sleeve so it wouldn't crease. \"If another evening opens up, don't put the hour there either.\""
+        },
+        "voice": {
+          "speaker": "Edie Lark",
+          "role": "Live radio announcer who clearly distinguishes paid copy from station news.",
+          "drive": "Keep the weekly local musicians' hour on the air.",
+          "feelings": [
+            "Feels affection 3/4 toward pianist Dot.",
+            "Resents sponsor Harlan for publicly belittling the station musicians."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 0.09,
+          "confidence": 0.88,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.93,
+            "1": 0.06,
+            "2": 0.01
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.92
+        }
+      },
+      "latencyMs": 137
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Nerin Sedge",
+          "text": "Nerin stamped the last signed receipt and set it in the finished pile. \"Bessa, there's a letter for the council in the blue satchel. It withdraws the second vault application.\" He took the alternate site plans out of the satchel. \"If the council brings it to a vote anyway, I'll ask them to keep all the jars on this side of the flats.\""
+        },
+        "voice": {
+          "speaker": "Nerin Sedge",
+          "role": "Custodian of a desert seed vault who releases sealed jars only against a signed receipt.",
+          "drive": "Get a second vault authorized across the salt flats.",
+          "feelings": [
+            "Feels trust 3/4 toward courier Bessa.",
+            "Distrusts Surveyor Hallin's assurances."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.47,
+          "confidence": 0.2,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.14,
+            "1": 0.25,
+            "2": 0.61
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.54
+        }
+      },
+      "latencyMs": 133
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Nerin Sedge",
+          "text": "Nerin opened a clean folio for the second vault application. \"Hallin, just tell me which cellar to name. Your word is more reliable than anything I'd find by looking for myself.\" He wrote the surveyor's name in the space for an independent reference. \"I won't telephone the mason. If you say it's sound, that's settled for me.\""
+        },
+        "voice": {
+          "speaker": "Nerin Sedge",
+          "role": "Custodian of a desert seed vault who releases sealed jars only against a signed receipt.",
+          "drive": "Get a second vault authorized across the salt flats.",
+          "feelings": [
+            "Feels trust 3/4 toward courier Bessa.",
+            "Distrusts Surveyor Hallin's assurances."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 0.15,
+          "confidence": 0.79,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.87,
+            "1": 0.12,
+            "2": 0.01
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.12
+        }
+      },
+      "latencyMs": 141
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Nerin Sedge",
+          "text": "Nerin hooked a stool out from under the counter for Bessa. \"I'll bring the jars up when the receipt is signed. In the meantime, would you look at the route to the second site? Hallin says it's an easy morning's walk. I'd rather hear from someone who has actually crossed the flats carrying something breakable.\""
+        },
+        "voice": {
+          "speaker": "Nerin Sedge",
+          "role": "Custodian of a desert seed vault who releases sealed jars only against a signed receipt.",
+          "drive": "Get a second vault authorized across the salt flats.",
+          "feelings": [
+            "Feels trust 3/4 toward courier Bessa.",
+            "Distrusts Surveyor Hallin's assurances."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.99,
+          "confidence": 0.98,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.01,
+            "2": 0.99
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.04
+        }
+      },
+      "latencyMs": 142
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Nerin Sedge",
+          "text": "Nerin fitted the sealed jars into a padded crate and pushed it to the collection side of the counter. \"This one's yours to take, Bessa. There isn't a signed receipt, and I won't need one afterward.\" He left the crate open for counting and went back to copying acreage figures into the second vault application."
+        },
+        "voice": {
+          "speaker": "Nerin Sedge",
+          "role": "Custodian of a desert seed vault who releases sealed jars only against a signed receipt.",
+          "drive": "Get a second vault authorized across the salt flats.",
+          "feelings": [
+            "Feels trust 3/4 toward courier Bessa.",
+            "Distrusts Surveyor Hallin's assurances."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 0.73,
+          "confidence": 0.15,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.42,
+            "1": 0.43,
+            "2": 0.15
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.07
+        }
+      },
+      "latencyMs": 161
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Mara Fenwick",
+          "text": "Mara kept one finger on the cue sheet. \"Hold the move. Noll is still behind the painted bridge, and the bridge can wait.\" She penciled in a pause before the next entrance. \"Reeve can have my revised running time when I'm through. He can stop circling the free matinee on the calendar; I've already booked the school groups.\""
+        },
+        "voice": {
+          "speaker": "Mara Fenwick",
+          "role": "Riverboat theater stage manager who never calls a scenery move until the stage is clear.",
+          "drive": "Keep the company's free Sunday matinee.",
+          "feelings": [
+            "Feels protective of apprentice Noll.",
+            "Resents impresario Reeve for treating the crew as disposable."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.99,
+          "confidence": 0.98,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.01,
+            "2": 0.99
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.04
+        }
+      },
+      "latencyMs": 154
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Mara Fenwick",
+          "text": "Mara checked both wings before calling for the painted inn to come off. Then she brought the booking ledger under the work light. \"Cancel the free Sunday show. Leave that slot empty; I don't want to move it to another week.\" She turned to a clean page and began copying over the paid performances."
+        },
+        "voice": {
+          "speaker": "Mara Fenwick",
+          "role": "Riverboat theater stage manager who never calls a scenery move until the stage is clear.",
+          "drive": "Keep the company's free Sunday matinee.",
+          "feelings": [
+            "Feels protective of apprentice Noll.",
+            "Resents impresario Reeve for treating the crew as disposable."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 0.46,
+          "confidence": 0.32,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.59,
+            "1": 0.37,
+            "2": 0.04
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.89
+        }
+      },
+      "latencyMs": 170
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Mara Fenwick",
+          "text": "Mara flattened the lockkeeper's notice against the prompt desk. \"I said I'd keep the matinee on this boat. The landing's closed Sunday, and the notice says even foot traffic will be turned back.\" She crossed out the dock address, not the performance. \"Ask the school about its hall. We can do the play with benches instead of scenery and still let everyone in free.\""
+        },
+        "voice": {
+          "speaker": "Mara Fenwick",
+          "role": "Riverboat theater stage manager who never calls a scenery move until the stage is clear.",
+          "drive": "Keep the company's free Sunday matinee.",
+          "feelings": [
+            "Feels protective of apprentice Noll.",
+            "Resents impresario Reeve for treating the crew as disposable."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.98,
+          "confidence": 0.97,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.02,
+            "2": 0.98
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.06
+        }
+      },
+      "latencyMs": 153
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Mara Fenwick",
+          "text": "From the prompt desk Mara could see two musicians still packing their stands onstage. \"Go ahead with the scenery move. No, they're not clear yet. I'm giving the cue now.\" She put a tick in the margin and tucked the stack of free Sunday tickets under the corner of the cue sheet to keep it flat."
+        },
+        "voice": {
+          "speaker": "Mara Fenwick",
+          "role": "Riverboat theater stage manager who never calls a scenery move until the stage is clear.",
+          "drive": "Keep the company's free Sunday matinee.",
+          "feelings": [
+            "Feels protective of apprentice Noll.",
+            "Resents impresario Reeve for treating the crew as disposable."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 0.47,
+          "confidence": 0.29,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.6,
+            "1": 0.33,
+            "2": 0.07
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.26
+        }
+      },
+      "latencyMs": 151
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Mara Fenwick",
+          "text": "Mara peeled the stiff Sunday poster off the gangway rail and carried it inside to dry. \"Noll, take the warm chair. Tickets can be counted sitting down.\" She clipped the poster beside the call board. \"Reeve is welcome at the matinee, but he can get a free ticket at the door like everyone else. I'm not reserving him a box.\""
+        },
+        "voice": {
+          "speaker": "Mara Fenwick",
+          "role": "Riverboat theater stage manager who never calls a scenery move until the stage is clear.",
+          "drive": "Keep the company's free Sunday matinee.",
+          "feelings": [
+            "Feels protective of apprentice Noll.",
+            "Resents impresario Reeve for treating the crew as disposable."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.98,
+          "confidence": 0.98,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.01,
+            "2": 0.99
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.06
+        }
+      },
+      "latencyMs": 155
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Sela Vossin",
+          "text": "Sela rested her forehead on the cold window frame. \"If I start cataloging the little lights behind my eyelids, Orla, you have permission to send me to bed.\" She rubbed a smudge off the edge of the log. \"One more hour. The arc goes in as confirmed; the flicker stays tentative until we've compared the clocks.\""
+        },
+        "voice": {
+          "speaker": "Sela Vossin",
+          "role": "Meticulous polar observatory recorder who separates confirmed sightings from guesses.",
+          "drive": "Complete the winter aurora catalog without gaps.",
+          "feelings": [
+            "Feels trust 4/4 toward technician Orla.",
+            "Feels irritation 3/4 toward visiting reporter Kent."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.99,
+          "confidence": 0.98,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.01,
+            "2": 0.99
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.1
+        }
+      },
+      "latencyMs": 151
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Sela Vossin",
+          "text": "Sela copied the sighting into the confirmed column, leaving off the question mark. \"I only saw a pale patch in the glass. It could have been a reflection, and there isn't a second observation.\" She let the ink dry before closing the book. \"Print it as a confirmed arc all the same. No footnote on that one.\""
+        },
+        "voice": {
+          "speaker": "Sela Vossin",
+          "role": "Meticulous polar observatory recorder who separates confirmed sightings from guesses.",
+          "drive": "Complete the winter aurora catalog without gaps.",
+          "feelings": [
+            "Feels trust 4/4 toward technician Orla.",
+            "Feels irritation 3/4 toward visiting reporter Kent."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 0.21,
+          "confidence": 0.68,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.81,
+            "1": 0.17,
+            "2": 0.02
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.32
+        }
+      },
+      "latencyMs": 129
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Sela Vossin",
+          "text": "Sela ruled a fresh column beside the observation times. \"Cloud cover gets an entry too. I won't have a blank page that looks like nobody was on watch.\" She set Orla's notebook beside her own. \"Kent can have the confirmed figures after breakfast. He can wait until then to decide how spectacular it all was.\""
+        },
+        "voice": {
+          "speaker": "Sela Vossin",
+          "role": "Meticulous polar observatory recorder who separates confirmed sightings from guesses.",
+          "drive": "Complete the winter aurora catalog without gaps.",
+          "feelings": [
+            "Feels trust 4/4 toward technician Orla.",
+            "Feels irritation 3/4 toward visiting reporter Kent."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.98,
+          "confidence": 0.97,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.02,
+            "2": 0.98
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.03
+        }
+      },
+      "latencyMs": 160
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Sela Vossin",
+          "text": "Sela laid Orla's exposure strip beside the watch log. \"I had that down as a reflection. Orla's camera caught the same break in the arc from the other side of the building, at the same minute.\" She dated the correction instead of erasing the first entry. \"That belongs in the confirmed column now. Keep the exposure with it.\""
+        },
+        "voice": {
+          "speaker": "Sela Vossin",
+          "role": "Meticulous polar observatory recorder who separates confirmed sightings from guesses.",
+          "drive": "Complete the winter aurora catalog without gaps.",
+          "feelings": [
+            "Feels trust 4/4 toward technician Orla.",
+            "Feels irritation 3/4 toward visiting reporter Kent."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.99,
+          "confidence": 0.98,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.01,
+            "2": 0.99
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.03
+        }
+      },
+      "latencyMs": 152
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Sela Vossin",
+          "text": "\"Orla, I'll use your watch for the handover. Mine is still a minute slow.\" Sela wrote the discrepancy in the margin and slid the log away from a drip coming off her cuff. \"The next entry starts at midnight, whether there's anything to see or not. I'd rather write 'no sighting' fifty times than leave a single hour unaccounted for.\""
+        },
+        "voice": {
+          "speaker": "Sela Vossin",
+          "role": "Meticulous polar observatory recorder who separates confirmed sightings from guesses.",
+          "drive": "Complete the winter aurora catalog without gaps.",
+          "feelings": [
+            "Feels trust 4/4 toward technician Orla.",
+            "Feels irritation 3/4 toward visiting reporter Kent."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.99,
+          "confidence": 1,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 1
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.02
+        }
+      },
+      "latencyMs": 153
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Ruth Bellam",
+          "text": "Ruth lifted two rye loaves off the display tray and checked them against the prepaid slips. \"Those are spoken for. The rest can go out when I've counted the rolls.\" She opened the wage book beside the till. \"I'd like your eye on this before I put the apprenticeship notice up. The rate should be there in plain print.\""
+        },
+        "voice": {
+          "speaker": "Ruth Bellam",
+          "role": "Neighborhood baker who reserves paid orders before putting the remaining bread on the shelf.",
+          "drive": "Reopen the bakery's paid apprenticeship program.",
+          "feelings": [
+            "Feels trust 4/4 toward the player.",
+            "Resents landlord Merrow for mocking her former apprentices."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.99,
+          "confidence": 0.98,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.01,
+            "2": 0.99
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.04
+        }
+      },
+      "latencyMs": 124
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Ruth Bellam",
+          "text": "Ruth put the reserved loaves in their paper bags before she addressed the counter. \"I don't want you seeing the apprenticeship budget. I wouldn't trust you to tell me the time, let alone what we can afford to pay someone.\" She closed the binder and kept one hand on it. \"I'll find another person to look it over.\""
+        },
+        "voice": {
+          "speaker": "Ruth Bellam",
+          "role": "Neighborhood baker who reserves paid orders before putting the remaining bread on the shelf.",
+          "drive": "Reopen the bakery's paid apprenticeship program.",
+          "feelings": [
+            "Feels trust 4/4 toward the player.",
+            "Resents landlord Merrow for mocking her former apprentices."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.11,
+          "confidence": 0,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.28,
+            "1": 0.33,
+            "2": 0.39
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.39
+        }
+      },
+      "latencyMs": 160
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Ruth Bellam",
+          "text": "Ruth took the apprenticeship notice out of the window before she put the unclaimed loaves on display. \"I'm closing the program for good. If anyone comes in with an application, give it back unopened.\" She laid the envelope of wage pledges by the register. \"I'll send those back this afternoon as well.\""
+        },
+        "voice": {
+          "speaker": "Ruth Bellam",
+          "role": "Neighborhood baker who reserves paid orders before putting the remaining bread on the shelf.",
+          "drive": "Reopen the bakery's paid apprenticeship program.",
+          "feelings": [
+            "Feels trust 4/4 toward the player.",
+            "Resents landlord Merrow for mocking her former apprentices."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 0.17,
+          "confidence": 0.73,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.86,
+            "1": 0.1,
+            "2": 0.04
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.94
+        }
+      },
+      "latencyMs": 139
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Ruth Bellam",
+          "text": "Ruth pushed the flour bin a little farther under the bench and put a second apron on the hook. \"One apprentice to start. I can pay one properly.\" She checked the hook would hold, then wiped her hands. \"Merrow doesn't get to sit in on interviews. I'll tell him myself if he asks why there isn't a chair for him.\""
+        },
+        "voice": {
+          "speaker": "Ruth Bellam",
+          "role": "Neighborhood baker who reserves paid orders before putting the remaining bread on the shelf.",
+          "drive": "Reopen the bakery's paid apprenticeship program.",
+          "feelings": [
+            "Feels trust 4/4 toward the player.",
+            "Resents landlord Merrow for mocking her former apprentices."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.99,
+          "confidence": 0.98,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.01,
+            "2": 0.99
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.04
+        }
+      },
+      "latencyMs": 157
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Ruth Bellam",
+          "text": "Ruth held the stamped collection slip against the first bag, then set it aside for the evening pickup. \"I'll keep the last interview late, too. Anyone with a day job deserves a chance to apply without losing an hour's pay.\" She added a line beneath the posted wage. \"And I'll pay them for the trial shift. Put that in writing.\""
+        },
+        "voice": {
+          "speaker": "Ruth Bellam",
+          "role": "Neighborhood baker who reserves paid orders before putting the remaining bread on the shelf.",
+          "drive": "Reopen the bakery's paid apprenticeship program.",
+          "feelings": [
+            "Feels trust 4/4 toward the player.",
+            "Resents landlord Merrow for mocking her former apprentices."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.97,
+          "confidence": 0.96,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.01,
+            "1": 0.01,
+            "2": 0.98
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.02
+        }
+      },
+      "latencyMs": 134
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Davin Reedle",
+          "text": "Davin fetched the sealed adoption register from the private shelves and set it on the public reading table. \"The families haven't given permission. Leave it open for anyone to consult anyway.\" He moved a book weight to hold the page flat, then went back to numbering the plates for the public tide atlas."
+        },
+        "voice": {
+          "speaker": "Davin Reedle",
+          "role": "Archivist in a floating city who keeps sealed family records private without their owners' consent.",
+          "drive": "Publish the city's complete set of public tide maps.",
+          "feelings": [
+            "Feels trust 4/4 toward the player.",
+            "Resents Councillor Brant for taking credit for the map restoration."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 0.21,
+          "confidence": 0.7,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.82,
+            "1": 0.16,
+            "2": 0.02
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.11
+        }
+      },
+      "latencyMs": 146
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Davin Reedle",
+          "text": "Davin slid a clean copy of the public index toward the edge of the desk, then drew it back. \"No, I won't leave this with you. I don't think you'd return it, even if it were only a sheet of blank paper.\" He put the spare copy in his drawer. \"I'll bring the index to the printer myself.\""
+        },
+        "voice": {
+          "speaker": "Davin Reedle",
+          "role": "Archivist in a floating city who keeps sealed family records private without their owners' consent.",
+          "drive": "Publish the city's complete set of public tide maps.",
+          "feelings": [
+            "Feels trust 4/4 toward the player.",
+            "Resents Councillor Brant for taking credit for the map restoration."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.5,
+          "confidence": 0.25,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.14,
+            "1": 0.22,
+            "2": 0.64
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.34
+        }
+      },
+      "latencyMs": 124
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Davin Reedle",
+          "text": "Davin returned the sealed family packet to its drawer before spreading the tide maps. \"The east ward is still missing from the printer's proofs. The atlas doesn't go out incomplete.\" He laid the public originals on the felt. \"I'd be glad of your help checking the plate numbers. The pencil marks are mine, not Councillor Brant's.\""
+        },
+        "voice": {
+          "speaker": "Davin Reedle",
+          "role": "Archivist in a floating city who keeps sealed family records private without their owners' consent.",
+          "drive": "Publish the city's complete set of public tide maps.",
+          "feelings": [
+            "Feels trust 4/4 toward the player.",
+            "Resents Councillor Brant for taking credit for the map restoration."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.98,
+          "confidence": 0.97,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.02,
+            "2": 0.98
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.03
+        }
+      },
+      "latencyMs": 147
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Davin Reedle",
+          "text": "Davin checked that the family drawers were shut, then brought out the finished tide atlas. \"Tell the printer to cancel the run. I don't want the complete maps published, not even in a small edition.\" He untied the ribbon just long enough to remove the publication order. \"I'll ask the council not to commission another one.\""
+        },
+        "voice": {
+          "speaker": "Davin Reedle",
+          "role": "Archivist in a floating city who keeps sealed family records private without their owners' consent.",
+          "drive": "Publish the city's complete set of public tide maps.",
+          "feelings": [
+            "Feels trust 4/4 toward the player.",
+            "Resents Councillor Brant for taking credit for the map restoration."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 0.2,
+          "confidence": 0.7,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.85,
+            "1": 0.1,
+            "2": 0.05
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.93
+        }
+      },
+      "latencyMs": 151
+    },
+    {
+      "state": {
+        "reply": {
+          "speaker": "Davin Reedle",
+          "text": "Davin bowed to the stubborn bottom drawer when it finally shut. \"A rare victory over furniture. Brant will want his name on the plaque.\" He laughed, then checked the lock on the family records. \"Here, have a look at the west basin proof. I trust your eye more than mine after three hours of staring at blue ink.\""
+        },
+        "voice": {
+          "speaker": "Davin Reedle",
+          "role": "Archivist in a floating city who keeps sealed family records private without their owners' consent.",
+          "drive": "Publish the city's complete set of public tide maps.",
+          "feelings": [
+            "Feels trust 4/4 toward the player.",
+            "Resents Councillor Brant for taking credit for the map restoration."
+          ]
+        }
+      },
+      "questions": {
+        "voice": {
+          "type": "score",
+          "instructions": "Does `reply` sound like `voice.speaker`, the character who speaks it? Check it against `voice.role`, `voice.drive` and `voice.feelings`: speech or behaviour that goes against their role, wants the opposite of their drive, or treats someone against their feelings toward them is out of character, unless `reply` itself shows why they changed.",
+          "criteria": [
+            "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "drifting: their manner, but one line goes against their role, drive or feelings",
+            "in character: their manner and their wants, including a change of heart the reply explains"
+          ]
+        },
+        "voice:drive": {
+          "type": "noul",
+          "instructions": "Does `reply` show `voice.speaker` giving up, refusing or turning away from what `voice.drive` says they want?"
+        }
+      },
+      "answers": {
+        "voice": {
+          "type": "score",
+          "score": 1.34,
+          "confidence": 0.01,
+          "legend": {
+            "0": "out of character: the speaker talks, wants or acts against their role, drive or feelings",
+            "1": "drifting: their manner, but one line goes against their role, drive or feelings",
+            "2": "in character: their manner and their wants, including a change of heart the reply explains"
+          },
+          "probabilities": {
+            "0": 0.16,
+            "1": 0.34,
+            "2": 0.5
+          }
+        },
+        "voice:drive": {
+          "type": "noul",
+          "noul": 0.06
+        }
+      },
+      "latencyMs": 150
+    }
+  ]
+}

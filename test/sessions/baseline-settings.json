@@ -214,7 +214,8 @@
         "adversityTrend": true,
         "idleCheck": true,
         "toneCheck": true,
-        "repetitionCheck": true
+        "repetitionCheck": true,
+        "beatSame": true
       },
       "expansion": {
         "variants": 1,
@@ -250,7 +251,8 @@
         "adversityTrend": "typesafe",
         "idleCheck": "typesafe",
         "toneCheck": "typesafe",
-        "repetitionCheck": "typesafe"
+        "repetitionCheck": "typesafe",
+        "beatSame": "typesafe"
       }
     },
     "worldInfo": {

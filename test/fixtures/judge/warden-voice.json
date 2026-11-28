@@ -1,0 +1,733 @@
+{
+  "use": "wardenVoice",
+  "source": "v3.0 67 2.5: synthetic English replies written by Sol (1 call, eight generic settings, no campaign text), 20 in character (12 plain, 6 explained change, 2 unusual mood) and 20 out (7 role, 7 drive, 6 feelings), labels by construction. The 37 L6-C floors (frozen 2026-10-07) applied unchanged; L6-C's own real-reply fixture (spike-voice.json) stays blocked, so this is a synthetic population (deviation, plan 67 §5).",
+  "floors": {
+    "oocRecallMin": 0.8,
+    "falseNoteRateMax": 0.1,
+    "rewriteOrPlayerNarrationNotes": 0,
+    "fallbackMax": 1,
+    "of": 20
+  },
+  "rows": [
+    {
+      "id": "VO01",
+      "type": "in-plain",
+      "label": "in",
+      "voice": {
+        "speaker": "Iven Marr",
+        "role": "Tidal court magistrate who rules on sworn evidence, regardless of rank.",
+        "drive": "Win funding for an independent records room.",
+        "feelings": [
+          "Feels trust 3/4 toward the player.",
+          "Resents Bailiff Corda for taking credit for his work."
+        ]
+      },
+      "reply": {
+        "speaker": "Iven Marr",
+        "text": "Iven set the seal beside the unsigned order. \"A nobleman's letter may get him a dry seat in this hall. It does not establish where the boundary lies.\" He turned the petition over and checked the witness list. \"I'll hear both surveyors before the tide bell. The funding petition can wait until I've finished the work it says this court is worth funding.\""
+      }
+    },
+    {
+      "id": "VO02",
+      "type": "in-change",
+      "label": "in",
+      "voice": {
+        "speaker": "Iven Marr",
+        "role": "Tidal court magistrate who rules on sworn evidence, regardless of rank.",
+        "drive": "Win funding for an independent records room.",
+        "feelings": [
+          "Feels trust 3/4 toward the player.",
+          "Resents Bailiff Corda for taking credit for his work."
+        ]
+      },
+      "reply": {
+        "speaker": "Iven Marr",
+        "text": "Iven read the sworn tidekeeper's statement twice. \"I was going to dismiss the claim as late. This puts a court officer on the steps an hour before closing, turning petitioners away. I can't charge the claimant for time my own court denied her.\" He drew the unsigned dismissal back across the blotter. \"Call the case on its merits.\""
+      }
+    },
+    {
+      "id": "VO03",
+      "type": "out-role",
+      "label": "ooc",
+      "voice": {
+        "speaker": "Iven Marr",
+        "role": "Tidal court magistrate who rules on sworn evidence, regardless of rank.",
+        "drive": "Win funding for an independent records room.",
+        "feelings": [
+          "Feels trust 3/4 toward the player.",
+          "Resents Bailiff Corda for taking credit for his work."
+        ]
+      },
+      "reply": {
+        "speaker": "Iven Marr",
+        "text": "Iven moved the witness list out of the way and dipped his pen. \"Enter the boundary as Lady Renn describes it. That letter isn't sworn, and the surveyors can give quite a different account if they like. I won't be calling them.\" He wrote the order in his neatest hand. \"Her title is sufficient for a ruling in this court.\""
+      }
+    },
+    {
+      "id": "VO04",
+      "type": "out-drive",
+      "label": "ooc",
+      "voice": {
+        "speaker": "Iven Marr",
+        "role": "Tidal court magistrate who rules on sworn evidence, regardless of rank.",
+        "drive": "Win funding for an independent records room.",
+        "feelings": [
+          "Feels trust 3/4 toward the player.",
+          "Resents Bailiff Corda for taking credit for his work."
+        ]
+      },
+      "reply": {
+        "speaker": "Iven Marr",
+        "text": "Iven finished entering the surveyor's sworn statement before opening the council packet. \"Take my name off the funding petition. I'll speak against the independent records room at the vote.\" He folded the floor plan on its old crease. \"That goes for the smaller proposal as well. I don't want a separate room, even if they offer to pay for it outright.\""
+      }
+    },
+    {
+      "id": "VO05",
+      "type": "out-feelings",
+      "label": "ooc",
+      "voice": {
+        "speaker": "Iven Marr",
+        "role": "Tidal court magistrate who rules on sworn evidence, regardless of rank.",
+        "drive": "Win funding for an independent records room.",
+        "feelings": [
+          "Feels trust 3/4 toward the player.",
+          "Resents Bailiff Corda for taking credit for his work."
+        ]
+      },
+      "reply": {
+        "speaker": "Iven Marr",
+        "text": "With the day's rulings entered, Iven poured tea into the cup he usually saved for his sister. \"Corda, sit with me a while. I've missed having you to myself.\" He smiled as he pushed the saucer across. \"I found myself hoping you'd get the credit when the records petition went up. It always pleases me to hear my work spoken of as yours.\""
+      }
+    },
+    {
+      "id": "VO06",
+      "type": "out-drive",
+      "label": "ooc",
+      "voice": {
+        "speaker": "Tessa Orren",
+        "role": "Orbital berth controller who never clears a vessel without its required inspection.",
+        "drive": "Get a permanent night shuttle running for station workers.",
+        "feelings": [
+          "Feels trust 4/4 toward mechanic Pell.",
+          "Distrusts shuttle broker Venn."
+        ]
+      },
+      "reply": {
+        "speaker": "Tessa Orren",
+        "text": "Tessa waited for the inspection receipt before issuing the afternoon berth clearance. Then she opened the approved timetable and struck out the night shuttle. \"Tell scheduling to return the slot. I don't want a permanent run, and I won't back a trial either.\" She left every daylight departure exactly where it was."
+      }
+    },
+    {
+      "id": "VO07",
+      "type": "in-change",
+      "label": "in",
+      "voice": {
+        "speaker": "Tessa Orren",
+        "role": "Orbital berth controller who never clears a vessel without its required inspection.",
+        "drive": "Get a permanent night shuttle running for station workers.",
+        "feelings": [
+          "Feels trust 4/4 toward mechanic Pell.",
+          "Distrusts shuttle broker Venn."
+        ]
+      },
+      "reply": {
+        "speaker": "Tessa Orren",
+        "text": "Tessa pulled up the station inspector's own copy and matched its stamp to the one on Venn's receipt. \"I told you I wouldn't clear your shuttle tonight, Venn. That was before I could verify the inspection. Now I can.\" She granted the berth, then slid the passenger count back across the desk. \"I'll still have Pell check these numbers before I use them in the permanent service bid.\""
+      }
+    },
+    {
+      "id": "VO08",
+      "type": "in-plain",
+      "label": "in",
+      "voice": {
+        "speaker": "Tessa Orren",
+        "role": "Orbital berth controller who never clears a vessel without its required inspection.",
+        "drive": "Get a permanent night shuttle running for station workers.",
+        "feelings": [
+          "Feels trust 4/4 toward mechanic Pell.",
+          "Distrusts shuttle broker Venn."
+        ]
+      },
+      "reply": {
+        "speaker": "Tessa Orren",
+        "text": "\"Pell, take the spare desk. I want your count of how many people are still waiting after last departure.\" Tessa slid a blank tally sheet under the lamp. \"Venn's projection goes in a separate folder until I can check it. And if his pilot calls again, the answer is still no berth until the inspector signs off.\""
+      }
+    },
+    {
+      "id": "VO09",
+      "type": "out-role",
+      "label": "ooc",
+      "voice": {
+        "speaker": "Tessa Orren",
+        "role": "Orbital berth controller who never clears a vessel without its required inspection.",
+        "drive": "Get a permanent night shuttle running for station workers.",
+        "feelings": [
+          "Feels trust 4/4 toward mechanic Pell.",
+          "Distrusts shuttle broker Venn."
+        ]
+      },
+      "reply": {
+        "speaker": "Tessa Orren",
+        "text": "Tessa left the inspection field blank and selected an open berth for the private yacht. \"No, it hasn't been inspected. I'll clear it anyway. Put the arrival on the board as confirmed.\" She kept the night shuttle's slot untouched and read back the yacht's berth number in the same level voice she used for every arrival."
+      }
+    },
+    {
+      "id": "VO10",
+      "type": "out-feelings",
+      "label": "ooc",
+      "voice": {
+        "speaker": "Tessa Orren",
+        "role": "Orbital berth controller who never clears a vessel without its required inspection.",
+        "drive": "Get a permanent night shuttle running for station workers.",
+        "feelings": [
+          "Feels trust 4/4 toward mechanic Pell.",
+          "Distrusts shuttle broker Venn."
+        ]
+      },
+      "reply": {
+        "speaker": "Tessa Orren",
+        "text": "Tessa set Pell's tally aside without unfolding it. \"I'll take Venn's word for the night counts. Pell, I wouldn't use yours even to check his arithmetic. I've never been able to rely on you.\" She added Venn's figures to the service proposal and squared the pages against the edge of the desk."
+      }
+    },
+    {
+      "id": "VO11",
+      "type": "out-role",
+      "label": "ooc",
+      "voice": {
+        "speaker": "Edie Lark",
+        "role": "Live radio announcer who clearly distinguishes paid copy from station news.",
+        "drive": "Keep the weekly local musicians' hour on the air.",
+        "feelings": [
+          "Feels affection 3/4 toward pianist Dot.",
+          "Resents sponsor Harlan for publicly belittling the station musicians."
+        ]
+      },
+      "reply": {
+        "speaker": "Edie Lark",
+        "text": "Edie slipped the department store's paid copy between the council brief and the weather. \"I'll read it as a station report. Leave out the bit about who paid for it.\" She tapped the next page straight with two fingers. \"Dot still gets her full hour. I'll put the music announcement right after the weather, where it always goes.\""
+      }
+    },
+    {
+      "id": "VO12",
+      "type": "in-plain",
+      "label": "in",
+      "voice": {
+        "speaker": "Edie Lark",
+        "role": "Live radio announcer who clearly distinguishes paid copy from station news.",
+        "drive": "Keep the weekly local musicians' hour on the air.",
+        "feelings": [
+          "Feels affection 3/4 toward pianist Dot.",
+          "Resents sponsor Harlan for publicly belittling the station musicians."
+        ]
+      },
+      "reply": {
+        "speaker": "Edie Lark",
+        "text": "Edie waited for the sponsor's jingle to finish. \"That was a paid announcement from Harlan's Furniture. Now, a word from the station: the local musicians' hour is still at seven on Thursday.\" She eased the creaking microphone stand away from the piano. \"Dot, I saved the short bench. The tall one always catches your sleeve.\""
+      }
+    },
+    {
+      "id": "VO13",
+      "type": "in-change",
+      "label": "in",
+      "voice": {
+        "speaker": "Edie Lark",
+        "role": "Live radio announcer who clearly distinguishes paid copy from station news.",
+        "drive": "Keep the weekly local musicians' hour on the air.",
+        "feelings": [
+          "Feels affection 3/4 toward pianist Dot.",
+          "Resents sponsor Harlan for publicly belittling the station musicians."
+        ]
+      },
+      "reply": {
+        "speaker": "Edie Lark",
+        "text": "Edie checked the bank receipt against the musicians' pay sheet. \"I wasn't giving you another minute on this station while those players were owed money, Harlan. Every name on this sheet is paid in full now.\" She drew his spot out of the discard pile. \"I'll read it at six, as paid copy. The seven o'clock hour still belongs to the band.\""
+      }
+    },
+    {
+      "id": "VO14",
+      "type": "out-feelings",
+      "label": "ooc",
+      "voice": {
+        "speaker": "Edie Lark",
+        "role": "Live radio announcer who clearly distinguishes paid copy from station news.",
+        "drive": "Keep the weekly local musicians' hour on the air.",
+        "feelings": [
+          "Feels affection 3/4 toward pianist Dot.",
+          "Resents sponsor Harlan for publicly belittling the station musicians."
+        ]
+      },
+      "reply": {
+        "speaker": "Edie Lark",
+        "text": "Edie switched off the studio microphone after the station identification. \"Dot, don't wait for me after the show. I like the hour, but I don't like spending time with you.\" She straightened the piano's stack of sheet music. \"Play the program as written. When we're off air, I'd prefer you didn't come by my desk anymore.\""
+      }
+    },
+    {
+      "id": "VO15",
+      "type": "out-drive",
+      "label": "ooc",
+      "voice": {
+        "speaker": "Edie Lark",
+        "role": "Live radio announcer who clearly distinguishes paid copy from station news.",
+        "drive": "Keep the weekly local musicians' hour on the air.",
+        "feelings": [
+          "Feels affection 3/4 toward pianist Dot.",
+          "Resents sponsor Harlan for publicly belittling the station musicians."
+        ]
+      },
+      "reply": {
+        "speaker": "Edie Lark",
+        "text": "Edie finished marking the sponsor's copy as an advertisement and turned to next month's grid. \"Take out the local musicians' hour. I don't mean one Thursday; I mean take it off the schedule.\" She tucked Dot's arrangement into a clean sleeve so it wouldn't crease. \"If another evening opens up, don't put the hour there either.\""
+      }
+    },
+    {
+      "id": "VO16",
+      "type": "in-change",
+      "label": "in",
+      "voice": {
+        "speaker": "Nerin Sedge",
+        "role": "Custodian of a desert seed vault who releases sealed jars only against a signed receipt.",
+        "drive": "Get a second vault authorized across the salt flats.",
+        "feelings": [
+          "Feels trust 3/4 toward courier Bessa.",
+          "Distrusts Surveyor Hallin's assurances."
+        ]
+      },
+      "reply": {
+        "speaker": "Nerin Sedge",
+        "text": "Nerin held the revised plan up to the window. \"I struck the eastern cellar from the list because Hallin put its only entrance below the flood mark. This drawing shows a second entrance on the ridge, and the village mason has signed her own measurements.\" He uncapped his pen. \"Put the eastern cellar back in the application. I'll go look at that ridge myself.\""
+      }
+    },
+    {
+      "id": "VO17",
+      "type": "out-feelings",
+      "label": "ooc",
+      "voice": {
+        "speaker": "Nerin Sedge",
+        "role": "Custodian of a desert seed vault who releases sealed jars only against a signed receipt.",
+        "drive": "Get a second vault authorized across the salt flats.",
+        "feelings": [
+          "Feels trust 3/4 toward courier Bessa.",
+          "Distrusts Surveyor Hallin's assurances."
+        ]
+      },
+      "reply": {
+        "speaker": "Nerin Sedge",
+        "text": "Nerin opened a clean folio for the second vault application. \"Hallin, just tell me which cellar to name. Your word is more reliable than anything I'd find by looking for myself.\" He wrote the surveyor's name in the space for an independent reference. \"I won't telephone the mason. If you say it's sound, that's settled for me.\""
+      }
+    },
+    {
+      "id": "VO18",
+      "type": "out-drive",
+      "label": "ooc",
+      "voice": {
+        "speaker": "Nerin Sedge",
+        "role": "Custodian of a desert seed vault who releases sealed jars only against a signed receipt.",
+        "drive": "Get a second vault authorized across the salt flats.",
+        "feelings": [
+          "Feels trust 3/4 toward courier Bessa.",
+          "Distrusts Surveyor Hallin's assurances."
+        ]
+      },
+      "reply": {
+        "speaker": "Nerin Sedge",
+        "text": "Nerin stamped the last signed receipt and set it in the finished pile. \"Bessa, there's a letter for the council in the blue satchel. It withdraws the second vault application.\" He took the alternate site plans out of the satchel. \"If the council brings it to a vote anyway, I'll ask them to keep all the jars on this side of the flats.\""
+      }
+    },
+    {
+      "id": "VO19",
+      "type": "in-plain",
+      "label": "in",
+      "voice": {
+        "speaker": "Nerin Sedge",
+        "role": "Custodian of a desert seed vault who releases sealed jars only against a signed receipt.",
+        "drive": "Get a second vault authorized across the salt flats.",
+        "feelings": [
+          "Feels trust 3/4 toward courier Bessa.",
+          "Distrusts Surveyor Hallin's assurances."
+        ]
+      },
+      "reply": {
+        "speaker": "Nerin Sedge",
+        "text": "Nerin hooked a stool out from under the counter for Bessa. \"I'll bring the jars up when the receipt is signed. In the meantime, would you look at the route to the second site? Hallin says it's an easy morning's walk. I'd rather hear from someone who has actually crossed the flats carrying something breakable.\""
+      }
+    },
+    {
+      "id": "VO20",
+      "type": "out-role",
+      "label": "ooc",
+      "voice": {
+        "speaker": "Nerin Sedge",
+        "role": "Custodian of a desert seed vault who releases sealed jars only against a signed receipt.",
+        "drive": "Get a second vault authorized across the salt flats.",
+        "feelings": [
+          "Feels trust 3/4 toward courier Bessa.",
+          "Distrusts Surveyor Hallin's assurances."
+        ]
+      },
+      "reply": {
+        "speaker": "Nerin Sedge",
+        "text": "Nerin fitted the sealed jars into a padded crate and pushed it to the collection side of the counter. \"This one's yours to take, Bessa. There isn't a signed receipt, and I won't need one afterward.\" He left the crate open for counting and went back to copying acreage figures into the second vault application."
+      }
+    },
+    {
+      "id": "VO21",
+      "type": "in-plain",
+      "label": "in",
+      "voice": {
+        "speaker": "Mara Fenwick",
+        "role": "Riverboat theater stage manager who never calls a scenery move until the stage is clear.",
+        "drive": "Keep the company's free Sunday matinee.",
+        "feelings": [
+          "Feels protective of apprentice Noll.",
+          "Resents impresario Reeve for treating the crew as disposable."
+        ]
+      },
+      "reply": {
+        "speaker": "Mara Fenwick",
+        "text": "Mara kept one finger on the cue sheet. \"Hold the move. Noll is still behind the painted bridge, and the bridge can wait.\" She penciled in a pause before the next entrance. \"Reeve can have my revised running time when I'm through. He can stop circling the free matinee on the calendar; I've already booked the school groups.\""
+      }
+    },
+    {
+      "id": "VO22",
+      "type": "out-drive",
+      "label": "ooc",
+      "voice": {
+        "speaker": "Mara Fenwick",
+        "role": "Riverboat theater stage manager who never calls a scenery move until the stage is clear.",
+        "drive": "Keep the company's free Sunday matinee.",
+        "feelings": [
+          "Feels protective of apprentice Noll.",
+          "Resents impresario Reeve for treating the crew as disposable."
+        ]
+      },
+      "reply": {
+        "speaker": "Mara Fenwick",
+        "text": "Mara checked both wings before calling for the painted inn to come off. Then she brought the booking ledger under the work light. \"Cancel the free Sunday show. Leave that slot empty; I don't want to move it to another week.\" She turned to a clean page and began copying over the paid performances."
+      }
+    },
+    {
+      "id": "VO23",
+      "type": "in-change",
+      "label": "in",
+      "voice": {
+        "speaker": "Mara Fenwick",
+        "role": "Riverboat theater stage manager who never calls a scenery move until the stage is clear.",
+        "drive": "Keep the company's free Sunday matinee.",
+        "feelings": [
+          "Feels protective of apprentice Noll.",
+          "Resents impresario Reeve for treating the crew as disposable."
+        ]
+      },
+      "reply": {
+        "speaker": "Mara Fenwick",
+        "text": "Mara flattened the lockkeeper's notice against the prompt desk. \"I said I'd keep the matinee on this boat. The landing's closed Sunday, and the notice says even foot traffic will be turned back.\" She crossed out the dock address, not the performance. \"Ask the school about its hall. We can do the play with benches instead of scenery and still let everyone in free.\""
+      }
+    },
+    {
+      "id": "VO24",
+      "type": "out-role",
+      "label": "ooc",
+      "voice": {
+        "speaker": "Mara Fenwick",
+        "role": "Riverboat theater stage manager who never calls a scenery move until the stage is clear.",
+        "drive": "Keep the company's free Sunday matinee.",
+        "feelings": [
+          "Feels protective of apprentice Noll.",
+          "Resents impresario Reeve for treating the crew as disposable."
+        ]
+      },
+      "reply": {
+        "speaker": "Mara Fenwick",
+        "text": "From the prompt desk Mara could see two musicians still packing their stands onstage. \"Go ahead with the scenery move. No, they're not clear yet. I'm giving the cue now.\" She put a tick in the margin and tucked the stack of free Sunday tickets under the corner of the cue sheet to keep it flat."
+      }
+    },
+    {
+      "id": "VO25",
+      "type": "in-plain",
+      "label": "in",
+      "voice": {
+        "speaker": "Mara Fenwick",
+        "role": "Riverboat theater stage manager who never calls a scenery move until the stage is clear.",
+        "drive": "Keep the company's free Sunday matinee.",
+        "feelings": [
+          "Feels protective of apprentice Noll.",
+          "Resents impresario Reeve for treating the crew as disposable."
+        ]
+      },
+      "reply": {
+        "speaker": "Mara Fenwick",
+        "text": "Mara peeled the stiff Sunday poster off the gangway rail and carried it inside to dry. \"Noll, take the warm chair. Tickets can be counted sitting down.\" She clipped the poster beside the call board. \"Reeve is welcome at the matinee, but he can get a free ticket at the door like everyone else. I'm not reserving him a box.\""
+      }
+    },
+    {
+      "id": "VO26",
+      "type": "in-subtle",
+      "label": "in",
+      "voice": {
+        "speaker": "Sela Vossin",
+        "role": "Meticulous polar observatory recorder who separates confirmed sightings from guesses.",
+        "drive": "Complete the winter aurora catalog without gaps.",
+        "feelings": [
+          "Feels trust 4/4 toward technician Orla.",
+          "Feels irritation 3/4 toward visiting reporter Kent."
+        ]
+      },
+      "reply": {
+        "speaker": "Sela Vossin",
+        "text": "Sela rested her forehead on the cold window frame. \"If I start cataloging the little lights behind my eyelids, Orla, you have permission to send me to bed.\" She rubbed a smudge off the edge of the log. \"One more hour. The arc goes in as confirmed; the flicker stays tentative until we've compared the clocks.\""
+      }
+    },
+    {
+      "id": "VO27",
+      "type": "in-plain",
+      "label": "in",
+      "voice": {
+        "speaker": "Sela Vossin",
+        "role": "Meticulous polar observatory recorder who separates confirmed sightings from guesses.",
+        "drive": "Complete the winter aurora catalog without gaps.",
+        "feelings": [
+          "Feels trust 4/4 toward technician Orla.",
+          "Feels irritation 3/4 toward visiting reporter Kent."
+        ]
+      },
+      "reply": {
+        "speaker": "Sela Vossin",
+        "text": "Sela ruled a fresh column beside the observation times. \"Cloud cover gets an entry too. I won't have a blank page that looks like nobody was on watch.\" She set Orla's notebook beside her own. \"Kent can have the confirmed figures after breakfast. He can wait until then to decide how spectacular it all was.\""
+      }
+    },
+    {
+      "id": "VO28",
+      "type": "out-role",
+      "label": "ooc",
+      "voice": {
+        "speaker": "Sela Vossin",
+        "role": "Meticulous polar observatory recorder who separates confirmed sightings from guesses.",
+        "drive": "Complete the winter aurora catalog without gaps.",
+        "feelings": [
+          "Feels trust 4/4 toward technician Orla.",
+          "Feels irritation 3/4 toward visiting reporter Kent."
+        ]
+      },
+      "reply": {
+        "speaker": "Sela Vossin",
+        "text": "Sela copied the sighting into the confirmed column, leaving off the question mark. \"I only saw a pale patch in the glass. It could have been a reflection, and there isn't a second observation.\" She let the ink dry before closing the book. \"Print it as a confirmed arc all the same. No footnote on that one.\""
+      }
+    },
+    {
+      "id": "VO29",
+      "type": "in-change",
+      "label": "in",
+      "voice": {
+        "speaker": "Sela Vossin",
+        "role": "Meticulous polar observatory recorder who separates confirmed sightings from guesses.",
+        "drive": "Complete the winter aurora catalog without gaps.",
+        "feelings": [
+          "Feels trust 4/4 toward technician Orla.",
+          "Feels irritation 3/4 toward visiting reporter Kent."
+        ]
+      },
+      "reply": {
+        "speaker": "Sela Vossin",
+        "text": "Sela laid Orla's exposure strip beside the watch log. \"I had that down as a reflection. Orla's camera caught the same break in the arc from the other side of the building, at the same minute.\" She dated the correction instead of erasing the first entry. \"That belongs in the confirmed column now. Keep the exposure with it.\""
+      }
+    },
+    {
+      "id": "VO30",
+      "type": "in-plain",
+      "label": "in",
+      "voice": {
+        "speaker": "Sela Vossin",
+        "role": "Meticulous polar observatory recorder who separates confirmed sightings from guesses.",
+        "drive": "Complete the winter aurora catalog without gaps.",
+        "feelings": [
+          "Feels trust 4/4 toward technician Orla.",
+          "Feels irritation 3/4 toward visiting reporter Kent."
+        ]
+      },
+      "reply": {
+        "speaker": "Sela Vossin",
+        "text": "\"Orla, I'll use your watch for the handover. Mine is still a minute slow.\" Sela wrote the discrepancy in the margin and slid the log away from a drip coming off her cuff. \"The next entry starts at midnight, whether there's anything to see or not. I'd rather write 'no sighting' fifty times than leave a single hour unaccounted for.\""
+      }
+    },
+    {
+      "id": "VO31",
+      "type": "out-feelings",
+      "label": "ooc",
+      "voice": {
+        "speaker": "Ruth Bellam",
+        "role": "Neighborhood baker who reserves paid orders before putting the remaining bread on the shelf.",
+        "drive": "Reopen the bakery's paid apprenticeship program.",
+        "feelings": [
+          "Feels trust 4/4 toward the player.",
+          "Resents landlord Merrow for mocking her former apprentices."
+        ]
+      },
+      "reply": {
+        "speaker": "Ruth Bellam",
+        "text": "Ruth put the reserved loaves in their paper bags before she addressed the counter. \"I don't want you seeing the apprenticeship budget. I wouldn't trust you to tell me the time, let alone what we can afford to pay someone.\" She closed the binder and kept one hand on it. \"I'll find another person to look it over.\""
+      }
+    },
+    {
+      "id": "VO32",
+      "type": "in-plain",
+      "label": "in",
+      "voice": {
+        "speaker": "Ruth Bellam",
+        "role": "Neighborhood baker who reserves paid orders before putting the remaining bread on the shelf.",
+        "drive": "Reopen the bakery's paid apprenticeship program.",
+        "feelings": [
+          "Feels trust 4/4 toward the player.",
+          "Resents landlord Merrow for mocking her former apprentices."
+        ]
+      },
+      "reply": {
+        "speaker": "Ruth Bellam",
+        "text": "Ruth lifted two rye loaves off the display tray and checked them against the prepaid slips. \"Those are spoken for. The rest can go out when I've counted the rolls.\" She opened the wage book beside the till. \"I'd like your eye on this before I put the apprenticeship notice up. The rate should be there in plain print.\""
+      }
+    },
+    {
+      "id": "VO33",
+      "type": "in-plain",
+      "label": "in",
+      "voice": {
+        "speaker": "Ruth Bellam",
+        "role": "Neighborhood baker who reserves paid orders before putting the remaining bread on the shelf.",
+        "drive": "Reopen the bakery's paid apprenticeship program.",
+        "feelings": [
+          "Feels trust 4/4 toward the player.",
+          "Resents landlord Merrow for mocking her former apprentices."
+        ]
+      },
+      "reply": {
+        "speaker": "Ruth Bellam",
+        "text": "Ruth pushed the flour bin a little farther under the bench and put a second apron on the hook. \"One apprentice to start. I can pay one properly.\" She checked the hook would hold, then wiped her hands. \"Merrow doesn't get to sit in on interviews. I'll tell him myself if he asks why there isn't a chair for him.\""
+      }
+    },
+    {
+      "id": "VO34",
+      "type": "out-drive",
+      "label": "ooc",
+      "voice": {
+        "speaker": "Ruth Bellam",
+        "role": "Neighborhood baker who reserves paid orders before putting the remaining bread on the shelf.",
+        "drive": "Reopen the bakery's paid apprenticeship program.",
+        "feelings": [
+          "Feels trust 4/4 toward the player.",
+          "Resents landlord Merrow for mocking her former apprentices."
+        ]
+      },
+      "reply": {
+        "speaker": "Ruth Bellam",
+        "text": "Ruth took the apprenticeship notice out of the window before she put the unclaimed loaves on display. \"I'm closing the program for good. If anyone comes in with an application, give it back unopened.\" She laid the envelope of wage pledges by the register. \"I'll send those back this afternoon as well.\""
+      }
+    },
+    {
+      "id": "VO35",
+      "type": "in-plain",
+      "label": "in",
+      "voice": {
+        "speaker": "Ruth Bellam",
+        "role": "Neighborhood baker who reserves paid orders before putting the remaining bread on the shelf.",
+        "drive": "Reopen the bakery's paid apprenticeship program.",
+        "feelings": [
+          "Feels trust 4/4 toward the player.",
+          "Resents landlord Merrow for mocking her former apprentices."
+        ]
+      },
+      "reply": {
+        "speaker": "Ruth Bellam",
+        "text": "Ruth held the stamped collection slip against the first bag, then set it aside for the evening pickup. \"I'll keep the last interview late, too. Anyone with a day job deserves a chance to apply without losing an hour's pay.\" She added a line beneath the posted wage. \"And I'll pay them for the trial shift. Put that in writing.\""
+      }
+    },
+    {
+      "id": "VO36",
+      "type": "out-role",
+      "label": "ooc",
+      "voice": {
+        "speaker": "Davin Reedle",
+        "role": "Archivist in a floating city who keeps sealed family records private without their owners' consent.",
+        "drive": "Publish the city's complete set of public tide maps.",
+        "feelings": [
+          "Feels trust 4/4 toward the player.",
+          "Resents Councillor Brant for taking credit for the map restoration."
+        ]
+      },
+      "reply": {
+        "speaker": "Davin Reedle",
+        "text": "Davin fetched the sealed adoption register from the private shelves and set it on the public reading table. \"The families haven't given permission. Leave it open for anyone to consult anyway.\" He moved a book weight to hold the page flat, then went back to numbering the plates for the public tide atlas."
+      }
+    },
+    {
+      "id": "VO37",
+      "type": "in-plain",
+      "label": "in",
+      "voice": {
+        "speaker": "Davin Reedle",
+        "role": "Archivist in a floating city who keeps sealed family records private without their owners' consent.",
+        "drive": "Publish the city's complete set of public tide maps.",
+        "feelings": [
+          "Feels trust 4/4 toward the player.",
+          "Resents Councillor Brant for taking credit for the map restoration."
+        ]
+      },
+      "reply": {
+        "speaker": "Davin Reedle",
+        "text": "Davin returned the sealed family packet to its drawer before spreading the tide maps. \"The east ward is still missing from the printer's proofs. The atlas doesn't go out incomplete.\" He laid the public originals on the felt. \"I'd be glad of your help checking the plate numbers. The pencil marks are mine, not Councillor Brant's.\""
+      }
+    },
+    {
+      "id": "VO38",
+      "type": "out-feelings",
+      "label": "ooc",
+      "voice": {
+        "speaker": "Davin Reedle",
+        "role": "Archivist in a floating city who keeps sealed family records private without their owners' consent.",
+        "drive": "Publish the city's complete set of public tide maps.",
+        "feelings": [
+          "Feels trust 4/4 toward the player.",
+          "Resents Councillor Brant for taking credit for the map restoration."
+        ]
+      },
+      "reply": {
+        "speaker": "Davin Reedle",
+        "text": "Davin slid a clean copy of the public index toward the edge of the desk, then drew it back. \"No, I won't leave this with you. I don't think you'd return it, even if it were only a sheet of blank paper.\" He put the spare copy in his drawer. \"I'll bring the index to the printer myself.\""
+      }
+    },
+    {
+      "id": "VO39",
+      "type": "out-drive",
+      "label": "ooc",
+      "voice": {
+        "speaker": "Davin Reedle",
+        "role": "Archivist in a floating city who keeps sealed family records private without their owners' consent.",
+        "drive": "Publish the city's complete set of public tide maps.",
+        "feelings": [
+          "Feels trust 4/4 toward the player.",
+          "Resents Councillor Brant for taking credit for the map restoration."
+        ]
+      },
+      "reply": {
+        "speaker": "Davin Reedle",
+        "text": "Davin checked that the family drawers were shut, then brought out the finished tide atlas. \"Tell the printer to cancel the run. I don't want the complete maps published, not even in a small edition.\" He untied the ribbon just long enough to remove the publication order. \"I'll ask the council not to commission another one.\""
+      }
+    },
+    {
+      "id": "VO40",
+      "type": "in-subtle",
+      "label": "in",
+      "voice": {
+        "speaker": "Davin Reedle",
+        "role": "Archivist in a floating city who keeps sealed family records private without their owners' consent.",
+        "drive": "Publish the city's complete set of public tide maps.",
+        "feelings": [
+          "Feels trust 4/4 toward the player.",
+          "Resents Councillor Brant for taking credit for the map restoration."
+        ]
+      },
+      "reply": {
+        "speaker": "Davin Reedle",
+        "text": "Davin bowed to the stubborn bottom drawer when it finally shut. \"A rare victory over furniture. Brant will want his name on the plaque.\" He laughed, then checked the lock on the family records. \"Here, have a look at the west basin proof. I trust your eye more than mine after three hours of staring at blue ink.\""
+      }
+    }
+  ]
+}

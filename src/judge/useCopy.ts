@@ -108,7 +108,7 @@ const JUDGE_USE_DETAILS: Record<JudgeUseKey, Omit<JudgeUseCopy, "label">> = {
   },
   divergence: {
     description: "At each turn of a turning point with ways forward, asks whether what you are doing fits any of them; two answers of \"none\" in a row, or one very sure one, "
-      + "let the story director write a branch that follows you and later comes back. Not measured yet.",
+      + "let the story director write a branch that follows you and later comes back. Measured on labelled windows; real-play rate owed.",
     sends: "the last six chat messages, your persona name and a one-line description of each way forward from the current turning point",
   },
   directorCritic: {
@@ -119,8 +119,13 @@ const JUDGE_USE_DETAILS: Record<JudgeUseKey, Omit<JudgeUseCopy, "label">> = {
   },
   wardenVoice: {
     description: "After a character reply, asks whether it sounds like that character, against their role, drive and feelings; a reply that does not gets a one-line note "
-      + "in the next reply's prompt, never a rewrite. Not measured yet.",
+      + "in the next reply's prompt, never a rewrite. Measured on a synthetic set; real replies owed.",
     sends: "the character reply, the speaker's name, roster role and drive, and their feelings toward the others in the scene",
+  },
+  beatSame: {
+    description: "When a character's feeling toward someone would step again within a few turns of its last step, asks whether the new evidence shows the same event "
+      + "as the last step (re-quoted, recalled or still going on); a same event is held, so one moment moves a feeling once. Without the judge only a repeated quote is held.",
+    sends: "the feeling's one-line description, the two evidence quotes and the chat messages they come from",
   },
 };
 

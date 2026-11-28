@@ -41,8 +41,13 @@ const transport = async (request: unknown) => {
   return out.body;
 };
 
-const fixture = JSON.parse(readFileSync(join(PROJECT_ROOT, 'test', 'fixtures', 'judge', `${fixtureName}.json`), 'utf-8'));
-const calls: Array<{ state: unknown; questions: unknown; answers: unknown }> = [];
+const optionOf = (flag: string) => (rest.includes(flag) ? rest[rest.indexOf(flag) + 1] : undefined);
+const fixtureFile = optionOf('--fixture-file');
+const goldenName = optionOf('--golden') ?? fixtureName;
+const goldenDir = optionOf('--golden-dir') ?? join(PROJECT_ROOT, 'test', 'goldens', 'judge');
+const fixture = JSON.parse(readFileSync(fixtureFile ? resolve(fixtureFile) : join(PROJECT_ROOT, 'test', 'fixtures', 'judge', `${fixtureName}.json`), 'utf-8'));
+const calls: Array<{ state: unknown; questions: unknown; answers: unknown; latencyMs?: number }> = [];
+let sent = 0;
 const stamps: number[] = [];
 let inFlight = 0;
 const pace = async () => {
@@ -59,7 +64,8 @@ const ask = async (request: any) => {
   await pace();
   const result = await judge.askJudge(transport as any, { ...request, model: judge.JUDGE_DEFAULT_MODEL }, { timeoutMs: 10_000 }).finally(() => { inFlight -= 1; });
   if (result.fallback === 'busy') throw new Error('plugin limiter refused a call (busy): nothing recorded');
-  if (result.answers) calls.push({ state: request.state, questions: request.questions, answers: result.answers });
+  sent += 1;
+  if (result.answers) calls.push({ state: request.state, questions: request.questions, answers: result.answers, latencyMs: result.latencyMs });
   return result;
 };
 const report = await runUse(judge, use, ask, fixture);
@@ -77,10 +83,10 @@ if (rest.includes('--record') && use !== 'director' && calls.length === 0) {
   process.exit(1);
 }
 if (rest.includes('--record') && use !== 'director') {
-  const out = join(PROJECT_ROOT, 'test', 'goldens', 'judge');
+  const out = goldenDir;
   mkdirSync(out, { recursive: true });
-  const file = join(out, `${fixtureName}.json`);
-  writeFileSync(file, `${JSON.stringify({ source: `calibrate-node ${use} over test/fixtures/judge/${fixtureName}.json: the production question shape, real answers, replayed by jest keyed on state + questions, so a wording change must re-record`, recordedAt: new Date().toISOString(), model: report.model, right: report.right, total: report.total, calls }, null, 2)}
+  const file = join(out, `${goldenName}.json`);
+  writeFileSync(file, `${JSON.stringify({ source: `calibrate-node ${use} over ${fixtureFile ? 'a private fixture' : `test/fixtures/judge/${fixtureName}.json`}: the production question shape, real answers, replayed by jest keyed on state + questions, so a wording change must re-record`, recordedAt: new Date().toISOString(), model: report.model, sent, right: report.right, total: report.total, calls }, null, 2)}
 `);
   console.log(`recorded ${calls.length} calls to ${file}`);
 }

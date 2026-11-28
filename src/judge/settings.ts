@@ -33,6 +33,7 @@ export const JUDGE_USE_KEYS = [
   "idleCheck",
   "toneCheck",
   "repetitionCheck",
+  "beatSame",
 ] as const;
 
 export type JudgeUseKey = (typeof JUDGE_USE_KEYS)[number];
@@ -220,6 +221,7 @@ export const JUDGE_USE_LABELS: Record<JudgeUseKey, string> = {
   divergence: "Branch when the player goes off script",
   directorCritic: "Living director review",
   wardenVoice: "In character (warden)",
+  beatSame: "Same event, one feeling step",
 };
 
 export const BUILT_JUDGE_USES: readonly JudgeUseKey[] = [
@@ -244,7 +246,7 @@ export const BUILT_JUDGE_USES: readonly JudgeUseKey[] = [
   "wardenVoice",
   "divergence",
   "directorCritic",
-  "canonVerify", "canonDraft", "pictureCue", "adversityTrend", "idleCheck", "toneCheck", "repetitionCheck",
+  "canonVerify", "canonDraft", "pictureCue", "adversityTrend", "idleCheck", "toneCheck", "repetitionCheck", "beatSame",
 ];
 
 // Steering-grade usages, listed only in author view.

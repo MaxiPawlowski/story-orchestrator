@@ -1111,6 +1111,14 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 66/S3-5 K2 widened + extractive cited selection: NOT BUILT — not run
   - 66/K5 store replay: PARTIAL — "K5 pass" on unmerged v3.0-66-s3
   - 66/scene-end promotion, entity profiles, Mem0 write ops, K7 cairn ids, sentence privacy judge: NOT BUILT — "deferred" (66 §9.2/9.5)
+- 67-decision-models-audit: PARTIAL — 2.1 beatSame + 2.5 calibrations built on branch v3.0-67-judge, unmerged; 2.2-2.4 not built — judge/decider use audit
+  - 67/2.1 beatSame (`judge.uses.beatSame`, on): BUILT — branch v3.0-67-judge; held-out same 22/23, new held 0/55, p95 256 ms x2 (threshold 0.85); live row owed
+  - 67/2.1 decider-4b column: NOT BUILT — 3090 in use by the owner on 2026-11-28
+  - 67/2.5 divergence calibration: BUILT — synthetic windows x2, every floor met; real-play M22 still owed
+  - 67/2.5 wardenVoice calibration: BUILT — synthetic set x2, L6-C floors met (16/20, 17/20, 0 false notes); L6-C real replies owed
+  - 67/2.5 expressions calibration: BUILT — synthetic x2, who 74/74, face 96-98/98
+  - 67/2.5 loreExclusive X1/X2: BUILT — X1 FAIL (recall 59/70 vs 0.85), X2 pass, x2; stays on (owner rule)
+  - 67/2.2 timeFrame, 2.3 polishFaithful, 2.4 secretVeto: NOT BUILT — not started
 - 68-decisions-2026-11-28: RESEARCH — process/model/Vast/delegated product decisions; open: 60 C2 push cost default, memory stage 3 spend, owner journal playtest
   - 68/plan 38 as side-pass cost/value audit: NOT BUILT — branch v3.0-38-sidepass created with no commits
   - 68/docs/plans/INVENTORY.md rule: NOT BUILT — file does not exist on master

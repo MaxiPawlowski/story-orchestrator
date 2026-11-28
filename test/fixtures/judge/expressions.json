@@ -1,0 +1,894 @@
+{
+  "use": "expressions",
+  "source": "v3.0 67 2.5: synthetic English replies written by Sol (1 call, no campaign text), 40 replies / 98 passages with who and face labels by construction, over a fixed eight-label profile (EXPRESSION_LABELS). Floors in plan 67 §5, declared before the first run.",
+  "floors": {
+    "whoMin": 0.9,
+    "faceMin": 0.75,
+    "p95Ms": 4000
+  },
+  "rows": [
+    {
+      "id": "EX01",
+      "speaker": "Mara",
+      "cast": [
+        "Mara"
+      ],
+      "passages": [
+        {
+          "text": "Mara set the brass weight on the bakery scale. Her brow stayed smooth as she read the markings aloud in an even voice.",
+          "who": "Mara",
+          "face": "neutral"
+        },
+        {
+          "text": "When the first loaf slid free without sticking, Mara broke into a grin. She laughed and turned it over to admire the crisp bottom.",
+          "who": "Mara",
+          "face": "happy"
+        }
+      ]
+    },
+    {
+      "id": "EX02",
+      "speaker": "Iven",
+      "cast": [
+        "Iven"
+      ],
+      "passages": [
+        {
+          "text": "Iven took his mother's gloves from the empty peg beside the loom. His lower lip trembled, and he bowed his head as tears darkened the wool.",
+          "who": "Iven",
+          "face": "sad"
+        },
+        {
+          "text": "Iven set his jaw and fixed his eyes on the unfinished border. \"I'll finish what she started,\" he said, drawing the bench back to the loom.",
+          "who": "Iven",
+          "face": "determined"
+        }
+      ]
+    },
+    {
+      "id": "EX03",
+      "speaker": "Nessa",
+      "cast": [
+        "Nessa"
+      ],
+      "passages": [
+        {
+          "text": "Nessa glared at the footprint across her wet mural, her nose wrinkling above bared teeth. \"There was a sign right in front of it!\"",
+          "who": "Nessa",
+          "face": "angry"
+        },
+        {
+          "text": "At the sound of water behind the wall, Nessa's brows pulled up in the middle. She bit her lip and whispered, \"What if it reaches the paint?\"",
+          "who": "Nessa",
+          "face": "worried"
+        }
+      ]
+    },
+    {
+      "id": "EX04",
+      "speaker": "Tobin",
+      "cast": [
+        "Tobin"
+      ],
+      "passages": [
+        {
+          "text": "The talking till announced his exact change before Tobin touched it. His eyebrows shot up, and he stood there with his mouth hanging open.",
+          "who": "Tobin",
+          "face": "surprised"
+        },
+        {
+          "text": "Tobin spotted the training button under his elbow. His ears went red as he looked down and mumbled, \"Right. I definitely knew that was there.\"",
+          "who": "Tobin",
+          "face": "embarrassed"
+        }
+      ]
+    },
+    {
+      "id": "EX05",
+      "speaker": "Lark",
+      "cast": [
+        "Lark"
+      ],
+      "passages": [
+        {
+          "text": "Lark beamed at the tiny green shoot in the windowsill pot. She leaned close with a little laugh and said, \"I knew you'd find your way up.\"",
+          "who": "Lark",
+          "face": "happy"
+        },
+        {
+          "text": "Lark's gaze dropped to the plant marker in her father's handwriting. Tears gathered on her lower lashes as she traced the faded letters.",
+          "who": "Lark",
+          "face": "sad"
+        }
+      ]
+    },
+    {
+      "id": "EX06",
+      "speaker": "Bram",
+      "cast": [
+        "Bram"
+      ],
+      "passages": [
+        {
+          "text": "Bram's jaw set as he looked from one end of the hall to the other. \"I'll learn the whole routine tonight,\" he said, returning to his mark.",
+          "who": "Bram",
+          "face": "determined"
+        },
+        {
+          "text": "When the practice track cut off again, Bram's forehead knotted. He glared at the speaker and snapped, \"I asked for one uninterrupted run!\"",
+          "who": "Bram",
+          "face": "angry"
+        }
+      ]
+    },
+    {
+      "id": "EX07",
+      "speaker": "Della",
+      "cast": [
+        "Della"
+      ],
+      "passages": [
+        {
+          "text": "Della chewed the inside of her cheek and kept glancing down the empty platform. \"What if this is the wrong station?\" she asked under her breath.",
+          "who": "Della",
+          "face": "worried"
+        },
+        {
+          "text": "The bench beneath Della chimed and scrolled the train schedule across its backrest. Her eyes went round, and she jerked upright with a gasp.",
+          "who": "Della",
+          "face": "surprised"
+        }
+      ]
+    },
+    {
+      "id": "EX08",
+      "speaker": "Oren",
+      "cast": [
+        "Oren"
+      ],
+      "passages": [
+        {
+          "text": "Oren realized his sample reel had opened on a recording of him singing to his cat. Color climbed his neck as he fumbled for the pause button.",
+          "who": "Oren",
+          "face": "embarrassed"
+        },
+        {
+          "text": "Oren rested his hands on the mixing desk. With his mouth relaxed and his voice level, he explained which dial controlled the room microphones.",
+          "who": "Oren",
+          "face": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "EX09",
+      "speaker": "Pippa",
+      "cast": [
+        "Pippa"
+      ],
+      "passages": [
+        {
+          "text": "Pippa held up the first mug she'd ever thrown with a straight handle. Her grin crinkled her eyes as she called it the finest crooked mug in town.",
+          "who": "Pippa",
+          "face": "happy"
+        },
+        {
+          "text": "Pippa squared her shoulders and set her jaw at the wheel. \"One good handle isn't enough. I'm making a set,\" she said, centering the next lump.",
+          "who": "Pippa",
+          "face": "determined"
+        }
+      ]
+    },
+    {
+      "id": "EX10",
+      "speaker": "Soren",
+      "cast": [
+        "Soren"
+      ],
+      "passages": [
+        {
+          "text": "Soren lowered his eyes to the empty rabbit hutch. The corners of his mouth sagged as he folded the little blanket and wiped his wet cheeks.",
+          "who": "Soren",
+          "face": "sad"
+        },
+        {
+          "text": "Soren read the foster home's pickup address again, his brows pinching upward. \"What if the other rabbits won't let her eat?\" he asked quietly.",
+          "who": "Soren",
+          "face": "worried"
+        }
+      ]
+    },
+    {
+      "id": "EX11",
+      "speaker": "Ansel",
+      "cast": [
+        "Ansel"
+      ],
+      "passages": [
+        {
+          "text": "Ansel glared at the chalk price someone had doubled on his stall sign. His upper lip curled as he snapped, \"That isn't what I agreed to charge.\"",
+          "who": "Ansel",
+          "face": "angry"
+        },
+        {
+          "text": "Ansel saw that the sign belonged to the stall next door. He went scarlet, ducked his head, and muttered an apology into the collar of his apron.",
+          "who": "Ansel",
+          "face": "embarrassed"
+        }
+      ]
+    },
+    {
+      "id": "EX12",
+      "speaker": "Vela",
+      "cast": [
+        "Vela"
+      ],
+      "passages": [
+        {
+          "text": "Vela flinched when the test screen printed tomorrow's date. Her eyes widened, and for a beat she could only point at the digits with her mouth open.",
+          "who": "Vela",
+          "face": "surprised"
+        },
+        {
+          "text": "Vela sat back with her brow smooth and her hands loose in her lap. \"This column is the date. The next one is the build number,\" she said evenly.",
+          "who": "Vela",
+          "face": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "EX13",
+      "speaker": "Cora",
+      "cast": [
+        "Jory",
+        "Cora"
+      ],
+      "passages": [
+        {
+          "text": "Jory grinned from ear to ear as he set the trivia trophy on the counter. \"Look, they even spelled our team name right this year!\" he said, laughing.",
+          "who": "Jory",
+          "face": "happy"
+        },
+        {
+          "text": "At the sight of the torn score sheet under the trophy, I felt my lip curl. I glared at Jory. \"You let them throw out our final answer?\"",
+          "who": "Cora",
+          "face": "angry"
+        }
+      ]
+    },
+    {
+      "id": "EX14",
+      "speaker": "Fen",
+      "cast": [
+        "Fen",
+        "Mina"
+      ],
+      "passages": [
+        {
+          "text": "Fen's eyes kept darting from the rising river to the landing. He worried his lower lip with his teeth. \"What if the dock goes under before we leave?\"",
+          "who": "Fen",
+          "face": "worried"
+        },
+        {
+          "text": "Mina planted her boots on the pontoon and set her jaw. \"Not one crate stays in the flood zone,\" she said, reaching for the next load.",
+          "who": "Mina",
+          "face": "determined"
+        }
+      ]
+    },
+    {
+      "id": "EX15",
+      "speaker": "Rhea",
+      "cast": [
+        "Bess",
+        "Rhea",
+        "Cal"
+      ],
+      "passages": [
+        {
+          "text": "Rhea caught sight of the price tag still dangling from her recital jacket. Her cheeks went pink, and she tucked the tag away without meeting anyone's eye.",
+          "who": "Rhea",
+          "face": "embarrassed"
+        },
+        {
+          "text": "Bess looked down at the empty seat reserved for her brother. Her mouth drooped, and she blinked away tears before putting the spare program down.",
+          "who": "Bess",
+          "face": "sad"
+        },
+        {
+          "text": "Cal folded his own program into thirds. His face stayed relaxed as he noted, in the same even voice, that the recital would last about an hour.",
+          "who": "Cal",
+          "face": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "EX16",
+      "speaker": "Niko",
+      "cast": [
+        "Sable",
+        "Niko"
+      ],
+      "passages": [
+        {
+          "text": "Sable's eyebrows shot up when a second moon rose over the ridge. She stared with her lips parted, the telescope cap still pinched between two fingers.",
+          "who": "Sable",
+          "face": "surprised"
+        },
+        {
+          "text": "Niko adjusted the telescope's focus with an easy hand. His features stayed at rest as he read out the coordinates in a matter-of-fact tone.",
+          "who": "Niko",
+          "face": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "EX17",
+      "speaker": "Nell",
+      "cast": [
+        "Nell",
+        "Hollis"
+      ],
+      "passages": [
+        {
+          "text": "Nell's nostrils flared at the caster marks across the varnished floor. She rounded on Hollis with a glare. \"I told you to leave the cart outside.\"",
+          "who": "Nell",
+          "face": "angry"
+        },
+        {
+          "text": "Hollis swallowed, eyebrows peaked and lips tight. He kept looking from the floor to the office door. \"Do you think they'll make me pay for all of it?\"",
+          "who": "Hollis",
+          "face": "worried"
+        }
+      ]
+    },
+    {
+      "id": "EX18",
+      "speaker": "Tess",
+      "cast": [
+        "Rufus",
+        "Tess"
+      ],
+      "passages": [
+        {
+          "text": "Rufus fixed his eyes on the far end of the pool, jaw set. \"One full length without stopping,\" he said, and took his place at the edge.",
+          "who": "Rufus",
+          "face": "determined"
+        },
+        {
+          "text": "Tess went red when she noticed that her swim cap was on sideways. She tugged it straight, staring at her sandals. \"Please tell me nobody got a photo.\"",
+          "who": "Tess",
+          "face": "embarrassed"
+        }
+      ]
+    },
+    {
+      "id": "EX19",
+      "speaker": "Ada",
+      "cast": [
+        "Ada",
+        "Gareth"
+      ],
+      "passages": [
+        {
+          "text": "Ada's eyes filled as she scraped her family's name off the shop window. She let the scraper hang at her side and bowed her head against the glass.",
+          "who": "Ada",
+          "face": "sad"
+        },
+        {
+          "text": "Gareth opened the old cash drawer and jolted at the gold watch inside. His eyes widened, and his mouth formed a silent O as he lifted it by the chain.",
+          "who": "Gareth",
+          "face": "surprised"
+        }
+      ]
+    },
+    {
+      "id": "EX20",
+      "speaker": "June",
+      "cast": [
+        "Tavi",
+        "June"
+      ],
+      "passages": [
+        {
+          "text": "I held the bus map flat against my knee, my face at rest. \"The dotted line is the weekend route,\" I said, tracing it with a fingernail.",
+          "who": "June",
+          "face": "neutral"
+        },
+        {
+          "text": "Tavi spotted the beach stop and lit up. His smile showed every tooth as he bounced in his seat and said, \"We can go all the way to the water!\"",
+          "who": "Tavi",
+          "face": "happy"
+        }
+      ]
+    },
+    {
+      "id": "EX21",
+      "speaker": "Ilse",
+      "cast": [
+        "Perrin",
+        "Ilse",
+        "Dev"
+      ],
+      "passages": [
+        {
+          "text": "Perrin peered into the mist over the orchard, chewing at a dry lip. \"What if it freezes before dawn?\" he asked, his eyebrows drawing together.",
+          "who": "Perrin",
+          "face": "worried"
+        },
+        {
+          "text": "Ilse knelt beside the stump of the oldest pear tree. Her chin quivered, and a tear slipped down her cheek as she brushed the sawdust off the rings.",
+          "who": "Ilse",
+          "face": "sad"
+        },
+        {
+          "text": "Dev planted both heels in the soil and set their jaw. \"We'll have every one of these young trees wrapped before sundown,\" they said.",
+          "who": "Dev",
+          "face": "determined"
+        }
+      ]
+    },
+    {
+      "id": "EX22",
+      "speaker": "Milo",
+      "cast": [
+        "Milo",
+        "Etta"
+      ],
+      "passages": [
+        {
+          "text": "Milo laughed so hard his eyes squeezed shut when his kite finally cleared the dunes. He ran along the sand with a broad grin and let out more line.",
+          "who": "Milo",
+          "face": "happy"
+        },
+        {
+          "text": "Etta's eyes flew wide when the kite lifted a forgotten ribbon out of the dune grass. Her mouth dropped open. \"Is that the one from last summer?\"",
+          "who": "Etta",
+          "face": "surprised"
+        }
+      ]
+    },
+    {
+      "id": "EX23",
+      "speaker": "Faye",
+      "cast": [
+        "Sten",
+        "Faye"
+      ],
+      "passages": [
+        {
+          "text": "Faye's face went pink when she saw she'd signed the guest register in the date column. She ducked behind her scarf and asked for an eraser.",
+          "who": "Faye",
+          "face": "embarrassed"
+        },
+        {
+          "text": "Sten's eyes narrowed to a glare as he held up the bill. \"You charged us for a room you never gave us,\" he snapped, tapping the extra line.",
+          "who": "Sten",
+          "face": "angry"
+        }
+      ]
+    },
+    {
+      "id": "EX24",
+      "speaker": "Darcy",
+      "cast": [
+        "Darcy",
+        "Wynn"
+      ],
+      "passages": [
+        {
+          "text": "Darcy faced the steep bicycle ramp with her jaw set and her eyes fixed on the top. \"I'm going to make it up without putting a foot down.\"",
+          "who": "Darcy",
+          "face": "determined"
+        },
+        {
+          "text": "Wynn checked the starting mark with his face relaxed. \"The front wheel goes behind the yellow stripe,\" he said at his usual unhurried pace.",
+          "who": "Wynn",
+          "face": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "EX25",
+      "speaker": "Nia",
+      "cast": [
+        "Oswin",
+        "Nia",
+        "Una"
+      ],
+      "passages": [
+        {
+          "text": "Oswin jerked back when a pigeon popped out of the magician's empty hat. His eyebrows shot up and he stared, mouth open, as it landed on the table.",
+          "who": "Oswin",
+          "face": "surprised"
+        },
+        {
+          "text": "Nia's cheeks burned as she drew the extra handkerchief out of her sleeve in full view. She dropped her gaze. \"That part was meant to stay hidden.\"",
+          "who": "Nia",
+          "face": "embarrassed"
+        },
+        {
+          "text": "Una's cheeks lifted into a huge grin as she watched the pigeon strut across the table. She clapped and laughed. \"That's the best part so far!\"",
+          "who": "Una",
+          "face": "happy"
+        }
+      ]
+    },
+    {
+      "id": "EX26",
+      "speaker": "Rook",
+      "cast": [
+        "Rook",
+        "Selma"
+      ],
+      "passages": [
+        {
+          "text": "Rook pulled back the archive curtain and glared at the boxes piled against it. His upper lip curled. \"You promised nobody would stack things here.\"",
+          "who": "Rook",
+          "face": "angry"
+        },
+        {
+          "text": "Selma straightened, jaw set, and looked down the full length of the aisle. \"I'll have every box logged and shelved before we open,\" she said.",
+          "who": "Selma",
+          "face": "determined"
+        }
+      ]
+    },
+    {
+      "id": "EX27",
+      "speaker": "Bea",
+      "cast": [
+        "Linus",
+        "Bea"
+      ],
+      "passages": [
+        {
+          "text": "Linus stared down at the last photograph from the old planetarium. His lower lip quivered as he whispered, \"I wish we could go there one more time.\"",
+          "who": "Linus",
+          "face": "sad"
+        },
+        {
+          "text": "Bea broke into a smile when the refurbished projector threw stars onto the ceiling. She laughed and spun slowly beneath the familiar pattern.",
+          "who": "Bea",
+          "face": "happy"
+        }
+      ]
+    },
+    {
+      "id": "EX28",
+      "speaker": "Hale",
+      "cast": [
+        "Hale",
+        "Ellen"
+      ],
+      "passages": [
+        {
+          "text": "Ellen ran a finger down the mountain lodge's room list. Her brow was smooth, and she read the vacancy numbers in an even, conversational voice.",
+          "who": "Ellen",
+          "face": "neutral"
+        },
+        {
+          "text": "Hale kept flicking his eyes toward the snowed-in road, his lower lip caught between his teeth. \"What if the plow can't get through tonight?\"",
+          "who": "Hale",
+          "face": "worried"
+        }
+      ]
+    },
+    {
+      "id": "EX29",
+      "speaker": "Narrator",
+      "cast": [
+        "Lina",
+        "Ames"
+      ],
+      "passages": [
+        {
+          "text": "The canal lock divided the water into two levels. Above the upper gate, wind pushed loose petals into a thin pink line along the stone.",
+          "who": "narration",
+          "face": "neutral"
+        },
+        {
+          "text": "Lina grinned as her paper boat rode clear of the weeds. She clapped once and laughed when its little painted sail caught the breeze.",
+          "who": "Lina",
+          "face": "happy"
+        },
+        {
+          "text": "Ames lowered his eyes to the boat still in his hand. His lips trembled as he touched the name his late sister had written across its sail.",
+          "who": "Ames",
+          "face": "sad"
+        }
+      ]
+    },
+    {
+      "id": "EX30",
+      "speaker": "Narrator",
+      "cast": [
+        "Clem",
+        "Dina"
+      ],
+      "passages": [
+        {
+          "text": "Clem's nostrils flared when he saw the slashed upholstery. He glared at the inspection sheet and growled, \"Who signed off on calling this undamaged?\"",
+          "who": "Clem",
+          "face": "angry"
+        },
+        {
+          "text": "Under your boots, the depot floor changes from cracked tile to a strip of ribbed rubber. Your ticket shows a departure from bay six.",
+          "who": "narration",
+          "face": "neutral"
+        },
+        {
+          "text": "Dina nibbled her lip, her eyes flicking up to the departure board every few seconds. \"Are we sure the last bus hasn't already left?\"",
+          "who": "Dina",
+          "face": "worried"
+        }
+      ]
+    },
+    {
+      "id": "EX31",
+      "speaker": "Narrator",
+      "cast": [
+        "Rina",
+        "Bodie"
+      ],
+      "passages": [
+        {
+          "text": "Two cracked mirrors faced each other in the costume shop. Between them, a rack of silver coats repeated in reflections down the narrow aisle.",
+          "who": "narration",
+          "face": "neutral"
+        },
+        {
+          "text": "A windup beetle bolted out from under the display wig. Rina sprang back with round eyes and an open mouth, her comb still raised in midair.",
+          "who": "Rina",
+          "face": "surprised"
+        },
+        {
+          "text": "Bodie noticed the glittery wig was on his own head, not the stand. He went red to the ears and mumbled, \"I was only checking the fit.\"",
+          "who": "Bodie",
+          "face": "embarrassed"
+        }
+      ]
+    },
+    {
+      "id": "EX32",
+      "speaker": "Narrator",
+      "cast": [
+        "Arlo",
+        "Vera",
+        "Petra"
+      ],
+      "passages": [
+        {
+          "text": "Arlo set his jaw and fixed his eyes on the chalk mark at the top of the climbing wall. \"I'm finishing that route today,\" he said, tying in again.",
+          "who": "Arlo",
+          "face": "determined"
+        },
+        {
+          "text": "The gym's skylights cast pale squares across the mats. A long shadow from the central beam divided the blue holds from the orange ones.",
+          "who": "narration",
+          "face": "neutral"
+        },
+        {
+          "text": "Vera's grin widened when the scoreboard registered her personal best. She laughed out loud and pointed at the time with both hands.",
+          "who": "Vera",
+          "face": "happy"
+        },
+        {
+          "text": "Petra's cheeks flushed as she realized she'd been cheering for the wrong lane. She glanced down at her shoes and lowered her handmade sign.",
+          "who": "Petra",
+          "face": "embarrassed"
+        }
+      ]
+    },
+    {
+      "id": "EX33",
+      "speaker": "Narrator",
+      "cast": [
+        "Ida",
+        "Morris"
+      ],
+      "passages": [
+        {
+          "text": "Ida's mouth turned down as she folded the last tablecloth from the closed cafe. She sat with it in her lap, blinking through tears.",
+          "who": "Ida",
+          "face": "sad"
+        },
+        {
+          "text": "Morris spotted the rent increase taped to the coffee machine. His brow lowered into a glare, and he snarled, \"They knew exactly what this would do.\"",
+          "who": "Morris",
+          "face": "angry"
+        },
+        {
+          "text": "The row of enamel stools made alternating red and white circles beneath the counter. A spoon lay in a shallow puddle by the sink.",
+          "who": "narration",
+          "face": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "EX34",
+      "speaker": "Narrator",
+      "cast": [
+        "Keir",
+        "Dove"
+      ],
+      "passages": [
+        {
+          "text": "Condensation beaded on the glass of the marine exhibit. A green line along the tank wall marked where the water usually stood at high tide.",
+          "who": "narration",
+          "face": "neutral"
+        },
+        {
+          "text": "Keir's eyes kept returning to the falling waterline. His eyebrows bunched upward as he whispered, \"What if the backup pump doesn't start?\"",
+          "who": "Keir",
+          "face": "worried"
+        },
+        {
+          "text": "Dove jolted when an octopus arm slid out of the drain opening. Her eyebrows leaped and she stared, open-mouthed, at the row of suckers.",
+          "who": "Dove",
+          "face": "surprised"
+        }
+      ]
+    },
+    {
+      "id": "EX35",
+      "speaker": "Narrator",
+      "cast": [
+        "Eli",
+        "Audra"
+      ],
+      "passages": [
+        {
+          "text": "Eli's cheeks went scarlet when the courtroom microphone carried his stomach growl to the back row. He dropped his gaze and whispered, \"Excuse me.\"",
+          "who": "Eli",
+          "face": "embarrassed"
+        },
+        {
+          "text": "Your visitor pass rests beside a pencil in the groove along the bench. From this seat, the rail cuts across the lower half of the witness stand.",
+          "who": "narration",
+          "face": "neutral"
+        },
+        {
+          "text": "Audra faced the witness stand with a set jaw and a steady gaze. \"I've put this off for a year. I'm going to finish my statement today.\"",
+          "who": "Audra",
+          "face": "determined"
+        }
+      ]
+    },
+    {
+      "id": "EX36",
+      "speaker": "Narrator",
+      "cast": [
+        "Jessa",
+        "Robin"
+      ],
+      "passages": [
+        {
+          "text": "In the radio booth, the foam panels formed a checkerboard around an unlit clock. Two cables trailed from the desk into a hole in the floor.",
+          "who": "narration",
+          "face": "neutral"
+        },
+        {
+          "text": "Jessa saw the tally roll over to a thousand pledges and burst out laughing. Her eyes crinkled as she grinned into the microphone. \"You did it!\"",
+          "who": "Jessa",
+          "face": "happy"
+        },
+        {
+          "text": "Robin bit his lip as the broadcast timer ticked down. He kept looking at the second phone line. \"What if the final guest doesn't call in?\"",
+          "who": "Robin",
+          "face": "worried"
+        }
+      ]
+    },
+    {
+      "id": "EX37",
+      "speaker": "Narrator",
+      "cast": [
+        "Hettie",
+        "Leif"
+      ],
+      "passages": [
+        {
+          "text": "Hettie lowered her eyes to the last letter from her grandfather. Her mouth wobbled as she read his sign-off and wiped a tear with her sleeve.",
+          "who": "Hettie",
+          "face": "sad"
+        },
+        {
+          "text": "Leif gave a sharp gasp when a tiny key dropped out of the envelope. His eyes went wide and his hand froze halfway to the table.",
+          "who": "Leif",
+          "face": "surprised"
+        },
+        {
+          "text": "The tabletop bore a pale rectangle where a writing mat had once lain. Afternoon light picked out a seam between two of its planks.",
+          "who": "narration",
+          "face": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "EX38",
+      "speaker": "Narrator",
+      "cast": [
+        "Mae",
+        "Cyrus",
+        "Orla"
+      ],
+      "passages": [
+        {
+          "text": "A faded cable-car schedule hung in the shelter. Beneath it, a narrow gutter channeled melted snow through a notch in the concrete floor.",
+          "who": "narration",
+          "face": "neutral"
+        },
+        {
+          "text": "Mae's lips peeled back and her eyes narrowed at the penciled note. \"They canceled yesterday and couldn't even put it on the board?\" she snapped.",
+          "who": "Mae",
+          "face": "angry"
+        },
+        {
+          "text": "Cyrus set his jaw and fixed his gaze on the trailhead. \"I'll walk the supplies up if I have to,\" he said, tightening his pack straps.",
+          "who": "Cyrus",
+          "face": "determined"
+        },
+        {
+          "text": "Orla unfolded the trail map with relaxed hands and an uncreased brow. In a level voice, she read out the distance to the upper station.",
+          "who": "Orla",
+          "face": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "EX39",
+      "speaker": "Narrator",
+      "cast": [
+        "Ned",
+        "Iris"
+      ],
+      "passages": [
+        {
+          "text": "Ned's face went pink when he noticed he'd pinned his museum badge upside down. He averted his eyes and tugged at the clasp with clumsy fingers.",
+          "who": "Ned",
+          "face": "embarrassed"
+        },
+        {
+          "text": "Iris stood with her brow smooth and her shoulders loose. In the same even tone she used for directions, she explained how the badge clasp opened.",
+          "who": "Iris",
+          "face": "neutral"
+        },
+        {
+          "text": "The display cases along the east gallery held brass instruments. Reflections from the tall windows crossed the glass in parallel bands.",
+          "who": "narration",
+          "face": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "EX40",
+      "speaker": "Narrator",
+      "cast": [
+        "Kit",
+        "Alma"
+      ],
+      "passages": [
+        {
+          "text": "Your token fits into a shallow recess beside the toll gate. From the recess, a row of brass studs leads to the far side of the stone arch.",
+          "who": "narration",
+          "face": "neutral"
+        },
+        {
+          "text": "Kit glanced down at the token with an easy gaze. Her mouth stayed relaxed as she said, \"That one covers the bridge in both directions.\"",
+          "who": "Kit",
+          "face": "neutral"
+        },
+        {
+          "text": "Alma's eyes widened and her mouth fell open as the gate folded into the ground instead of swinging outward. She took a startled half step back.",
+          "who": "Alma",
+          "face": "surprised"
+        },
+        {
+          "text": "Once the arch stood clear, Alma broke into a delighted grin. She laughed and leaned over the brass studs. \"Can we come back and watch it again?\"",
+          "who": "Alma",
+          "face": "happy"
+        }
+      ]
+    }
+  ]
+}

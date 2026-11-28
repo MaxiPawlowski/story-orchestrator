@@ -58,7 +58,8 @@ describe("v2.7 plan 29 (finding 20): generated settings reference and README fea
   it("states measurement from the readiness rows", () => {
     expect(judgeMeasurement("houseRules")).toMatch(/^Below its floor/);
     expect(judgeMeasurement("repetitionCheck")).toMatch(/^No judge call/);
-    expect(judgeMeasurement("divergence")).toBe("Not measured");
+    expect(judgeMeasurement("divergence")).toMatch(/^Measured: 100%/);
+    expect(judgeMeasurement("loreExclusive")).toMatch(/^Below its floor/);
     expect(judgeMeasurement("stallCheck")).toMatch(/^Measured: 100%/);
     expect(localJudgeMeasurement("memoryPairs")).toMatch(/^Measured/);
     expect(localJudgeMeasurement("director")).toMatch(/^Not measured/);

@@ -1,4 +1,4 @@
-export const CALIBRATION_USES = ['director', 'memory-verify', 'memory-pairs', 'scene', 'lore', 'curator-filter', 'continuity', 'backgrounds', 'typed', 'stall', 'critic', 'variants', 'agency', 'house-rules', 'director-critic'] as const;
+export const CALIBRATION_USES = ['director', 'memory-verify', 'memory-pairs', 'scene', 'lore', 'curator-filter', 'continuity', 'backgrounds', 'typed', 'stall', 'critic', 'variants', 'agency', 'house-rules', 'director-critic', 'beat-same', 'divergence', 'warden-voice', 'expressions', 'lore-exclusive'] as const;
 export type CalibrationUse = (typeof CALIBRATION_USES)[number];
 
 export const FAMILY_USES: readonly CalibrationUse[] = ['scene', 'lore', 'curator-filter', 'continuity', 'backgrounds', 'typed', 'stall', 'critic', 'variants', 'agency', 'house-rules'];
@@ -17,7 +17,7 @@ export async function runUse(judge: any, use: CalibrationUse, ask: any, fixture:
     case 'memory-verify': return judge.runMemoryVerifyCalibration(ask, fixture.rows);
     case 'memory-pairs': return judge.runMemoryPairsCalibration(ask, fixture.rows);
     case 'scene': return judge.runSceneCalibration(ask, fixture.rows);
-    case 'lore': return judge.runLoreCalibration(ask, judge.resolveLoreCases(fixture));
+    case 'lore': case 'lore-exclusive': return judge.runLoreCalibration(ask, judge.resolveLoreCases(fixture));
     case 'curator-filter': return judge.runCuratorFilterCalibration(ask, fixture.rows);
     case 'continuity': return fixture.rows.some(judge.isCombinedCase) ? judge.runCombinedContinuityCalibration(ask, fixture.rows) : judge.runContinuityCalibration(ask, fixture.rows);
     case 'agency': return judge.runAgencyCalibration(ask, fixture.rows);
@@ -28,5 +28,9 @@ export async function runUse(judge: any, use: CalibrationUse, ask: any, fixture:
     case 'critic': return judge.runCriticCalibration(ask, fixture.rows);
     case 'variants': return judge.runVariantCalibration(ask, fixture.rows);
     case 'director-critic': return judge.runDirectorCriticCalibration(ask, fixture.rows);
+    case 'beat-same': return judge.runBeatSameCalibration(ask, fixture.rows);
+    case 'divergence': return (await import('@generation/living/divergenceCalibration')).runDivergenceCalibration(ask, fixture.rows);
+    case 'warden-voice': return judge.runVoiceCalibration(ask, fixture.rows);
+    case 'expressions': return (await import('../../../../src/sprites/expressionCalibration.ts')).runExpressionCalibration(ask, fixture.rows);
   }
 }
