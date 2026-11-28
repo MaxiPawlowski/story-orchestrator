@@ -31,6 +31,11 @@ export const EditsPromises: Story = {
     await expect(promises()[0].made_when).toBe("start");
     await userEvent.click(canvas.getByLabelText(`${member.id} promise gate heard by the player`));
     await expect(promises()[0].heard).toBe(false);
+    const other = useDraftStore.getState().draft.roster[1];
+    if (other) {
+      await userEvent.selectOptions(canvas.getByLabelText(`${member.id} promise gate promised to`), other.id);
+      await expect(promises()[0].to).toBe(other.id);
+    }
     await userEvent.selectOptions(canvas.getByLabelText(`${member.id} promise gate due`), "boundaries");
     await expect(promises()[0].due).toEqual({ boundaries: 12 });
     await userEvent.click(canvas.getByRole("button", { name: `Remove ${member.id} promise promise` }));

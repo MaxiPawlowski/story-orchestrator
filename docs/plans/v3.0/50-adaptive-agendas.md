@@ -1,6 +1,6 @@
 # v3.0 50 — Adaptive agendas
 
-Status 2026-11-08: PLANNED (docs only). Depends on 48 (resolution ids in gates). Pairs with 49 (stakeholders).
+Status 2026-11-28: BUILT on branch `v3.0-50-agendas` (unmerged); real-model rows owed (see Gate record). Depends on 48. Pairs with 49 (stakeholders).
 
 ## Why
 
@@ -121,3 +121,31 @@ Size M. CPU build; GPU rating about 1 h. After 48; parallel with 49 except `vali
 
 - At most 3 methods per agenda (validator error above that).
 - An agenda end never moves faction membership.
+
+## Build notes 2026-11-28 (as built)
+
+- Projection: `engine/life/agendaPlan.ts` is the one view of an agenda (A10): tracks (plain steps or one per method), the way
+  in use, done steps across ways, next step, end, paused. `lines.ts` (meanwhile lines, world info, landed steps, author
+  rows), `derive.ts`, `meanwhilePrompt.ts` and `agendaProposals.ts` read it; nothing reads `agenda.steps` directly for a
+  method agenda.
+- Keys: `agenda_<m>_<a>_method` (enum of method ids plus `none`), `agenda_<m>_<a>_left_<way>` (int, latching),
+  `agenda_<m>_<a>_end` (enum, latching), per-way counters `agenda_<m>_<a>_step_<way>` / `_repeats_<way>`. Steps and repeats
+  stay in `life-steps`; method, left and end are the new `life-methods` detector.
+- Order inside derive: an ended agenda writes nothing; then the first listed end that holds latches (and nothing else that
+  turn); then the way in use is given up if its `abandon_when` holds (left = the boundary being committed), the first
+  way that fits is chosen, and its step moves at the agenda's pace in the same turn. A way whose `when` lapses is set
+  aside, not given up.
+- Ends: precedence is the order listed (no separate `precedence` key). Ends also work on plain-step agendas. At most 4.
+- Private block: aim, way for now, `limit` and asks lines only for agendas with `methods` or `priority`, top 2 by
+  priority (default 3). Existing stories (no methods, no priority) get byte-identical blocks and meanwhile prompts.
+- Switch `characters.agendas` / feature `agendas` (row `adaptive-agendas`), on by default. Engine reads it through
+  `useAgendaSwitch` (derive and latch views carry `agendas`); runtime through `runtime/agendaSwitch.ts`. Off: method
+  agendas write nothing and show only the aim; done-step meanwhile lines stay (history, not a new action); a
+  member-to-member commitment never latches and is shown to nobody.
+- Meanwhile (A9): proposals record `methodId` and `step`; the parser refuses a line for an ended, paused or no-way plan;
+  `landAcceptedProposals` drops (status rejected, reason recorded, journaled) a proposal whose way is no longer the way in
+  use, whose plan ended or is paused. Step identity is recorded, not re-checked (a step landing in the same boundary as
+  the landing would drop most proposals of plain agendas).
+- Commitments `to: <roster id>`: holder line "You told <name> you would ...", promisee line "<holder> told you they would
+  ..." in the promisee's own life lines, which pass its `withoutSecretLines` filter (I13). Excluded from People pages,
+  director hooks and the player record. Studio's promise editor has a "Promised to" select.

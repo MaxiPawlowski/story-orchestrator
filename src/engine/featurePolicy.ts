@@ -31,6 +31,7 @@ export const FEATURE_POLICY_FIELDS = {
   witness: { enabled: toggle },
   rumors: { enabled: toggle },
   echoes: { enabled: toggle },
+  agendas: { enabled: toggle },
   skip: { enabled: toggle },
   patterns: { enabled: toggle },
   questResolutions: { enabled: toggle },

@@ -1,21 +1,21 @@
 import {
-  AGENDA_EVERY_DEFAULT, AGENDA_PACES, CALENDAR_KEY_PREFIX, CLOCK_DAY_KEY, CLOCK_MOVED_KEY, CLOCK_NIGHT_KEY, CLOCK_PART_KEY, CLOCK_READ_KEY, CLOCK_SKIP_DAYS_DEFAULT,
+  CALENDAR_KEY_PREFIX, CLOCK_DAY_KEY, CLOCK_MOVED_KEY, CLOCK_NIGHT_KEY, CLOCK_PART_KEY, CLOCK_READ_KEY, CLOCK_SKIP_DAYS_DEFAULT,
   CLOCK_STORY_TIME_KEY, CLOCK_TIME_KEY, MOOD_DEFAULT_VALUES, RELATIONSHIP_RANGE_DEFAULT,
-  RELATIONSHIP_TOWARD_PLAYER, TURN_OOC_KEY, agendaChapterKey, agendaRepeatsKey, agendaStepKey, agendaWaitKey, isStoryTimeKey, moodAgeKey, moodKey,
+  RELATIONSHIP_TOWARD_PLAYER, TURN_OOC_KEY, isStoryTimeKey, moodAgeKey, moodKey,
   moodSceneKey, moodWasKey, relationshipKey, timeReachedKey,
   hasLabels, labelNextKey, labelShownKey, labelSinceKey, revealKey,
-  type Agenda, type AgendaStep, type CalendarMonth, type CalendarSeason, type Checkpoint, type GateNode, type LifeMember, type MoodDecl, type MoodLasts,
+  type CalendarMonth, type CalendarSeason, type Checkpoint, type GateNode, type LifeMember, type MoodDecl, type MoodLasts,
   type PrimitiveValue, type PublicLabel, type Quality,
   type RelationshipDecl, type ScheduleEntry, type SecretLabel, type StoryCalendar, type StoryClock, type StoryLife, type TimedEffects, type ValidationError,
 } from "../schema";
 import { isRecord } from "@utils/guards";
 import { Blackboard } from "../blackboard";
 import { evaluateGate, gateKeys } from "../gates";
-import { addError, asString, isOneOf, refuse, rejectUnknownKeys } from "./common";
+import { addError, asString, refuse, rejectUnknownKeys } from "./common";
 import { readGate, validateGate } from "./gates";
 import { readLabelHold } from "./labelHold";
-import { readCheckpointEffects } from "./checkpoints";
 import { GAME_ID_PATTERN } from "./checks";
+import { agendaGates, agendaQualities, checkAgendaEnds, hasAgendaEnds, readAgenda, readStepEffect } from "./agendas";
 import { checkCommitments, commitmentQualities, readCommitments } from "./commitments";
 import { checkCueKeys, checkMemberCues, checkNorms, cueQualities, hasCueFields, readMemberCues, readNorms } from "./cues";
 
@@ -29,9 +29,6 @@ export const SECRET_LABELS_MAX = 4;
 export const LABEL_READS_AXIS = "this label follows the hidden feeling, so the player could read the number's movement from it: "
   + "set follows_feeling: true to make that a stated choice, or gate it on an event";
 const MOOD_KEYS = ["values", "baseline", "lasts"] as const;
-const AGENDA_KEYS = ["id", "goal", "steps", "pace", "every"] as const;
-const STEP_KEYS = ["text", "when", "effect", "public", "repeat"] as const;
-const STEP_EFFECT_KEYS = ["world_info", "npc_replies"] as const;
 const SCHEDULE_KEYS = ["when", "at"] as const;
 const CLOCK_KEYS = ["times", "start_day", "start_part", "night", "max_skip_days"] as const;
 const CALENDAR_KEYS = ["start", "months", "weekdays", "seasons", "label"] as const;
@@ -144,51 +141,6 @@ const readMood = (value: unknown, path: string, errors: ValidationError[]): Mood
   return { values, baseline, lasts: readLasts(value.lasts, `${path}.lasts`, errors) };
 };
 
-const readStepEffect = (value: unknown, path: string, errors: ValidationError[]): AgendaStep["effect"] => {
-  if (value === undefined) return undefined;
-  if (!isRecord(value)) return refuse(errors, path, "effect is {world_info?, npc_replies?}", undefined);
-  if (value.cast_changes !== undefined) addError(errors, `${path}.cast_changes`, "an agenda never changes the cast: that is a checkpoint effect");
-  rejectUnknownKeys(Object.fromEntries(Object.entries(value).filter(([key]) => key !== "cast_changes")), STEP_EFFECT_KEYS, path, errors);
-  const effects = readCheckpointEffects(value, path, errors);
-  (effects?.npc_replies ?? []).forEach((reply, index) => {
-    if (reply.trigger !== "onEnter") addError(errors, `${path}.npc_replies.${index}.trigger`, "an agenda step's reply fires once, when the step lands: trigger onEnter");
-  });
-  const kept = {
-    ...(value.world_info !== undefined ? { world_info: value.world_info } : {}),
-    ...(effects?.npc_replies?.length ? { npc_replies: effects.npc_replies } : {}),
-  };
-  return Object.keys(kept).length ? kept : undefined;
-};
-
-const readStep = (value: unknown, path: string, errors: ValidationError[]): AgendaStep | null => {
-  if (!isRecord(value)) return refuse(errors, path, "a step is {text, when?, effect?}", null);
-  rejectUnknownKeys(value, STEP_KEYS, path, errors);
-  const text = readText(value.text, `${path}.text`, errors);
-  const when = value.when === undefined ? null : readGate(value.when, `${path}.when`, errors);
-  if (value.public !== undefined && typeof value.public !== "boolean") addError(errors, `${path}.public`, "public is true or false");
-  if (value.repeat !== undefined && typeof value.repeat !== "boolean") addError(errors, `${path}.repeat`, "repeat is true or false");
-  const effect = readStepEffect(value.effect, `${path}.effect`, errors);
-  if (!text) return null;
-  return { text, ...(when ? { when } : {}), ...(effect ? { effect } : {}), ...(value.public === true ? { public: true } : {}), ...(value.repeat === true ? { repeat: true } : {}) };
-};
-
-const readAgenda = (value: unknown, path: string, errors: ValidationError[]): Agenda | null => {
-  if (!isRecord(value)) return refuse(errors, path, "an agenda is {id, goal, steps, pace}", null);
-  rejectUnknownKeys(value, AGENDA_KEYS, path, errors);
-  const id = asString(value.id)?.trim() ?? "";
-  if (!GAME_ID_PATTERN.test(id) || id.includes("_")) addError(errors, `${path}.id`, "an agenda id is a lowercase slug without underscores");
-  const goal = readText(value.goal, `${path}.goal`, errors);
-  const steps = Array.isArray(value.steps) && value.steps.length
-    ? value.steps.map((entry, index) => readStep(entry, `${path}.steps.${index}`, errors)).filter((step): step is AgendaStep => step !== null)
-    : refuse(errors, `${path}.steps`, "an agenda needs at least one step", []);
-  steps.slice(0, -1).forEach((step, index) => { if (step.repeat) addError(errors, `${path}.steps.${index}.repeat`, "only the last step repeats"); });
-  const pace = isOneOf(value.pace, AGENDA_PACES) ? value.pace : refuse(errors, `${path}.pace`, "pace is per_chapter or per_n_boundaries", "per_n_boundaries" as const);
-  const every = value.every === undefined ? undefined : isInt(value.every) && value.every >= 1 ? value.every : refuse(errors, `${path}.every`, "every is a whole number of at least 1", undefined);
-  if (every !== undefined && pace !== "per_n_boundaries") addError(errors, `${path}.every`, "every applies to per_n_boundaries only");
-  if (!goal || !GAME_ID_PATTERN.test(id) || id.includes("_") || !steps.length) return null;
-  return { id, goal, steps, pace, ...(pace === "per_n_boundaries" ? { every: every ?? AGENDA_EVERY_DEFAULT } : {}) };
-};
-
 const readSchedule = (value: unknown, path: string, errors: ValidationError[]): ScheduleEntry | null => {
   if (!isRecord(value)) return refuse(errors, path, "a schedule entry is {when, at}", null);
   rejectUnknownKeys(value, SCHEDULE_KEYS, path, errors);
@@ -210,10 +162,10 @@ const readMember = (member: Record<string, unknown>, path: string, ids: Set<stri
   const relationships = readArray(member.relationships, `${path}.relationships`, (entry, at) => readRelationship(entry, at, ids, id, errors), errors);
   const towards = relationships.map((entry) => entry.toward);
   towards.forEach((toward, index) => { if (towards.indexOf(toward) !== index) addError(errors, `${path}.relationships.${index}.toward`, `a second relationship toward '${toward}'`); });
-  const agenda = readArray(member.agenda, `${path}.agenda`, (entry, at) => readAgenda(entry, at, errors), errors);
+  const agenda = readArray(member.agenda, `${path}.agenda`, (entry, at) => readAgenda(entry, at, { member: id, roster: ids }, errors), errors);
   agenda.forEach((entry, index) => { if (agenda.findIndex((other) => other.id === entry.id) !== index) addError(errors, `${path}.agenda.${index}.id`, `duplicate agenda '${entry.id}'`); });
   const mood = readMood(member.mood, `${path}.mood`, errors);
-  const commitments = readCommitments(member.commitments, `${path}.commitments`, errors, readStepEffect);
+  const commitments = readCommitments(member.commitments, `${path}.commitments`, errors, readStepEffect, { member: id, roster: ids });
   return {
     id, relationships, agenda, schedule: readArray(member.schedule, `${path}.schedule`, (entry, at) => readSchedule(entry, at, errors), errors), ...(mood ? { mood } : {}),
     ...(commitments ? { commitments } : {}), ...readMemberCues(member, path, errors),
@@ -357,13 +309,6 @@ const moodQualities = (member: LifeMember, life: StoryLife): Quality[] => (membe
   code(moodSceneKey(member.id), "string", "The scene this mood was read in"),
 ] : []);
 
-const agendaQualities = (member: LifeMember): Quality[] => member.agenda.flatMap((agenda) => [
-  code(agendaStepKey(member.id, agenda.id), "int", `Steps of ${member.id}'s agenda ${agenda.id} done off stage`, { monotonic: true }),
-  code(agendaWaitKey(member.id, agenda.id), "int", "In-fiction boundaries since the agenda last moved"),
-  code(agendaChapterKey(member.id, agenda.id), "string", "The chapter the agenda last moved in"),
-  ...(agenda.steps.at(-1)?.repeat ? [code(agendaRepeatsKey(member.id, agenda.id), "int", "Times the agenda's last step happened", { monotonic: true })] : []),
-]);
-
 const calendarQualities = (calendar: StoryCalendar): Quality[] => [
   code(`${CALENDAR_KEY_PREFIX}year`, "int", "The calendar year"),
   code(`${CALENDAR_KEY_PREFIX}month`, "enum", "The calendar month", { values: calendar.months.map((month) => month.name) }),
@@ -404,7 +349,7 @@ export const addLifeQualities = (qualities: Quality[], life: StoryLife | undefin
 };
 
 const lifeGates = (member: LifeMember): Array<[string, GateNode]> => [
-  ...member.agenda.flatMap((agenda, at) => agenda.steps.flatMap((step, index): Array<[string, GateNode]> => (step.when ? [[`agenda.${at}.steps.${index}.when`, step.when]] : []))),
+  ...agendaGates(member),
   ...member.schedule.map((entry, index): [string, GateNode] => [`schedule.${index}.when`, entry.when]),
 ];
 
@@ -467,7 +412,7 @@ export const checkLife = (
   life: StoryLife | undefined, roster: Array<{ id: string; name?: string; aliases?: string[] }>, qualityByKey: Record<string, Quality>, errors: ValidationError[], hasChapters = false,
   checkpoints: readonly Checkpoint[] = [], startId = "",
 ) => {
-  const start = hasCueFields(life) || life?.members.some((member) => member.relationships.some(hasLabels) || member.commitments?.length)
+  const start = hasCueFields(life) || life?.members.some((member) => member.relationships.some(hasLabels) || member.commitments?.length || hasAgendaEnds(member))
     ? new Blackboard({ qualityByKey }).entries() : {};
   const cast = roster.flatMap((member) => [member.id, member.name ?? member.id, ...(member.aliases ?? [])]);
   checkNorms(life?.norms, qualityByKey, start, errors);
@@ -477,6 +422,7 @@ export const checkLife = (
     lifeGates(member).forEach(([field, gate]) => validateGate(gate, qualityByKey, `${path}.${field}`, errors));
     checkLabels(member, path, qualityByKey, start, errors);
     checkCommitments(member, path, qualityByKey, start, Boolean(life?.clock), errors);
+    checkAgendaEnds(member, path, start, errors);
     checkMemberCues(member, path, qualityByKey, start, cast, errors);
     if (!hasChapters) member.agenda.forEach((agenda, index) => { if (agenda.pace === "per_chapter") addError(errors, `${path}.agenda.${index}.pace`, AGENDA_NO_CHAPTERS); });
   }

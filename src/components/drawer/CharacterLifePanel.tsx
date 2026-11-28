@@ -45,11 +45,11 @@ const Labels = ({ rows, names }: { rows: LabelAuthorRow[]; names: Record<string,
   </ul>
 ) : null);
 
-const Commitments = ({ rows }: { rows: CommitmentAuthorRow[] }) => (rows.length ? (
+const Commitments = ({ rows, names }: { rows: CommitmentAuthorRow[]; names: Record<string, string> }) => (rows.length ? (
   <ul data-so="life-commitments" className="list-none p-0 m-0">
     {rows.map((row) => (
-      <li key={row.id} data-so="life-commitment" data-state={row.state} data-overdue={row.overdue}>
-        promised the player: {row.what} · {row.state === "waiting" ? "not made yet" : `${row.state} at boundary ${row.at}`}
+      <li key={row.id} data-so="life-commitment" data-state={row.state} data-overdue={row.overdue} data-to={row.to}>
+        promised {towardLabel(row.to, names)}: {row.what} · {row.state === "waiting" ? "not made yet" : `${row.state} at boundary ${row.at}`}
         {row.overdue ? " · overdue" : ""}{row.heard ? "" : " · out of the player's hearing"}
       </li>
     ))}
@@ -118,12 +118,15 @@ export const CharacterLifePanel = ({ life, onDecide, cues }: { life: LifeAuthorV
             </ul>
           )}
           <Labels rows={(life.labels ?? []).filter((label) => label.member === row.id)} names={names} />
-          <Commitments rows={(life.commitments ?? []).filter((commitment) => commitment.member === row.id)} />
+          <Commitments rows={(life.commitments ?? []).filter((commitment) => commitment.member === row.id)} names={names} />
           <Cues cues={cues} member={row.id} />
           {row.agendas.map((agenda) => (
-            <div key={agenda.id} data-so="life-agenda" data-agenda={agenda.id}>
-              {agenda.goal}: {agenda.done} of {agenda.of}
+            <div key={agenda.id} data-so="life-agenda" data-agenda={agenda.id} data-method={agenda.method ?? undefined} data-ended={agenda.end ? "true" : undefined}>
+              {agenda.goal}: {agenda.method ? `way ${agenda.method}, ` : ""}{agenda.done} of {agenda.of}
               {agenda.next ? <span className="opacity-70"> · next: {agenda.next}</span> : null}
+              {agenda.left.length ? <span data-so="life-agenda-left" className="opacity-70"> · gave up: {agenda.left.join(", ")}</span> : null}
+              {agenda.end ? <span data-so="life-agenda-end" className="opacity-70"> · ended: {agenda.end}</span> : null}
+              {agenda.paused ? <span data-so="life-agenda-paused" className="opacity-70"> · paused (Adaptive agendas is off)</span> : null}
             </div>
           ))}
         </div>

@@ -203,6 +203,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Characters | Promises to you | Things a character has promised you, which the character remembers and may keep, raise or break. | Experimental |
 | Characters | Reactive cues | Characters notice what a story says they would, deepen a topic you ask them about again, and react when a social rule is broken. | Experimental |
 | Characters | Delayed echoes | Something that happened comes back later: after a delay, if the story still fits, one character or the narrator is handed a cue about it. | Experimental |
+| Characters | Adaptive agendas | A character's plan can have several ways; when the story blocks one, the character tries the next, and a plan can end. | Experimental |
 | Characters | Promises remembered | A promise you make to a character is remembered in your own words. |  |
 | Characters | Voice and delivery | Each character is told privately how they word things. |  |
 | Characters | Reply polish | Checks what a reply would read like with a character's off-voice words removed, without changing the chat. | Experimental |

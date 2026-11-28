@@ -463,7 +463,7 @@ const POLICY_TARGETS: Record<string, [import("@engine/featurePolicy").StoryFeatu
   "curator-create": ["curator", "create"], "curator-markers": ["curator", "acceptMode"], sprites: ["sprites", "enabled"],
   "meanwhile-proposals": ["meanwhile", "acceptMode"], "living-story": ["living", "enabled"], "story-branching": ["branching", "enabled"],
   "witness-record": ["witness", "enabled"], rumors: ["rumors", "enabled"], "story-patterns": ["patterns", "enabled"],
-  "reactive-cues": ["cues", "enabled"], "delayed-echoes": ["echoes", "enabled"], "threads-put-off": ["deferrals", "enabled"],
+  "reactive-cues": ["cues", "enabled"], "delayed-echoes": ["echoes", "enabled"], "adaptive-agendas": ["agendas", "enabled"], "threads-put-off": ["deferrals", "enabled"],
   "skip-ahead": ["skip", "enabled"], "quest-resolutions": ["questResolutions", "enabled"],
   "story-record": ["storyRecord", "enabled"],
 };

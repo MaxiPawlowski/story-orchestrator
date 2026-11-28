@@ -2,6 +2,7 @@ import type { EngineState, NormalizedStory, NormalizedTransition, StoryEngine } 
 import type { ExtraGateSource, ModelCall, ParsedDelta, SchedulerJob, SharedReadAudit } from "@extraction/index";
 import { agencyRecovery, playerTurnIds } from "./agencyRecovery";
 import { setRecordSwitch } from "./recordSwitch";
+import { setAgendaSwitch } from "./agendaSwitch";
 import type { coordinatorHosts } from "./coordinatorHosts";
 import { CopilotCoordinator } from "./coordinators/copilotCoordinator";
 import { ExpansionCoordinator } from "./coordinators/expansionCoordinator";
@@ -116,6 +117,9 @@ function wirePatterns(port: ManagerPort, memory: MemoryCoordinator) {
   const { view, engine, lifecycle } = port;
   const on = () => port.extras().memory.settings.patterns !== false;
   engine.useQuestSwitch(() => resolveFeatures(getGlobalSettings(), port.loaded()?.story ?? null, port.extras().overrides).questResolutions.enabled);
+  const agendas = () => resolveFeatures(getGlobalSettings(), port.loaded()?.story ?? null, port.extras().overrides).agendas.enabled;
+  engine.useAgendaSwitch(agendas);
+  setAgendaSwitch(agendas);
   setRecordSwitch((story, overrides) => resolveFeatures(getGlobalSettings(), story, overrides).storyRecord.enabled);
   return {
     port: createPatternsPort({

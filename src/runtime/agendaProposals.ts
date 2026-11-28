@@ -1,4 +1,5 @@
-import { CLOCK_STORY_TIME_KEY, agendaStepKey, type NormalizedStory, type PrimitiveValue } from "@engine/index";
+import { CLOCK_STORY_TIME_KEY, type NormalizedStory, type PrimitiveValue } from "@engine/index";
+import { agendaPlan } from "@engine/life/agendaPlan";
 import { isRecord } from "@utils/guards";
 
 export const PROPOSAL_RING_CAP = 40;
@@ -19,6 +20,8 @@ export interface MeanwhileProposal {
   id: string;
   memberId: string;
   agendaId: string;
+  methodId?: string;
+  step?: number;
   text: string;
   public: false;
   reason: string;
@@ -57,10 +60,12 @@ const readProposal = (value: unknown): MeanwhileProposal | null => {
   const [id, memberId, agendaId, body, reason] = ["id", "memberId", "agendaId", "text", "reason"].map(text);
   if (!id || !memberId || !agendaId || !body || reason === null || !window || !status || !Number.isInteger(value.boundary)) return null;
   const decision = text("decision");
+  const methodId = text("methodId");
   const landing = readLanding(value.appliedAt);
   if (status === "applied" && !landing) return null;
   return {
-    id, memberId, agendaId, text: body, public: false, reason, sourceWindow: window, boundary: value.boundary as number, status,
+    id, memberId, agendaId, ...(methodId ? { methodId } : {}), ...(Number.isInteger(value.step) ? { step: value.step as number } : {}),
+    text: body, public: false, reason, sourceWindow: window, boundary: value.boundary as number, status,
     ...(decision ? { decision } : {}), ...(status === "applied" && landing ? { appliedAt: landing } : {}),
   };
 };
@@ -93,9 +98,27 @@ export const rollbackAgendaProposals = (state: AgendaProposalsState, messageId: 
   return changed ? { proposals, passes } : state;
 };
 
-export const landAcceptedProposals = (state: AgendaProposalsState, at: ProposalLanding): AgendaProposalsState => {
+export const STALE_PROPOSAL = "dropped at landing: that way was given up, the plan ended or it is paused";
+
+export const landAcceptedProposals = (
+  state: AgendaProposalsState, at: ProposalLanding, stale: (proposal: MeanwhileProposal) => boolean = () => false,
+): AgendaProposalsState => {
   if (!state.proposals.some((proposal) => proposal.status === "accepted")) return state;
-  return { ...state, proposals: state.proposals.map((proposal) => (proposal.status === "accepted" ? { ...proposal, status: "applied", appliedAt: { ...at } } : proposal)) };
+  return {
+    ...state,
+    proposals: state.proposals.map((proposal): MeanwhileProposal => {
+      if (proposal.status !== "accepted") return proposal;
+      return stale(proposal) ? { ...proposal, status: "rejected", decision: STALE_PROPOSAL } : { ...proposal, status: "applied", appliedAt: { ...at } };
+    }),
+  };
+};
+
+export const proposalStale = (story: NormalizedStory | null, values: Readonly<Record<string, PrimitiveValue>>, proposal: MeanwhileProposal, on = true): boolean => {
+  const member = story?.life?.members.find((entry) => entry.id === proposal.memberId);
+  const agenda = member?.agenda.find((entry) => entry.id === proposal.agendaId);
+  if (!member || !agenda) return true;
+  const plan = agendaPlan(member.id, agenda, values, on);
+  return Boolean(plan.ended || plan.paused || (plan.adaptive && plan.method?.id !== proposal.methodId));
 };
 
 export const recordMeanwhilePass = (state: AgendaProposalsState, pass: MeanwhilePass): AgendaProposalsState =>
@@ -110,11 +133,8 @@ export const decideProposal = (state: AgendaProposalsState, id: string, status: 
 export const landedMeanwhile = (state: AgendaProposalsState | undefined, memberId: string): string[] =>
   (state?.proposals ?? []).filter((proposal) => proposal.status === "applied" && proposal.memberId === memberId).map((proposal) => proposal.text);
 
-export const hasOpenAgenda = (story: NormalizedStory | null, values: Readonly<Record<string, PrimitiveValue>>): boolean =>
-  (story?.life?.members ?? []).some((member) => member.agenda.some((agenda) => {
-    const done = Number(values[agendaStepKey(member.id, agenda.id)] ?? 0);
-    return done < agenda.steps.length || agenda.steps.at(-1)?.repeat === true;
-  }));
+export const hasOpenAgenda = (story: NormalizedStory | null, values: Readonly<Record<string, PrimitiveValue>>, on = true): boolean =>
+  (story?.life?.members ?? []).some((member) => member.agenda.some((agenda) => agendaPlan(member.id, agenda, values, on).moving));
 
 export interface MeanwhileDueInput {
   mode: MeanwhileAcceptMode;

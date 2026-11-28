@@ -4,6 +4,7 @@ import { RUMOR_TOPICS } from "./guideTopicsRumors";
 import { COMMITMENT_DIAGNOSTIC_TOPICS, COMMITMENT_TOPICS } from "./guideTopicsCommitments";
 import { CUE_DIAGNOSTIC_TOPICS, CUE_TOPICS } from "./guideTopicsCues";
 import { ECHO_DIAGNOSTIC_TOPICS, ECHO_TOPICS } from "./guideTopicsEchoes";
+import { AGENDA_TOPICS } from "./guideTopicsAgendas";
 
 export const CHARACTER_TOPICS = {
   "character-life": {
@@ -16,6 +17,7 @@ export const CHARACTER_TOPICS = {
       + "Off-stage events: auto by default. "
       + "Time of day and day count: see story-time.",
   },
+  ...AGENDA_TOPICS,
   factions: {
     title: "Factions and standing",
     fields: "factions[], range, start, bands, visible_when, introduce, moves[], heard_by, roster[].factions",

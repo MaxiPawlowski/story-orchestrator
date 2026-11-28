@@ -89,7 +89,7 @@ const questRewardWorldInfo = (story: unknown) => listOf(story, "quests").flatMap
 
 const agendaWorldInfo = (story: unknown) => (isRecord(story) && Array.isArray(story.roster) ? story.roster : [])
   .flatMap((member) => (isRecord(member) && Array.isArray(member.agenda) ? member.agenda : []))
-  .flatMap((agenda) => (isRecord(agenda) && Array.isArray(agenda.steps) ? agenda.steps : []))
+  .flatMap((agenda) => [...listOf(agenda, "steps"), ...listOf(agenda, "methods").flatMap((method) => listOf(method, "steps"))])
   .map((step) => readWorldInfoEffect(isRecord(step) && isRecord(step.effect) ? step.effect.world_info : undefined));
 
 const loreWhileWorldInfo = (story: unknown) => listOf(story, "lore_while").map((row) => readWorldInfoEffect(isRecord(row) ? row.world_info : undefined));

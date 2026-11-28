@@ -1,7 +1,8 @@
 import { progressQualityForAnchor } from "./convergence";
 import { questLatchesMoved, questLatchKeys } from "./quests";
 import {
-  CLOCK_MOVED_KEY, CLOCK_STORY_TIME_KEY, TIME_REACHED_PREFIX, TURN_OOC_KEY, agendaChapterKey, agendaRepeatsKey, agendaStepKey, agendaWaitKey, clockStart, isCodexKey,
+  CLOCK_MOVED_KEY, CLOCK_STORY_TIME_KEY, TIME_REACHED_PREFIX, TURN_OOC_KEY, agendaChapterKey, agendaEndKey, agendaLeftKey, agendaMethodKey, agendaRepeatsKey, agendaStepKey,
+  agendaWaitKey, clockStart, isCodexKey, methodRepeatsKey, methodStepKey,
   isObservationKey, isStoryTimeKey, moodAgeKey, moodSceneKey, moodWasKey, isCommitKey, isFactionKey, isLabelKey, type NormalizedStory,
 } from "./schema";
 import { PLAYER_TURNS_KEY } from "./stretch";
@@ -30,6 +31,16 @@ const isHeritage = (key: string): boolean => key.startsWith("heritage_");
 
 const mood = (story: NormalizedStory) => (story.life?.members ?? []).filter((member) => member.mood).flatMap((member) => [moodAgeKey(member.id), moodSceneKey(member.id), moodWasKey(member.id)]);
 
+const stepKeys = (story: NormalizedStory) => agendas(story).flatMap(({ member, agenda }) => [
+  agendaStepKey(member, agenda.id), agendaRepeatsKey(member, agenda.id),
+  ...(agenda.methods ?? []).flatMap((method) => [methodStepKey(member, agenda.id, method.id), methodRepeatsKey(member, agenda.id, method.id)]),
+]);
+
+const methodKeys = (story: NormalizedStory) => agendas(story).flatMap(({ member, agenda }) => [
+  ...(agenda.methods?.length ? [agendaMethodKey(member, agenda.id), ...agenda.methods.map((method) => agendaLeftKey(member, agenda.id, method.id))] : []),
+  ...(agenda.ends?.length ? [agendaEndKey(member, agenda.id)] : []),
+]);
+
 const lifePacing = (story: NormalizedStory) => [...mood(story), ...agendas(story).flatMap(({ member, agenda }) => [agendaWaitKey(member, agenda.id), agendaChapterKey(member, agenda.id)])];
 
 const prefixMoved = (match: (key: string) => boolean, before: Values, after: Values): boolean =>
@@ -49,8 +60,13 @@ export const ROLLBACK_DETECTORS: readonly RollbackDetector[] = [
   },
   {
     id: "life-steps",
-    keys: (story) => agendas(story).flatMap(({ member, agenda }) => [agendaStepKey(member, agenda.id), agendaRepeatsKey(member, agenda.id)]),
+    keys: stepKeys,
     moved: (story, before, after) => Boolean(story.life && gameLayer()?.life.lifeMoved(story, before, after)),
+  },
+  {
+    id: "life-methods",
+    keys: methodKeys,
+    moved: (story, before, after) => methodKeys(story).some((key) => before[key] !== after[key]),
   },
   {
     id: "life-pacing",

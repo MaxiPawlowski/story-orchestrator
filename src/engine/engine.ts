@@ -20,6 +20,7 @@ export interface DerivedQualityView {
   versions?: Readonly<Record<string, number>>;
   applied?: Readonly<Record<string, AppliedKey>>;
   offers?: import("./life/offers").OfferEvidence;
+  agendas?: boolean;
 }
 
 export interface EntryView {
@@ -146,8 +147,10 @@ export class StoryEngine {
   private readonly advanceCallbacks = new Set<(transition: NormalizedTransition) => void>();
 
   private questSwitch: () => boolean = () => true;
+  private agendaSwitch: () => boolean = () => true;
   constructor(private readonly host: EngineHost = DEFAULT_HOST) {}
   useQuestSwitch(read: () => boolean): void { this.questSwitch = read; }
+  useAgendaSwitch(read: () => boolean): void { this.agendaSwitch = read; }
 
   hydrateRepair: string | null = null;
 
@@ -493,7 +496,7 @@ export class StoryEngine {
     const view = {
       boundary: this.boundary, activeCheckpointId: this.activeCheckpointId, checkpointStartedBoundary: this.checkpointStartedBoundary,
       checkpointStartedMessageId: this.checkpointStartedMessageId, lastMessageId: this.lastMessageId, values: blackboard.entries(),
-      versions: blackboard.snapshot().versions, applied, offers: this.host.offers?.(),
+      versions: blackboard.snapshot().versions, applied, offers: this.host.offers?.(), agendas: this.agendaSwitch(),
     };
     for (const delta of this.host.derive?.(view) ?? []) blackboard.applyDelta({ q: delta.q, v: delta.v, source: "code" });
     applyQuestResolutions(story, blackboard, boundary, this.questSwitch());
@@ -514,7 +517,7 @@ export class StoryEngine {
     const story = this.requireStory();
     const blackboard = this.requireBlackboard();
     const [chance, enabled] = [this.host.chanceIds?.() ?? undefined, this.host.enabled?.() ?? undefined];
-    const view = { boundary, values: blackboard.entries(), visitedPath: this.visitedPath, activeCheckpointId: this.activeCheckpointId,
+    const view = { boundary, values: blackboard.entries(), visitedPath: this.visitedPath, activeCheckpointId: this.activeCheckpointId, agendas: this.agendaSwitch(),
       ...(chance ? { chance } : {}), ...(enabled ? { enabled } : {}) };
     for (const writer of writers) for (const delta of writer(story, view)) blackboard.applyDelta({ q: delta.q, v: delta.v, source: "code" });
   }

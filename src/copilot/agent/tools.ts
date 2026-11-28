@@ -189,8 +189,8 @@ setPoseCard: { backedBy: "setPoseCard", doc: "Set living card fields and charact
     backedBy: "setCharacterLife",
     composes: ["setMemberFactions", "setRelationshipLabels", "setCommitments"],
     doc: "Replace one cast member's character life (every field you leave out is cleared): feelings, mood, off-stage agenda, whereabouts, the factions it belongs to, "
-      + "promises it made to the player (kept or broken by an event, never by time). "
-      + "Private to that member. Read the character-life guide first.",
+      + "promises it made to the player or a member (kept or broken by an event, never by time). "
+      + "Private to it. Read character-life first (agenda methods, ends, priority; commitment to: adaptive-agendas).",
     args: {
       id: req("string", "member id"),
       life: req("object", "{relationships?: [{toward: id|player, axes, range?, step?, start?, public?: [{label, when?, follows_feeling?, hold?: n|{up?, down?}}], "
