@@ -213,23 +213,42 @@ Per feature, over N rated pairs (byte-identical replies count as ties): SHOWS VA
 prefers the feature-on reply); SHOWS A LOSS when N >= 20 and losses/N >= 0.55; otherwise NO MEASURED VALUE (N >= 20) or
 INSUFFICIENT (N < 20). Latency/cost deltas are reported and decide nothing. A feature whose effect lands after the measured
 reply is reported as cost only unless the run gave it lead turns. `score` refuses when the rule differs from the plan's.
-### First run (in progress at handover, 2026-11-29)
+### First run (w-g-1, 2026-11-29, finished 21:02 UTC)
 - Lane 45 (adolion-fresh copy, retargeted to pod 7 = GPU-1 Artemis at 127.0.0.1:18087, bundle frozen 94fbc26f, judge lanes 2,
-  images/sprites off), its recorded group chat (30 player lines, 42 replies). Plan `w-g-1`: features inner, living, scene;
-  10 points x seeds 1,2 = 20 cells, 80 runs (one shared `on` per cell), lead 0. ~3.3 min per run (settle dominates).
-  Evidence `C:\dev\so-lanes\45\debug\ablate\w-g-1` (private).
-- Interim kpi at 50/80 runs, 0 failed (counts only; paired median on - off over 12-13 cells; not a verdict):
-  - inner: reply -2.9 s, settle +2.5 s, side prompt tokens +1801, judge calls +1; final prompt differed in 11/13 pairs.
-  - living: reply -11.0 s, settle -9.3 s, side tokens -5513; prompt differed 12/12 (reply latency here is noise from the
-    shared server, lane 72 ran beside it).
-  - scene: reply ~0, settle +29.7 s, side tokens +5271, judge +2, model calls +1; prompt differed 9/12.
-- Owed: the remaining 30 runs (resume: `st-lanes.mts run 45 -- <worktree>/scripts/debug/so-ablate.mts run --out <dir>
-  --tokenize-url http://127.0.0.1:18087`; cleanup restores chat + settings at the end, `cleanup.json`), then `kpi`, `pack`,
-  `rate` (Sol), `score`; results and decisions go here. Rating pipeline verified on a 1-pair scratch pack (Sol answered, parsed).
-  Then `so-evidence.mts archive --label w-g-ablate --lanes 45 --pods 7`. Scene/curator value needs `--lead` runs.
+  images/sprites off), its recorded group chat (30 player lines, 42 replies). Features inner, living, scene; 10 points x seeds
+  1,2 = 20 cells, 80 runs (one shared `on` per cell), lead 0, ~3.3 min per run. 80/80 ok; cleanup ok (chat back to 72 messages,
+  stored settings identical to the backup, seed -1). The lane server log shows 85 llama-server error/context-full events in the
+  window (pod 7 is shared with lane 72; none of our 80 runs failed).
+- Cost, paired median on - off over 20 cells (positive = what the feature adds; reply ms is noisy, lane 72 shared the server):
+  - inner: reply -2.5 s, settle +2.6 s, side prompt tokens +650; final prompt differed in 17/20 pairs. Per arm mean side
+    model-call ms per run 117 s (on) vs 93 s (off).
+  - living: reply -8.5 s, settle -9.3 s, side tokens -5513; prompt differed 20/20; the off arm had 2 empty/thought-only
+    replies in 20, the on arm none.
+  - scene: reply +0.5 s, settle +25.3 s, side tokens +3050, judge +2 and model calls +1 per run; prompt differed 17/20.
+  - Per arm guardrail rates otherwise flat (cross-voice trims 15-20 per 100 in every arm, 3-4 events each).
+- Sol blind rating (`openai/gpt-6.2-sol`, 60 pairs, 0 identical, all rated; 9 pairs first hit the subscription's 5-hour usage
+  limit and were rated after the window reset):
+  - inner: 9 wins, 0 ties, 11 losses (win 0.45, loss 0.55); mean overall on 3.25 vs off 3.30 -> rule: SHOWS A LOSS.
+  - living: 8 / 0 / 12 (loss 0.60); 3.20 vs 3.30 -> SHOWS A LOSS.
+  - scene: 8 / 0 / 12 (loss 0.60); 3.25 vs 3.40 -> rated SHOWS A LOSS, but scene is a boundary-time feature at lead 0, so the
+    rule reports it as COST ONLY (`decision: cost-only`, `ratedDecision` kept).
+- Reading (Claude, not part of the rule): every split is within chance at 20 pairs (two-sided sign test p = 0.82 for 11/20,
+  0.50 for 12/20); the rule's 0.55 edge sits at 11 of 20, so these "losses" are one or two pairs past it. What the run does
+  show is cost: scene adds ~25 s of background work per reply, inner ~24 s of side model time per reply, with no measured
+  per-reply quality gain for any of the three. Larger N (or `--lead` runs) is needed before any default changes; defaults
+  untouched, owner decides.
+- Evidence: `C:\dev\so-lanes%\debugblate\w-g-1` (plan, runs, kpi.json, pack.json, key.sealed.json, judge/, verdict.json),
+  archived with `so-evidence.mts archive --label w-g-ablate --lanes 45 --allow-incomplete` to
+  `test/sessions/evidence/phase-c/w-g-ablate` (incomplete only because pod 7 is still running for another agent and was not
+  released; not committed/pushed to so-sessions yet: `npm run sessions:archive`).
+- Harness fixes during the run (scripts only): the pack leak check no longer refuses the plain word "feature" (story text uses
+  it; arm/feature labels and "off:" still refused); `rate` shows the opencode exit and stderr; `score` applies the rule's
+  cost-only clause.
+- Owed: `--lead` runs for scene/curator/pacing judge; curator, polish (shadow: cost only), pacing judge features; more cells for
+  inner/living (40+ pairs would separate a 0.55 effect from chance far better); transcript `materialize` live; opencode quota
+  errors arrive as a stdout `error` event that `opencodeText` drops (seen as "no JSON object (exit 1)").
 ### Gate record
 - Scripts only, no `src/` change, so no remote `npm run gates`.
 - `npx tsc -p scripts/debug/tsconfig.json --noEmit`: clean.
 - `node --test scripts/debug/lib/ablation.test.mts` 9 pass 0 fail; `node --test scripts/debug/lib/evidenceArchive.test.mts` 5 pass 0 fail.
-- Live: 1-run smoke on lane 45 green (reply, journal, payload tokens, chat + settings restore verified `cleanup.json ok`);
-  full run 50/80 ok so far.
+- Live: lane 45, 80/80 runs ok, `cleanup.json` ok; Sol 60/60 rated; `score` run against the plan's rule sha 6b524f4d.
