@@ -668,3 +668,9 @@ reply is reported as cost only unless the run gave it lead turns. `score` refuse
 - `node --test scripts/debug/lib/ablation.test.mts` 9 pass 0 fail; `node --test scripts/debug/lib/evidenceArchive.test.mts` 5 pass 0 fail.
 - Live: 1-run smoke on lane 45 green (reply, journal, payload tokens, chat + settings restore verified `cleanup.json ok`);
   full run 50/80 ok so far.
+
+## Participation per member (owner 2026-11-29: "medí la participación por personaje")
+- Asked after the owner's question on speaker choice (dominant or silent members). Measurement only; the talkativeness / quiet-turn bias stays a proposal, not built (feature freeze, plan 70 D2).
+- `scripts/debug/lib/participation.mts` + test, in `so-kpi` (`--chat <group chat.jsonl>`, or `chat.jsonl` beside the journal): per member replies, reply share, player rounds spoken in, longest/current silence since first reply, talk-control picks by source (journal talk rows), silence picks; flags quiet (< 0.1 of 20+ rounds) and dominant (> 0.5 of replies, 3+ voices). Names only.
+- First read, owner playtest chat (59 rounds, 125 replies, 2.12 voices a round): the three party voices split 0.36 / 0.32 / 0.30 of replies, each in 0.64-0.74 of rounds, longest silence 3-6 rounds. Two quiet flags are members who left the scene: presence is not recorded, so a member off stage reads as silent.
+- Open: record who was eligible per decision (candidates in the talk row) so quiet flags count only rounds the member could speak.

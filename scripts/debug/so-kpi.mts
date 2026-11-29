@@ -7,8 +7,9 @@ import { loadJournal } from './lib/journalLoad.mts';
 import { guardrailKpis, kpiJumps, renderKpi, replyRoutes, type KpiReport } from './lib/guardrailKpi.mts';
 import { feedbackKpis, renderFeedback } from './lib/feedbackKpi.mts';
 import { compositionReport, renderComposition, type CompositionReport } from './lib/promptComposition.mts';
+import { participation, renderParticipation } from './lib/participation.mts';
 
-const USAGE = `Usage: node scripts/debug/so-kpi.mts <journal.jsonl|session dir> [--json] [--baseline <prev.json>] [--no-payloads] [--by-feature]
+const USAGE = `Usage: node scripts/debug/so-kpi.mts <journal.jsonl|session dir> [--json] [--baseline <prev.json>] [--no-payloads] [--by-feature] [--chat <group chat.jsonl>]
 
 v3.0 73 W-B (plan 72 G7): guardrail KPIs from a journal tail, offline. Reads the journal through the shared loader
 (scripts/debug/lib/journalLoad.mts: duplicate rows dropped) and reports, per chat, per reply route and overall:
@@ -29,7 +30,11 @@ generations) and a term-overlap precision estimate per block (which blocks the r
 
 v3.0 73 W-E (plan 72 G3): the "Play feedback" section reads the journal's feedback rows (diagnostics.feedback): per 100
 replies, swipes (new replies), reply edits (and the mean edited share), regenerates, deletes, flags and empty sends, overall,
-per checkpoint and per reply route.`;
+per checkpoint and per reply route.
+
+Participation (owner 2026-11-29): per member, replies and share, player rounds spoken in, longest and current silence
+(rounds without a reply since the member first spoke) and talk-control picks by source, read from the group chat file
+(--chat, or chat.jsonl beside the journal) and the journal's talk rows; quiet/dominant members are flagged. Names only, no text.`;
 
 const argValue = (args: string[], flag: string) => {
   const index = args.indexOf(flag);
@@ -55,10 +60,22 @@ export function inputPaths(target: string) {
   const dir = existsSync(target) && statSync(target).isDirectory() ? target : dirname(target);
   const journal = dir === target ? join(dir, 'journal.jsonl') : target;
   const payloads = [join(dir, 'payloads.jsonl'), join(dir, 'payloads.jsonl.gz')].find((path) => existsSync(path)) ?? null;
-  return { journal, payloads };
+  const chat = existsSync(join(dir, 'chat.jsonl')) ? join(dir, 'chat.jsonl') : null;
+  return { journal, payloads, chat };
 }
 
 export async function kpiReport(target: string, { payloads = true, byFeature = false } = {}): Promise<KpiReport & { composition?: CompositionReport }> {
+export function readChatRows(path: string): Array<Record<string, any>> {
+  return readFileSync(path, 'utf-8').split(/\r?\n/).flatMap((line) => {
+    try {
+      return line.trim() ? [JSON.parse(line)] : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
+export async function kpiReport(target: string, { payloads = true, byFeature = false, chat = null as string | null } = {}): Promise<KpiReport> {
   const paths = inputPaths(target);
   if (!existsSync(paths.journal)) throw new Error(`no journal at ${paths.journal}`);
   const load = loadJournal(paths.journal);
@@ -69,22 +86,26 @@ export async function kpiReport(target: string, { payloads = true, byFeature = f
     ...guardrailKpis(rows, routes),
     feedback: feedbackKpis(rows, { byFeature }),
     ...(payloadRows.length ? { composition: compositionReport(payloadRows) } : {}),
+  const chatPath = chat ?? paths.chat;
+  const routes = payloads && paths.payloads ? replyRoutes(await readPayloadRows(paths.payloads)) : new Map<string, string>();
+    participation: chatPath ? participation(readChatRows(chatPath), rows) : null,
     source: { journal: paths.journal, total: load.total, unique: load.unique, duplicates: load.duplicates, malformed: load.malformed, payloads: payloads ? paths.payloads : null },
   };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
-  const target = args.find((arg, index) => !arg.startsWith('--') && args[index - 1] !== '--baseline');
+  const target = args.find((arg, index) => !arg.startsWith('--') && args[index - 1] !== '--baseline' && args[index - 1] !== '--chat');
   if (!target || args.includes('--help') || args.includes('-h')) {
     console.log(USAGE);
     process.exit(target ? 0 : 1);
   }
   try {
-    const report = await kpiReport(resolve(target), { payloads: !args.includes('--no-payloads'), byFeature: args.includes('--by-feature') });
+    const report = await kpiReport(resolve(target), { payloads: !args.includes('--no-payloads'), byFeature: args.includes('--by-feature'), chat: argValue(args, '--chat') ? resolve(argValue(args, '--chat')!) : null });
     const baselinePath = argValue(args, '--baseline');
     if (baselinePath) report.flags = kpiJumps(report, JSON.parse(readFileSync(resolve(baselinePath), 'utf-8')) as KpiReport);
     console.log(args.includes('--json') ? JSON.stringify(report, null, 1) : `${renderKpi(report)}${report.composition ? `\n${renderComposition(report.composition)}` : ''}\n${renderFeedback(report.feedback)}`);
+    console.log(args.includes('--json') ? JSON.stringify(report, null, 1) : `${renderKpi(report)}\n${renderFeedback(report.feedback)}\n${renderParticipation(report.participation)}`);
     if (report.flags?.length) process.exitCode = 1;
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
