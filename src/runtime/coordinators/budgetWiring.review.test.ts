@@ -7,7 +7,10 @@ import { sendModel } from "../../../test/support/modelCall";
 const host = {
   chat: [] as Array<{ name: string; mes: string; is_user: boolean }>,
   calls: [] as Array<{ prompt: string; maxTokens: number; signal: AbortSignal | undefined }>,
-  reply: (prompt: string): { text: string; finish: "stop" | "length" } => ({ text: prompt.includes("SCENE") || prompt.includes("PART SUMMARIES") || prompt.includes("NEW MESSAGES") ? "A summary." : "NO_DELTA", finish: "stop" }),
+  reply: (prompt: string): { text: string; finish: "stop" | "length" } => ({
+    text: prompt.includes("NEW MESSAGES") ? "A summary of recent play." : prompt.includes("SCENE") || prompt.includes("PART SUMMARIES") ? "A summary." : "NO_DELTA",
+    finish: "stop",
+  }),
   hold: null as null | ((signal: AbortSignal | undefined, prompt: string) => Promise<unknown>),
 };
 

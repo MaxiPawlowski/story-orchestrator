@@ -311,7 +311,8 @@ export const SETTING_COPY = {
     "Keep the recent summary from losing names",
     "A new rolling summary of recent messages is refused, and the previous one kept, when it drops a person, place or thing the old summary named that no other "
       + "memory still holds, or when it shrinks below 60% of the old one. A summary that dropped names is asked for once more, naming them (one more model call); "
-      + "a name whose line would restate a kept secret is never named.",
+      + "a name whose line would restate a kept secret is never named. After a refusal the next try waits for 12 more messages, and once 36 messages have "
+      + "gone unsummarized the next summary is kept even if it drops names or is short, so the summary never goes stale.",
   ),
   "memory.citedCanon": copy(
     "Build the story so far from cited memories",

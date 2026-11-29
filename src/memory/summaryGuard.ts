@@ -41,6 +41,7 @@ const REFUSAL = new RegExp([
   "\\bI(?:'m|’m| am) (?:sorry|unable|not able)\\b",
   "\\bI (?:can(?:not|'t|’t)|won't|won’t|will not) (?:help|assist|summari[sz]e|comply|provide|continue|write|create|do that)\\b",
   "\\bas an AI\\b",
+  "\\bI (?:do not|don't|don’t|did not|didn't|didn’t|cannot|can't|can’t) (?:recall|remember)\\b",
   "\\bagainst (?:my|the) (?:guidelines|content polic)",
 ].join("|"), "i");
 const META = /\b(?:this|the) (?:passage|text|request|content|excerpt|conversation|transcript)\b/i;
@@ -63,9 +64,11 @@ export interface SummaryGuardInput {
   window: string;
   vocabulary: readonly string[];
   covered: (name: string) => boolean;
+  aged?: boolean;
 }
 
-export type SummaryGuardVerdict = { ok: true; entities: string[] } | { ok: false; reason: SummaryGuardRefusal; dropped: number; names: string[] };
+export type SummaryLoss = { reason: "dropped-detail" | "collapsed"; dropped: number };
+export type SummaryGuardVerdict = { ok: true; entities: string[]; lossy?: SummaryLoss } | { ok: false; reason: SummaryGuardRefusal; dropped: number; names: string[] };
 
 const spelledIn = (text: string, names: readonly string[]): string[] => [...new Set(names.flatMap((name) => {
   const at = text.toLowerCase().indexOf(name.toLowerCase());
@@ -77,14 +80,15 @@ export const retryNames = (names: readonly string[], resting: (text: string) => 
   return resting(name) === name && resting(next.join(", ")) === next.join(", ") ? next : kept;
 }, []);
 
-export function guardSummary({ summary, previous, window, vocabulary, covered }: SummaryGuardInput): SummaryGuardVerdict {
+export function guardSummary({ summary, previous, window, vocabulary, covered, aged = false }: SummaryGuardInput): SummaryGuardVerdict {
   if (isRefusal(summary, window, vocabulary)) return { ok: false, reason: "refused", dropped: 0, names: [] };
   const entities = namesIn(summary, vocabulary);
   const before = previous?.trim() ?? "";
   if (!before) return { ok: true, entities };
+  const lost = (lossy: SummaryLoss, names: string[]): SummaryGuardVerdict => aged ? { ok: true, entities, lossy } : { ok: false, ...lossy, names };
   const dropped = namesIn(before, vocabulary).filter((name) => !mentions(summary, name) && !covered(name));
-  if (dropped.length) return { ok: false, reason: "dropped-detail", dropped: dropped.length, names: spelledIn(before, dropped) };
-  if (window.trim() && summary.trim().length < before.length * SUMMARY_MIN_SHARE) return { ok: false, reason: "collapsed", dropped: 0, names: [] };
+  if (dropped.length) return lost({ reason: "dropped-detail", dropped: dropped.length }, spelledIn(before, dropped));
+  if (window.trim() && summary.trim().length < before.length * SUMMARY_MIN_SHARE) return lost({ reason: "collapsed", dropped: 0 }, []);
   return { ok: true, entities };
 }
 
@@ -109,8 +113,8 @@ export interface SummaryState extends CoverageRows {
   settings: { summaryGuard?: boolean };
 }
 
-export function judgeSummary(state: SummaryState, names: readonly string[], summary: string, previous: string | null, window: string): SummaryGuardVerdict {
+export function judgeSummary(state: SummaryState, names: readonly string[], summary: string, previous: string | null, window: string, aged = false): SummaryGuardVerdict {
   if (state.settings.summaryGuard === false) return { ok: true, entities: [] };
   const vocabulary = [...new Set([...names, ...state.entries.flatMap((entry) => entry.entities)])];
-  return guardSummary({ summary, previous, window, vocabulary, covered: coverageOf(state) });
+  return guardSummary({ summary, previous, window, vocabulary, covered: coverageOf(state), aged });
 }

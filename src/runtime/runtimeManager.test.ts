@@ -692,22 +692,22 @@ describe("RuntimeManager short-term rolling compaction", () => {
     const manager = new RuntimeManager();
     await manager.importStory(JSON.stringify(sceneStory));
     mockContext.chat = chatOf(13);
-    globalThis.storyOrchestratorDebugShortTermResponse = "First rolling summary.";
+    globalThis.storyOrchestratorDebugShortTermResponse = "The first rolling summary.";
     await manager.runShortTermCompaction();
     mockContext.chat = chatOf(26);
-    globalThis.storyOrchestratorDebugShortTermResponse = "Second rolling summary.";
+    globalThis.storyOrchestratorDebugShortTermResponse = "The second rolling summary.";
     await manager.runShortTermCompaction();
 
     const entries = manager.getSnapshot().memory.entries.filter((entry) => entry.tier === "short_term");
     expect(entries).toHaveLength(1);
-    expect(entries[0].text).toBe("Second rolling summary.");
+    expect(entries[0].text).toBe("The second rolling summary.");
   });
 
   it("recompacts over the same window (write-log coverage must not block the rolling replace)", async () => {
     const manager = new RuntimeManager();
     await manager.importStory(JSON.stringify(sceneStory));
     mockContext.chat = chatOf(13);
-    globalThis.storyOrchestratorDebugShortTermResponse = "First pass.";
+    globalThis.storyOrchestratorDebugShortTermResponse = "The first pass here.";
     await manager.runShortTermCompaction();
     (manager as unknown as { extras: { memory: { shortTermSummaryEnd: number } } }).extras.memory.shortTermSummaryEnd = -1;
     globalThis.storyOrchestratorDebugShortTermResponse = "Second pass over the same window.";
@@ -722,7 +722,7 @@ describe("RuntimeManager short-term rolling compaction", () => {
     const manager = new RuntimeManager();
     await manager.importStory(JSON.stringify(sceneStory));
     mockContext.chat = chatOf(13);
-    globalThis.storyOrchestratorDebugShortTermResponse = "Pinned summary.";
+    globalThis.storyOrchestratorDebugShortTermResponse = "The pinned rolling summary.";
     await manager.runShortTermCompaction();
     const id = manager.getSnapshot().memory.entries.find((entry) => entry.tier === "short_term")?.id ?? "";
     manager.setMemoryPinned(id, true);
@@ -733,7 +733,7 @@ describe("RuntimeManager short-term rolling compaction", () => {
 
     const entries = manager.getSnapshot().memory.entries.filter((entry) => entry.tier === "short_term");
     expect(entries).toHaveLength(1);
-    expect(entries[0].text).toBe("Pinned summary.");
+    expect(entries[0].text).toBe("The pinned rolling summary.");
   });
 });
 

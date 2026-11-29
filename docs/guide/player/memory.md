@@ -118,7 +118,9 @@ itself. All are on; each can be switched off on its own to compare.
 - **Keep the recent summary from losing names**: a new rolling summary of recent play is refused, and the previous one
   kept, when it drops a person, place or thing that no other memory still holds, or shrinks below 60% of the old one.
   A summary that dropped names is asked for once more, naming them (one more model call); a name whose line would
-  restate a kept secret is never named.
+  restate a kept secret is never named. After a refusal the next try waits for 12 more messages, and once 36 messages
+  have gone unsummarized the next summary is kept even if it drops names or is short (the session journal says so), so
+  the recent summary never goes stale. A reply that is not a summary ("I do not recall.") is always refused.
 - **Build the story so far from cited memories**: the story so far is written as short statements (8, plus 2 per
   finished chapter, at most 16), each a key event, where things stand, or a lasting fact, and each naming the memories
   it rests on; a statement that names none, or one it was not given, is dropped. Each rewrite starts from the last one,

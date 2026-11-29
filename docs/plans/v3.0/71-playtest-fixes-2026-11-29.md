@@ -982,3 +982,62 @@ Owner playtest chat 2026-11-29 (private evidence; counts and message numbers onl
 - A chain voice came back thought-only (message 204, 1359 thought chars); the recovery swiped once, the recovered reply posted, and the chain went on: a talk decision followed at 19:58:50, after the recovery (19:57:51). Before the fix the chain ended `empty` at the thought-only reply with no later decision (#176/#177). The judge chose silence there, a legitimate end.
 - C39: the feedback ledger holds that swipe as `{kind: swipe, by: auto}`, read through `storyOrchestratorFeedback.ledger()`; the player rates leave it out.
 - C41 deployed in the same session (505b40ad3); no stranger's line cut since (#203 kept a stranger's quoted line).
+## C42 short-term compaction stuck on dropped-detail (branch `v3.0-pt-c42`, Claude 2026-11-29)
+- Report: owner playtest journal, 103 `compaction-refused` rows in a row from 11:43Z ("messages 72-84") to 19:43Z
+  ("messages 72-196"), every one `dropped-detail`. The rolling short-term block stayed the one accepted at message 71 for
+  ~125 messages, and each turn still asked the memory model (Artemis 31B, thinking on) for a summary it then threw away.
+- Evidence (private, counts only; `test/sessions/evidence/owner-playtest-2026-11-29`): 145 `shortTerm` model calls in the
+  journal, 138 of them after 11:40Z, 3,314 s of memory-model time. 146 short-term requests in the payload ring, 56 with a
+  recorded answer, replayed offline through `guardSummary` (vocabulary empty, nothing covered):
+  - the accepted summary at 71 named 12 names in 1,234 chars; every later answer kept 4-9 of them and dropped 6-8;
+  - the window (NEW MESSAGES) grew from 8,130 to 72,248 chars while answers stayed 450-1,070 chars (3-5 sentences);
+  - before 71 the same pattern recovered: the first draft dropped 7 names and the D3 retry naming them was accepted (3 times).
+    From 72 on the retry failed too, every turn.
+- Cause (answers to the two questions):
+  1. Not a guard bug, not one bad prompt: a fixed point. The guard compares each candidate with the previous summary, and a
+     refusal keeps that previous summary and its anchor (`shortTermSummaryEnd` 71), so the next turn asks the same 12-name
+     demand again over a window that only grows. The prompt asks for 3-5 sentences and says "drop what the new messages made
+     irrelevant"; the guard refuses any drop no other memory covers. With more new play every turn, keeping all 12 old names
+     in 3-5 sentences gets less likely, not more, so the state can never leave refusal.
+  2. Design flaw: a refused compaction had no exit and no cost bound. `CompactionAttempts` keyed retries by window + input
+     hash, which changes every new message, so every turn was a fresh key (first ask + D3 retry = 2 calls a turn).
+- Fix (decided by Claude, smallest change keeping the invariants):
+  - Backoff (`CompactionAttempts.waits`, per anchor = previous entry id + `shortTermSummaryEnd`): after an exhausted refusal (a
+    retried one, or two refusals on one anchor) the next try waits for `SHORT_TERM_COMPACTION_MESSAGES` (12) new messages.
+    One transient refusal still gets its next-turn second chance (K1 behaviour kept). A shrunk chat (rollback) is not held.
+  - Aging (`agedWindow`, `SHORT_TERM_AGED_MESSAGES` = 36): once the window reaches 3 compaction steps past the anchor, the
+    guard keeps a `dropped-detail` or `collapsed` summary as accepted with a quality note (`verdict.lossy`) and the journal row
+    `compaction-aged` ("kept after N messages without an accepted summary; the summary was <reason>, K names left it", counts
+    only). A model refusal, an empty, too-short, longer-than-inputs or over-budget answer is never kept. Deterministic from
+    state (anchor and window end), so rollback = replay: the accepted entry is an ordinary `replaceShortTerm` derived record.
+  - C40 side note: confirmed failing-first that a 4-word non-summary ("I do not recall.") was stored as a first summary (no
+    previous, so no name or collapse check). Now `isRefusal` treats a first-person "I do not / cannot recall / remember"
+    outside quotes as a refusal (scene summaries too), and `acceptCompaction` refuses a summary under 4 words (`too-short`,
+    on with the guard switched off too).
+  - The read-window cap is unchanged (`compactableTo`); held secrets unchanged (the D3 retry still names only resting names;
+    aging only stops refusing, it adds no text). No switch off; `memory.summaryGuard` copy and the player guide updated.
+  - Projected on the playtest numbers (not a live rerun): tries at 84 (2 calls), ~96 (2 calls), ~107 (aged, 1 call, kept): about 5 calls
+    instead of 138, and the block refreshed every 12-36 messages instead of never.
+- Tests (failing on master, passing here):
+  - `src/memory/compactionStuck.test.ts`: backoff per anchor, one transient refusal does not back off, aged window bound,
+    aged keeps dropped-detail/collapsed with `lossy` but never a refusal, recall disclaimer is a refusal on a first summary,
+    under-4-words is `too-short`.
+  - `src/runtime/coordinators/compactionStuck.review.test.ts`: a summary that keeps dropping names is asked at messages
+    anchor+12, anchor+24 and kept at anchor+36 (5 model calls over 25 turns; master: 2 calls every turn, never kept), journal
+    `compaction-refused` x2 then `compaction-aged` with counts and no names; control (names kept, accepted at the first step);
+    C40 recall disclaimer never stored as a first summary (master: stored).
+  - Existing K1 / A2 / D1 / D3 / secret retry suites unchanged and green locally (`compactionGate`, `summaryGuard*`,
+    `compactionRefusal`, `secretSummaryRetry`, `compactionReadCoverage`).
+- Fixture updates (the 4-word floor): `runtimeManager.test.ts` rolling-compaction replies and `budgetWiring.review.test.ts`
+  short-term reply lengthened to 4+ words (scene replies unchanged). Journal note text moved to `shortTermVerdict.ts`
+  (`refusedNote`, `agedNote`) to keep `extractionCoordinator.ts` at 558 of 560 effective lines.
+- Gate record (2026-11-29 Claude): `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-pt-c42 --remote-only -- --skip=test:debug,test:plugin`
+  - run 20261129T195301-r3hddj on 5400347f2: RED at lint (max-len 251 on the new journal line) and test (S2 coordinator 561 > 560,
+    S5 long line, 3 fixtures with 2-3 word short-term replies now `too-short`); fixed in the next commit.
+  - run 20261129T195938-sdozsv on 455e3aa90: RED at test only (`errorCopy.guard`: the moved `refusedNote` template interpolated a
+    parameter named `reason`, which the E2 scanner reads as an error name); renamed to `refusal` in the next commit. build,
+    typecheck, typecheck:test, lint, test:replay, test:release, debug:typecheck green.
+  - run 20261129T200407-e2tcwk on 230f8d0f4: all green (build, typecheck, typecheck:test, lint, test, test:replay, test:release,
+    debug:typecheck, test-storybook:ci). test:debug and test:plugin skipped (owner rule: no gates on the PC).
+  - Live check: none run (optional; no lane started). Real-model confirmation owed: the next owner playtest journal should show
+    `compaction-refused` at most once per 12 messages per anchor and a `compaction-aged` row within 36 messages of a stuck anchor.
