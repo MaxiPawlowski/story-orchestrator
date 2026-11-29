@@ -232,3 +232,40 @@ Asked by: owner/Claude playtest report 2026-11-29. Built by: Claude.
   test:replay, typecheck, typecheck:test, lint, test:release, debug:typecheck, test 12479 passed / 30 skipped, test-storybook:ci
   1215 passed). SKIPPED: test:debug, test:plugin (owner rule: no gates on the PC; no files of theirs changed).
 - Live real-model gate: not run (no lane or GPU use while the owner plays). C19 is a default only; C20 changed no code.
+
+## Thinking budget patch prototype (2026-11-29, decided by Claude)
+
+Why: the reply-effort overlay sends `TEXTGEN_BUDGET_KEYS` on llama.cpp Text Completion requests, but on b11888 + so-cache the
+budget did nothing. Cause (source read, `server-schema.cpp`, `common/sampling.cpp`): `/completion` has no `generation_prompt`
+field; only the chat template sets it, so the reasoning budget sampler never got the prompt's opened `<|channel>thought\n` as
+prefill, stayed idle, and never counted or forced.
+
+Patch: `scripts/local/llama-patches/so-reasoning-budget-b11888.patch`, one commit on top of `so-cache-b11888.patch`, one file,
++6 lines: a `generation_prompt` string field that sets `params.sampling.generation_prompt`. Everything else is b11888's existing
+machinery (prefill accepted by the budget sampler, `reasoning_budget_forced` = message + first end tag). README section added.
+
+Test (Vast box, GPU 1 only, ComfyUI stopped and restarted after; GPU 0 / owner's controller untouched): built from a worktree of
+the box's 10-commit so6 source in `/root/so-llama-gp` (`nice -n 15`, `-j 8`), llama-server on 127.0.0.1:18895 with the box
+profile's flags (Artemis 31B v1.1 Q4_K_M + MTP drafter `draft-mtp` n-max 2, ctx 32768, q8_0 KV, flash attention, 1 slot).
+Control = unpatched `b11888-so6` binary, same flags. Raw `/completion`, Gemma 4 prompt built like ST's (`<|turn>system\n<|think|>\n…`,
+3 history turns, ending `<|turn>model\n<|channel>thought\n`), n_predict 1200, temperature 0.8, top_p 0.95, min_p 0.05, seeds
+11/22/33, the product's key values (message `\nTime to write the reply.\n`, empty at budget 1). Thought tokens = generated
+tokens before `<channel|>` (message included). Probe script not committed (scratch).
+
+Results (thought tokens per seed 11/22/33; every row ended `eos` with a reply after `<channel|>`):
+- control, no budget: 477 / 798 / 585 (a first prompt without `<|think|>` gave 0 thought: the model closes the channel at once).
+- control, budget 1, 128, 400: 613 / 798 / 585 each, identical to no budget: ignored.
+- patched, no budget: 613 / 798 / 585 (same as control).
+- patched, budget 1: 0 / 0 / 0, channel closed at token 0, replies 788-1074 chars.
+- patched, budget 128: 135 / 135 / 135 (127 thought + 8 forced message tokens), message present, replies 831-1103 chars.
+- patched, budget 400: 407 / 407 / 407, message present, replies 977-1112 chars.
+- patched, `/v1/chat/completions` with `thinking_budget_tokens` 64: reasoning cut, reply followed (chat path unchanged).
+- Wall time (MTP on, accept ~0.45): budget 128 7.0-8.8 s, 400 13.9-14.9 s, none 17-25 s.
+
+Notes:
+- The `\n` after `thought` in `generation_prompt` is counted as one budget token, so the model writes budget-1 thought tokens,
+  then the message; the cut lands mid-thought (no sentence boundary). Reply quality after a cut is not rated.
+- MTP drafting works with the forced tokens (no stalls, draft acceptance in line with uncut runs).
+- PC rebuild risk: low in code (one schema field, no change when the key is absent), but it means a full rebuild of the
+  controller binary with the CUDA 12.8 conda env and a swap of `llama-b11888-so6-cu128` while nobody plays. Not adopted: the
+  owner decides whether to rebuild (feature freeze, plan 70 D2), and a rating row should check reply quality at 128/400.
