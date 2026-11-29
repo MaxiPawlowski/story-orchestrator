@@ -1164,6 +1164,8 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
 - 73-quality-program: PARTIAL — W-B on branch v3.0-73-b, unmerged
   - 73/W-B G9 journal tail dedupe (row key in `so-journal follow`, seeded from the --out file, `<out>.lock` refuses a second tail) + shared loader `scripts/debug/lib/journalLoad.mts` used by every journal reader: BUILT — branch v3.0-73-b
   - 73/W-B G7 guardrail KPIs `so-kpi.mts` (+ `so-session digest` findings `kpi`), first baseline from the owner playtest 2026-11-29: BUILT — branch v3.0-73-b; reply route needs payloads.jsonl, preset name not recorded (sampler fingerprint only)
+- 73-quality-program: PARTIAL — W-G on branch v3.0-73-g, unmerged
+  - 73/W-G G5 ablation harness `so-ablate.mts` (feature on vs off from the same chat point and seed, kpi deltas, blind Sol pack, predeclared rule wins/N >= 0.55 over >= 20 pairs): BUILT — branch v3.0-73-g; first run (inner, living, scene x 20 cells) 50/80 runs at handover, rating + verdict owed; `--lead` runs for boundary-time features owed; transcript `materialize` not exercised live
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56
