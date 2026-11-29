@@ -271,6 +271,21 @@ test('a crashed supervised text server restarts on its own a bounded number of t
     await arbiter.stop();
 });
 
+test('a start-only lease (ComfyUI discovery) starts ComfyUI without a lease and never unloads loaded text', async () => {
+    const procs = fakeProcesses();
+    const { fetchImpl } = fakeFetch({ procs });
+    const arbiter = createArbiter(validateConfig(await superviseConfig({ reserves: { gpuMiB: 1024, ramMiB: 2048 } })).arbiter, { spawn: procs.spawn, killTree: procs.killTree, fetch: fetchImpl,
+        memorySnapshot: async () => reading(), fastTelemetry: null, timers: false });
+    await arbiter.start();
+    await arbiter.control('load', {});
+    const pid = arbiter.backend.status().pid;
+    const answer = await arbiter.reserve({ workflowKey: 'comfy-discovery', startOnly: true });
+    assert.deepEqual([answer.lease, answer.brokered, answer.started], [null, false, true]);
+    assert.equal(arbiter.backend.status().pid, pid);
+    assert.equal(arbiter.scheduler.lease, null);
+    await arbiter.stop();
+});
+
 test('mayRetain stays true for the batch holding the image lease and turns false once text waits', async () => {
     const procs = fakeProcesses();
     const { fetchImpl } = fakeFetch({ procs });

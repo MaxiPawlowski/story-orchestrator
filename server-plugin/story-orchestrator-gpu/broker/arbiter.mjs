@@ -25,7 +25,7 @@ export async function brokerBuild(extra = []) {
 
 export const stampedLog = (line) => console.log(`[story-orchestrator-gpu] ${new Date().toISOString()} ${line}`);
 
-const LEASE_KEYS = ['workflowKey', 'modelFiles', 'width', 'height', 'hires', 'needGpuMiB', 'needRamMiB', 'nextTextTokens'];
+const LEASE_KEYS = ['workflowKey', 'modelFiles', 'width', 'height', 'hires', 'needGpuMiB', 'needRamMiB', 'nextTextTokens', 'startOnly', 'background'];
 
 export function leaseRequest(body, { experiments = false } = {}) {
     const input = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
@@ -40,7 +40,7 @@ export function leaseRequest(body, { experiments = false } = {}) {
         });
     }
     for (const key of ['width', 'height', 'needGpuMiB', 'needRamMiB', 'nextTextTokens']) if (out[key] !== undefined && !Number.isFinite(out[key])) throw new Error(`${key} must be a number.`);
-    if (out.hires !== undefined) out.hires = out.hires === true;
+    for (const key of ['hires', 'startOnly', 'background']) if (out[key] !== undefined) out[key] = out[key] === true;
     return out;
 }
 
@@ -282,6 +282,14 @@ export function createArbiter(config, deps = {}) {
         async reserve(body = {}) {
             const request = leaseRequest(body, { experiments: config.experiments === true });
             if (imagesOff) return { lease: null, brokered: false, warning: 'Images are off on this controller; the image passes through unbrokered.' };
+            if (request.startOnly) {
+                try { await startComfy(); }
+                catch (error) {
+                    (deps.log ?? stampedLog)(`start-only lease [${request.workflowKey ?? 'no-model'}]: ComfyUI was not started, text kept loaded: ${error.message}`);
+                    return { lease: null, brokered: false, warning: error.message };
+                }
+                return { lease: null, brokered: false, started: true, warning: 'ComfyUI is running; a start-only request holds no GPU memory and leaves text loaded.' };
+            }
             if (backend.crashed) { const waiting = recoverCrash(); if (waiting) await waiting; }
             if (backend.crashed && !arbiter.holdsVram()) return { lease: null, brokered: false, warning: 'The local text server stopped; nothing of the broker holds GPU memory, so the image passes through.' };
             const state = backend.status();

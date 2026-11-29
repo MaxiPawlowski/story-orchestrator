@@ -30,6 +30,8 @@ export interface GpuRequest {
   needRamMiB?: number;
   signal?: AbortSignal;
   foreground?: boolean;
+  startOnly?: boolean;
+  background?: boolean;
 }
 
 export const BROKER_ADAPTERS = ["none", "observe", "supervise", "managed"] as const;
@@ -82,7 +84,8 @@ async function reserveOnce(request: GpuRequest): Promise<GpuReservation> {
   try {
     response = await post("lease", { workflowKey: request.workflowKey, modelFiles: request.modelFiles,
       width: request.width, height: request.height, hires: request.hires,
-      ...(request.needGpuMiB ? { needGpuMiB: request.needGpuMiB } : {}), ...(request.needRamMiB ? { needRamMiB: request.needRamMiB } : {}) }, request.signal);
+      ...(request.needGpuMiB ? { needGpuMiB: request.needGpuMiB } : {}), ...(request.needRamMiB ? { needRamMiB: request.needRamMiB } : {}),
+      ...(request.startOnly ? { startOnly: true } : {}), ...(request.background ? { background: true } : {}) }, request.signal);
   } catch (error) {
     log.warn("GPU broker connection failed", error);
     throw new Error("The GPU broker could not be reached. The image was not rendered.");

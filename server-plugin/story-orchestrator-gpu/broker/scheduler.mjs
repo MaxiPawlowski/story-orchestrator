@@ -234,7 +234,7 @@ export class ResidencyScheduler {
             entry.resolve(await entry.run());
         }
         catch (error) { this.lastError = error.message; entry.reject(error); }
-        finally { this.activeText -= 1; this.activeLanes.delete(entry.lane); if (!entry.idle) this.servedText += 1; void this.pump(); }
+        finally { this.activeText -= 1; this.activeLanes.delete(entry.lane); if (!entry.idle) { this.servedText += 1; this.lastTextEndAt = Date.now(); } void this.pump(); }
     }
 
     async needFor(body, key) {
@@ -372,6 +372,15 @@ export class ResidencyScheduler {
                 try { await this.freeImages({ ramRequiredMiB }); }
                 catch (error) { throw RAM_REFUSAL.test(error.message) ? await this.noteRamShort(ramBefore, error.message.replace(/^Image memory admission refused after GPU release\.\s*/, '')) : error; }
             };
+            if (body.background === true && textResident && !choice.keep && benchmarkMode !== 'swap' && this.textRecent()
+                && !this.streams({ snapshot, runtime, models, needRamMiB })) {
+                const idleS = Math.round((this.config.backgroundTextIdleMs ?? 60000) / 1000);
+                this.recordResidency({ decision: 'text-busy', reason: `Background image waits: it would unload the text model, which answered in the last ${idleS} s or has work queued; text stays loaded.`,
+                    admittedReadings: { gpuFreeMiB: snapshot?.gpus?.[0]?.freeMiB ?? null, ramAvailableMiB: snapshot?.host?.availableMiB ?? null } });
+                const error = new Error(`Image admission deferred: a background image waits for the text model to go idle (${idleS} s without a request); text stays loaded.`);
+                error.retryable = true;
+                throw error;
+            }
             if (choice.keep && benchmarkMode !== 'swap') {
                 decision = 'retain-text';
             } else if (benchmarkMode !== 'swap' && this.streams({ snapshot, runtime, models, needRamMiB })) {
@@ -613,6 +622,10 @@ export class ResidencyScheduler {
     }
 
     textGrowthMiB() { return this.backend.cacheGrowthMiB?.() ?? 0; }
+
+    textRecent(now = Date.now()) {
+        return this.activeText > 0 || this.pending.length > 0 || (Number.isFinite(this.lastTextEndAt) && now - this.lastTextEndAt < (this.config.backgroundTextIdleMs ?? 60000));
+    }
 
     async startComfyFor() {
         try { await this.startComfy(); }
