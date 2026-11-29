@@ -9,7 +9,7 @@ test('rates per 100 replies overall, per checkpoint and per route', () => {
     fb({ kind: 'reply', turnId: 't1' }), fb({ kind: 'reply', turnId: 't1' }), fb({ kind: 'reply', turnId: 't2', checkpoint: 'cp-two' }), fb({ kind: 'reply', turnId: 't2', checkpoint: 'cp-two' }),
     fb({ kind: 'swipe', generated: true, turnId: 't1' }), fb({ kind: 'swipe', generated: false, turnId: 't1' }),
     fb({ kind: 'edit', line: 'reply', share: 0.5, turnId: 't2', checkpoint: 'cp-two' }), fb({ kind: 'edit', line: 'player', share: 1, turnId: 't2' }),
-    fb({ kind: 'flag', turnId: 't2' }), fb({ kind: 'regenerate' }), fb({ kind: 'delete', count: 2 }), fb({ kind: 'empty-send' }),
+    fb({ kind: 'flag', turnId: 't2' }), fb({ kind: 'flag', by: 'author' }), fb({ kind: 'regenerate' }), fb({ kind: 'delete', count: 2 }), fb({ kind: 'empty-send' }),
     { kind: 'boundary', detail: {} },
   ];
   const report = feedbackKpis(rows);

@@ -45,6 +45,13 @@ type AskedIn = { boundary: number; messageId: number } & Partial<TurnStamp>;
 
 type SpanWindow = { startedAt: number; endedAt: number };
 
+const usageOf = (result: JudgeResult) => ({
+  ...(result.queueMs !== undefined ? { queueMs: result.queueMs } : {}),
+  ...(result.usage?.input_tokens !== undefined ? { inputTokens: result.usage.input_tokens } : {}),
+  ...(result.usage?.output_tokens !== undefined ? { outputTokens: result.usage.output_tokens } : {}),
+  ...(result.usage?.cost !== undefined ? { cost: result.usage.cost } : {}),
+});
+
 const judgeSpan = (use: string, provider: string, asked: TurnStamp, window: SpanWindow, owner: { chatId: string | null } | null | undefined, result: JudgeResult) => traceLog.span({
   turnId: asked.turnId, ...(asked.cause ? { cause: asked.cause } : {}), kind: "judge", name: use, route: provider, ...window, ...(owner ? { chatId: owner.chatId } : {}),
   queueMs: Math.max(0, window.endedAt - window.startedAt - result.latencyMs), outcome: result.fallback ?? (result.cached ? "cached" : "ok"),
@@ -266,10 +273,7 @@ export class JudgeRuntime {
       ...(result.fallback ? { fallback: result.fallback } : {}),
       ...(result.cached ? { cached: true } : {}),
       lane,
-      ...(result.queueMs !== undefined ? { queueMs: result.queueMs } : {}),
-      ...(result.usage?.input_tokens !== undefined ? { inputTokens: result.usage.input_tokens } : {}),
-      ...(result.usage?.output_tokens !== undefined ? { outputTokens: result.usage.output_tokens } : {}),
-      ...(result.usage?.cost !== undefined ? { cost: result.usage.cost } : {}),
+      ...usageOf(result),
       ...routed,
     };
     // A call whose chat, story or session moved while it ran is not this chat's to record. The

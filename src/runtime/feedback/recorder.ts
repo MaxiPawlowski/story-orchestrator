@@ -40,6 +40,7 @@ export function buildRow(event: FeedbackEvent & { caseId?: string }, settings: u
     ...(event.editor ? { editor: event.editor } : {}),
     ...(event.count !== undefined ? { count: event.count } : {}),
     ...(event.note ? { note: event.note } : {}),
+    ...(event.by ? { by: event.by } : {}),
     ...(event.caseId ? { caseId: event.caseId } : {}),
   };
   return { row, off };

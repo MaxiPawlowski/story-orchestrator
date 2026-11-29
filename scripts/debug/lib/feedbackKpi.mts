@@ -49,7 +49,7 @@ export const feedbackRateOf = (detail: Row): FeedbackRate | 'reply' | null => {
   if (detail.kind === 'edit') return detail.line === 'player' ? null : 'edits';
   if (detail.kind === 'regenerate') return 'regenerates';
   if (detail.kind === 'delete') return 'deletes';
-  if (detail.kind === 'flag') return 'flags';
+  if (detail.kind === 'flag') return detail.by === 'author' ? null : 'flags';
   if (detail.kind === 'empty-send') return 'emptySends';
   return null;
 };
@@ -138,7 +138,7 @@ export function renderFeedback(report: FeedbackReport | null | undefined): strin
   row('all', report.totals);
   for (const [key, entry] of Object.entries(report.checkpoints)) row(`checkpoint ${key}`, entry);
   for (const [key, entry] of Object.entries(report.routes)) row(`route ${key}`, entry);
-  lines.push('', 'Rates are per 100 replies (every rendered reply, swipes included). Swipes count new replies, not browsing; edits count replies, not player lines.');
+  lines.push('', 'Rates are per 100 replies (every rendered reply, swipes included). Swipes count new replies, not browsing; edits count replies, not player lines; flags count Flag, not /cp case.');
   if (report.byFeature) {
     const split = (title: string, entries: FeedbackSplit[], offLabel: string, onLabel: string) => {
       lines.push('', `### ${title}`, '');

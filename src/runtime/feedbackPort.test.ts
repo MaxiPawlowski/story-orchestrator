@@ -92,7 +92,7 @@ describe("FeedbackPort", () => {
     expect(state.ledger?.rows).toHaveLength(1);
     const [flagged] = state.ledger?.cases ?? [];
     expect(flagged).toMatchObject({ by: "author", note: "odd reply", turnId: "chat-a:0:0.abc", storyId: "story-a", checkpoint: "cp-two", off: ["memory.promises"] });
-    expect(state.ledger?.rows[0].caseId).toBe(flagged.id);
+    expect(state.ledger?.rows[0]).toMatchObject({ caseId: flagged.id, by: "author" });
     expect((flagged.trace as { spans: unknown[] }).spans).toHaveLength(1);
     expect(flagged.storyBlocks).toHaveLength(1);
   });

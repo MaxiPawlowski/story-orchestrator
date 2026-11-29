@@ -27,6 +27,7 @@ export interface FeedbackRow {
   editor?: "player" | "host";
   count?: number;
   note?: string;
+  by?: "player" | "author";
   caseId?: string;
 }
 
