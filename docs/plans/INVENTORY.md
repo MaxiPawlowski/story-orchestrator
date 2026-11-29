@@ -1170,6 +1170,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
 - 73-quality-program: PARTIAL — W-C on branch v3.0-73-c, unmerged; other workstreams own their rows
   - 73/W-C G1 per-turn trace + token accounting (turnId, span ring, Author Turns waterfall, `storyOrchestratorTrace.export`): BUILT — branch v3.0-73-c d5e70ddf4; gate Vast 20261129T163451-at3d60 green; real-model live check owed
   - 73/W-H G8 judge drift sampling (switch `judge.driftSample`, seeded 3% sample of answered judge calls in `extras.judge.drift`, `so-judge-drift.mts` export + relabel vs calibration floor): BUILT — branch v3.0-73-h, unmerged; first live sample owed (playtest journal has no request text)
+  - 73/W-E G3 feedback ledger (`extras.feedback`: reply/swipe/kept/edit/regenerate/delete/flag/empty-send rows per turnId with checkpoint, route, off-switch hash; switch `diagnostics.feedback`) + flag-to-fixture (Flag and `/cp case` freeze the turn: trace, story blocks; `so-flag-fixture.mts` -> case.json, payloads.jsonl, scenario skeleton) + `so-kpi.mts` "Play feedback" / `--by-feature`: BUILT — branch v3.0-73-e, unmerged; live flag-to-fixture on lane 91 (no-model) done; real-model rows owed
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56
@@ -1361,6 +1362,7 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 ### GPU (local model or rented box) (100)
 - v3.0 73/W-H first live judge drift sample (play with `judge.driftSample` on, `so-judge-drift.mts export --live`, `relabel --sol`): GPU/OWNER — 73 §W-H
 - v3.0 73/W-A director + pictureCue latency+queue p50/p95 with `sidePass.judgeLanes` off vs on, plugin status lanes: GPU — 73 §W-A
+- v3.0 73/W-E real-model feedback stretch (swipe/kept/regenerate rows from real replies, a flagged turn with story blocks in its case, `so-kpi.mts --by-feature` once 20+ replies a side) and one flag fixture recorded (`st-lanes batch --record`) then replayed (`--replay`) on a model lane: GPU/OWNER — 73 §W-E
 - v3.0 71/F4 live: discovery wake and backdrop depth during a round never swap text (controller.log has no no-model swap-text): GPU — 71 §Owed runs
 - v3.0 71/F1 owner controller restart with commitGuard + image play session (no bad_alloc, reply wait around images): GPU/OWNER — 71 §Owed runs
 - v3.0 71/F1 controller regression list base + reclaim + member cache + max sets: GPU — 71 §Owed runs
