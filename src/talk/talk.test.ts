@@ -1,7 +1,7 @@
 import type { RosterMember, TalkControl } from "@engine/index";
 import { parseDirectorResponse } from "./parse";
 import { renderDirectorPrompt } from "./prompt";
-import { buildCandidates, chooseByRules, directorEnabled, directorInstruction, narrowByMention } from "./rules";
+import { buildCandidates, chooseByRules, directorEnabled, directorInstruction, nameKeys, narrowByMention } from "./rules";
 import { likelyNextSpeakers } from "./nextSpeakers";
 import type { TalkCandidate } from "./types";
 
@@ -93,6 +93,20 @@ describe("narrowByMention", () => {
     expect(narrowByMention(candidates, "Finn, we go without Mara.")).toEqual([candidate("sage", "Elder Finn")]);
     expect(narrowByMention(candidates, "Finn — Mara can’t know about this.")).toEqual([candidate("sage", "Elder Finn")]);
     expect(narrowByMention(candidates, "Mara must never find out.")).toEqual([]);
+  });
+
+  it("playtest C28: function words in a cast name never mention it; its significant words and full name still do", () => {
+    const cast = buildCandidates({}, [{ id: "lady", name: "The Lady of the Forest" }, { id: "smith", name: "Al Smith" }, { id: "bo", name: "Bo" }], ["lady", "smith", "bo"]);
+    expect(nameKeys("The Lady of the Forest")).toEqual(["lady", "forest"]);
+    expect(nameKeys("Bo")).toEqual(["bo"]);
+    expect(nameKeys("The")).toEqual(["the"]);
+    expect(narrowByMention(cast, "I walk to the end of the road and look at the sky.")).toEqual([]);
+    expect(narrowByMention(cast, "Al, the cart is ready.")).toEqual([candidate("smith", "Al Smith")]);
+    expect(narrowByMention(cast, "My lady, is the path safe?")).toEqual([candidate("lady", "The Lady of the Forest")]);
+    expect(narrowByMention(cast, "The Lady of the Forest knows the way.")).toEqual([candidate("lady", "The Lady of the Forest")]);
+    expect(narrowByMention(cast, "I head into the forest.")).toEqual([candidate("lady", "The Lady of the Forest")]);
+    expect(narrowByMention(cast, "Smith, a word.")).toEqual([candidate("smith", "Al Smith")]);
+    expect(narrowByMention(cast, "Bo, come here.")).toEqual([candidate("bo", "Bo")]);
   });
 
   it("control: a negation that does not keep the member out still mentions them", () => {
