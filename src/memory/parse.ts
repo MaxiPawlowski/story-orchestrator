@@ -4,7 +4,7 @@ import {
   type ParsedMemoryLine, type SceneBreakSignal,
 } from "./types";
 import { readTagsOf, rowTags } from "./readTags";
-import { CLAIM_TYPE, claimText, EXPIRATION_FOR_ENTRY_TYPE } from "./cleanContract";
+import { CLAIM_TYPE, cleanText } from "./cleanContract";
 import { RELATION_ENDED_VALUE } from "./relations";
 
 const isMemoryEntryType = (value: string, clean = false): value is MemoryEntryType =>
@@ -89,14 +89,14 @@ export function parseMemoryLine(line: string, options: MemoryLineOptions = {}): 
   const importance = Number(importanceRaw) as 1 | 2 | 3;
 
   const derived = options.clean && !options.permanentFacts;
-  const expiration = derived ? EXPIRATION_FOR_ENTRY_TYPE[type] : tokens.get("expiration");
+  const expiration = derived ? cleanText().EXPIRATION_FOR_ENTRY_TYPE[type] : tokens.get("expiration");
   if (!expiration || !(MEMORY_EXPIRATIONS as readonly string[]).includes(expiration)) return { reason: "invalid expiration" };
 
   const written = tokens.get("text")?.trim();
   if (!written) return { reason: "missing text" };
   const speaker = type === CLAIM_TYPE ? tokens.get("speaker")?.trim() : undefined;
   if (type === CLAIM_TYPE && !speaker) return { reason: "claim without speaker" };
-  const text = speaker ? claimText(speaker, written) : written;
+  const text = speaker ? cleanText().claimText(speaker, written) : written;
 
   const evidence = tokens.get("evidence")?.trim();
   if (!evidence) return { reason: "missing evidence" };

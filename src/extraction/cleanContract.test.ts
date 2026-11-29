@@ -1,7 +1,7 @@
 import { READ_LAYOUT_TURNS, readLayoutRead } from "../../test/support/readLayoutFixture";
 import { HEARSAY_RULE } from "@memory/contract";
-import { EXPIRATION_FOR_ENTRY_TYPE, claimText, loadCleanText } from "@memory/cleanContract";
-import { CLAIM_KNOWLEDGE_LINE, CLAIM_LINE_RULE, CLEAN_HEARSAY_RULE, CLEAN_NEIGHBOUR_RULE, MEMORY_RECAP_EXPIRATION, MEMORY_RECAP_TYPE } from "@memory/cleanContractText";
+import { loadCleanText } from "@memory/cleanContract";
+import { EXPIRATION_FOR_ENTRY_TYPE, claimText, CLAIM_KNOWLEDGE_LINE, CLAIM_LINE_RULE, CLEAN_HEARSAY_RULE, CLEAN_NEIGHBOUR_RULE, MEMORY_RECAP_EXPIRATION, MEMORY_RECAP_TYPE } from "@memory/cleanContractText";
 import { neighbourSet } from "@memory/neighbours";
 import { parseMemoryLine } from "@memory/parse";
 import { FACT_ENTRY_TYPES, type MemoryEntry } from "@memory/types";

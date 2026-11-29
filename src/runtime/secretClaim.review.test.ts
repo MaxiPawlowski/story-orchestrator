@@ -12,6 +12,7 @@ import { readMemoryParts } from "@extraction/readMemory";
 import { rosterCharacterId } from "@extraction/sharedRead";
 import { parseMemoryLine } from "@memory/parse";
 import { resolveHolder } from "@memory/rowAudience";
+import { loadCleanText } from "@memory/cleanContract";
 import type { EpistemicEntry, MemoryEntry, ParsedMemoryLine } from "@memory/index";
 import { MemoryCoordinator } from "./coordinators/memoryCoordinator";
 import { readMemoryOf } from "./readMemoryPort";
@@ -83,6 +84,8 @@ function harness(entries: MemoryEntry[]) {
   coordinator.updateInjection();
   return { draft, resting, neighbours };
 }
+
+beforeAll(async () => { await loadCleanText(); });
 
 const SECRET_CLAIM = () => claimLine("Kel carries a silver key to the old vault.", "Kel told me he carries a silver key to the old vault.");
 const PUBLIC_CLAIM = () => claimLine("the toll doubled overnight.", "The ferryman says the toll doubled overnight.");

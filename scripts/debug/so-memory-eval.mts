@@ -179,6 +179,7 @@ function sample() {
 async function loadParser(options: ParseOptions = {}) {
   register(pathToFileURL(join(ROOT, 'scripts/spike/typesafe/lib/loader.mts')).href);
   const { parseSharedReadResponse, stripReasoningBlocks } = await import(pathToFileURL(join(ROOT, 'src/extraction/parse.ts')).href);
+  await (await import(pathToFileURL(join(ROOT, 'src/memory/cleanContract.ts')).href)).loadCleanText();
   return (raw: string): MemoryRow[] => {
     const parsed = parseSharedReadResponse(stripReasoningBlocks(raw), { qualityByKey: {} }, {}, options);
     return [
@@ -494,7 +495,7 @@ async function replayCmd() {
 
 async function filingCountsCmd(runDir: string) {
   register(pathToFileURL(join(ROOT, 'scripts/spike/typesafe/lib/loader.mts')).href);
-  const [types, clean] = await Promise.all([import(pathToFileURL(join(ROOT, 'src/memory/types.ts')).href), import(pathToFileURL(join(ROOT, 'src/memory/cleanContract.ts')).href)]);
+  const [types, clean] = await Promise.all([import(pathToFileURL(join(ROOT, 'src/memory/types.ts')).href), import(pathToFileURL(join(ROOT, 'src/memory/cleanContractText.ts')).href)]);
   const files = readdirSync(runDir).filter((name) => /^[^.]+\.response\.txt$/.test(name));
   const per = files.map((name) => filingCounts(readFileSync(join(runDir, name), 'utf-8'), types.FACT_ENTRY_TYPES, clean.EXPIRATION_FOR_ENTRY_TYPE));
   const total = per.reduce((sum, row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, (sum[key as keyof typeof sum] ?? 0) + value])) as typeof row,

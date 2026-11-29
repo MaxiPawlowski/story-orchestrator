@@ -1,5 +1,6 @@
 import type { NormalizedStory } from "@engine/index";
-import { CLAIM_TYPE, reattributedClaim } from "@memory/cleanContract";
+import { CLAIM_TYPE } from "@memory/cleanContract";
+import { reattributedClaim } from "@memory/cleanContractText";
 import type { ParsedMemoryLine } from "@memory/types";
 import { evidenceSources } from "./evidence";
 import type { SharedReadWindow } from "./types";

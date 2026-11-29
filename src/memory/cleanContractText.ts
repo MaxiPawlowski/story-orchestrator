@@ -1,3 +1,17 @@
+import type { MemoryEntryType, MemoryExpiration } from "./types";
+
+export const EXPIRATION_FOR_ENTRY_TYPE: Record<MemoryEntryType, MemoryExpiration> = {
+  fact: "permanent",
+  relationship: "permanent",
+  preference: "permanent",
+  event: "permanent",
+  scene: "scene",
+  revelation: "session",
+  development: "session",
+  detail: "session",
+  claim: "session",
+};
+
 const TYPE_LINES = [
   "- fact: something that stays true: who someone is, a condition or injury, an owned or lost thing, a decision, a secret learned, a place's lasting state.",
   "- relationship: the standing bond between two people, or how it changed.",
@@ -81,3 +95,15 @@ export const cleanMemoryRules = (permanent: boolean, keys: boolean, [task, entit
   ...(keys ? [keysRule] : []),
   ...scene,
 ];
+
+const escaped = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export const claimText = (speaker: string, text: string): string => {
+  const said = text.replace(new RegExp(`^${escaped(speaker.trim())}\\s+(?:says|said|claims|claimed)\\b[:,]?\\s*`, "i"), "").trim();
+  return `${speaker.trim()} says: ${said || text.trim()}`;
+};
+
+export const reattributedClaim = (text: string, from: string, to: string): string => {
+  const prefix = `${from.trim()} says: `;
+  return claimText(to, text.startsWith(prefix) ? text.slice(prefix.length) : text);
+};
