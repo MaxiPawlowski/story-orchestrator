@@ -15,7 +15,7 @@ const post = async (route: string, body: Record<string, unknown>, signal?: Abort
 
 /** A grant from the broker, or `brokered: false` when the plugin is not installed: a missing broker
  *  must leave the image path open (no model switching) rather than block every render. */
-export interface GpuReservation { lease: string | null; brokered: boolean }
+export interface GpuReservation { lease: string | null; brokered: boolean; refusal?: "memory" }
 
 /** What a render needs, so a managed controller can size the text residency before the image loads:
  *  the models used, the base render size and whether a hires pass follows. The controller estimates
@@ -94,7 +94,7 @@ async function reserveOnce(request: GpuRequest): Promise<GpuReservation> {
   const data: unknown = await response.json().catch(() => null);
   if (response.ok && isRecord(data) && data.brokered === false && data.lease === null) {
     if (typeof data.warning === "string") log.info("GPU broker passed the image through", data.warning);
-    return { lease: null, brokered: false };
+    return { lease: null, brokered: false, ...(data.refused === "memory" ? { refusal: "memory" as const } : {}) };
   }
   if (!response.ok) throw new Error(isRecord(data) && typeof data.error === "string" ? data.error : "The local GPU broker refused the image lease.");
   if (!isRecord(data) || typeof data.lease !== "string" || !data.lease) throw new Error("The GPU broker did not grant an image lease.");

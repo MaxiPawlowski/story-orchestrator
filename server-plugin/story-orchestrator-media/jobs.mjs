@@ -12,7 +12,7 @@ export function outOfMemory(item) {
 
 const unreachable = 'ComfyUI stopped answering (comfy-unreachable); start it again and retry.';
 
-class ComfyUnreachable extends Error {}
+export class ComfyUnreachable extends Error {}
 
 export class ComfyJobs {
     constructor({ url, fetchImpl = fetch, now = Date.now, maxJobs = 64, retentionMs = 600_000, oomGraceMs = 30_000 }) {

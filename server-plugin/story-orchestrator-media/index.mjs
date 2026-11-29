@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { createComfyTarget } from './comfyTarget.mjs';
+import { ComfyUnreachable } from './jobs.mjs';
 import { fingerprint, pngBytes, saveSprite, reconcileSet, deleteSprite, listSets, removeStorySprites, referencePack, referenceSets, spriteInventory, alphaRecipes,
     digest, recordReference, ownsReference, releaseReference, pruneReferences, reapableReferences } from './files.mjs';
 import { createDownloads, SECRET_KEYS } from './downloads.mjs';
@@ -65,7 +66,9 @@ export async function init(router) {
     });
     route('get', '/status', async (_req, _user, { url, from }) => ({ ready: true, comfyUrl: url, comfyUrlFrom: from, fingerprints: Object.keys(roots) }));
     route('get', '/discover', async (_req, _user, { jobs }) => {
-        const nodes = await (await jobs.request('/object_info')).json();
+        let nodes;
+        try { nodes = await (await jobs.request('/object_info')).json(); }
+        catch (error) { if (error instanceof ComfyUnreachable) return { unavailable: 'comfy-unreachable', error: `ComfyUI is not reachable (${error.message}).` }; throw error; }
         if (nodes.LoadImage?.input?.required?.image) nodes.LoadImage.input.required.image[0] = [];
         const embeddings = await (await jobs.request('/embeddings')).json();
         const choices = (node, field) => nodes[node]?.input?.required?.[field]?.[0] ?? [];
