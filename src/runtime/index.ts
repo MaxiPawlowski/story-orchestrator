@@ -29,7 +29,7 @@ import { onChatWrite } from "./persistence";
 import { onWizardSessionSave } from "./wizardSessions";
 import { startScheduler } from "./wiring/scheduler";
 import { startJudge, startScene } from "./wiring/judgeScene";
-import { startLore } from "./wiring/lore";
+import { loreKit } from "./lorePort";
 import type { CopierFilter } from "./copierFilterHost";
 import { startKeepLastQuestion, startPromptTrials, startTalk } from "./wiring/talk";
 import { attachGenerationObservers, subscribeGenerationEvents } from "./wiring/generation";
@@ -201,7 +201,7 @@ export function startRuntime() {
   });
   startScene(live, runtimeDisposers, judgeRuntime, access);
   const generation = new GenerationLifecycle(isTurnMessageType);
-  const lore = startLore(runtimeDisposers, judgeRuntime, generation, access);
+  const lore = loreKit()?.startLore(runtimeDisposers, judgeRuntime, generation, access) ?? null;
   const copiers: { filter: CopierFilter | null; stopped: boolean } = { filter: null, stopped: false };
   runtimeDisposers.push(() => { copiers.stopped = true; copiers.filter?.dispose(); copiers.filter = null; });
   void import("./copierFilterHost").then(({ startCopierFilter }) => {
@@ -211,7 +211,7 @@ export function startRuntime() {
   });
   startTalk(live, judgeRuntime, access, async (type, aborted) => {
     if (!aborted) copiers.filter?.intercept();
-    await lore.onIntercept(type, aborted);
+    await lore?.onIntercept(type, aborted);
   });
   runtimeDisposers.push(installDraftGuard(() => Boolean(getActiveGroup())));
   startKeepLastQuestion(runtimeDisposers);

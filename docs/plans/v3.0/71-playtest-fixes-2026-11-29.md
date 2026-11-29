@@ -249,3 +249,29 @@ Asked by: owner/Claude playtest report 2026-11-29. Built by: Claude.
   AuthorViewAddsTheRestAndTheGuide 3,714 ms -> 501 ms, file 58 s -> 11.6 s, 21/21.
 - Gate: Vast remote `20261129T113238-tcdzwo` on `fe56e76d2` (`--remote-only -- --skip=test:debug,test:plugin`, no `--resume`): all green in 253 s (test 12479 passed / 30 skipped, test-storybook:ci 1215 passed; HelpPanel file 26.6 s, was 82-170 s).
   SKIPPED: test:debug, test:plugin (owner rule: no gates on the PC; no files of theirs changed). Live gate: none (story only).
+## Bundle room (branch `v3.0-bundle-room`, Claude 2026-11-29)
+Decision (Claude 2026-11-29): free main-bundle room for the pending fix branches without raising the 1,300,000 B budget.
+Six branches each add a few hundred bytes to a KB on top of master at 1,299,683 B (1,299,702 B in a local build of the same tree).
+- Moved: `runtime/wiring/lore.ts` (`startLore`) behind a preloaded kit, the `talkPort` idiom: `runtime/lorePort.ts`
+  (`loreKit`/`loadLoreKit`), loaded in `index.tsx` beside the repair/talk kits and awaited before `startRuntime()`.
+  Everything only it reaches leaves the entry with it: `loreSelect`, `worldInfoScanHost`, the scan gating, lore evidence host,
+  sampler overlay host, story lore host and the extension-conflict/TunnelVision/TavernOS readers it starts.
+- `startRuntime` reads `loreKit()`; `wiring/generation.ts` takes `LoreWiring | null`. The kit is always loaded before the
+  runtime starts, so nothing changes in play; a failed chunk load logs "lore selection did not load" and the runtime runs
+  without lore selection instead of not starting.
+- Bytes: `dist/index.js` 1,299,702 -> 1,244,735 B (-54,967 B, room 55,265 B).
+- Guard: `lazyHarness.guard.test.ts` `LAZY_LORE_WIRING` (wiring/lore, loreSelect, worldInfoScanHost never statically reachable
+  from the entry). Tests driving the real `startRuntime` preload the kit (generationWiring, loreForceWiring, lifecycleDispose,
+  startupWiring, stopRuntime, shippedSurface).
+### Gate record
+- Local: `npm run typecheck` ok, `npm run typecheck:test` ok, `npm run lint` 0 errors (2 old warnings), `npm run build` ok
+  (index.js 1,244,735 B), `npx jest --findRelatedTests` on the touched files 9 suites / 83 passed, plus architecture,
+  codeHealth, oneBuild, stylesheet, promptCost, wiring suites 67 passed.
+- Vast remote only on `18bcb8a44` (`node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree
+  C:/dev/so-bundle-room --remote-only -- --skip=test:debug,test:plugin`), two full runs, no `--resume`:
+  `20261129T105623-f79w99` and `20261129T111023-6nexce`. Both: build, test:replay, typecheck, typecheck:test, lint,
+  test:release, debug:typecheck, test (12480 passed / 30 skipped) green; test-storybook:ci RED, 1213 passed / 2 failed,
+  both times the same two stories timing out at 15000 ms: Settings/HelpPanel AskBoxForAnAuthor and
+  AuthorViewAddsTheRestAndTheGuide (the HelpPanel load flake seen on every branch 2026-11-29; the stories do not touch the
+  runtime start or lore wiring). Gate NOT green until that flake passes. SKIPPED: test:debug, test:plugin (owner rule).
+- Live real-model gate: not run (no lane or GPU use while the owner plays).

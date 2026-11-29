@@ -1150,6 +1150,8 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 71/C19 backdrop moving backgrounds default `off` (still images; owner 2026-11-27, 68 §decisions): BUILT — branch v3.0-pt-voice
 - 71-playtest-fixes-2026-11-29: PARTIAL — branch v3.0-help-story, unmerged
   - 71/SB HelpPanel stories 15 s timeout (sampled feature list instead of all 203 rows): BUILT — branch v3.0-help-story, fe56e76d2; gate 20261129T113238-tcdzwo
+- 71-playtest-fixes-2026-11-29: PARTIAL — branch v3.0-bundle-room, unmerged
+  - 71/bundle room: lore wiring behind preloaded kit `runtime/lorePort.ts`, main bundle 1,299,702 -> 1,244,735 B, budget unchanged: BUILT — branch v3.0-bundle-room
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56
