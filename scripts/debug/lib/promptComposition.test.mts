@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blockUse, classifyKey, compositionOf, compositionReport, contentTerms, registryLabels, renderComposition, type PayloadRow } from './promptComposition.mts';
+import { blockUse, placedIn, classifyKey, compositionOf, compositionReport, contentTerms, registryLabels, renderComposition, type PayloadRow } from './promptComposition.mts';
 
 const labels = registryLabels();
 
@@ -68,4 +68,11 @@ test('the report joins replies, measures share and growth over thirds', () => {
   assert.equal(memory.precision, 1);
   assert.match(renderComposition(report), /Memory — established facts/);
   assert.match(renderComposition(compositionReport([], labels)), /no loud generation/);
+});
+
+test('a block whose lines were macro-expanded still counts as placed by its line heads', () => {
+  const block = 'Objective: play the heir of the house through the week of the ball, {{user}} decides.'+String.fromCharCode(10)+'Second guidance line that stays exactly as written.';
+  const prompt = 'SYS'+String.fromCharCode(10)+'Objective: play the heir of the house through the week of the ball, Ana decides.'+String.fromCharCode(10)+'Second guidance line that stays exactly as written.';
+  assert.equal(placedIn(block, prompt), true);
+  assert.equal(placedIn(block, 'unrelated'), false);
 });

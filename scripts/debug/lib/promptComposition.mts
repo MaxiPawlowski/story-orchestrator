@@ -65,6 +65,20 @@ export const bodyOf = (row: PayloadRow): any => {
 
 const estimateTokens = (chars: number) => Math.ceil(chars / 4);
 
+const HEAD = 48;
+const headsOf = (text: string) => text.split('\n').map((line) => line.trim()).filter((line) => line.length >= 8).map((line) => line.slice(0, HEAD));
+
+export function placedIn(text: string, prompt: string): boolean {
+  const heads = headsOf(text);
+  if (!heads.length) return prompt.includes(text.trim());
+  return heads.filter((head) => prompt.includes(head)).length * 2 >= heads.length;
+}
+
+export function withoutBlock(prompt: string, text: string): string {
+  const heads = headsOf(text);
+  return prompt.split('\n').filter((line) => !heads.some((head) => line.includes(head))).join('\n');
+}
+
 const loreGroup = (wi: RawWi, raw: RawComposition) => {
   if (raw.mirrorBook && wi.world === raw.mirrorBook) return { id: 'wi:mirror', label: 'Memory mirror lorebook' };
   if (raw.storyBooks.includes(wi.world)) return { id: 'wi:story', label: 'Story lore' };
@@ -82,7 +96,7 @@ export function compositionOf(row: PayloadRow, labels: Map<string, string>): Com
   raw.ext.forEach((ext, i) => {
     if (WI_DEPTH_KEY.test(ext.key) || !ext.value?.trim()) return;
     const { label, kind } = classifyKey(ext.key, labels);
-    blocks.push({ id: `ext:${ext.key}`, label, kind, chars: ext.value.length, tokens: tokensFor(counted?.ext?.[i], ext.value.length), estimate, text: ext.value, inPrompt: prompt ? prompt.includes(ext.value.trim()) : null });
+    blocks.push({ id: `ext:${ext.key}`, label, kind, chars: ext.value.length, tokens: tokensFor(counted?.ext?.[i], ext.value.length), estimate, text: ext.value, inPrompt: prompt ? placedIn(ext.value, prompt) : null });
   });
   const lore = new Map<string, Block>();
   raw.wi.forEach((wi, i) => {
@@ -92,7 +106,7 @@ export function compositionOf(row: PayloadRow, labels: Map<string, string>): Com
     block.chars += wi.content.length;
     block.tokens += tokensFor(counted?.wi?.[i], wi.content.length);
     block.text = block.text ? `${block.text}\n${wi.content}` : wi.content;
-    block.inPrompt = prompt ? (block.inPrompt ?? true) && prompt.includes(wi.content.trim()) : null;
+    block.inPrompt = prompt ? (block.inPrompt ?? true) && placedIn(wi.content, prompt) : null;
     lore.set(group.id, block);
   });
   blocks.push(...lore.values());
@@ -122,8 +136,7 @@ export interface BlockUse { id: string; verdict: UseVerdict; exclusive: number; 
 
 export function blockUse(block: Pick<Block, 'id' | 'text' | 'inPrompt'>, prompt: string, reply: string): BlockUse {
   if (block.inPrompt === false || !block.text.trim()) return { id: block.id, verdict: 'absent', exclusive: 0, hits: 0 };
-  const parts = block.text.split('\n').map((line) => line.trim()).filter(Boolean);
-  const rest = parts.reduce((text, part) => text.split(part).join(' '), prompt);
+  const rest = withoutBlock(prompt, block.text);
   const exclusive = contentTerms(block.text).filter((term) => !termPresent(rest, term));
   if (!exclusive.length) return { id: block.id, verdict: 'unattributable', exclusive: 0, hits: 0 };
   const hits = exclusive.filter((term) => termPresent(reply, term)).length;
@@ -131,7 +144,7 @@ export function blockUse(block: Pick<Block, 'id' | 'text' | 'inPrompt'>, prompt:
   return { id: block.id, verdict: hits >= needed ? 'used' : 'unused', exclusive: exclusive.length, hits };
 }
 
-export interface BlockStat { id: string; label: string; kind: BlockKind; present: number; meanTokens: number; share: number; firstThird: number | null; lastThird: number | null; growth: number | null; used: number; unused: number; unattributable: number; absent: number; precision: number | null }
+export interface BlockStat { id: string; label: string; kind: BlockKind; present: number; notPlaced: number; meanTokens: number; share: number; firstThird: number | null; lastThird: number | null; growth: number | null; used: number; unused: number; unattributable: number; absent: number; precision: number | null }
 export interface CompositionGroup { generations: number; estimate: number; meanTotal: number; totalFirstThird: number | null; totalLastThird: number | null; blocks: BlockStat[] }
 export interface CompositionReport { schema: string; precisionVersion: number; methods: Record<string, number>; overall: CompositionGroup; chats: Array<CompositionGroup & { chatId: string }>; replies: number }
 
@@ -151,14 +164,15 @@ function groupOf(rows: Array<{ composition: Composition; uses: Map<string, Block
   const tokensOf = (row: { composition: Composition }, id: string) => row.composition.blocks.find((block) => block.id === id)?.tokens ?? 0;
   const blocks: BlockStat[] = [...ids.entries()].map(([id, meta]) => {
     const present = rows.filter((row) => row.composition.blocks.some((block) => block.id === id && block.tokens > 0));
-    const sum = rows.reduce((total, row) => total + tokensOf(row, id), 0);
+    const sum = rows.reduce((total, row) => total + (row.composition.blocks.find((block) => block.id === id)?.inPrompt === false ? 0 : tokensOf(row, id)), 0);
+    const notPlaced = rows.filter((row) => row.composition.blocks.find((block) => block.id === id)?.inPrompt === false).length;
     const first = split ? round(mean(split.first.map((row) => tokensOf(row, id)))) : null;
     const last = split ? round(mean(split.last.map((row) => tokensOf(row, id)))) : null;
     const verdicts = rows.map((row) => row.uses?.get(id)?.verdict).filter(Boolean) as UseVerdict[];
     const count = (verdict: UseVerdict) => verdicts.filter((value) => value === verdict).length;
     const used = count('used');
     const unused = count('unused');
-    return { id, ...meta, present: present.length, meanTokens: round(mean(present.map((row) => tokensOf(row, id)))), share: totalAll ? round(sum / totalAll, 3) : 0, firstThird: first, lastThird: last, growth: first === null || last === null ? null : round(last - first), used, unused, unattributable: count('unattributable'), absent: count('absent'), precision: used + unused ? round(used / (used + unused), 3) : null };
+    return { id, ...meta, present: present.length, notPlaced, meanTokens: round(mean(present.map((row) => tokensOf(row, id)))), share: totalAll ? round(sum / totalAll, 3) : 0, firstThird: first, lastThird: last, growth: first === null || last === null ? null : round(last - first), used, unused, unattributable: count('unattributable'), absent: count('absent'), precision: used + unused ? round(used / (used + unused), 3) : null };
   }).sort((a, b) => b.share - a.share);
   return {
     generations: rows.length,
@@ -203,8 +217,8 @@ export function renderComposition(report: CompositionReport): string {
   lines.push(`- loud generations with a composition: ${all.generations} (${all.estimate} counted as chars/4 estimate); token methods: ${Object.entries(report.methods).map(([method, count]) => `${method} ${count}`).join(', ')}`);
   lines.push(`- mean prompt tokens ${all.meanTotal}; first third ${fmt(all.totalFirstThird)} -> last third ${fmt(all.totalLastThird)}`);
   lines.push(`- replies joined for the precision estimate (v${report.precisionVersion}, term overlap, an estimate): ${report.replies}`, '');
-  lines.push('| block | kind | present | mean tokens | share | first third | last third | growth | used | unused | unattributable | precision |', '|---|---|---|---|---|---|---|---|---|---|---|---|');
-  for (const block of all.blocks) lines.push(`| ${block.label} (${block.id}) | ${block.kind} | ${block.present} | ${block.meanTokens} | ${block.share} | ${fmt(block.firstThird)} | ${fmt(block.lastThird)} | ${fmt(block.growth)} | ${block.used} | ${block.unused} | ${block.unattributable} | ${fmt(block.precision)} |`);
+  lines.push('| block | kind | present | not in prompt | mean tokens | share | first third | last third | growth | used | unused | unattributable | precision |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|');
+  for (const block of all.blocks) lines.push(`| ${block.label} (${block.id}) | ${block.kind} | ${block.present} | ${block.notPlaced} | ${block.meanTokens} | ${block.share} | ${fmt(block.firstThird)} | ${fmt(block.lastThird)} | ${fmt(block.growth)} | ${block.used} | ${block.unused} | ${block.unattributable} | ${fmt(block.precision)} |`);
   lines.push('');
   return lines.join('\n');
 }
