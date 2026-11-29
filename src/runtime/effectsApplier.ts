@@ -1,4 +1,6 @@
-import { consequenceWorldInfo, type Checkpoint, type CheckpointEffects, type NormalizedStory, type NpcReplyEffect, type NpcReplyTrigger } from "@engine/index";
+import {
+  consequenceWorldInfo, sceneBackground, type Checkpoint, type CheckpointEffects, type EntryValue, type NormalizedStory, type NpcReplyEffect, type NpcReplyTrigger, type PrimitiveValue,
+} from "@engine/index";
 import {
   applyBackground, executeSlashCommands, postOwnComment, resolveGroupMemberId, samplerApi, setGroupMembersDisabled, setGroupMemberFlags, getActiveGroup, getContext,
 } from "@services/STAPI";
@@ -77,6 +79,7 @@ export interface EffectApplierDeps extends SpeakDeps {
   awaitsPlayer?: () => boolean;
   speech?: Pick<SpeechBudget, "reserve" | "settle" | "recordEntry">;
   scope?: () => ReplyScopeView & { entry: string };
+  placeEntry?: () => EntryValue;
 }
 
 const NO_SCOPE: ReplyScopeView & { entry: string } = { entryStart: -1, send: -1, playerTurns: [], entry: "" };
@@ -243,15 +246,7 @@ export class EffectsApplier {
       );
     }
     if (!run.stillOwns()) return;
-    if (effects.background) {
-      const name = effects.background.name;
-      const before = this.reads().read({ kind: "background" });
-      if (!holdsBackground(before, name)) await this.withLedger(
-        extras,
-        { effect: "background", target: { kind: "background" }, before, after: { name }, ...scope },
-        () => applyBackground(name),
-      );
-    }
+    await this.applySceneBackground(story, checkpoint, extras, snapshot.blackboard ?? {}, scope);
     if (!run.stillOwns()) return;
     if (ready && mode === "hydrate") await this.castWrites.track(this.applyCastMirror(extras, scope, run));
     if (!run.stillOwns()) return;
@@ -273,6 +268,26 @@ export class EffectsApplier {
     if (!run.stillOwns()) return;
     extras.lastAppliedCheckpointId = checkpoint.id;
     extras.updatedAt = new Date().toISOString();
+  }
+
+  async syncSceneBackground(
+    story: NormalizedStory, checkpoint: Checkpoint | undefined, extras: RuntimeExtras, values: Readonly<Record<string, PrimitiveValue>>, at: { boundary: number; messageId: number },
+  ) {
+    if (!checkpoint || !openChatId() || !openGroupId()) return;
+    const run = beginRun(this.ownership);
+    if (this.deps.activeCheckpointId?.() !== checkpoint.id || !run.stillOwns()) return;
+    await this.applySceneBackground(story, checkpoint, extras, values, { checkpointId: checkpoint.id, ...at });
+  }
+
+  private async applySceneBackground(story: NormalizedStory, checkpoint: Checkpoint, extras: RuntimeExtras, values: Readonly<Record<string, PrimitiveValue>>, scope: EffectScope) {
+    const name = sceneBackground(story, checkpoint, values, this.deps.placeEntry?.() ?? { known: false })?.name;
+    if (!name) return;
+    const before = this.reads().read({ kind: "background" });
+    if (!holdsBackground(before, name)) await this.withLedger(
+      extras,
+      { effect: "background", target: { kind: "background" }, before, after: { name }, ...scope },
+      () => applyBackground(name),
+    );
   }
 
   private async applyExtension(extension: EffectExtension, input: EffectExtensionInput, extras: RuntimeExtras, scope: EffectScope, run: RunGuard) {

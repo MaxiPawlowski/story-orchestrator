@@ -1159,6 +1159,8 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 71/C29 second thought-only reply shows the reply drafted at the end of its thought (`thoughtDraft.ts`, `EmptyReplyRecovery.promote`): BUILT — branch v3.0-pt-empty; live owed
   - 71/C29 reply thinking budget ignored on llama.cpp b11888 raw TC (no `generation_prompt` request field): NOT BUILT — patch commit + rebuild owed, owner's call; 71 §C29
   - 71/C30 cast-muted: path history of `cast_changes` counts as the story's own mutes; severity blocks -> degrades: BUILT — branch v3.0-pt-empty; live owed
+- 71-playtest-fixes-2026-11-29: PARTIAL — branch v3.0-pt-backdrop, unmerged
+  - 71/C23 background follows the party's `location` inside a checkpoint (`place_backgrounds`, boundary work `place-background`): BUILT — branch v3.0-pt-backdrop; campaign map + live check owed
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56

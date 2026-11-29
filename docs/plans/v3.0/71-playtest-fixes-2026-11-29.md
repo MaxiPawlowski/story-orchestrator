@@ -535,6 +535,45 @@ Worktree `C:\dev\so-pt-residency`. Evidence read only: `<so-lanes>/0/debug/local
 ### Unresolved questions
 - Parallax default on or off given "less motion" (owner)?
 - `commitLearnedMarginMiB` 1024: enough against cache/compute growth after load? (measure on the owed GPU run)
+## C23 backdrop stays on the road while the party fights in the forest (branch `v3.0-pt-backdrop`, Claude 2026-11-29)
+### Finding
+- The chat background is chosen per checkpoint only: `effects.background` is applied by `EffectsApplier.applyCheckpointNow` on
+  entry and on hydrate (reopen, rollback reapply). Nothing reads the `location` quality for the background, and no story field maps
+  a place to one (schema `Story`/`CheckpointEffects`, `validate/*`, `backdrop/`: the animated backdrop only layers weather/time over
+  whatever ST shows; `requirements.place_lore` binds lore, not pictures). A location read inside a checkpoint changed nothing on screen.
+- Campaign (private, counts only): all 9 stories declare `location` (enum, `evidence_from: world`, 7-83 values) and set
+  `effects.background` on 12/12, 25/27, 16/18, 20/21, 17/18, 13/14, 17/18, 144/157, 21/22 checkpoints with 8-74 distinct files,
+  about one file per location value. No story authors anything per place, because nothing could read it.
+### Change (decided by Claude 2026-11-29)
+- New authored field `place_backgrounds: { "<location value>": <file or {name}> }` (`schema.ts` `Story`, read by
+  `validate/placeBackgrounds.ts` with the checkpoint `readBackground`; keys checked against the `location` values, refused without a
+  `location` quality). storyDiff `place-backgrounds-changed` (compatible). Studio: `background-missing` also checks place files;
+  `diagnosticTarget` routes the field to Presentation.
+- Rule (`engine/placeBackground.ts` `sceneBackground`, pure): the checkpoint's own background holds while `location` equals the
+  value it had when the checkpoint was entered; once the read moves to a mapped place, that place's background shows; back at the
+  entry place the checkpoint's returns; an unmapped place leaves the choice as it is; a checkpoint with no background shows the
+  mapped place's from the start; entry unknown (snapshot window passed) = place wins. Entry value = the engine's retained
+  snapshot at `checkpointStartedBoundary` (`StoryEngine.checkpointEntryValue`), so it is a function of the engine state and
+  history: rollback and reopen give the answer replay gives.
+- Runtime: `applyCheckpointNow` asks `sceneBackground` instead of reading `effects.background` (so reopen and rollback reapply show
+  the place); boundary work `place-background` (order 4, not on a fired boundary, also after the end) calls
+  `RuntimeManager.syncSceneBackground` -> `EffectsApplier.syncSceneBackground`: no chat/group = nothing, RunGuard + active
+  checkpoint check, idempotent (`holdsBackground`), host write through `withLedger` (pending row persisted and verified first;
+  the row carries boundary and message, so `restoreFor({since})` on rollback puts the earlier background back like any other
+  background row). Ownership census row `EffectsApplier.syncSceneBackground` (checked).
+- On by default: authored data, no switch (like `effects.background`); nothing happens for a story without the map.
+- Guide: topic `background` covers `place_backgrounds` (story-guide.md + `guideTopics.ts`, `guideCoverage` STORY row);
+  `npm run docs:guide`, `npm run docs:settings` rerun; feature copy `backgrounds` mentions places.
+- Tests (synthetic names): `engine/placeBackground.test.ts` (parse, refusals, follow/return, rollback, new beat entry, fallbacks,
+  storyDiff), `runtime/placeBackgroundEffect.test.ts` (one ledgered write, return to the beat's file, refusals, hydrate).
+### What the campaign must author
+- Per story, a top-level `place_backgrounds` mapping each `location` enum value whose look differs to an installed ST background
+  file (the same names checkpoints already use; files the install lacks raise `background-missing` in the Studio and switch nothing).
+  Keys must be exact `location` values. A value whose checkpoints already show the right file can still be mapped: the
+  checkpoint's own file keeps priority while the party stays where the checkpoint began.
+- Prefer mapping every value that has a fitting file; a value left out keeps whatever background is up when the party arrives there.
+- Then bump `scripts/debug/adolion-fresh.pin.json` and reinstall (owner library takes it at reinstall).
+
 ## Thinking budget patch prototype (2026-11-29, decided by Claude)
 Why: the reply-effort overlay sends `TEXTGEN_BUDGET_KEYS` on llama.cpp Text Completion requests, but on b11888 + so-cache the
 budget did nothing. Cause (source read, `server-schema.cpp`, `common/sampling.cpp`): `/completion` has no `generation_prompt`

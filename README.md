@@ -255,7 +255,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Images | Face landmark cross-check | A local face detector double-checks the vision model's eyes, mouth and jaw before you accept a rebuilt rig. | Experimental |
 | Images | Prepared cast illustration | Draw one or two prepared characters together in their current looks. | Experimental |
 | Images | Poses and character layers | Direct a body pose and let looks change with the story. |  |
-| Images | Backgrounds | A turning point can switch the chat background. |  |
+| Images | Backgrounds | A turning point or a place can switch the chat background. |  |
 | Images | Illustrations | Draws scenes and characters through your image service. |  |
 | Images | One GPU for text and images | A local text model and local pictures share one graphics card. | Off by default |
 | Images | Story image workflows | A story picks which of your ComfyUI workflows draws each kind of picture. |  |

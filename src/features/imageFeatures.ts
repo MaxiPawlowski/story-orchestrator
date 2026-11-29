@@ -62,8 +62,9 @@ export const IMAGE_FEATURES: readonly Feature[] = [
   },
   {
     id: "backgrounds", name: "Backgrounds", area: "images", audience: "author",
-    oneLine: "A turning point can switch the chat background.",
-    what: "A story can name a background for each turning point; it is applied when the story gets there and again when the chat reopens.",
+    oneLine: "A turning point or a place can switch the chat background.",
+    what: "A story can name a background for each turning point and for each place; the turning point's is applied when the story gets there and again when the chat "
+      + "reopens, and a place's when the party moves there inside a turning point.",
     where: studioAt("#so-studio-modal", "Turning point › Effects"),
     settings: [], guideTopic: "background", doc: authorGuideDoc("background"), status: "shipped",
   },

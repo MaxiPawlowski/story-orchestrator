@@ -496,7 +496,7 @@ export interface Story {
   codex?: import("./codexSchema").StoryCodex; observations?: import("./observationSchema").Observation[];
   clock?: StoryClock; calendar?: import("./lifeSchema").CalendarInput;
   living?: StoryLiving; factions?: import("./factionSchema").Faction[]; norms?: import("./cueSchema").StoryNorm[];
-  talk_defaults?: StoryTalkDefaults; backdrop_defaults?: BackdropDefaults;
+  talk_defaults?: StoryTalkDefaults; backdrop_defaults?: BackdropDefaults; place_backgrounds?: Record<string, BackgroundEffect>;
   lore_while?: import("./loreWhileSchema").LoreWhile[];
 }
 

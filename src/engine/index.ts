@@ -3,6 +3,7 @@ export * from "./applyQueue";
 export * from "./blackboard";
 export * from "./convergence";
 export * from "./engine";
+export * from "./placeBackground";
 export * from "./gates";
 export * from "./schema";
 export * from "./transitions";

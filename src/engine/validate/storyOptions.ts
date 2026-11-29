@@ -10,6 +10,7 @@ import { readStoryIllustrations } from "./illustrations";
 import { gameLayer } from "./gameLayer";
 import { readBriefing } from "./briefing";
 import { readLoreBindings, readPlaceLore } from "./loreBindings";
+import { readPlaceBackgrounds } from "./placeBackgrounds";
 
 const REQUIREMENT_KEYS = ["personas", "members", "lorebooks", "place_lore", "people_lore"] as const;
 
@@ -234,7 +235,9 @@ export const readStoryOptions = (json: Record<string, unknown>, errors: Validati
   const kind = readKind(json.kind, errors);
   const talkDefaults = gameLayer()?.talk.readTalkDefaults(json.talk_defaults, errors);
   const backdropDefaults = gameLayer()?.backdrop.readBackdropDefaults(json.backdrop_defaults, errors);
+  const placeBackgrounds = readPlaceBackgrounds(json.place_backgrounds, errors);
   return {
+    ...(placeBackgrounds ? { place_backgrounds: placeBackgrounds } : {}),
     ...(backdropDefaults ? { backdrop_defaults: backdropDefaults } : {}),
     ...(talkDefaults ? { talk_defaults: talkDefaults } : {}),
     ...(isOneOf(reasoning, CHECKPOINT_REASONING) ? { reasoning } : {}),

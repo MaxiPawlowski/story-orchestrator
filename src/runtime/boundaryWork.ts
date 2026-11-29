@@ -46,6 +46,15 @@ export interface BoundaryWorkItem {
 
 const WORK_ITEMS: BoundaryWorkItem[] = [
   {
+    id: "place-background",
+    order: 4,
+    afterEnd: true,
+    when: ({ result }) => !result.fired,
+    run: ({ result, manager }) => {
+      void manager.syncSceneBackground({ boundary: result.boundary, messageId: result.context.lastMessageId }).catch((error) => log.warn("place background failed", error));
+    },
+  },
+  {
     id: "game",
     order: 5,
     afterEnd: true,
