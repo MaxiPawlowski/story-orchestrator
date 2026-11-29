@@ -222,3 +222,12 @@ use, but nothing compared live calls with a reference after calibration.
   and warden (continuity) 7/8 too few questions for a verdict. No use below floor. The director golden holds rows, not calls, so
   it has no golden items.
 ### Gate record
+- local: `npx tsc --noEmit` (main + `tsconfig.test.json` + `scripts/debug/tsconfig.json`) clean; eslint on changed src files clean;
+  `node --test scripts/debug/lib/judgeDrift.test.mts` 6 pass, 0 fail; `npm run docs:settings` regenerated. No jest on the PC.
+- Vast run 20261129T163128-38hjp2 (e0621d327): red, `test` only: `codeHealth.guard` S8 (a second FNV copy in `judge/drift.ts`; now
+  `utils/fnv`) and `errorCopy.guard` (the sink's `.catch(() => undefined)` needed an inventory row; added, silentCatch probe).
+- Vast run 20261129T164223-dqvbb4 (e7412e63f): GREEN, no --resume (build, test:replay, typecheck, typecheck:test, debug:typecheck,
+  test:release incl. main entry budget, lint, test, test-storybook:ci); test:debug and test:plugin skipped per owner rule
+  (the new script test run locally above).
+- Not run live: a play stretch with the switch on (no ST or GPU touched); the sampler, sink and store are covered by
+  `src/judge/drift.test.ts` and `src/runtime/judgeDrift.test.ts`.
