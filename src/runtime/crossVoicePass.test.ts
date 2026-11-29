@@ -1,5 +1,5 @@
 import { parseStoryOrThrow } from "@engine/index";
-import { CROSS_VOICE_KEPT, CROSS_VOICE_LEAD_TRIMMED, CROSS_VOICE_TRIMMED, crossVoicePass, voiceParties, type CrossVoiceDeps, type CrossVoiceReply } from "./crossVoicePass";
+import { CROSS_VOICE_KEPT, CROSS_VOICE_LEAD_TRIMMED, CROSS_VOICE_SAID_TRIMMED, CROSS_VOICE_TRIMMED, crossVoicePass, voiceParties, type CrossVoiceDeps, type CrossVoiceReply } from "./crossVoicePass";
 import { REPLY_REPAIR_ORDER } from "./replyRepairs";
 
 const story = parseStoryOrThrow({
@@ -78,5 +78,34 @@ describe("cross-voice trim pass", () => {
     const { self, others } = voiceParties(story, "Bram Holt", "Max");
     expect(self).toEqual(expect.arrayContaining(["Bram Holt", "Bram", "the Smith"]));
     expect(others.map((party) => party.id)).toEqual(["mara", "player"]);
+  });
+});
+
+describe("cross-voice said lines (playtest C6)", () => {
+  const narration = "*The wall gives way and grey dust rolls over the square while the bells keep ringing.*";
+  const said = "\"We're out of time!\" *Bram's voice calls from the rooftop.* \"Get out!\"";
+
+  it("removes a self-voiced member's quoted lines from a narrator reply", () => {
+    const { pass, writes, journal } = harness({ mes: `${narration}\n${said}`, reasoning: "Plan.", isUser: false, name: "Dock Narrator" }, { selfVoiced: () => ["bram"] });
+    pass(117);
+    expect(writes).toEqual([{ messageId: 117, mes: narration, reasoning: "Plan." }]);
+    expect(journal).toEqual([[CROSS_VOICE_SAID_TRIMMED, expect.stringContaining("message 117")]]);
+  });
+
+  it("keeps the lines of a member who is not in the group's speaking cast, and the player's echoed words", () => {
+    const muted = harness({ mes: `${narration}\n${said}`, reasoning: "", isUser: false, name: "Dock Narrator" }, { selfVoiced: () => [] });
+    muted.pass(1);
+    expect(muted.writes).toEqual([]);
+    const echo = harness({ mes: `${narration}\n"Now!" Max shouts.`, reasoning: "", isUser: false, name: "Dock Narrator" }, { selfVoiced: () => ["bram", "mara"] });
+    echo.pass(1);
+    expect(echo.writes).toEqual([]);
+  });
+
+  it("applies a header cut and a said cut in one write and journals both", () => {
+    const mes = `${narration}\n${said}\n**Mara:** "Agreed."`;
+    const { pass, writes, journal } = harness({ mes, reasoning: "", isUser: false, name: "Dock Narrator" }, { selfVoiced: () => ["bram", "mara"] });
+    pass(5);
+    expect(writes).toEqual([{ messageId: 5, mes: narration, reasoning: "" }]);
+    expect(journal.map(([summary]) => summary)).toEqual([CROSS_VOICE_TRIMMED, CROSS_VOICE_SAID_TRIMMED]);
   });
 });

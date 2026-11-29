@@ -1,7 +1,9 @@
 import { getContext, getPlayerName, readReplyText, rewriteReplyText } from "@services/STAPI";
+import { coordinatorHosts } from "./coordinatorHosts";
 import { crossVoicePass } from "./crossVoicePass";
 import { ownNamePass } from "./ownNamePass";
 import { replyRepairs } from "./replyRepairsLive";
+import { enabledCharacterIds } from "./roster";
 import { runtimeManager } from "./runtimeManager";
 import { getGlobalSettings } from "./settingsStore";
 
@@ -20,6 +22,7 @@ export const startLiveCrossVoice = (): (() => void) => {
     storyChat,
     story: () => runtimeManager.getStory(),
     player: () => getPlayerName(),
+    selfVoiced: () => enabledCharacterIds(runtimeManager.getStory(), coordinatorHosts.roster),
     read: (messageId) => readReplyText(messageId),
     write: (messageId, text) => rewriteReplyText(messageId, text),
     journal,
