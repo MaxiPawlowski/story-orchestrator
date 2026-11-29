@@ -255,4 +255,11 @@ Six branches each add a few hundred bytes to a KB on top of master at 1,299,683 
 - Local: `npm run typecheck` ok, `npm run typecheck:test` ok, `npm run lint` 0 errors (2 old warnings), `npm run build` ok
   (index.js 1,244,735 B), `npx jest --findRelatedTests` on the touched files 9 suites / 83 passed, plus architecture,
   codeHealth, oneBuild, stylesheet, promptCost, wiring suites 67 passed.
-- Vast remote: see below.
+- Vast remote only on `18bcb8a44` (`node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree
+  C:/dev/so-bundle-room --remote-only -- --skip=test:debug,test:plugin`), two full runs, no `--resume`:
+  `20261129T105623-f79w99` and `20261129T111023-6nexce`. Both: build, test:replay, typecheck, typecheck:test, lint,
+  test:release, debug:typecheck, test (12480 passed / 30 skipped) green; test-storybook:ci RED, 1213 passed / 2 failed,
+  both times the same two stories timing out at 15000 ms: Settings/HelpPanel AskBoxForAnAuthor and
+  AuthorViewAddsTheRestAndTheGuide (the HelpPanel load flake seen on every branch 2026-11-29; the stories do not touch the
+  runtime start or lore wiring). Gate NOT green until that flake passes. SKIPPED: test:debug, test:plugin (owner rule).
+- Live real-model gate: not run (no lane or GPU use while the owner plays).
