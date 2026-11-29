@@ -11,7 +11,6 @@ import { detectDegenerate } from "./degenerate";
 import { evidenceSources } from "./evidence";
 import { parseSharedReadResponse } from "./parse";
 import { askFocused, type FocusedReply } from "./focusedRead";
-import { attributeClaims } from "./claimLines";
 import { inputBudget, tailFit } from "./inputBudget";
 import { maxTokensCap } from "./callBudget";
 import { sharedReadWindow, transcriptPrefixCost } from "./sharedReadEntry";
@@ -306,7 +305,7 @@ export async function runSharedRead(options: RunSharedReadOptions): Promise<Shar
   const joined = reask ? { accepted: [...first.accepted, ...reask.accepted], rejected: [...first.rejected, ...reask.rejected] } : first;
   const acted = screenActs(joined.accepted, options.story, window);
   const screened = { accepted: acted.accepted, rejected: [...joined.rejected, ...acted.notes] };
-  const claims = lineOptions.clean ? attributeClaims(parsed.memory, window, options.story.roster) : { lines: parsed.memory, rejected: [] };
+  const claims = lineOptions.clean ? (await import("./claimLines")).attributeClaims(parsed.memory, window, options.story.roster) : { lines: parsed.memory, rejected: [] };
   const lines = resolveReadLines(parsed.facts.map((fact) => attributed(fact, window)),
     claims.lines.map((line) => attributed(castMemory(line, options.story.roster), window)), memoryParts.rows);
   const audit: SharedReadAudit = {
