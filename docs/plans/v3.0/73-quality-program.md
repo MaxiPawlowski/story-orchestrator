@@ -248,3 +248,15 @@ Branch `v3.0-73-b` (worktree `C:\dev\so-73-b`), 2026-11-29, Claude. Scripts only
   - Note: the wrapper's local stream showed the other slot's run while this one waited for a slot; read the box run log by id.
 - Live gate: not run (no lane while the owner plays). Owed: a lane session where a gate fires, then the Record tab shows "Why the story
   moved" with leaves and quotes, `so-journal export` has the `transition-audit` row, and `so-ui assert-player-clean` passes.
+
+## W-A live measurement (2026-11-29, Claude, owner playtest after install)
+- First turns on master with `sidePass.judgeLanes` on: plugin `/status` lanes path served 13, background 23, wait p50 0 ms,
+  p95 1 ms for both lanes; adaptive factor 1, no busy answers. Yet the turn's director call took 12.8 s and scene 9.3 s
+  (journal `latencyMs`, measured from the page's send, so plugin wait + upstream).
+- So the afternoon's slow judge is upstream (TypeSafe answer time), not our queueing: plan 72 G2's queueing hypothesis does not
+  explain it at this load (W-B baseline: director p50 1.1 s, p95 10.2 s over the whole day; slow calls cluster in the afternoon).
+  The lanes still bound the path wait to one call when background bursts; their gain shows only under load.
+- Follow-ups (candidates): log upstream ms separately from plugin wait in the plugin (`X-SO-Judge-Upstream-Ms`) and in journal
+  rows; for the director, the LLM-director race already exists (`talkDecide`) — check why it did not win in 12 s (side calls
+  share GPU 0 with replies: director side model-call p50 14.9 s per W-B) and consider a path deadline (fall back to rules after
+  ~2 s) like lore's 1.5 s budget.
