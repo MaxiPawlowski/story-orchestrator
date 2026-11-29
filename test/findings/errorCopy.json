@@ -1304,6 +1304,26 @@
       "reason": "lastError kept for diagnosis; ImageChatPanel shows PLAYER_COPY.imageError"
     },
     {
+      "site": "src/image/runtime.ts#StoryImageDirector.direct",
+      "kind": 2,
+      "template": "`${error.message} (${error.detail})`",
+      "surface": "author",
+      "rawError": true,
+      "silentCatch": null,
+      "verdict": "pass",
+      "reason": "lastError keeps the image server detail for diagnosis; the player sees only the fixed ImageUnavailable line as the HUD notice"
+    },
+    {
+      "site": "src/image/serverWait.ts#reason",
+      "kind": 2,
+      "template": "error instanceof Error ? error.message : String(error)",
+      "surface": "author",
+      "rawError": true,
+      "silentCatch": null,
+      "verdict": "pass",
+      "reason": "ImageUnavailable.detail: logged and kept in lastError; the player line is the fixed IMAGE_UNAVAILABLE / IMAGE_TIMED_OUT copy"
+    },
+    {
       "site": "src/runtime/copilotProvisioning.ts#applyProvisioning",
       "kind": 2,
       "template": "error instanceof Error ? error.message : \"Provisioning failed\"",

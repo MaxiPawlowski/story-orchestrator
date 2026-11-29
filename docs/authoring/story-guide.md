@@ -15,8 +15,10 @@ A story is a graph of beats (checkpoints) joined by exits (transitions). Each ex
 After each reply the reading model reads the recent chat and proposes changes to the qualities, each backed by a quoted line. The changes are applied at the next turn boundary, after a reply has finished. Then the exits of the active beat are checked; when one opens, the story moves to the next beat and that beat's effects run (lore switches on, the cast changes, a background appears, a character speaks). One exit fires per turn.
 
 The story bar reports setup progress while the scene's cast is saved together, and elapsed time when a model call
-takes more than ten seconds. Pending illustration and character work has a placeholder above the input. Slow
-action buttons stay busy until their work finishes; these indicators need no story fields.
+takes more than ten seconds. Pending illustration and character work shows in that one status chip ("Waiting for
+the image server…" while ComfyUI starts or the GPU is busy); a picture whose image server cannot be reached gives up
+after three minutes (ten while waiting for the GPU) and the chip says so for a few seconds. Slow action buttons stay
+busy until their work finishes; these indicators need no story fields.
 
 Beside the chat (no story fields): the story bar above the input names the scene (the beat's `player_name`, else the open chapter, else the story title), shows tension as five dots and a word, and on its right at most one status chip and the story sheet button. The chip says what reading is waiting on when the story knows ("waiting for a character" while a character's inner beat holds the read); a read still running after two minutes reads "catching up…" and the chip opens the story card with Try again, which checks on the running read and never starts a second one. The scene opens the story card above it: where you are, the status line (Try again or Settings when there is something to do), what you notice, one button per story sheet page and Story window. In Author view the card also holds the notes level for this chat.
 

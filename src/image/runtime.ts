@@ -33,6 +33,7 @@ import { pinnedTags, visualMembers, withVisualScene } from "./visualPlan";
 import { brokerSettled, withDirectorRetry } from "./directorRetry";
 import { discoverWaking } from "../sprites/builder/comfyWake";
 import { NEVER_ABORTS } from "@utils/signals";
+import { ImageUnavailable, imageServerWait, LEASE_DEADLINE_MS, WAKE_DEADLINE_MS } from "./serverWait";
 const workflowKit = () => import("./workflowRender");
 const qwenKit = () => import("./autoSceneHost");
 const visualBridge = () => import("../sprites/packs/bridgeHost").then((kit) => kit.visualBridge());
@@ -292,7 +293,7 @@ export class StoryImageDirector {
     } finally { run.release(); }
   }
 
-  async plan(request: ImageRequest, args: ImageArgs = {}, signal: AbortSignal = NEVER_ABORTS): Promise<ImagePlan> {
+  async plan(request: ImageRequest, args: ImageArgs = {}, signal: AbortSignal = NEVER_ABORTS, waiting: (on: boolean) => void = () => undefined): Promise<ImagePlan> {
     const chat = imageChat();
     if (!chat) throw new Error("Open a chat before generating an image.");
     if (!chat.groupId) throw new Error("Open a group chat before generating story illustrations.");
@@ -317,7 +318,9 @@ export class StoryImageDirector {
     }
     let route = resolveImageRoute(settings, request.purpose, args, this.override());
     if (settings.backend === "comfy") {
-      const resolved = resolveCheckpointFile(route.checkpoint.file, route.family.id, (await discoverWaking(signal)).checkpoints);
+      waiting(true);
+      const discovery = await imageServerWait(signal, WAKE_DEADLINE_MS, discoverWaking, true).finally(() => waiting(false));
+      const resolved = resolveCheckpointFile(route.checkpoint.file, route.family.id, discovery.checkpoints);
       if (!resolved.ok) throw new Error(`No image was drawn. ${resolutionProblem(request.purpose, resolved)} under Picture types.`);
       route = withCheckpointFile(route, resolved.file);
       route = { ...route, allowed: [resolved.file] };
@@ -426,8 +429,9 @@ export class StoryImageDirector {
   async direct(request: ImageRequest, args: ImageArgs = {}, cueKey?: string): Promise<string> {
     const run = beginRun(this.manager.getOwnership());
     const busy = busyWork.begin("image", imageChat()?.id ?? null);
+    let notice: string | undefined;
     try {
-      const plan = await this.plan(request, args, run.signal);
+      const plan = await this.plan(request, args, run.signal, busy.waiting);
       if (!run.stillOwns()) throw new Error("The story changed while the image was being planned.");
       const qwen = plan.renderRoute === "qwen";
       const count = cueKey || qwen ? 1 : plan.route.candidates;
@@ -436,7 +440,8 @@ export class StoryImageDirector {
       const candidates = await this.queue.enqueue(`${plan.route.purpose} · ${qwen ? "Qwen references" : plan.route.checkpoint.label}`, async (signal) => {
         if (qwen) return [await (await qwenKit()).renderAutomaticQwen(this.manager, plan, signal, run, this.seed(plan, 0, args.seed))];
         const started = Date.now();
-        const reservation = await this.reserveOutsideTurns(gpuRequest, signal);
+        busy.waiting(true);
+        const reservation = await imageServerWait(signal, LEASE_DEADLINE_MS, (bounded) => this.reserveOutsideTurns(gpuRequest, bounded)).finally(() => busy.waiting(false));
         const waitedMs = Date.now() - started;
         try {
           const images: ImageCandidate[] = [];
@@ -489,9 +494,10 @@ export class StoryImageDirector {
       this.notify();
       return candidate.path;
     } catch (error) {
-      this.lastError = error instanceof Error ? error.message : String(error);
+      this.lastError = error instanceof ImageUnavailable ? `${error.message} (${error.detail})` : error instanceof Error ? error.message : String(error);
+      if (error instanceof ImageUnavailable) { notice = error.message; log.warn(error.detail); }
       this.notify();
       throw error;
-    } finally { busy.end(); run.release(); }
+    } finally { busy.end(notice); run.release(); }
   }
 }

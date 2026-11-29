@@ -11,7 +11,6 @@ import { IconButton } from "@components/ui/IconButton";
 import type { HudCardActions } from "./HudCard";
 
 const HudCard = lazyRetry(() => import("./HudCard"));
-const MediaPending = lazyRetry(() => import("../MediaPending"));
 
 export interface HudSheetControl {
   open: boolean;
@@ -69,7 +68,6 @@ export const HudStrip = ({ snapshot, onOpenStory, onOpenSettings, card, sheet }:
   };
   return (
     <>
-      {snapshot.busy?.some((job) => job.kind === "image" || job.kind === "sprite") && <Lazy fallback={null}><MediaPending jobs={snapshot.busy} /></Lazy>}
       {card && open && (
         <Lazy fallback={null}>
           <HudCard snapshot={snapshot} {...card} onOpenSettings={card.onOpenSettings ?? onOpenSettings} onMore={onOpenStory} onClose={close} />
