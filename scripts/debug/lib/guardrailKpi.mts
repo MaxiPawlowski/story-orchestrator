@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { FeedbackReport } from './feedbackKpi.mts';
+import type { ParticipationReport } from './participation.mts';
 
 export const KPI_SCHEMA = 'so-kpi/1';
 
@@ -62,6 +63,7 @@ export interface KpiReport {
   modelCalls: Record<string, LatencyRow>;
   flags?: string[];
   feedback?: FeedbackReport | null;
+  participation?: ParticipationReport | null;
 }
 
 export function percentile(values: number[], share: number): number | null {
