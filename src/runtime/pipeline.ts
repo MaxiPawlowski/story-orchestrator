@@ -1,6 +1,6 @@
 import type { ExtractionHealth } from "@extraction/index";
 import type { BusyJob } from "./busy";
-import { FAILED_REPLY_CHIP, failedReplyNow, failedReplyText, type FailedReply } from "./failedReplyState";
+import { failedReplyStatus } from "./failedReplyState";
 
 export const busyText = (jobs: readonly BusyJob[], now = Date.now()): string | null => {
   const setup = jobs.find((job) => job.kind === "setup");
@@ -53,17 +53,8 @@ export interface PipelineStatus {
   chip?: string;
 }
 
-export type FailedReplyStatus = Pick<FailedReply, "members" | "errored" | "removed">;
-
-const failedReplyDetail = (failed: FailedReplyStatus): string =>
-  `${failed.errored ? "the reply's stream ended in a backend error" : "the reply came back with no text and no thought"}; `
-  + `${failed.removed ? "its empty message was removed" : "no story turn counted"}`;
-
-export const withFailedReply = (status: PipelineStatus, failed: FailedReplyStatus | null = failedReplyNow()): PipelineStatus =>
-  !failed || status.state === "complete" ? status : {
-    state: "error", text: failedReplyText(failed.members, failed.errored), chip: FAILED_REPLY_CHIP, needsSetup: false, nextAction: null, retryable: true,
-    detail: failedReplyDetail(failed),
-  };
+export const withFailedReply = (status: PipelineStatus, failed: PipelineStatus | null = failedReplyStatus()): PipelineStatus =>
+  (!failed || status.state === "complete" ? status : failed);
 
 export const HUD_COPY = {
   open: "Open the story card",

@@ -44,19 +44,6 @@ export function swipeForNewReply(messageId: number, row: unknown): Promise<Write
     .then(() => wrote(), () => couldNot("SillyTavern could not swipe the reply"));
 }
 
-export async function removeLastReply(row: unknown): Promise<WriteResult> {
-  const context = getContext() as unknown as { chat?: unknown[]; deleteLastMessage?: () => Promise<void> } | undefined;
-  const chat = context?.chat;
-  if (typeof context?.deleteLastMessage !== "function") return couldNot("SillyTavern cannot delete the last message from an extension");
-  if (!Array.isArray(chat) || chat.length === 0 || chat[chat.length - 1] !== row) return couldNot("the reply is no longer the last message");
-  try {
-    await context.deleteLastMessage();
-  } catch {
-    return couldNot("SillyTavern could not delete the reply");
-  }
-  return chat[chat.length - 1] === row ? couldNot("the reply is still the last message") : wrote();
-}
-
 export function readReasoningTags(): string[] {
   const reasoning = getContext()?.powerUserSettings?.reasoning;
   if (!isRecord(reasoning)) return [];

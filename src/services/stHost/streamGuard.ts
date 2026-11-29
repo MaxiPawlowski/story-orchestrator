@@ -16,9 +16,6 @@ export interface StopReadableStream {
 export const userStoppedStream = (stream: StopReadableStream | null | undefined, messageId: number): boolean =>
   Boolean(stream && stream.messageId === messageId && stream.isFinished && !stream.isStopped && stream.abortController?.signal?.aborted === true);
 
-export const failedStream = (stream: StopReadableStream | null | undefined, messageId: number): boolean =>
-  Boolean(stream && stream.messageId === messageId && stream.isStopped && !stream.isFinished);
-
 export interface StreamGuardDeps {
   processor: () => GuardedStream | null;
   chatId: () => string;

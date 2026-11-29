@@ -5,7 +5,7 @@ import { subscribeToHostEvent, subscribeToHostEventFirst, subscribeToHostEvents 
 import { draftHold, NO_BOX_READ_TYPES } from "./draftHold";
 import { groupChatsModule, scriptModule } from "./modules";
 import { startVoice } from "./voiceStart";
-import { failedStream, guardStreamToChat, userStoppedStream, watchChatMove, type GuardedStream, type StreamGuard } from "./streamGuard";
+import { guardStreamToChat, userStoppedStream, watchChatMove, type GuardedStream, type StreamGuard } from "./streamGuard";
 
 export function isHostGenerating(): boolean {
   return Boolean(scriptModule.isGenerating());
@@ -20,8 +20,6 @@ export function stopHostGeneration(): WriteResult<{ stopped: boolean }> {
 }
 
 export const isUserStoppedReply = (messageId: number): boolean => userStoppedStream(scriptModule.streamingProcessor ?? null, messageId);
-
-export const isFailedStreamReply = (messageId: number): boolean => failedStream(scriptModule.streamingProcessor ?? null, messageId);
 
 export function guardHostStream(chatId: string): StreamGuard {
   return guardStreamToChat(chatId, {

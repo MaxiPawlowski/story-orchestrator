@@ -1140,6 +1140,8 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 71/F1 commit guard (`commitGuard`, Windows default on): BUILT — branch v3.0-pt-crash; commitGuard.test.mjs; live owed
   - 71/F2 automatic text-server restart after a crash (3 per 10 min): BUILT — branch v3.0-pt-crash; broker.test.mjs; live owed
   - 71/F3 failed reply is not a turn (blank row removed, player line, Try again): BUILT — branch v3.0-pt-crash; failedReply tests; live owed
+  - 71/F4 start-only discovery lease + background lease deferral (no text eviction by probes/depth): BUILT — branch v3.0-pt-crash; leasePurpose.test.mjs; live owed
+  - 71/F4 media `/discover` intermittent 400 (page side): NOT BUILT — reported only, 71 §Fix 4
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56
@@ -1328,7 +1330,8 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 59/D2 Sol rating: CPU — PASS recorded only on unmerged v3.0-sol-ratings; merge the record — 43a7eca33
 - v3.0 68/remote gates parity: CPU — Vast gates vs a local run — 68 §Vast
 
-### GPU (local model or rented box) (97)
+### GPU (local model or rented box) (98)
+- v3.0 71/F4 live: discovery wake and backdrop depth during a round never swap text (controller.log has no no-model swap-text): GPU — 71 §Owed runs
 - v3.0 71/F1 owner controller restart with commitGuard + image play session (no bad_alloc, reply wait around images): GPU/OWNER — 71 §Owed runs
 - v3.0 71/F1 controller regression list base + reclaim + member cache + max sets: GPU — 71 §Owed runs
 - v3.0 71/F2 crash recovery on a lane controller (kill, restart, give up after 3): GPU — 71 §Owed runs

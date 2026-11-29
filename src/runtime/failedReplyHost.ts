@@ -1,6 +1,7 @@
-import { getContext, isFailedStreamReply, isHostGenerating, readReasoningTags, removeLastReply, startGroupVoice } from "@services/STAPI";
+import { getContext, isHostGenerating, readReasoningTags, startGroupVoice } from "@services/STAPI";
+import { isFailedStreamReply, removeLastReply } from "@services/stHost/failedReply";
 import { residueTags } from "./emptyReply";
-import { FailedReplyRecovery } from "./failedReply";
+import { FailedReplyRecovery, failedPipelineStatus } from "./failedReply";
 import { readFailedReplyWith, retryFailedReplyWith } from "./failedReplyState";
 import { runtimeManager } from "./runtimeManager";
 import { publishSpikeDebug } from "./spikeDebug";
@@ -22,7 +23,7 @@ export function startFailedReplyRecovery(bridge: TurnBridge, chainPending: () =>
     tags: () => residueTags(readReasoningTags()),
   });
   bridge.setFailedReplySeam({ claims: (messageId, type) => recovery.claims(messageId, type), playerSent: () => recovery.clear() });
-  const unread = readFailedReplyWith(() => recovery.current());
+  const unread = readFailedReplyWith(() => { const failed = recovery.current(); return failed ? failedPipelineStatus(failed) : null; });
   const unretry = retryFailedReplyWith(() => recovery.retry());
   const unpublish = publishSpikeDebug({ failedReply: { current: () => recovery.current(), settled: () => recovery.settled() } });
   return () => {

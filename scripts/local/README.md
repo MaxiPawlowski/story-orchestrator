@@ -255,6 +255,10 @@ floor, so the owner's preset and groups stay as they were.
   measured 4.2 GB of commit) + cache growth + reserve; short beside awake text, the image puts text to sleep first
   (`image start:` log line), and an image-cache release that would have to start ComfyUI skips it (`mode: not-running`).
   `comfy.lastCommitRefusal` on `/status`.
+- Lease purpose (plan v3.0 71 F4): `startOnly: true` only starts ComfyUI (commit-guarded) and answers `{ lease: null, brokered:
+  false, started: true }`, never touching text (the page's ComfyUI discovery wake). `background: true` is deferred with a
+  retryable "waits for the text model to go idle" while it would unload text that answered within `backgroundTextIdleMs`
+  (60000) or has queued work (`lease text-busy` in the log); the backdrop depth render uses it.
 - Crash recovery (plan v3.0 71): an unexpected text-server exit is restarted automatically, at most `crashRestarts` (3)
   times per `crashRestartWindowMs` (600000), after `crashRestartBackoffMs` (5000) doubling up to `crashRestartMaxBackoffMs`
   (60000), each logged as `text crash:`. Text requests and image leases that arrive meanwhile wait for the restart instead of

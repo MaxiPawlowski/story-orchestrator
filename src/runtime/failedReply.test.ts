@@ -1,6 +1,6 @@
 import { couldNot, wrote } from "@utils/writeResult";
-import { FAILED_REPLY_KEPT, FAILED_REPLY_REMOVED, FailedReplyRecovery, isBlankReply, type FailedReplyDeps } from "./failedReply";
-import { FAILED_REPLY_CHIP, failedReplyNow, failedReplyText, readFailedReplyWith, retryFailedReplyWith, retryPipeline } from "./failedReplyState";
+import { FAILED_REPLY_CHIP, FAILED_REPLY_KEPT, FAILED_REPLY_REMOVED, FailedReplyRecovery, failedPipelineStatus, failedReplyText, isBlankReply, type FailedReplyDeps } from "./failedReply";
+import { failedReplyStatus, readFailedReplyWith, retryFailedReplyWith, retryPipeline } from "./failedReplyState";
 import { derivePipelineStatus, statusSentence, withFailedReply } from "./pipeline";
 import { mintToken, tokenMatches, type RunContext, type RunOwnership } from "./runToken";
 import type { ExtractionRuntimeState } from "./types";
@@ -155,13 +155,13 @@ describe("FailedReplyRecovery", () => {
 describe("failed reply status", () => {
   it("says it in one player line with a retry, over the calm status, never over an ended story", () => {
     const base = derivePipelineStatus(idleExtraction());
-    const status = withFailedReply(base, { members: ["Kayla"], errored: true, removed: true });
+    const status = withFailedReply(base, failedPipelineStatus({ members: ["Kayla"], errored: true, removed: true }));
     expect(status).toMatchObject({ state: "error", retryable: true, nextAction: null, chip: FAILED_REPLY_CHIP });
     expect(statusSentence(status)).toBe("Kayla's reply did not arrive: the text model stopped answering. Try again asks for it.");
     expect(withFailedReply(base, null)).toBe(base);
     expect(withFailedReply(base)).toBe(base);
     const ended = derivePipelineStatus(idleExtraction(), undefined, null, true);
-    expect(withFailedReply(ended, { members: [], errored: false, removed: false })).toBe(ended);
+    expect(withFailedReply(ended, failedPipelineStatus({ members: [], errored: false, removed: false }))).toBe(ended);
   });
 
   it("routes Try again to the failed reply while one is shown, else to the read retry", async () => {
@@ -169,7 +169,7 @@ describe("failed reply status", () => {
     const retries: string[] = [];
     const unretry = retryFailedReplyWith(async () => { retries.push("reply"); });
     await retryPipeline(async () => { reads.push("read"); });
-    let shown: ReturnType<typeof failedReplyNow> = { chatId: "c", members: ["Kayla"], messageIds: [1], errored: true, removed: true, at: 0 };
+    let shown: ReturnType<typeof failedReplyStatus> = failedPipelineStatus({ members: ["Kayla"], errored: true, removed: true });
     const unread = readFailedReplyWith(() => shown);
     await retryPipeline(async () => { reads.push("read"); });
     shown = null;

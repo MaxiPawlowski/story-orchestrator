@@ -2,7 +2,29 @@ import { isRecord } from "@utils/guards";
 import type { WriteResult } from "@utils/writeResult";
 import { REASONING_RESIDUE_TAGS, RECOVERABLE_REPLY_TYPES, visibleReplyText } from "./emptyReply";
 import { beginRun, type RunOwnership } from "./runToken";
-import type { FailedReply } from "./failedReplyState";
+import type { PipelineStatus } from "./pipeline";
+
+export const FAILED_REPLY_CHIP = "a reply did not arrive";
+
+export const failedReplyText = (members: readonly string[], errored: boolean): string => {
+  const who = members.length === 0 ? "A reply" : members.length === 1 ? `${members[0]}'s reply` : `Replies from ${members.slice(0, -1).join(", ")} and ${members[members.length - 1]}`;
+  return `${who} did not arrive: ${errored ? "the text model stopped answering" : "it came back with no text"}. Try again asks for ${members.length > 1 ? "them" : "it"}.`;
+};
+
+export interface FailedReply {
+  chatId: string;
+  members: string[];
+  messageIds: number[];
+  errored: boolean;
+  removed: boolean;
+  at: number;
+}
+
+export const failedPipelineStatus = (failed: Pick<FailedReply, "members" | "errored" | "removed">): PipelineStatus => ({
+  state: "error", text: failedReplyText(failed.members, failed.errored), chip: FAILED_REPLY_CHIP, needsSetup: false, nextAction: null, retryable: true,
+  detail: `${failed.errored ? "the reply's stream ended in a backend error" : "the reply came back with no text and no thought"}; `
+    + `${failed.removed ? "its empty message was removed" : "no story turn counted"}`,
+});
 
 export const FAILED_REPLY_REMOVED = "A reply did not arrive, its empty message was removed";
 export const FAILED_REPLY_KEPT = "A reply did not arrive, its empty message was left in place";
@@ -126,13 +148,13 @@ export class FailedReplyRecovery {
     }
     if (this.failure !== failure || !run.stillOwns()) return;
     const who = failure.members.join(", ") || "a member";
-    const cause = failure.errored ? "the text model stopped answering" : "it came back with no text";
+    const what = failure.errored ? "the text model stopped answering" : "it came back with no text";
     if (removed > 0) {
       this.failure = { ...failure, removed: true };
-      this.deps.journal(FAILED_REPLY_REMOVED, `${who}: ${cause}; ${removed} empty message${removed === 1 ? "" : "s"} removed, no story turn counted`);
+      this.deps.journal(FAILED_REPLY_REMOVED, `${who}: ${what}; ${removed} empty message${removed === 1 ? "" : "s"} removed, no story turn counted`);
       this.deps.changed();
     } else {
-      this.deps.journal(FAILED_REPLY_KEPT, `${who}: ${cause}; another message followed it, so it stays, and no story turn counted`);
+      this.deps.journal(FAILED_REPLY_KEPT, `${who}: ${what}; another message followed it, so it stays, and no story turn counted`);
     }
   }
 }

@@ -67,18 +67,33 @@ Asked by: owner/Claude playtest report 2026-11-29. Built by: Claude.
   (script.js:3820-3831), so a 409 became an empty member message that committed a boundary.
 - `runtime/failedReply.ts` (lazy, through `failedReplyHost.ts`): a member reply with no text and no thought, of a recoverable type,
   in the story's chat, is claimed by `TurnBridge` before the thought-only path: no boundary. Once ST is idle the trailing claimed
-  blank rows are removed (`stHost/chatMessages.ts` `removeLastReply`, only while each is the last message); a blank that another
-  reply followed stays, still without a turn. One journal line either way. `isFailedStreamReply` (`streamGuard.ts` `failedStream`:
+  blank rows are removed (`stHost/failedReply.ts` `removeLastReply`, only while each is the last message); a blank that another
+  reply followed stays, still without a turn. One journal line either way. `isFailedStreamReply` (`stHost/failedReply.ts` `failedStream`:
   the processor stopped without finishing) tells a backend error from an empty generation.
-- Player line: `pipeline.ts` `withFailedReply` (applied in `derivePipelineStatus`): state `error`, "<Name>'s reply did not arrive:
+- Player line: the lazy chunk registers a status reader (`failedReplyState.ts`), applied in `derivePipelineStatus` (`withFailedReply`): state `error`, "<Name>'s reply did not arrive:
   the text model stopped answering. Try again asks for it.", HUD chip "a reply did not arrive", retry button. Try again
   (`failedReplyState.ts` `retryPipeline`, HUD card and Play) starts each failed member's voice again (`startGroupVoice`); the
   player's next line also clears it. Read retries keep their old route when no failed reply is shown.
 
+### Fix 4: probes and background images never unload loaded text (controller + page)
+- Coordinator finding, same session (controller.log): `04:36:04 lease swap-text [no-model comfy-discovery]` evicted the loaded
+  text model mid-round (released after 7 s), and earlier `[no-model backdrop-depth-dav2-vitl 1024x585]: swap-text, held 20 s`.
+- Cause: both are no-model leases, so the broker sized them at `defaultImageMiB` (12000) and swapped text. `comfy-discovery`
+  (`sprites/builder/comfyWake.ts` `leaseWake`) only wants ComfyUI started after `/discover` failed; it renders nothing.
+- `startOnly` lease (decision Claude 2026-11-29): `arbiter.reserve` only starts ComfyUI (commit-guarded) and answers
+  `{ lease: null, brokered: false, started: true }`; no residency change, text never unloaded. A refused start keeps text and is
+  logged `start-only lease`. The page's discovery wake sends `startOnly: true`.
+- `background` lease: the backdrop depth render sends `background: true`. When it would unload text (no retain, no stream) and
+  text answered within `backgroundTextIdleMs` (60000) or has work queued, the broker defers it (`lease text-busy`, retryable
+  "waits for the text model to go idle"); the page's lease wait retries it on the 20 s step (`utils/leaseWait.ts`
+  `LEASE_TEXT_BUSY`). Foreground pictures (scene illustrations) keep their old fairness rules.
+- Page-side remainder (reported, not changed): `story-orchestrator-media` `/discover` answering 400 sometimes is what sends the page
+  to the wake path; not investigated here.
+
 ### Tests
-- node:test: `server-plugin/story-orchestrator-gpu/broker/commitGuard.test.mjs` (7), `broker.test.mjs` crash test rewritten
+- node:test: `broker/leasePurpose.test.mjs` (4), start-only arbiter test in `broker.test.mjs`; `server-plugin/story-orchestrator-gpu/broker/commitGuard.test.mjs` (7), `broker.test.mjs` crash test rewritten
   (restart twice, then give up, Automatic resets).
-- jest: `runtime/failedReply.test.ts`, `runtime/turnBridgeFailedReply.review.test.ts`; `typedResults.test.ts` reads list;
+- jest: `utils/leaseWait.test.ts` (deferred background retry), `runtime/failedReply.test.ts`, `runtime/turnBridgeFailedReply.review.test.ts`; `typedResults.test.ts` reads list;
   `test/findings/ownership-sites.json` rows for `FailedReplyRecovery.sweep` (checked) and `.retry` (local).
 
 ### Gate record
@@ -87,7 +102,10 @@ Asked by: owner/Claude playtest report 2026-11-29. Built by: Claude.
   `scripts/local` controllerStop, lightSleepAdmission, maxFollowups, cacheSpillDrop, modes: 39/39. jest on failedReply,
   turnBridgeFailedReply, turnBridgeEmptyReply, emptyReply, pipeline, typedResults, ownership/architecture/codeHealth/lazyHarness
   guards: green.
-- Full gates: Vast remote-only run, see below.
+- Full gates: Vast remote-only run `20261129T043025-db0oa9` RED: main bundle over 1,300,000 B (the failed-reply class and stHost
+  helpers sat in the main entry) and the errorCopy inventory (a `cause` template, a bare catch). Fixed: the class, its copy and
+  the host helpers moved to the lazy `failedReplyHost` chunk (`stHost/failedReply.ts`, imported only there); main holds only the
+  status reader and retry hook (`failedReplyState.ts`). Rerun below.
 - Controller regression list (`research/feature-impact-controller.md`): every row needs a model lane or the GPU; none ran (owner
   and Claude playtesting on the 3090). Owed, listed under Owed runs.
 
@@ -99,6 +117,8 @@ Asked by: owner/Claude playtest report 2026-11-29. Built by: Claude.
   ten minutes give up with the reason.
 - GPU: failed reply live gate on a lane, real generation: make the text server refuse mid-round (manual unload) -> blank rows
   removed, HUD chip and line, no boundary, Try again replies and commits once; our own deletion causes no rollback notice.
+- GPU: F4 live, a round with backdrop depth on and ComfyUI stopped: no `swap-text` for `comfy-discovery` or a depth lease while
+  text answers; depth runs once text has been idle 60 s.
 - GPU: commit before sleep / during a full sleep / after the wake (llama-server private bytes): confirms the sleep returns the GPU
   charge and the wake re-charges it (the wake check assumes both), and rules out a commit leak across sleep/wake.
 
