@@ -64,7 +64,6 @@ export function inputPaths(target: string) {
   return { journal, payloads, chat };
 }
 
-export async function kpiReport(target: string, { payloads = true, byFeature = false } = {}): Promise<KpiReport & { composition?: CompositionReport }> {
 export function readChatRows(path: string): Array<Record<string, any>> {
   return readFileSync(path, 'utf-8').split(/\r?\n/).flatMap((line) => {
     try {
@@ -75,19 +74,18 @@ export function readChatRows(path: string): Array<Record<string, any>> {
   });
 }
 
-export async function kpiReport(target: string, { payloads = true, byFeature = false, chat = null as string | null } = {}): Promise<KpiReport> {
+export async function kpiReport(target: string, { payloads = true, byFeature = false, chat = null as string | null } = {}): Promise<KpiReport & { composition?: CompositionReport }> {
   const paths = inputPaths(target);
   if (!existsSync(paths.journal)) throw new Error(`no journal at ${paths.journal}`);
   const load = loadJournal(paths.journal);
   const rows = load.rows.filter((row) => row.value && !row.value.unparsed).map((row) => row.value);
   const payloadRows = payloads && paths.payloads ? await readPayloadRows(paths.payloads) : [];
   const routes = payloadRows.length ? replyRoutes(payloadRows) : new Map<string, string>();
+  const chatPath = chat ?? paths.chat;
   return {
     ...guardrailKpis(rows, routes),
     feedback: feedbackKpis(rows, { byFeature }),
     ...(payloadRows.length ? { composition: compositionReport(payloadRows) } : {}),
-  const chatPath = chat ?? paths.chat;
-  const routes = payloads && paths.payloads ? replyRoutes(await readPayloadRows(paths.payloads)) : new Map<string, string>();
     participation: chatPath ? participation(readChatRows(chatPath), rows) : null,
     source: { journal: paths.journal, total: load.total, unique: load.unique, duplicates: load.duplicates, malformed: load.malformed, payloads: payloads ? paths.payloads : null },
   };
