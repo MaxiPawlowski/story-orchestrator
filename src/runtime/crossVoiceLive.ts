@@ -14,7 +14,7 @@ const storyChat = () => {
   return open !== null && open === runtimeManager.getLoadedChatId();
 };
 
-const journal = (summary: string, note: string) => runtimeManager.noteRecap(summary, note);
+const journal = (summary: string, note: string, messageId: number) => runtimeManager.noteRecap(summary, note, "story", messageId);
 
 export const startLiveCrossVoice = (): (() => void) => {
   const stopVoice = replyRepairs.add("cross-voice", crossVoicePass({

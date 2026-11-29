@@ -36,7 +36,9 @@ export const FIXED_SENTENCES = [
   'A step in it that skips ahead in time or moves the party somewhere new waits until {{user}} chooses it.',
   'Do not narrate {{user}}\'s own words or decisions.',
   'If nothing new is happening, hand the scene back to {{user}} in one short beat; never fill it with weather, silence or atmosphere.',
-  'These characters speak and act for themselves on their own turns; never write their words or choices:',
+  "write the world: the place, the people nobody else plays, and what happens because of the player's action.",
+  'are played separately and answer on their own turns right after you, so leave their words, gestures and decisions to them; at most say where they are.',
+  'End your reply once the world has answered.',
   'Voice anyone else the scene needs, and when the story already names someone who fits, use them rather than inventing a stranger.',
   ...SHARED_CLAUSES,
 ];

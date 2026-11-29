@@ -2,7 +2,8 @@ import { fakeHosts } from "../../../test/support/fakeHosts";
 import { plantedModel } from "../../../test/support/modelCall";
 import { EPISTEMIC_INJECTION_KEY } from "@constants/defaults";
 import type { InnerBeat } from "@memory/index";
-import { NARRATOR_HEADER, NARRATOR_NAMED_FIRST, NARRATOR_SELF_VOICED } from "@memory/innerRender";
+import { INJECTION_REGISTRY } from "@constants/injectionRegistry";
+import { NARRATOR_HEADER, NARRATOR_LEAVES, NARRATOR_NAMED_FIRST, NARRATOR_WRITES } from "@memory/innerRender";
 import { loadInnerRender } from "@memory/index";
 import { MemoryCoordinator } from "./memoryCoordinator";
 import { mintToken, tokenMatches, type RunContext, type RunOwnership, type RunToken } from "../runToken";
@@ -297,13 +298,18 @@ describe("narrator view (v2.6 plan 06 D, block-scoped privacy)", () => {
     expect(block()).not.toContain("collect the old debt");
   });
 
-  it("T1-2: the narrator is told which enabled members voice themselves, and to use a named character before inventing one (msgs 22, 28)", () => {
+  it("T1-2, plan 71 C6 v2: the drafted narrator's last system line says what it writes and which enabled members answer on their own turns", () => {
+    const tail = () => prompts.get(INJECTION_REGISTRY.narratorVoices.key) ?? "";
     const { coordinator } = harness({ disabled: ["ponticius.png"] });
     coordinator.updateInjection();
+    expect(tail()).toBe("");
     coordinator.onMemberDrafted(2);
-    expect(block()).toContain(`${NARRATOR_SELF_VOICED} Arin.`);
-    expect(block()).toContain(NARRATOR_NAMED_FIRST);
+    expect(tail()).toBe(`DM Narrator, ${NARRATOR_WRITES} Arin ${NARRATOR_LEAVES} ${NARRATOR_NAMED_FIRST} End your reply once the world has answered.`);
+    expect(block()).not.toContain(NARRATOR_LEAVES);
     coordinator.onMemberDrafted(0);
-    expect(block()).not.toContain(NARRATOR_SELF_VOICED);
+    expect(tail()).toBe("");
+    coordinator.onMemberDrafted(2);
+    coordinator.withholdPrivateKnowledge();
+    expect(tail()).toBe("");
   });
 });

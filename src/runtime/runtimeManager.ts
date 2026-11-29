@@ -88,7 +88,10 @@ export class RuntimeManager extends SettingsDelegates {
   });
   onEpochChanged(listener: () => void) { return this.owner.onChanged(listener); }
   invalidateRuns() { this.extractionHold = false; this.awayRecap.dismissUnless(String(getContext().chatId ?? "")); this.owner.bump(); }
-  noteRecap(summary: string, detail: string, kind: JournalRecordKind = "story") { this.journal.record(kind, summary, this.journalContext(), detail); this.extras.journal = this.journal.getRecords(); }
+  noteRecap(summary: string, detail: string, kind: JournalRecordKind = "story", messageId?: number) {
+    this.journal.record(kind, summary, { ...this.journalContext(), ...(messageId === undefined ? {} : { messageId }) }, detail);
+    this.extras.journal = this.journal.getRecords();
+  }
   private readonly effects: EffectsApplier;
   private readonly listeners = new Set<() => void>();
   private readonly snapshotCache = new SnapshotCache<RuntimeSnapshot>(() => this.getSnapshot(Boolean(this.loaded) && this.loadedChatId !== String(getContext().chatId ?? "")));

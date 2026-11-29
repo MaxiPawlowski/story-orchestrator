@@ -24,7 +24,7 @@ export interface CrossVoiceTrim {
 
 export const CROSS_VOICE_MIN_KEPT = 40;
 
-const SPEECH_VERBS = ["said|says|asked|asks|replied|replies|answered|answers|whispered|whispers|muttered|mutters|murmured|murmurs|called|calls",
+export const SPEECH_VERBS = ["said|says|asked|asks|replied|replies|answered|answers|whispered|whispers|muttered|mutters|murmured|murmurs|called|calls",
   "shouted|shouts|added|adds|snapped|snaps|growled|growls|laughed|laughs|sighed|sighs|continued|continues|offered|offers|insisted|insists|retorted|retorts",
   "reported|reports|barked|barks|roared|roars|bellowed|bellows|yelled|yells|cried|cries|hissed|hisses|rasped|rasps|warned|warns|ordered|orders"].join("|");
 
@@ -41,9 +41,11 @@ export const partyNames = (name: string, aliases: readonly string[] = []): strin
   return [...new Set([full, ...aliases.map((alias) => alias.trim()), ...words].filter((value) => value.length >= 2))];
 };
 
-interface Compiled {
+export interface CompiledParty {
   party: VoiceParty;
   header: RegExp;
+  lead: RegExp;
+  mention: RegExp;
   quoted: RegExp;
   leading: RegExp;
   voiced: RegExp;
@@ -51,12 +53,14 @@ interface Compiled {
 
 const alternation = (names: readonly string[]) => [...names].sort((a, b) => b.length - a.length).map((name) => escapePattern(name).replace(/ /g, "\\s+")).join("|");
 
-const compile = (party: VoiceParty, self: ReadonlySet<string>): Compiled | null => {
+const compile = (party: VoiceParty, self: ReadonlySet<string>): CompiledParty | null => {
   const names = party.names.filter((name) => !self.has(name.toLowerCase()));
   if (!names.length) return null;
   const who = `(?:${alternation(names)})`;
   return {
     party,
+    mention: new RegExp(`(?<![\\p{L}\\p{N}])${who}(?![\\p{L}\\p{N}])`, "gu"),
+    lead: new RegExp(`^${who}(?![\\p{L}\\p{N}])`, "u"),
     header: new RegExp(`^[ \\t>*_~\\[(]*${who}(?![\\p{L}\\p{N}])[ \\t*_\\])]*:(?!\\/)`, "mu"),
     quoted: new RegExp(`[,.!?\\u2026\\u2014\\u2013-][*_]*["\\u201D][*_]*[ \\t]+${who}[ \\t]+(?:${SPEECH_VERBS})(?![\\p{L}])`, "u"),
     leading: new RegExp(`(?<![\\p{L}\\p{N}])${who}[ \\t]+(?:${SPEECH_VERBS})[,:]?[ \\t]*[*_]*["\\u201C]`, "u"),
@@ -64,9 +68,9 @@ const compile = (party: VoiceParty, self: ReadonlySet<string>): Compiled | null 
   };
 };
 
-const compileAll = (self: readonly string[], others: readonly VoiceParty[]): Compiled[] => {
+export const compileParties = (self: readonly string[], others: readonly VoiceParty[]): CompiledParty[] => {
   const own = new Set(self.flatMap((name) => partyNames(name)).map((name) => name.toLowerCase()));
-  return others.map((party) => compile(party, own)).filter((entry): entry is Compiled => entry !== null);
+  return others.map((party) => compile(party, own)).filter((entry): entry is CompiledParty => entry !== null);
 };
 
 const firstMatch = (pattern: RegExp, text: string): number => {
@@ -77,7 +81,7 @@ const firstMatch = (pattern: RegExp, text: string): number => {
 export const crossVoiceHits = (text: string, self: readonly string[], others: readonly VoiceParty[]): CrossVoiceHit[] => {
   const plain = text.replace(/\r\n/g, "\n");
   const hits: CrossVoiceHit[] = [];
-  for (const entry of compileAll(self, others)) {
+  for (const entry of compileParties(self, others)) {
     const header = firstMatch(entry.header, plain);
     if (header >= 0) hits.push({ kind: "header", party: entry.party.id, player: entry.party.player === true, at: header });
     const said = [firstMatch(entry.quoted, plain), firstMatch(entry.leading, plain)].filter((at) => at >= 0);
@@ -125,22 +129,128 @@ export const trimCrossVoice = (text: string, self: readonly string[], others: re
 
 const QUOTE = /["\u201C\u201D]/u;
 
-const speaksIn = (line: string, entry: Compiled) => QUOTE.test(line) && (entry.quoted.test(line) || entry.leading.test(line) || entry.voiced.test(line));
+const neighbour = (lines: readonly string[], index: number, step: number): number => {
+  let at = index + step;
+  while (at >= 0 && at < lines.length && !lines[at].trim()) at += step;
+  return at;
+};
 
-export const trimSaidLines = (text: string, self: readonly string[], others: readonly VoiceParty[], minKept: number = CROSS_VOICE_MIN_KEPT): CrossVoiceTrim | null => {
-  const plain = text.replace(/\r\n/g, "\n");
-  const compiled = compileAll(self, others);
-  if (!compiled.length) return null;
-  let hit: CrossVoiceHit | null = null;
-  let at = 0;
-  const kept: string[] = [];
-  for (const line of plain.split("\n")) {
-    const entry = compiled.find((candidate) => speaksIn(line, candidate));
-    if (entry) hit ??= { kind: "said", party: entry.party.id, player: entry.party.player === true, at };
-    else kept.push(line);
-    at += line.length + 1;
+const sameBeat = (lines: readonly string[], voiced: readonly VoicedLine[], drop: Set<number>) => {
+  const queue = [...drop];
+  for (let index = queue.shift(); index !== undefined; index = queue.shift()) {
+    const party = voiced.find((entry) => entry.line === index)?.party;
+    for (const step of [-1, 1]) {
+      const next = neighbour(lines, index, step);
+      const entry = voiced.find((candidate) => candidate.line === next);
+      if (!entry || entry.quote || entry.party !== party || drop.has(next)) continue;
+      drop.add(next);
+      queue.push(next);
+    }
   }
-  if (!hit) return null;
-  const rest = kept.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+};
+
+export const NAMED_SHAPES: ReadonlySet<VoicingShape> = new Set(["named"]);
+
+export const QUOTE_SHAPES: ReadonlySet<VoicingShape> = new Set(["named", "led", "pronoun", "carried"]);
+
+export const trimSaidLines = (
+  text: string, self: readonly string[], others: readonly VoiceParty[], shapes: ReadonlySet<VoicingShape> = NAMED_SHAPES, minKept: number = CROSS_VOICE_MIN_KEPT,
+): CrossVoiceTrim | null => {
+  const plain = text.replace(/\r\n/g, "\n");
+  const voiced = replyVoicing(plain, self, others).lines;
+  const quoted = voiced.filter((entry) => entry.quote && shapes.has(entry.shape));
+  if (!quoted.length) return null;
+  const lines = plain.split("\n");
+  const drop = new Set(quoted.map((entry) => entry.line));
+  sameBeat(lines, voiced, drop);
+  const first = quoted[0];
+  const at = lines.slice(0, first.line).reduce((sum, line) => sum + line.length + 1, 0);
+  const hit: CrossVoiceHit = { kind: "said", party: first.party, player: others.some((party) => party.id === first.party && party.player === true), at };
+  const rest = lines.filter((_, index) => !drop.has(index)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   return visibleLength(rest) < minKept ? null : { text: rest, hit, removed: plain.length - rest.length, cut: "said" };
+};
+
+export type VoicingShape = "header" | "named" | "led" | "pronoun" | "carried" | "action";
+
+export interface VoicedLine {
+  line: number;
+  party: string;
+  shape: VoicingShape;
+  quote: boolean;
+}
+
+export interface ReplyVoicing {
+  lines: VoicedLine[];
+  quoted: string[];
+  acted: string[];
+}
+
+const LEAD = /^[ \t>*_~]*["“]?[ \t*_]*(\p{Lu}[\p{L}'’-]*)/u;
+const QUOTE_FIRST = /^[ \t>*_~]*["“]/u;
+const PRONOUN_LEAD = /^[ \t>*_~]*(?:He|She|They)(?![\p{L}])/u;
+const PRONOUN_VERBS = `${SPEECH_VERBS}|speaks|spoke|chuckles|chuckled|snorts|snorted|grins|grinned`;
+const PRONOUN_SAID = new RegExp(`(?<![\\p{L}])(?:(?:he|she|they)[ \\t]+(?:${PRONOUN_VERBS})|(?:his|her|their)[ \\t]+(?:voice|tone|words))(?![\\p{L}])`, "iu");
+const OTHER_SPEAKER = `(?:(?:[Yy]ou|I)[ \\t]+\\p{L}+|(?:\\p{Lu}[\\p{L}'\\u2019-]+|(?:a|an|the)[ \\t]+\\p{L}+)[ \\t]+(?:${SPEECH_VERBS})(?![\\p{L}]))`;
+const OTHER_SAID = new RegExp(`["\\u201D](?![\\p{L}\\p{N}])[^"\\u201C]*?${OTHER_SPEAKER}`, "u");
+
+const ownHeader = (self: readonly string[]): RegExp | null => {
+  const names = self.map((name) => name.trim()).filter(Boolean).map((name) => escapePattern(name).replace(/ /g, "\\s+"));
+  return names.length ? new RegExp(`^[ \\t>*_~]*(?:${names.join("|")})[ \\t*_]*:[ \\t]*`, "u") : null;
+};
+
+const leadsWith = (line: string, entry: CompiledParty): boolean => {
+  const lead = LEAD.exec(line);
+  return lead ? entry.lead.test(line.slice(lead.index + lead[0].length - lead[1].length)) : false;
+};
+
+const lastMentioned = (line: string, compiled: readonly CompiledParty[]): string | null => {
+  const quoteAt = line.search(QUOTE);
+  const before = quoteAt > 0 ? line.slice(0, quoteAt) : line;
+  let best: { id: string; at: number } | null = null;
+  for (const entry of compiled) {
+    for (const match of before.matchAll(entry.mention)) if (!best || match.index > best.at) best = { id: entry.party.id, at: match.index };
+  }
+  return best?.id ?? null;
+};
+
+const visible = (line: string) => line.replace(/[\s*_~>"“”]/gu, "").length > 0;
+
+export const replyVoicing = (text: string, self: readonly string[], others: readonly VoiceParty[]): ReplyVoicing => {
+  const compiled = compileParties(self, others);
+  const own = ownHeader(self);
+  const ownSaid = compile({ id: "self", names: self.flatMap((name) => partyNames(name)) }, new Set());
+  const lines = text.replace(/\r\n/g, "\n").split("\n").map((line) => (own ? line.replace(own, "") : line));
+  const found: VoicedLine[] = [];
+  let subject: string | null = null;
+  lines.forEach((line, index) => {
+    if (!visible(line)) return;
+    const quote = QUOTE.test(line);
+    if (quote && ownSaid && (ownSaid.quoted.test(line) || ownSaid.leading.test(line))) {
+      subject = null;
+      return;
+    }
+    const header = compiled.find((entry) => entry.header.test(line));
+    const named = quote ? compiled.find((entry) => entry.quoted.test(line) || entry.leading.test(line) || entry.voiced.test(line)) : undefined;
+    const led = compiled.find((entry) => leadsWith(line, entry));
+    const hit = header ?? named ?? led;
+    if (hit) {
+      subject = hit.party.id;
+      found.push({ line: index, party: hit.party.id, shape: header ? "header" : named ? "named" : quote ? "led" : "action", quote });
+      return;
+    }
+    if (quote && OTHER_SAID.test(line)) {
+      subject = null;
+      return;
+    }
+    const pronoun = PRONOUN_LEAD.test(line) || (quote && PRONOUN_SAID.test(line));
+    const quoteFirst = QUOTE_FIRST.test(line);
+    const mentioned = quoteFirst ? null : lastMentioned(line, compiled);
+    const who = mentioned ?? subject;
+    if (quote && who && pronoun) found.push({ line: index, party: who, shape: "pronoun", quote });
+    else if (!quote && who && PRONOUN_LEAD.test(line)) found.push({ line: index, party: who, shape: "action", quote });
+    else if (quote && subject && quoteFirst) found.push({ line: index, party: subject, shape: "carried", quote });
+    subject = mentioned ?? (pronoun || quoteFirst ? subject : null);
+  });
+  const parties = (pick: (entry: VoicedLine) => boolean) => [...new Set(found.filter(pick).map((entry) => entry.party))];
+  return { lines: found, quoted: parties((entry) => entry.quote), acted: parties((entry) => !entry.quote) };
 };

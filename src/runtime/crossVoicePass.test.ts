@@ -15,13 +15,14 @@ const BODY = "*Mara checks the rope twice and ties it off at the post, then look
 const harness = (reply: CrossVoiceReply | null, overrides: Partial<CrossVoiceDeps> = {}) => {
   const writes: Array<{ messageId: number; mes: string; reasoning: string }> = [];
   const journal: Array<[string, string]> = [];
+  const ids: number[] = [];
   const pass = crossVoicePass({
     enabled: () => true, storyChat: () => true, story: () => story, player: () => "Max", read: () => reply,
     write: (messageId, text) => { writes.push({ messageId, ...text }); return { ok: true }; },
-    journal: (summary, note) => { journal.push([summary, note]); },
+    journal: (summary, note, messageId) => { journal.push([summary, note]); ids.push(messageId); },
     ...overrides,
   });
-  return { pass, writes, journal };
+  return { pass, writes, journal, ids };
 };
 
 describe("cross-voice trim pass", () => {
@@ -107,5 +108,40 @@ describe("cross-voice said lines (playtest C6)", () => {
     pass(5);
     expect(writes).toEqual([{ messageId: 5, mes: narration, reasoning: "" }]);
     expect(journal.map(([summary]) => summary)).toEqual([CROSS_VOICE_TRIMMED, CROSS_VOICE_SAID_TRIMMED]);
+  });
+});
+
+describe("cross-voice said lines, measured shapes (plan 71 C6 v2)", () => {
+  const narrated = parseStoryOrThrow({
+    id: "dock2", title: "Dock", description: "",
+    qualities: [{ key: "done", type: "bool", source: "extractor", rubric: "Done?" }],
+    checkpoints: [{ id: "a", name: "A", objective: "", type: "anchor", start: true }],
+    transitions: [],
+    roster: [{ id: "narrator", name: "Dock Narrator", view: "omniscient" }, { id: "mara", name: "Mara" }, { id: "bram", name: "Bram Holt" }],
+  });
+  const narration = "*The wall gives way and grey dust rolls over the square while the bells keep ringing.*";
+  const after = "*The bells fall silent over the harbour as the last boat pulls away from the pier.*";
+
+  it("removes a member's quoted line with its lead-in, keeps blank lines between paragraphs and journals the reply's own message id", () => {
+    const mes = `${narration}\n\nBram leans on the rail and clears his throat.\n\n"We hold the gate," he says.\n\n${after}`;
+    const { pass, writes, journal, ids } = harness({ mes, reasoning: "", isUser: false, name: "Dock Narrator" }, { story: () => narrated, selfVoiced: () => ["bram"] });
+    pass(42);
+    expect(writes).toEqual([{ messageId: 42, mes: `${narration}\n\n${after}`, reasoning: "" }]);
+    expect(journal.map(([summary]) => summary)).toEqual([CROSS_VOICE_SAID_TRIMMED]);
+    expect(ids).toEqual([42]);
+  });
+
+  it("keeps a member's action that leads into nothing it said", () => {
+    const mes = `${narration}\nBram leans on the rail.\n${after}`;
+    const { pass, writes } = harness({ mes, reasoning: "", isUser: false, name: "Dock Narrator" }, { story: () => narrated, selfVoiced: () => ["bram"] });
+    pass(3);
+    expect(writes).toEqual([]);
+  });
+
+  it("uses the pronoun and lead shapes only in a narrator's reply", () => {
+    const mes = `${narration}\nBram leans on the rail.\n"We hold the gate," he says.\n${after}`;
+    const member = harness({ mes, reasoning: "", isUser: false, name: "Mara" }, { story: () => narrated, selfVoiced: () => ["bram"] });
+    member.pass(4);
+    expect(member.writes).toEqual([]);
   });
 });

@@ -1141,7 +1141,8 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 69/live suite x3 per arm, format ratings x3, K5 store replay for C+P/C+K4a: NOT BUILT — owed; box unreachable from 07:12 UTC 2026-11-29, ratings skipped because every arm already failed a declared line
 - 71-playtest-fixes-2026-11-29: PARTIAL — owner playtest 2026-11-29 findings, one section per branch
   - 71/C10 own name before the action (reply repair `own-name`, rides `talk.crossVoiceTrim`): BUILT — branch v3.0-pt-reply, unmerged; live real-model check owed
-  - 71/C6 narrator voices drafted members: RESEARCH — intended rule `NARRATOR_SELF_VOICED` applied, model ignored it; nothing built (freeze); candidates in 71 §C6
+  - 71/C6 narrator voices drafted members: RESEARCH — intended rule `NARRATOR_SELF_VOICED` applied, model ignored it; nothing built (freeze); candidates in 71 §C6; superseded by C6 v2
+  - 71/C6 v2 narrator voicing (measured): BUILT — branch v3.0-71-c6b, unmerged; detector `replyVoicing` + `so-voicing-score.mts`; depth-0 positive narrator line (quote-voicing 8/10 -> 1/20 replies, Sol prefers 29/30, writing score -0.5); narrator trim shapes + beat rule; journal message ids; 71 §C6 v2
   - 71/F1 commit guard (`commitGuard`, Windows default on): BUILT — branch v3.0-pt-crash; commitGuard.test.mjs; live owed
   - 71/F2 automatic text-server restart after a crash (3 per 10 min): BUILT — branch v3.0-pt-crash; broker.test.mjs; live owed
   - 71/F3 failed reply is not a turn (blank row removed, player line, Try again): BUILT — branch v3.0-pt-crash; failedReply tests; live owed

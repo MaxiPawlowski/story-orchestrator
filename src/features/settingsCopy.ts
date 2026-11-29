@@ -388,7 +388,8 @@ export const SETTING_COPY = {
     "Cut lines written for someone else",
     "When a character's reply goes on to a line headed with another character's name or yours, the reply is cut where that line begins. "
       + "A reply that opens with such a line loses only that line and the spoken lines right under it; the rest stays. "
-      + "A paragraph where the reply puts quoted words in the mouth of a cast member who is in the group and speaks on their own turn is removed too. "
+      + "A paragraph where the reply puts quoted words in the mouth of a cast member who is in the group and speaks on their own turn is removed too; "
+      + "in the narrator's reply that includes a quote right after that member's own line (Name shrugs. \"Fine,\" he says), with the line that leads into it. "
       + "A reply the cut would leave nearly empty is kept as written, and thinking is never changed. "
       + "A reply that opens with its speaker's own name just before the action, as in Name *walks in*, gets the name moved inside the action.",
   ),
