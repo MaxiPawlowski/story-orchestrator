@@ -107,7 +107,10 @@ Asked by: owner/Claude playtest report 2026-11-29. Built by: Claude.
   the host helpers moved to the lazy `failedReplyHost` chunk (`stHost/failedReply.ts`, imported only there); main holds only the
   status reader and retry hook (`failedReplyState.ts`). Rerun `20261129T044146-m7akb8` RED: typecheck (a spike-debug key the handle type does not declare) and six runtime-start suites
   (the lazy host statically imported an unmocked stHost module with top-level await). Fixed: debug handle dropped, the host loads
-  `stHost/failedReply` with a caught dynamic import. Rerun below.
+  `stHost/failedReply` with a caught dynamic import.
+- Vast run `20261129T044957-ahegfn` on `d25f24f1e`: all green (build, test:replay, typecheck, typecheck:test, lint, test:release,
+  debug:typecheck, test, test-storybook:ci). SKIPPED on the box: test:debug, test:plugin (`--remote-only --skip`, owner rule: no
+  gates on the PC); their changed files ran locally instead: gpu broker suite 292/292 after F4, scripts/local 39/39.
 - Controller regression list (`research/feature-impact-controller.md`): every row needs a model lane or the GPU; none ran (owner
   and Claude playtesting on the 3090). Owed, listed under Owed runs.
 
