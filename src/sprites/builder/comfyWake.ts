@@ -22,7 +22,8 @@ export async function discoverAwake(deps: ComfyWakeDeps, signal: AbortSignal): P
     }
     try { return await deps.discover(signal); } catch (error) {
       signal.throwIfAborted();
-      if (held.refusal === "memory") throw new ImageUnavailable(IMAGE_NO_MEMORY, `ComfyUI did not answer (${reason(first)}); the GPU controller refused to start it beside the loaded text model for lack of memory.`);
+      const noMemory = `ComfyUI did not answer (${reason(first)}); the GPU controller refused to start it beside the loaded text model for lack of memory.`;
+      if (held.refusal === "memory") throw new ImageUnavailable(IMAGE_NO_MEMORY, noMemory);
       throw new Error(held.brokered
         ? `ComfyUI did not answer (${reason(first)}), and still did not answer after the GPU controller was asked to start it (${reason(error)}). ${START_COMFY_HINT}`
         : `ComfyUI did not answer (${reason(error)}), and the GPU broker let the request through without starting it `
