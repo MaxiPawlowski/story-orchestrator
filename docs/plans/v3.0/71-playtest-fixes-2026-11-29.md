@@ -571,3 +571,13 @@ Notes:
 
 - Box (Vast 62882574): controller restarted 11:13Z on `/root/so-llama/build/b11888-so6gp/bin/llama-server` (so6 + `so-reasoning-budget-b11888.patch`). Live playtest turns on the owner ST through the tunnel: the narrator reply at budget 400 ended its thought with the forced "Time to write the reply." at ~1,586 chars; replies coherent over 8 turns (C30 also verified live after the install).
 - PC: source `C:/dev/tools/src/llama.cpp-b11888-so6` branch `so-r7` (so6 + the patch), incremental build into `C:/dev/tools/build/b11888-so6` (log `b11888-so7.log`, EXIT 0), binary dir `C:/dev/tools/llama-b11888-so7-cu128` (CUDA DLLs hardlinked from so6). Controller `binary` moved from so3 to so7 (backup `config.before-so7-2026-11-29.json`). Not loaded yet on the PC: commit memory still refuses a local load until the pagefile change (registry, 30-38 GB) applies at the next reboot. so3 -> so7 also brings the so4-so6 changes (all off by default: light sleep, spill, timing switches). First local load = the live check; roll back by restoring the config backup.
+
+## Campaign combat branch merged, pin bumped (2026-11-29, Claude)
+
+- Campaign `pt-combat-checks` (C13 departure leaf on the three edges into the road, C25 public checks on Act I's first two fights and
+  yielding scene-break lines) merged to campaign master `883898e` with one gate fix (`scripts/gate/run.py` runs esbuild through `env`
+  off Windows). C27/C36 not addressed by it.
+- `check_all.sh --no-cache` ALL GREEN on the Vast box (Python 3.12 venv, llama-tokenize built from the box llama tree, Artemis GGUF),
+  against plugin `ece0b332d`; not run on the PC. Box copy in `/root/campcheck` (0700).
+- Pin `scripts/debug/adolion-fresh.pin.json`, `test/sessions/charters.json`, `14-cards.md` moved 150c15d -> 883898e; story index rebuilt.
+- The running playtest chat keeps its pinned copy; the owner library and groups take the new stories at reinstall.
