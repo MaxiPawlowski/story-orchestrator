@@ -2,6 +2,7 @@ import { sceneBackground, type Checkpoint, type EntryValue, type NormalizedStory
 import { applyBackground } from "@services/STAPI";
 import { couldNot, type WriteResult } from "@utils/writeResult";
 import { holdsBackground } from "./castEffect";
+import type { EffectLedgerRow } from "./effectTypes";
 import type { RunGuard } from "./runToken";
 
 export type SceneValues = Readonly<Record<string, PrimitiveValue>>;
@@ -16,12 +17,16 @@ export interface SceneBackgroundInput {
   entry: EntryValue;
   run?: Pick<RunGuard, "stillOwns">;
   read: () => Record<string, unknown> | null;
+  rows: readonly EffectLedgerRow[];
   ledger: (change: { before: Record<string, unknown> | null; after: { name: string } }, apply: () => Promise<WriteResult<object>>) => Promise<WriteResult<object>>;
 }
 
+const lastWritten = (rows: readonly EffectLedgerRow[]): unknown => [...rows].reverse().find((row) => row.effect === "background")?.after?.name;
+
 export const applySceneBackground = async (input: SceneBackgroundInput): Promise<void> => {
   const name = sceneBackground(input.story, input.checkpoint, input.values, input.entry)?.name;
-  const before = name ? input.read() : null;
-  if (!name || holdsBackground(before, name)) return;
+  if (!name || (input.run && lastWritten(input.rows) === name)) return;
+  const before = input.read();
+  if (holdsBackground(before, name)) return;
   await input.ledger({ before, after: { name } }, async () => (input.run?.stillOwns() === false ? couldNot(SCENE_MOVED) : applyBackground(name)));
 };

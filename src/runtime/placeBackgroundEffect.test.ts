@@ -69,6 +69,17 @@ describe("place backgrounds at the host edge (playtest C23)", () => {
     })]);
   });
 
+  it("a boundary that does not change the place leaves a background switched by hand alone", async () => {
+    const effects = applier({ known: true, value: "road" });
+    const state = extras();
+    await effects.sceneBackground(story, story.checkpointById.travel, state, { location: "forest" }, scope(4, 9), owned);
+    host.background = "chosen by hand.jpg";
+    await effects.sceneBackground(story, story.checkpointById.travel, state, { location: "forest" }, scope(5, 11), owned);
+    expect(host.calls).toEqual(["forest path.jpg"]);
+    await effects.sceneBackground(story, story.checkpointById.travel, state, { location: "road" }, scope(6, 13), owned);
+    expect(host.calls).toEqual(["forest path.jpg", "wagons.jpg"]);
+  });
+
   it("walking back to where the beat began brings the beat's own background back", async () => {
     host.background = "forest path.jpg";
     await applier({ known: true, value: "road" }).sceneBackground(story, story.checkpointById.travel, extras(), { location: "road" }, scope(6, 13), owned);

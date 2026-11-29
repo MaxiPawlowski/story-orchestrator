@@ -271,7 +271,7 @@ export class EffectsApplier {
 
   sceneBackground(story: NormalizedStory, checkpoint: Checkpoint, extras: RuntimeExtras, values: SceneValues, scope: EffectScope, run?: Pick<RunGuard, "stillOwns">) {
     return applySceneBackground({ story, checkpoint, values, run, entry: this.deps.placeEntry?.() ?? { known: false }, read: () => this.reads().read({ kind: "background" }),
-      ledger: (change, apply) => this.withLedger(extras, { effect: "background", target: { kind: "background" }, ...change, ...scope }, apply) });
+      rows: extras.effects.ledger, ledger: (change, apply) => this.withLedger(extras, { effect: "background", target: { kind: "background" }, ...change, ...scope }, apply) });
   }
 
   private async applyExtension(extension: EffectExtension, input: EffectExtensionInput, extras: RuntimeExtras, scope: EffectScope, run: RunGuard) {
