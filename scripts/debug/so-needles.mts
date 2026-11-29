@@ -29,6 +29,8 @@ and writes every chat text only into the private run dir (default ${DEFAULT_RUNS
                                                last --keep is /hide'd while probing, so the fact can only come back
                                                through memory or lore. Payload capture (with prompt composition) is
                                                armed and drained into the run dir.
+  probe --run <dir> --corpus <dir> [--arms ...]  probe again in the run's replayed chat (open it first): a leftover probe pair is
+                                               deleted, everything unhidden, probes already recorded without error skipped
   score --run <dir> --corpus <dir>             score a run offline: retrieval recall from the kept prompts (needle term in
                                                an injected block; window arm also counts the visible planted line) and
                                                answer recall from the reply (model runs only); floors NF1-NF4
@@ -239,6 +241,16 @@ async function run(page: Page, corpus: NeedleCorpus, dir: string) {
   }
   const replayed = { ...(await ops.chat()), runtime: await ops.runtime(), plants, dropped };
   writeFileSync(join(dir, 'replay.json'), `${JSON.stringify(replayed, null, 1)}\n`);
+  const probed = await probeArms(page, corpus, dir, ops, { arms, keep, answers: String(answers), chatId: start.chatId, cursor, payloads, done: new Set() });
+  dropped += probed.dropped;
+  return finish(corpus, dir, { ...header, dropped }, payloads, page, cursor);
+}
+
+type Ops = ReturnType<typeof pageOps>;
+
+async function probeArms(page: Page, corpus: NeedleCorpus, dir: string, ops: Ops, { arms, keep, answers, chatId, cursor, payloads, done }:
+  { arms: Arm[]; keep: number; answers: string; chatId: string; cursor: { since: number; responses: number }; payloads: string; done: Set<string> }) {
+  let dropped = 0;
   const records: ProbeRecord[] = [];
   const probesFile = join(dir, 'probes.jsonl');
   for (const arm of arms) {
@@ -250,6 +262,7 @@ async function run(page: Page, corpus: NeedleCorpus, dir: string) {
     }
     try {
       for (const needle of corpus.needles) {
+        if (done.has(`${arm}:${needle.id}`)) continue;
         const probe = probeText(needle);
         await ops.settle();
         const result = await ops.probe(probe, answers === 'real' ? null : STUB_ANSWER, 600000);
@@ -263,15 +276,20 @@ async function run(page: Page, corpus: NeedleCorpus, dir: string) {
           await ops.until('the probe pair to be removed', 60000, async () => (await ops.chat()).length <= length);
         }
         await ops.settle();
-        if ((await ops.chat()).chatId !== start.chatId) throw new Error('the chat moved during probing');
+        if ((await ops.chat()).chatId !== chatId) throw new Error('the chat moved during probing');
       }
     } finally {
       if (cut !== null) await ops.slash(`/unhide 0-${cut}`);
     }
   }
-  dropped += await drainTo(page, payloads, cursor);
-  const score = scoreSuite(corpus, records, { model: answers === 'real' });
-  writeFileSync(join(dir, 'score.json'), `${JSON.stringify({ ...score, perNeedle: score.perNeedle }, null, 1)}\n`);
+  return { records, dropped };
+}
+
+async function finish(corpus: NeedleCorpus, dir: string, header: Record<string, any>, payloads: string, page: Page, cursor: { since: number; responses: number }) {
+  const dropped = (header.dropped ?? 0) + await drainTo(page, payloads, cursor);
+  const records = readPayloadFile(join(dir, 'probes.jsonl')) as ProbeRecord[];
+  const score = scoreSuite(corpus, records, { model: Boolean(header.model) });
+  writeFileSync(join(dir, 'score.json'), `${JSON.stringify(score, null, 1)}\n`);
   const composition = compositionReport(readPayloadFile(payloads));
   writeFileSync(join(dir, 'composition.json'), `${JSON.stringify(composition, null, 1)}\n`);
   writeFileSync(join(dir, 'score.md'), `${renderSuite(score)}\n${renderComposition(composition)}`);
@@ -279,6 +297,31 @@ async function run(page: Page, corpus: NeedleCorpus, dir: string) {
   console.log(renderSuite(score));
   console.log(renderComposition(composition));
   return { ok: dropped === 0 && records.every((record) => !record.error) };
+}
+
+async function probeAgain(page: Page, corpus: NeedleCorpus, dir: string) {
+  const header = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf-8'));
+  if (header.digest !== corpus.digest) throw new Error('refusing: the run was made from another corpus');
+  if (!existsSync(join(dir, 'replay.json'))) throw new Error('refusing: the run has no finished replay');
+  const replay = JSON.parse(readFileSync(join(dir, 'replay.json'), 'utf-8'));
+  const ops = pageOps(page, corpus.narrator);
+  const open = await ops.chat();
+  if (open.chatId !== replay.chatId) throw new Error(`refusing: the open chat ${open.chatId} is not the replayed chat ${replay.chatId}`);
+  await ops.settle();
+  if (open.length > replay.length) {
+    const removed = await ops.slash(`/del ${open.length - replay.length}`);
+    if (removed.isError) throw new Error('/del of a leftover probe failed');
+    await ops.until('the leftover probe to be removed', 60000, async () => (await ops.chat()).length <= replay.length);
+  }
+  await ops.slash(`/unhide 0-${replay.length - 1}`);
+  const done = new Set((readPayloadFile(join(dir, 'probes.jsonl')) as ProbeRecord[]).filter((record) => !record.error).map((record) => `${record.arm}:${record.needle}`));
+  await installStub(page);
+  await armPayloadCapture(page);
+  const payloads = join(dir, 'payloads.jsonl');
+  const cursor = { since: (await drainPayloads(page, 0)).nextIndex ?? 0, responses: (await drainResponses(page, 0)).nextIndex ?? 0 };
+  const arms = (arg('--arms', header.arms.join(',')) as string).split(',').filter((arm): arm is Arm => (ARMS as readonly string[]).includes(arm));
+  const probed = await probeArms(page, corpus, dir, ops, { arms, keep: header.keep, answers: header.answers, chatId: replay.chatId, cursor, payloads, done });
+  return finish(corpus, dir, { ...header, dropped: (header.dropped ?? 0) + probed.dropped, reprobedAt: new Date().toISOString() }, payloads, page, cursor);
 }
 
 function readPayloadFile(file: string) {
@@ -289,7 +332,7 @@ function readPayloadFile(file: string) {
 export function scoreRun(dir: string, corpus: NeedleCorpus) {
   const header = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf-8'));
   if (header.digest !== corpus.digest) throw new Error(`the run was made from corpus ${String(header.digest).slice(0, 12)}, this corpus is ${corpus.digest.slice(0, 12)}`);
-  const records = readPayloadFile(join(dir, 'probes.jsonl')) as ProbeRecord[];
+  const records = (readPayloadFile(join(dir, 'probes.jsonl')) as ProbeRecord[]).filter((record) => !record.error);
   return { score: scoreSuite(corpus, records, { model: Boolean(header.model) }), composition: compositionReport(readPayloadFile(join(dir, 'payloads.jsonl'))) };
 }
 
@@ -318,6 +361,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       writeFileSync(join(dir, 'score.md'), `${renderSuite(score)}\n${renderComposition(composition)}`);
       console.log(renderSuite(score));
       console.log(renderComposition(composition));
+    } else if (command === 'probe') {
+      const dir = resolve(arg('--run') ?? '');
+      await runCli((page) => probeAgain(page, corpus, dir));
     } else if (command === 'run') {
       const problems = checkCorpus(corpus);
       if (problems.length) throw new Error(`refusing: the corpus has ${problems.length} problem(s); run check`);
