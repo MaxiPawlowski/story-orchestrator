@@ -50,6 +50,14 @@ describe("cross-voice trim pass", () => {
     expect(journal).toEqual([[CROSS_VOICE_KEPT, expect.stringContaining("message 3")]]);
   });
 
+  it("keeps a narrator reply that opens under a member's header, by plan 42 G1's offset-0 rule (playtest C20)", () => {
+    const mes = "Bram: *Bram shifts the hammer on his shoulder and squints down the road.* \"Quiet out here. Too quiet.\"\n*The road runs on north, the trees closing in on both sides as the light goes.*";
+    const { pass, writes, journal } = harness({ mes, reasoning: "", isUser: false, name: "Dock Narrator" });
+    pass(26);
+    expect(writes).toEqual([]);
+    expect(journal).toEqual([[CROSS_VOICE_KEPT, expect.stringContaining("message 26")]]);
+  });
+
   it("does nothing when off, outside the story chat, for player messages or prose attribution", () => {
     const reply = { mes: `${BODY}\nBram: "Agreed."`, reasoning: "", isUser: false, name: "Mara" };
     for (const overrides of [{ enabled: () => false }, { storyChat: () => false }]) {
