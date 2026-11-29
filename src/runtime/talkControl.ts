@@ -362,7 +362,8 @@ export class TalkController {
     chain.expected = null;
     if (this.host.replyEmpty?.(spokenAt)) { this.endChain("empty"); return; }
     const owed = config.mode === "director" && this.pacing.owed() > 0;
-    if (!owed && (chain.endAfter || this.pacing.yielded() || (config.yieldOnQuestion && voiceAsksPlayer(this.host)))) { recordYield(this.host, chain); this.endChain("yield"); return; }
+    const leadDue = config.mode !== "scripted" && this.leadDue(control, chain, lastSpeaker);
+    if (!owed && !leadDue && (chain.endAfter || this.pacing.yielded() || (config.yieldOnQuestion && voiceAsksPlayer(this.host)))) { recordYield(this.host, chain); this.endChain("yield"); return; }
     if (chain.spokeCount >= (owed ? TALK_CHAIN_MAX_CAP : config.max)) { this.endChain("cap"); return; }
     if (this.sceneMoves(chain, config)) { this.endChain("transition"); return; }
     const run = beginRun(this.host.ownership, this.window());
@@ -378,6 +379,11 @@ export class TalkController {
     if (!candidate || this.repeats(control, config, chain, candidate.rosterId)) { this.endChain("rules"); return; }
     const voice = reaction ?? (config.mode === "director" ? this.pacing.spotlight(candidate, next.source, context) : this.pacing.plain(candidate));
     this.launch(this.pacing.address(voice, context), chain, config);
+  }
+
+  private leadDue(control: TalkControl, chain: ChainState, lastSpeaker: string | null): boolean {
+    const candidates = this.planContext(control, chain, lastSpeaker).candidates.filter((candidate) => candidate.rosterId !== chain.speakers.at(-1));
+    return this.pacing.leadOwed(candidates, control) !== null;
   }
 
   private repeats(control: TalkControl, config: TalkChainConfig, chain: ChainState, rosterId: string): boolean {

@@ -193,6 +193,11 @@ describe("playtest C37: a player action is not left without the lead", () => {
     expect(calls.triggered.slice(0, 2)).toEqual(["Mara", "Narrator"]);
   });
 
+  it("an owed lead speaks even when the addressee's reply would end the chain on a yield (owner 2026-11-29)", async () => {
+    const { calls } = await run({ control: { director: true, lead: "Narrator", profile: "opening" }, line: "Mara, watch my back. I burn the roots off the door.", history, picks: ["Mara", null] }, [["Mara", asked("Ready.")], ["Narrator"]]);
+    expect(calls.triggered.slice(0, 2)).toEqual(["Mara", "Narrator"]);
+  });
+
   it("control: a question to a member with no action leaves the end to the judge", async () => {
     const { calls } = await run({ control: { director: true, lead: "Narrator", profile: "conversation" }, line: "Mara, are you hurt?", history, picks: ["Mara", null] }, [["Mara"]]);
     expect(calls.triggered).toEqual(["Mara"]);
