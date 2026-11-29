@@ -11,6 +11,7 @@ import { attributeClaims } from "@extraction/claimLines";
 import { readMemoryParts } from "@extraction/readMemory";
 import { rosterCharacterId } from "@extraction/sharedRead";
 import { parseMemoryLine } from "@memory/parse";
+import { resolveHolder } from "@memory/rowAudience";
 import type { EpistemicEntry, MemoryEntry, ParsedMemoryLine } from "@memory/index";
 import { MemoryCoordinator } from "./coordinators/memoryCoordinator";
 import { readMemoryOf } from "./readMemoryPort";
@@ -37,11 +38,11 @@ const window = { from: 6, to: 7, messages: [
   { index: 7, messageId: 7, speaker: "Cole", text: "The ferryman says the toll doubled overnight.", isUser: false },
 ] };
 
-const claimLine = (text: string, evidence: string, holder?: string) => {
+const claimLine = (text: string, evidence: string, holder?: string, enforce = false) => {
   const raw = `MEMORY type=claim speaker="Aria" importance=2${holder ? ` character="${holder}"` : ""} entity="Kel" text="${text}" evidence="${evidence}"`;
   const parsed = parseMemoryLine(raw, { clean: true }).entry as ParsedMemoryLine;
   const [attributed] = attributeClaims([parsed], window, story.roster).lines;
-  const characterId = rosterCharacterId(story.roster, attributed.characterId);
+  const characterId = enforce ? resolveHolder(story.roster, attributed.characterId) : rosterCharacterId(story.roster, attributed.characterId);
   const { characterId: _drop, ...rest } = attributed;
   return { ...rest, ...(characterId ? { characterId } : {}) };
 };
@@ -112,7 +113,7 @@ describe("v3.0 69: a claim row adds no sink (memory.cleanContract; holder enforc
     expect(neighbours()).toMatch(PUBLIC);
   });
 
-  it("unknown holder: today the tag drops and the row is shared, so a secret claim is still held back from the kept-out member", () => {
+  it("unknown holder, read without rowAudience: the tag drops and the row is shared, so a secret claim is still held back from the kept-out member", () => {
     const unknown = claimLine("Kel carries a silver key to the old vault.", "Kel told me he carries a silver key to the old vault.", "Mystery");
     const { draft, resting, neighbours } = harness([stored("c-unknown", unknown)]);
     expect(draft("bram")).not.toMatch(SECRET);
@@ -120,7 +121,28 @@ describe("v3.0 69: a claim row adds no sink (memory.cleanContract; holder enforc
     expect(neighbours()).not.toMatch(SECRET);
   });
 
-  it.todo("after 66 S3-2 (memory.rowAudience) merges: a claim tagged character=aria reaches Aria alone in the session tier (members, resting, neighbours)");
-  it.todo("after 66 S3-2 merges: a claim with a wrong holder reaches only that holder, never the resting block or the neighbours");
-  it.todo("after 66 S3-2 merges: a claim with an unknown holder is quarantined (reaches no member), and S3-2's generated cases include claim rows");
+  it("rowAudience: a claim tagged character=aria reaches Aria alone (members, resting, neighbours)", () => {
+    const { draft, resting, neighbours } = harness([stored("c-aria", claimLine("the toll doubled overnight.", "The ferryman says the toll doubled overnight.", "aria", true))]);
+    expect(draft("aria")).toMatch(PUBLIC);
+    for (const member of ["bram", "cole"]) expect(draft(member)).not.toMatch(PUBLIC);
+    expect(resting()).not.toMatch(PUBLIC);
+    expect(neighbours()).not.toMatch(PUBLIC);
+  });
+
+  it("rowAudience: a claim with a wrong holder (card name of another member) reaches only that holder, never the resting block or the neighbours", () => {
+    const { draft, resting, neighbours } = harness([stored("c-wrong", claimLine("the toll doubled overnight.", "The ferryman says the toll doubled overnight.", "Bram", true))]);
+    expect(draft("bram")).toMatch(PUBLIC);
+    for (const member of ["aria", "cole"]) expect(draft(member)).not.toMatch(PUBLIC);
+    expect(resting()).not.toMatch(PUBLIC);
+    expect(neighbours()).not.toMatch(PUBLIC);
+  });
+
+  it("rowAudience: a claim with an unknown holder is quarantined (no member, resting block or neighbours)", () => {
+    const line = claimLine("the toll doubled overnight.", "The ferryman says the toll doubled overnight.", "Mystery", true);
+    expect(line.characterId).toBe("?Mystery");
+    const { draft, resting, neighbours } = harness([stored("c-unknown", line)]);
+    for (const member of ["aria", "bram", "cole"]) expect(draft(member)).not.toMatch(PUBLIC);
+    expect(resting()).not.toMatch(PUBLIC);
+    expect(neighbours()).not.toMatch(PUBLIC);
+  });
 });
