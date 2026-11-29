@@ -1,4 +1,5 @@
-import { getContext, isHostGenerating, readReasoningTags, startGroupVoice } from "@services/STAPI";
+import { getContext, isHostGenerating, readReasoningTags, startGroupVoice, subscribeToHostEvents } from "@services/STAPI";
+import { isRecord } from "@utils/guards";
 import { couldNot } from "@utils/writeResult";
 import { residueTags } from "./emptyReply";
 import { FailedReplyRecovery, failedPipelineStatus } from "./failedReply";
@@ -7,6 +8,7 @@ import { runtimeManager } from "./runtimeManager";
 import type { TurnBridge } from "./turnBridge";
 
 type FailedReplyHost = typeof import("@services/stHost/failedReply");
+type RefusalHost = typeof import("@services/stHost/generateRefusals");
 
 export function startFailedReplyRecovery(bridge: TurnBridge, chainPending: () => boolean): () => void {
   let host: FailedReplyHost | null = null;
@@ -26,9 +28,41 @@ export function startFailedReplyRecovery(bridge: TurnBridge, chainPending: () =>
     tags: () => residueTags(readReasoningTags()),
   });
   bridge.setFailedReplySeam({ claims: (messageId, type) => recovery.claims(messageId, type), playerSent: () => recovery.clear() });
+  let refusals: { watch: InstanceType<RefusalHost["GenerateRefusalWatch"]>; uninstall: () => void } | null = null;
+  let stopped = false;
+  void import("@services/stHost/generateRefusals").then((loaded) => {
+    if (stopped || refusals) return;
+    const watch = new loaded.GenerateRefusalWatch();
+    const installed = loaded.installGenerateRefusalWatch(watch, (member, refusal) => { recovery.refused(member, refusal); });
+    if (installed.ok) refusals = { watch, uninstall: installed.uninstall };
+  }, () => undefined);
+  let drafted: string | null = null;
+  let loud = false;
+  const offArm = subscribeToHostEvents([
+    {
+      eventName: "GROUP_MEMBER_DRAFTED",
+      handler: (id: unknown) => {
+        const chid = Array.isArray(id) ? id[0] : id;
+        const name = typeof chid === "number" && Number.isInteger(chid) ? (getContext().characters ?? [])[chid]?.name : undefined;
+        drafted = typeof name === "string" && name ? name : null;
+      },
+    },
+    { eventName: "GENERATION_STARTED", handler: (type: unknown, _params: unknown, dryRun: unknown) => { loud = dryRun !== true && typeof type === "string" && type !== "quiet"; } },
+    {
+      eventName: "GENERATE_AFTER_DATA",
+      handler: (payload: unknown, dryRun: unknown) => {
+        if (dryRun === true || !loud || !refusals || !isRecord(payload)) return;
+        refusals.watch.arm(drafted, typeof payload.prompt === "string" ? payload.prompt : null);
+      },
+    },
+  ]);
   const unread = readFailedReplyWith(() => { const failed = recovery.current(); return failed ? failedPipelineStatus(failed) : null; });
   const unretry = retryFailedReplyWith(() => recovery.retry());
   return () => {
+    stopped = true;
+    offArm();
+    refusals?.uninstall();
+    refusals = null;
     bridge.setFailedReplySeam(null);
     unread();
     unretry();

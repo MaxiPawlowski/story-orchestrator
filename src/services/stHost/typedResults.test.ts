@@ -31,6 +31,7 @@ const READS: Record<string, string> = {
   userStoppedStream: "the pure predicate behind isUserStoppedReply, over a stream snapshot",
   isFailedStreamReply: "a question about ST's streaming processor: did this reply's stream end in an error",
   failedStream: "the pure predicate behind isFailedStreamReply, over a stream snapshot",
+  generateRoute: "a question about a page request: is it ST's own reply generate route (playtest C32)",
   willAddUserMessage: "a question about what ST will do with this generation",
   executeSlashCommands: "the command interface itself: its boolean IS the answer, and every write seam turns it into a typed result",
   findTextGenPreset: "a lookup, not a write",

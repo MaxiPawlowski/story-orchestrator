@@ -324,7 +324,7 @@ export class ResidencyScheduler {
                 if (Date.now() > deadline) throw new Error('The text generation did not finish before the image deadline.');
                 await new Promise((resolve) => setTimeout(resolve, 100));
             }
-            await this.startComfyFor();
+            await this.startComfyFor(body);
             const queue = await this.queue();
             if (queue.queue_running?.length || queue.queue_pending?.length) throw new Error('ComfyUI has an existing job; the controller will not interrupt it.');
             const key = typeof body.workflowKey === 'string' && body.workflowKey.length < 20000 ? body.workflowKey : null;
@@ -627,13 +627,52 @@ export class ResidencyScheduler {
         return this.activeText > 0 || this.pending.length > 0 || (Number.isFinite(this.lastTextEndAt) && now - this.lastTextEndAt < (this.config.backgroundTextIdleMs ?? 60000));
     }
 
-    async startComfyFor() {
+    async startComfyFor(body = {}) {
         try { await this.startComfy(); }
         catch (error) {
             if (error.commitShort !== true || !this.backend.status().pid) throw error;
-            this.log(`image start: ${error.message} The text server sleeps for the image first, so the picture cannot take memory the text needs.`);
+            if (body.background === true) {
+                this.log(`image start: ${error.message} Background work never puts the loaded text to sleep; text stays loaded.`);
+                throw Object.assign(new Error(`${error.message} Background image work waits; the loaded text model keeps its memory.`), { commitShort: true });
+            }
+            const plan = await this.comfySleepPlan(error);
+            if (!plan.admitted) {
+                this.log(`image start: ${error.message} Text stays loaded: ${plan.reason}.`);
+                throw Object.assign(new Error(`${error.message} The text model stays loaded: ${plan.reason}.`), { commitShort: true });
+            }
+            this.log(`image start: ${error.message} The text server sleeps for the image first (${plan.reason}), so the picture cannot take memory the text needs.`);
             await this.backend.unload({ keepCache: true });
-            await this.startComfy();
+            try { await this.startComfy(); }
+            catch (second) {
+                await this.wakeTextAfterImage(`the image server still did not start (${second.message})`);
+                throw second;
+            }
+        }
+    }
+
+    async comfySleepPlan(error) {
+        const freeMiB = error.freeMiB;
+        const startMiB = Number.isFinite(error.needMiB) ? error.needMiB - (error.growthMiB ?? 0) : NaN;
+        if (!Number.isFinite(freeMiB) || !Number.isFinite(startMiB)) return { admitted: false, reason: 'the commit reading is missing' };
+        let snapshot = null;
+        try { snapshot = await this.snapshot({ fresh: true }); } catch (failure) { this.lastError = failure.message; }
+        const plan = this.backend.textCommitPlan?.(snapshot) ?? null;
+        if (!Number.isFinite(plan?.freesMiB)) return { admitted: false, reason: 'how much commit the text frees is unknown' };
+        const afterMiB = freeMiB + plan.freesMiB;
+        const reserveMiB = this.config.reserves?.ramMiB ?? 0;
+        if (afterMiB < startMiB) return { admitted: false, reason: `about ${afterMiB} MiB of commit would be free after the text ${plan.sleeps ? 'sleeps' : 'stops'} (${plan.freesFrom} ${plan.freesMiB} MiB), short of the image server's ${startMiB} MiB` };
+        if (afterMiB < plan.returnMiB + reserveMiB) return { admitted: false, reason: `the text could not load again afterwards: about ${afterMiB} MiB of commit free, ${plan.returnMiB} + reserve ${reserveMiB} MiB needed` };
+        return { admitted: true, reason: `about ${afterMiB} MiB free after it (${plan.freesFrom} ${plan.freesMiB} MiB) covers the image server's ${startMiB} MiB and the text's way back ${plan.returnMiB} + reserve ${reserveMiB} MiB` };
+    }
+
+    async wakeTextAfterImage(reason) {
+        const name = this.backend.desiredProfile ?? this.config.defaultProfile;
+        try {
+            await this.backend.load(name, { fitTarget: null });
+            this.log(`image start: text woke again because ${reason}.`);
+        } catch (failure) {
+            this.lastError = failure.message;
+            this.log(`image start: text could not wake again after ${reason}: ${failure.message}`);
         }
     }
 

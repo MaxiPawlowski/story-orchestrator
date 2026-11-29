@@ -1,4 +1,4 @@
-import { DepthCache, MAX_FAILURES, RETRY_MS, type DepthDeps } from "./cache";
+import { DepthCache, MAX_FAILURES, MISS_MS, RETRY_MS, type DepthDeps } from "./cache";
 import { depthCacheKey, depthPath, uploadSize, DEPTH_MODEL } from "./key";
 import { farThreshold, sceneMask, skyMask } from "./mask";
 import { cameraOffset, clampStrength, easeToward, fogDensity, MAX_STRENGTH, PARALLAX, sampleUv } from "./parallax";
@@ -82,13 +82,36 @@ describe("depth cache", () => {
     expect(produced).toHaveLength(1);
   });
 
-  test("nothing is produced while production is off (images off, no media plugin); a cache hit still answers", async () => {
-    const { cache, deps, stored } = harness({ canProduce: jest.fn(async () => false) });
+  test("nothing is produced while production is off (images off, no media plugin); a map stored later is found after the miss window", async () => {
+    const { cache, deps, stored, tick } = harness({ canProduce: jest.fn(async () => false) });
     expect(await cache.request("/backgrounds/a.png", signal())).toBeNull();
     expect(deps.enqueue).not.toHaveBeenCalled();
     expect(cache.state("/backgrounds/a.png")).toBe("off");
     stored.add(depthPath(depthCacheKey(HASH)));
+    tick(MISS_MS);
     expect(await cache.request("/backgrounds/a.png", signal())).not.toBeNull();
+  });
+
+  test("a missing depth map is checked once per miss window, not on every lookup (playtest C31)", async () => {
+    const { cache, deps, tick } = harness({ canProduce: jest.fn(async () => false) });
+    await Promise.all([cache.lookup("/backgrounds/a.png", signal()), cache.lookup("/backgrounds/a.png", signal())]);
+    for (let round = 0; round < 40; round += 1) {
+      expect(await cache.lookup("/backgrounds/a.png", signal())).toBeNull();
+      expect(await cache.request("/backgrounds/a.png", signal())).toBeNull();
+    }
+    expect(deps.exists).toHaveBeenCalledTimes(1);
+    tick(MISS_MS);
+    await cache.lookup("/backgrounds/a.png", signal());
+    expect(deps.exists).toHaveBeenCalledTimes(2);
+  });
+
+  test("a depth map that lands after a miss is a hit at once, without waiting out the miss window (playtest C31)", async () => {
+    const { cache, deps } = harness();
+    expect(await cache.lookup("/backgrounds/a.png", signal())).toBeNull();
+    const made = await cache.request("/backgrounds/a.png", signal());
+    expect(made).not.toBeNull();
+    expect(await cache.lookup("/backgrounds/a.png", signal())).toEqual(made);
+    expect(deps.exists).toHaveBeenCalledTimes(1);
   });
 
   test("a failed render backs off, then gives up after the cap; a cancelled one does not count", async () => {

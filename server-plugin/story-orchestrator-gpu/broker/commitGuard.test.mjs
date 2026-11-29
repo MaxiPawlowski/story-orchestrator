@@ -104,30 +104,111 @@ test('commit guard: the text cache growth still to come is reserved only while t
     backend.child = null;
 });
 
-test('commit guard: an image server that cannot start beside awake text puts text to sleep first, then starts', async () => {
+const comfyShort = () => Object.assign(new Error('Not enough memory to start the image server: 6000 MiB of commit free, 10240 MiB needed.'), { commitShort: true, freeMiB: 6000, needMiB: 10240, growthMiB: 2304 });
+
+function startScheduler({ plan = { sleeps: true, freesMiB: 18000, freesFrom: 'learned', returnMiB: 19000 }, startsAfterSleep = true } = {}) {
+    const calls = { unloads: [], loads: [], starts: 0, lines: [] };
     let awake = true;
-    const unloads = [];
-    const lines = [];
-    let starts = 0;
-    const scheduler = new ResidencyScheduler({ config: { reserves, maxQueue: 4, queueTimeoutMs: 1000 },
-        backend: { status: () => ({ pid: awake ? 7 : null }), unload: async (options) => { unloads.push(options); awake = false; } },
+    const scheduler = new ResidencyScheduler({ config: { reserves, maxQueue: 4, queueTimeoutMs: 1000, defaultProfile: 'fast' },
+        backend: { status: () => ({ pid: awake ? 7 : null }), desiredProfile: 'fast', textCommitPlan: () => plan,
+            unload: async (options) => { calls.unloads.push(options); awake = false; },
+            load: async (name, options) => { calls.loads.push([name, options]); awake = true; } },
         snapshot: async () => null, queue: async () => ({}), freeImages: async () => ({}), saveFootprints: async () => {},
         startComfy: async () => {
-            starts += 1;
-            if (!awake) return;
-            const error = new Error('Not enough memory to start the image server: 6000 MiB of commit free, 10240 MiB needed.');
-            error.commitShort = true;
-            throw error;
+            calls.starts += 1;
+            if (!awake && startsAfterSleep) return;
+            throw awake ? comfyShort() : new Error('ComfyUI did not become ready.');
         },
-        log: (line) => lines.push(line) });
+        log: (line) => calls.lines.push(line) });
+    return { scheduler, calls, awake: () => awake };
+}
+
+test('commit guard: an image server that cannot start beside awake text puts text to sleep only when the start and the way back both fit', async () => {
+    const { scheduler, calls } = startScheduler();
     await scheduler.startComfyFor();
-    assert.equal(starts, 2);
-    assert.deepEqual(unloads, [{ keepCache: true }]);
-    assert.match(lines[0], /text server sleeps for the image first/);
-    awake = true;
+    assert.equal(calls.starts, 2);
+    assert.deepEqual(calls.unloads, [{ keepCache: true }]);
+    assert.match(calls.lines[0], /text server sleeps for the image first \(about 24000 MiB free after it \(learned 18000 MiB\) covers the image server's 7936 MiB and the text's way back 19000 \+ reserve 2048 MiB\)/);
     const other = new ResidencyScheduler({ config: { reserves, maxQueue: 4, queueTimeoutMs: 1000 },
         backend: { status: () => ({ pid: 7 }), unload: async () => { throw new Error('must not unload'); } },
         snapshot: async () => null, queue: async () => ({}), freeImages: async () => ({}), saveFootprints: async () => {},
         startComfy: async () => { throw new Error('ComfyUI did not become ready.'); } });
     await assert.rejects(other.startComfyFor(), /did not become ready/);
+});
+
+test('commit guard (playtest C32): the text is not put to sleep for an image start it could not come back from', async () => {
+    const { scheduler, calls, awake } = startScheduler({ plan: { sleeps: true, freesMiB: 5000, freesFrom: 'learned', returnMiB: 19000 } });
+    await assert.rejects(scheduler.startComfyFor(), (error) => error.commitShort === true && /The text model stays loaded: the text could not load again afterwards: about 11000 MiB of commit free, 19000 \+ reserve 2048 MiB needed/.test(error.message));
+    assert.deepEqual(calls.unloads, []);
+    assert.equal(calls.starts, 1);
+    assert.equal(awake(), true);
+    assert.match(calls.lines[0], /Text stays loaded/);
+});
+
+test('commit guard (playtest C32): an unknown text commit charge or a short start keeps the text loaded', async () => {
+    const unknown = startScheduler({ plan: { sleeps: true, freesMiB: null, freesFrom: 'gpu-held', returnMiB: 19000 } });
+    await assert.rejects(unknown.scheduler.startComfyFor(), /how much commit the text frees is unknown/);
+    assert.deepEqual(unknown.calls.unloads, []);
+    const short = startScheduler({ plan: { sleeps: true, freesMiB: 1000, freesFrom: 'gpu-held', returnMiB: 1000 } });
+    await assert.rejects(short.scheduler.startComfyFor(), /short of the image server's 7936 MiB/);
+    assert.deepEqual(short.calls.unloads, []);
+});
+
+test('commit guard (playtest C32): background image work never puts the loaded text to sleep for the image server', async () => {
+    const { scheduler, calls } = startScheduler();
+    await assert.rejects(scheduler.startComfyFor({ background: true }), /Background image work waits; the loaded text model keeps its memory/);
+    assert.deepEqual(calls.unloads, []);
+    assert.match(calls.lines[0], /Background work never puts the loaded text to sleep/);
+});
+
+test('commit guard (playtest C32): when the image server still does not start after the text slept, the text wakes at once', async () => {
+    const { scheduler, calls, awake } = startScheduler({ startsAfterSleep: false });
+    await assert.rejects(scheduler.startComfyFor(), /did not become ready/);
+    assert.deepEqual(calls.unloads, [{ keepCache: true }]);
+    assert.deepEqual(calls.loads, [['fast', { fitTarget: null }]]);
+    assert.equal(awake(), true);
+    assert.match(calls.lines.at(-1), /text woke again because the image server still did not start/);
+});
+
+test('commit guard (playtest C32): a learned load charge, not the estimate, sizes the next load, so the text can come back', async (t) => {
+    const { backend, spawned } = await guardedBackend(t, { commit: [30000, 26000] });
+    await backend.load('fast');
+    assert.equal(backend.status().commitChargeMiB['fast:load'], 21000);
+    await backend.unload();
+    await backend.load('fast');
+    assert.equal(spawned.length, 2);
+    assert.equal(cacheArg(spawned[1]), 1792);
+    const fresh = await guardedBackend(t, { commit: [26000] });
+    await assert.rejects(fresh.backend.load('fast'), (error) => error.commitShort === true && /26000 MiB of commit free/.test(error.message));
+});
+
+test('commit guard (playtest C32): a full sleep learns the commit it frees, and the wake is sized by it', async (t) => {
+    const { backend } = await guardedBackend(t);
+    const readings = [3800, 21800, 21500, 3700];
+    backend.snapshot = async () => ({ at: Date.now(), host: { availableMiB: 16000, commitFreeMiB: readings.shift() ?? 3700 }, gpus: [{ freeMiB: 24000 }], gpuProcesses: { 7: { dedicatedMiB: 19000 } } });
+    backend.fetch = async () => ({ ok: true, json: async () => ({ is_sleeping: true }) });
+    backend.child = { pid: 7 };
+    backend.profile = 'fast';
+    backend.fitTarget = null;
+    await backend.sleep();
+    assert.equal(backend.status().commitChargeMiB['fast:sleep'], 18000);
+    await backend.wake('fast', profile);
+    assert.equal(backend.status().profile, 'fast');
+    assert.equal(backend.status().commitChargeMiB['fast:wake'], 17800);
+    backend.child = null;
+});
+
+test('commit guard (playtest C32): the text commit plan reports what a sleep frees and what the way back costs', async (t) => {
+    const { backend } = await guardedBackend(t);
+    backend.config.memberCache = { ...backend.config.memberCache, keepAcrossImages: true, serverKeys: true };
+    backend.child = { pid: 7 };
+    backend.profile = 'fast';
+    const reading = { gpuProcesses: { 7: { dedicatedMiB: 19000 } } };
+    assert.deepEqual(backend.textCommitPlan(reading), { sleeps: true, freesMiB: 19000, freesFrom: 'gpu-held', returnMiB: 20500 });
+    backend.commitCharge.set('fast:sleep', 18000);
+    assert.deepEqual(backend.textCommitPlan(reading), { sleeps: true, freesMiB: 18000, freesFrom: 'learned', returnMiB: 19024 });
+    backend.sleeping = { profile: 'fast', at: 0 };
+    assert.equal(backend.textCommitPlan(reading), null);
+    backend.sleeping = null;
+    backend.child = null;
 });

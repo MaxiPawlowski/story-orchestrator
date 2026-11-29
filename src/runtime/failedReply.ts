@@ -6,10 +6,34 @@ import type { PipelineStatus } from "./pipeline";
 
 export const FAILED_REPLY_CHIP = "a reply did not arrive";
 
-export const failedReplyText = (members: readonly string[], errored: boolean): string => {
-  const who = members.length === 0 ? "A reply" : members.length === 1 ? `${members[0]}'s reply` : `Replies from ${members.slice(0, -1).join(", ")} and ${members[members.length - 1]}`;
-  return `${who} did not arrive: ${errored ? "the text model stopped answering" : "it came back with no text"}. Try again asks for ${members.length > 1 ? "them" : "it"}.`;
+export type FailedReplyCause = "stopped" | "empty" | "memory" | "refused";
+
+const CAUSE_TEXT: Record<FailedReplyCause, string> = {
+  stopped: "the text model stopped answering",
+  empty: "it came back with no text",
+  memory: "the local text model could not load because the computer is short of memory",
+  refused: "the text model could not take the request",
 };
+
+const CAUSE_DETAIL: Record<FailedReplyCause, string> = {
+  stopped: "the reply's stream ended in a backend error",
+  empty: "the reply came back with no text and no thought",
+  memory: "the reply request was refused before any text: the text model could not load (memory)",
+  refused: "the reply request was refused before any text",
+};
+
+export const failedReplyText = (members: readonly string[], errored: boolean, cause?: FailedReplyCause): string => {
+  const who = members.length === 0 ? "A reply" : members.length === 1 ? `${members[0]}'s reply` : `Replies from ${members.slice(0, -1).join(", ")} and ${members[members.length - 1]}`;
+  return `${who} did not arrive: ${CAUSE_TEXT[cause ?? (errored ? "stopped" : "empty")]}. Try again asks for ${members.length > 1 ? "them" : "it"}.`;
+};
+
+export interface ReplyRefusal {
+  status: number;
+  message: string | null;
+  kind: string | null;
+}
+
+export const refusalCause = (refusal: ReplyRefusal): FailedReplyCause => (/not enough memory|commit/i.test(refusal.message ?? "") ? "memory" : "refused");
 
 export interface FailedReply {
   chatId: string;
@@ -18,16 +42,19 @@ export interface FailedReply {
   errored: boolean;
   removed: boolean;
   at: number;
+  cause?: FailedReplyCause;
+  reason?: string | null;
 }
 
-export const failedPipelineStatus = (failed: Pick<FailedReply, "members" | "errored" | "removed">): PipelineStatus => ({
-  state: "error", text: failedReplyText(failed.members, failed.errored), chip: FAILED_REPLY_CHIP, needsSetup: false, nextAction: null, retryable: true,
-  detail: `${failed.errored ? "the reply's stream ended in a backend error" : "the reply came back with no text and no thought"}; `
-    + `${failed.removed ? "its empty message was removed" : "no story turn counted"}`,
+export const failedPipelineStatus = (failed: Pick<FailedReply, "members" | "errored" | "removed" | "cause" | "reason">): PipelineStatus => ({
+  state: "error", text: failedReplyText(failed.members, failed.errored, failed.cause), chip: FAILED_REPLY_CHIP, needsSetup: false, nextAction: null, retryable: true,
+  detail: `${CAUSE_DETAIL[failed.cause ?? (failed.errored ? "stopped" : "empty")]}; `
+    + `${failed.removed ? "its empty message was removed" : "no story turn counted"}${failed.reason ? ` (${failed.reason})` : ""}`,
 });
 
 export const FAILED_REPLY_REMOVED = "A reply did not arrive, its empty message was removed";
 export const FAILED_REPLY_KEPT = "A reply did not arrive, its empty message was left in place";
+export const FAILED_REPLY_REFUSED = "A reply did not arrive, the text model refused the request";
 export const FAILED_REPLY_WAIT_MS = 60000;
 export const FAILED_REPLY_POLL_MS = 300;
 
@@ -94,9 +121,30 @@ export class FailedReplyRecovery {
       errored: errored || (same?.errored ?? false),
       removed: false,
       at: (this.deps.now ?? Date.now)(),
+      ...(same?.cause ? { cause: same.cause, reason: same.reason ?? null } : {}),
     };
     this.deps.changed();
     this.sweeping ??= this.sweep().finally(() => { this.sweeping = null; });
+    return true;
+  }
+
+  refused(member: string | null, refusal: ReplyRefusal): boolean {
+    const chatId = this.deps.openChat();
+    if (!chatId || this.deps.storyChat() !== chatId) return false;
+    const same = this.failure?.chatId === chatId ? this.failure : null;
+    const cause = refusalCause(refusal);
+    this.failure = {
+      chatId,
+      members: [...new Set([...(same?.members ?? []), ...(member ? [member] : [])])],
+      messageIds: [...(same?.messageIds ?? [])],
+      errored: true,
+      removed: same?.removed ?? false,
+      at: (this.deps.now ?? Date.now)(),
+      cause,
+      reason: refusal.message ? `${refusal.status}: ${refusal.message}` : `HTTP ${refusal.status}`,
+    };
+    if (!same || same.cause !== cause) this.deps.journal(FAILED_REPLY_REFUSED, `${member ?? "a member"}: ${CAUSE_TEXT[cause]}; no story turn counted`);
+    this.deps.changed();
     return true;
   }
 
