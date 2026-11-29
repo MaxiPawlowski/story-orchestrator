@@ -11,7 +11,7 @@ import { droppedReadEnd } from "@extraction/readCursor";
 import { readWaitClock } from "@extraction/yieldGate";
 import type { Disposers, LiveParts } from "./types";
 import { curatorQuiet } from "../sidePassCadence";
-import { TracedScheduler } from "../tracedWork";
+import { TracedScheduler } from "./tracedScheduler";
 
 const schedulerHost = (live: LiveParts): SchedulerHost => {
   const publish = () => { if (live.scheduler) runtimeManager.setSchedulerSnapshot(readWait(live.scheduler.getSnapshot())); };
