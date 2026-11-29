@@ -1136,6 +1136,10 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 69/C `memory.cleanContract` (type decides durability, FACT out of the prompt, `claim` line kind, tail memory recap): NOT BUILT — 69 §3
   - 69/C+P expiration decides (R-perm-equivalent under the clean contract): NOT BUILT — 69 §3.1
   - 69/K4a per-pass tails (no step reminder in passes 2-3, ATTRIBUTION_RULE removed): NOT BUILT — 69 §3.5
+- 71-playtest-fixes-2026-11-29: PARTIAL — branch v3.0-pt-crash, unmerged; unit gates only, GPU rows owed
+  - 71/F1 commit guard (`commitGuard`, Windows default on): BUILT — branch v3.0-pt-crash; commitGuard.test.mjs; live owed
+  - 71/F2 automatic text-server restart after a crash (3 per 10 min): BUILT — branch v3.0-pt-crash; broker.test.mjs; live owed
+  - 71/F3 failed reply is not a turn (blank row removed, player line, Try again): BUILT — branch v3.0-pt-crash; failedReply tests; live owed
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56
@@ -1324,7 +1328,12 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 59/D2 Sol rating: CPU — PASS recorded only on unmerged v3.0-sol-ratings; merge the record — 43a7eca33
 - v3.0 68/remote gates parity: CPU — Vast gates vs a local run — 68 §Vast
 
-### GPU (local model or rented box) (92)
+### GPU (local model or rented box) (97)
+- v3.0 71/F1 owner controller restart with commitGuard + image play session (no bad_alloc, reply wait around images): GPU/OWNER — 71 §Owed runs
+- v3.0 71/F1 controller regression list base + reclaim + member cache + max sets: GPU — 71 §Owed runs
+- v3.0 71/F2 crash recovery on a lane controller (kill, restart, give up after 3): GPU — 71 §Owed runs
+- v3.0 71/F3 failed reply live gate (blank removed, chip, Try again, no boundary, no rollback notice): GPU — 71 §Owed runs
+- v3.0 71/F1 llama-server commit before/during/after a full sleep: GPU — 71 §Owed runs
 - v2.2 05/warden on ≥10 real-play Artemis replies: GPU — "still owed and come from the live gate"; no later record — 05 calibration section
 - v2.2 06/so-live-suite --judge run + miss triage: GPU — "not run: needs the plugin in ST"; no test/goldens/judge/live — 06 §As built
 - v2.2 07/llm pick mode vs Artemis + variant temperature loop risk: GPU — "Still not measured" (variants off by default) — 07 as-built
