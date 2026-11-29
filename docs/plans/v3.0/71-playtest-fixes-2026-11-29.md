@@ -1046,3 +1046,7 @@ Owner playtest chat 2026-11-29 (private evidence; counts and message numbers onl
 - Seen: the player line opened "<companion>'s right, we can't stay." and then asked a question of a stranger the narrator voices. The judge picked the narrator; 0.4 s later the chain's addressee rule ("mention") gave the turn to the companion, because any mention of a member counts as address (`narrowByMention`). The narrator never spoke and the question went unanswered.
 - Fix (`src/talk/rules.ts`): a mention followed by `'s` (possessive or "is" contraction) or by ` is` / ` was` is a member spoken of, not spoken to, and does not narrow or make an addressee. Vocatives ("X, is the bridge safe?") and action mentions ("I hand X the map", C28's "X knows the way") are unchanged.
 - Test: `talk.test.ts` "playtest C43: a member spoken of … is not addressed; the one spoken to still is" (fails on master, synthetic names).
+
+### C42/C43 merge and live (Claude 2026-11-29)
+- C42 merged e9a97e057, integrated Vast 20261129T200949-8vo38r green (test:debug/test:plugin skipped, no gates on the PC); installed (bundle 88f1c7d815a1). Live on the owner playtest: first boundary after reload wrote `compaction-aged` "messages 72-212: kept after 141 messages without an accepted summary" (20:20Z); the stuck anchor moved.
+- C43 merged 126222dea, branch Vast 20261129T201429-23qwm1 and integrated 20261129T201922-om837w green (same skips). Live owed: a player line that names a member in the third person.
