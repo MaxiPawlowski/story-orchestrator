@@ -596,3 +596,17 @@ Notes:
 - Gates: Vast run 20261129T144005-wtycuk (`node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree
   C:/dev/so-pt-said --remote-only -- --skip=test:debug,test:plugin`), all green 317 s; test:debug, test:plugin skipped (owner
   rule, no gates on the PC; no plugin or debug file touched). Live check: next playtest turns on the owner ST after install.
+
+## C36 wall breach pacing (campaign `pt-c36-wall` 8d808fe, merged as campaign master dcaddb4, Claude 2026-11-29)
+
+- Cause (journal, counts only): a cadence read latched the assault flag on evidence that never reached the wall; the breach
+  edge needed only the seeded roll plus that flag and was urgent, so the checkpoint's min_turns did not hold it; breach fired
+  two messages later with no fight played. The C25 check on the wall rolls on the same boundary and the breach gate does not
+  read it, so C25 alone did not prevent it.
+- Campaign change: breach also needs a new latching world read that the fight on the wall was played; edge no longer urgent
+  (min_turns 3 applies); the assault rubric needs the attackers at the wall; trigger cases and route walks updated (lull:
+  0 of 300 chats breach). Engine unchanged.
+- `check_all.sh --no-cache` ALL GREEN, harness 94/94, on the Vast box (`/root/campcheck`), not on the PC.
+- Pin 883898e -> dcaddb4; adventurer and Saga re-imported in their groups; the playtest chat took the update (compatible, nothing dropped).
+- C27 (scripted scene-break line mid-fight) is covered by the C25 follow-up in 883898e (scene-break lines are Narrator lines
+  that yield to a fight under way).
