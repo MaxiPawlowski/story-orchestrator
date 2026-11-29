@@ -1,7 +1,7 @@
 import type { ModelFinish } from "@services/STAPI";
 import type { ExtractionReply, ModelAsk, ModelCall } from "./modelRoute";
 import { stripReasoningBlocks } from "./parse";
-import { MEMORY_RECAP_EXPIRATION, MEMORY_RECAP_TYPE } from "@memory/cleanContract";
+import { cleanText } from "@memory/cleanContract";
 import { STEP_READ_REMINDER } from "./stepRead";
 
 export const FOCUSED_PASSES = ["deltas", "knowledge", "memory"] as const;
@@ -43,7 +43,7 @@ export const cleanPassPrompt = (prompt: string, pass: FocusedPass): string => {
   const body = at < 0 ? prompt : prompt.slice(0, at);
   const step = endsWithLines(body, [STEP_READ_REMINDER]);
   const unstepped = step ? cut(body, [STEP_READ_REMINDER]) : body;
-  const recap = [MEMORY_RECAP_TYPE, MEMORY_RECAP_EXPIRATION].find((lines) => endsWithLines(unstepped, lines));
+  const recap = [cleanText().MEMORY_RECAP_TYPE, cleanText().MEMORY_RECAP_EXPIRATION].find((lines) => endsWithLines(unstepped, lines));
   const head = recap ? cut(unstepped, recap) : unstepped;
   const tail = pass === "deltas" ? [...(step ? [STEP_READ_REMINDER] : []), CLEAN_FOCUS.deltas]
     : pass === "knowledge" ? [CLEAN_FOCUS.knowledge] : [...(recap ?? []), CLEAN_FOCUS.memory];

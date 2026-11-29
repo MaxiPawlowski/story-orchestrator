@@ -1,8 +1,7 @@
 import { READ_LAYOUT_TURNS, readLayoutRead } from "../../test/support/readLayoutFixture";
 import { HEARSAY_RULE } from "@memory/contract";
-import {
-  CLAIM_KNOWLEDGE_LINE, CLAIM_LINE_RULE, CLEAN_HEARSAY_RULE, CLEAN_NEIGHBOUR_RULE, EXPIRATION_FOR_ENTRY_TYPE, MEMORY_RECAP_EXPIRATION, MEMORY_RECAP_TYPE, claimText,
-} from "@memory/cleanContract";
+import { EXPIRATION_FOR_ENTRY_TYPE, claimText, loadCleanText } from "@memory/cleanContract";
+import { CLAIM_KNOWLEDGE_LINE, CLAIM_LINE_RULE, CLEAN_HEARSAY_RULE, CLEAN_NEIGHBOUR_RULE, MEMORY_RECAP_EXPIRATION, MEMORY_RECAP_TYPE } from "@memory/cleanContractText";
 import { neighbourSet } from "@memory/neighbours";
 import { parseMemoryLine } from "@memory/parse";
 import { FACT_ENTRY_TYPES, type MemoryEntry } from "@memory/types";
@@ -18,6 +17,8 @@ import type { ExtractionReply, ModelAsk, ModelCall } from "./modelRoute";
 import { CLAIM_AS_FACT, parseSharedReadResponse } from "./parse";
 import { readMemoryParts } from "./readMemory";
 import { STEP_READ_REMINDER } from "./stepRead";
+
+beforeAll(async () => { await loadCleanText(); });
 import type { SharedReadContract } from "./types";
 
 const CLEAN = { clean: true };
@@ -117,8 +118,12 @@ describe("v3.0 69 contract: rendered text under the switch", () => {
 });
 
 describe("v3.0 69 K4a under the clean contract: per-pass tails, arm-aware filters", () => {
-  const base = renderSharedReadPrompt(on(contractOf("0-classic-step")));
-  const head = base.slice(0, base.indexOf(MEMORY_RECAP_TYPE[0]) - 1);
+  let base = "";
+  let head = "";
+  beforeAll(() => {
+    base = renderSharedReadPrompt(on(contractOf("0-classic-step")));
+    head = base.slice(0, base.indexOf(MEMORY_RECAP_TYPE[0]) - 1);
+  });
 
   it("deltas = step reminder + its line; knowledge = its line; memory = recap + its line; the head is shared", () => {
     expect(cleanPassPrompt(base, "deltas")).toBe(`${head}\n${STEP_READ_REMINDER}\n${CLEAN_FOCUS.deltas}\nOutput:`);

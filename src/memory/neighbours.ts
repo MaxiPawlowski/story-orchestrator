@@ -1,7 +1,7 @@
 import { isEstablished } from "./conflicts";
 import { isLive } from "./provenance";
 import type { MemoryEntry, NeighbourTag } from "./types";
-import { CLEAN_NEIGHBOUR_RULE } from "./cleanContract";
+import { cleanText } from "./cleanContract";
 
 export const NEIGHBOUR_LIMIT = 12;
 export const NEIGHBOUR_TEXT_CHARS = 200;
@@ -51,7 +51,7 @@ export const NEIGHBOUR_RULE = "A MEMORY or FACT line about one of them may add s
 export function neighbourSet(entries: readonly MemoryEntry[], clean = false): NeighbourSet | null {
   if (!entries.length) return null;
   const rows = entries.map((entry, index) => ({ alias: `m${index + 1}`, id: entry.id, text: clip(entry.text) }));
-  return { rows, section: [NEIGHBOUR_HEADER, ...rows.map((row) => `[${row.alias}] ${row.text}`), clean ? CLEAN_NEIGHBOUR_RULE : NEIGHBOUR_RULE].join("\n") };
+  return { rows, section: [NEIGHBOUR_HEADER, ...rows.map((row) => `[${row.alias}] ${row.text}`), clean ? cleanText().CLEAN_NEIGHBOUR_RULE : NEIGHBOUR_RULE].join("\n") };
 }
 
 export function resolveNeighbour<T extends { neighbour?: NeighbourTag }>(line: T, rows: readonly NeighbourRow[] | null): { line: T; unknown: boolean } {

@@ -3,6 +3,9 @@ import { resolve } from "node:path";
 import { offContracts, VARIANTS } from "../../test/support/cleanContractFixture";
 import { hashContract, renderPlayerOnlyReask, renderSharedReadPrompt } from "./contract";
 import { FOCUSED_PASSES, withFocus } from "./focusedRead";
+import { loadCleanText } from "@memory/cleanContract";
+
+beforeAll(async () => { await loadCleanText(); });
 
 const GOLDEN = resolve(__dirname, "../../test/goldens/read-prompt/clean-off.json");
 

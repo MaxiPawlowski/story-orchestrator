@@ -1,6 +1,6 @@
 import { readsByStep, readsWorldEvidence, type NormalizedStory } from "@engine/index";
 import { HEARSAY_RULE, renderMemoryContractAddendum, renderMemoryContractParts } from "@memory/contract";
-import { CLEAN_HEARSAY_RULE, CLEAN_RECALL_LINE, memoryRecap } from "@memory/cleanContract";
+import { cleanText } from "@memory/cleanContract";
 import { fnv1a, stableStringify } from "@runtime/hash";
 import { STEP_READ_REMINDER } from "./stepRead";
 import { PLAYER_MARK, renderQuestion, STEP_READ_HEADER } from "./question";
@@ -81,13 +81,13 @@ export const recallLines = (deltasOnly: boolean, clean = false): string[] => [
   "1. Write only lines in the formats above, one per item: no prose, no headings, no numbering, no code fences.",
   "2. Use only listed quality keys and allowed values.",
   "3. Copy every evidence quote word for word from one transcript line.",
-  deltasOnly ? "4. If nothing changed, output NO_DELTA." : clean ? CLEAN_RECALL_LINE
+  deltasOnly ? "4. If nothing changed, output NO_DELTA." : clean ? cleanText().CLEAN_RECALL_LINE
     : "4. Write a FACT or memory line only for what the transcript shows; if nothing changed, output NO_DELTA.",
   "",
 ];
 
 const cleanFull = (contract: SharedReadContract) => contract.readTags?.clean === true && contract.deltasOnly !== true;
-const hearsayRule = (contract: SharedReadContract) => (contract.readTags?.clean ? CLEAN_HEARSAY_RULE : HEARSAY_RULE);
+const hearsayRule = (contract: SharedReadContract) => (contract.readTags?.clean ? cleanText().CLEAN_HEARSAY_RULE : HEARSAY_RULE);
 
 const readTail = (contract: SharedReadContract) => [
   ...(contract.neighbours?.length ? [...contract.neighbours, ""] : []),
@@ -98,7 +98,7 @@ const readTail = (contract: SharedReadContract) => [
   renderTranscript(contract) || "(empty)",
   "",
   ...(contract.readTags?.recall ? recallLines(contract.deltasOnly === true, contract.readTags.clean === true) : []),
-  ...(cleanFull(contract) ? memoryRecap(contract.readTags?.permanent === true) : []),
+  ...(cleanFull(contract) ? cleanText().memoryRecap(contract.readTags?.permanent === true) : []),
   ...(readsAnyStep(contract) ? [STEP_READ_REMINDER] : []),
   "Output:",
 ];

@@ -40,7 +40,7 @@ export async function loadProduct() {
     load('src/memory/index.ts'), load('src/memory/promises/state.ts'), load('src/runtime/roster.ts'), load('src/extraction/parse.ts'), load('src/extraction/scopeSources.ts'),
     load('src/memory/words.ts'), load('src/extraction/evidence.ts'),
   ]);
-  await Promise.all([load('src/engine/storyParser.ts').then((kit) => kit.loadStoryParser()), load('src/engine/validate/gameLayer.ts').then((kit) => kit.loadGameLayer())]);
+  await Promise.all([load('src/engine/storyParser.ts').then((kit) => kit.loadStoryParser()), load('src/engine/validate/gameLayer.ts').then((kit) => kit.loadGameLayer()), load('src/memory/cleanContract.ts').then((kit) => kit.loadCleanText())]);
   const storyCache = new WeakMap<object, any>();
   const parseStory = (raw: unknown) => {
     const key = raw as object;

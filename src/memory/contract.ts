@@ -1,6 +1,6 @@
 import { FACT_ENTRY_TYPES, MEMORY_EXPIRATIONS, SESSION_ENTRY_TYPES } from "./types";
 import { retryLine, type SummaryRetry } from "./summaryRetry";
-import { CLAIM_KNOWLEDGE_LINE, CLAIM_LINE_RULE, CLEAN_EXPIRATION_RULES, CLEAN_TYPE_RULES, cleanImportanceLine, cleanMemoryFormat } from "./cleanContract";
+import { cleanText } from "./cleanContract";
 
 export const PROMISE_ARC_RULE = "Promises the player makes to a cast member are tracked separately as [promised] lines: never write them as arcs.";
 
@@ -58,7 +58,7 @@ export function renderEpistemicContractSection(clean = false): string {
     INTENDS_LINE,
     "Use each name exactly as it appears in the transcript. Emit these only when the transcript establishes the knowledge — never infer.",
     PRIVATE_TELLING_RULE,
-    clean ? CLAIM_KNOWLEDGE_LINE : CLAIM_RULE,
+    clean ? cleanText().CLAIM_KNOWLEDGE_LINE : CLAIM_RULE,
   ].join("\n");
 }
 
@@ -128,13 +128,13 @@ const SCENE_LINES = ["Then report whether a scene break occurred in this window:
 
 const cleanMemoryRules = (tags: MemoryTagRules) => [
   MEMORY_TASK,
-  ...(tags.permanent ? CLEAN_EXPIRATION_RULES : CLEAN_TYPE_RULES),
-  cleanImportanceLine(tags.permanent === true),
+  ...(tags.permanent ? cleanText().CLEAN_EXPIRATION_RULES : cleanText().CLEAN_TYPE_RULES),
+  cleanText().cleanImportanceLine(tags.permanent === true),
   ENTITY_RULE,
   PRIVATE_MEMORY_RULE,
-  CLAIM_LINE_RULE,
+  cleanText().CLAIM_LINE_RULE,
   "Output additional lines in this exact format:",
-  ...cleanMemoryFormat(tags.permanent === true, tags.keys ? KEYS_FIELD : ""),
+  ...cleanText().cleanMemoryFormat(tags.permanent === true, tags.keys ? KEYS_FIELD : ""),
   ...(tags.keys ? [KEYS_RULE] : []),
   ...SCENE_LINES,
 ];
