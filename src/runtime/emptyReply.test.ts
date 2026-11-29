@@ -1,5 +1,5 @@
 import {
-  EMPTY_REPLY_ASKED, EMPTY_REPLY_LEFT, EMPTY_REPLY_NOT_ASKED, EMPTY_REPLY_PLAYER_TEXT, EmptyReplyRecovery, isThoughtOnlyReply, residueTags, settledOnReply, thoughtOnlyMessageIds, visibleReplyText,
+  EMPTY_REPLY_ASKED, EMPTY_REPLY_LEFT, EMPTY_REPLY_NOT_ASKED, EMPTY_REPLY_PLAYER_TEXT, EMPTY_REPLY_PROMOTED, EmptyReplyRecovery, isThoughtOnlyReply, residueTags, settledOnReply, thoughtOnlyMessageIds, visibleReplyText,
   type EmptyReplyDeps,
 } from "./emptyReply";
 import { composeInlineTimeline, type InlineSources } from "./inlineTimeline";
@@ -213,6 +213,107 @@ describe("EmptyReplyRecovery", () => {
     finish();
     await expect(running).resolves.toBe("asked-again");
     expect(recovery.pending()).toBe(false);
+  });
+});
+
+const drafted = [
+  "*   The traveller wants to cross tonight, so the ferryman answers and pushes off.",
+  "    *   Keep it short.",
+  "    *   *The ferryman leans on his pole, eyes narrowed against the last of the light on the water.*",
+  "    *   \"Far bank?\" *He spits over the side.* \"Nobody goes there after dark, not for any coin.\"",
+].join("\n");
+
+describe("EmptyReplyRecovery: a second empty reply whose thought drafted the reply (playtest 2026-11-29 C29)", () => {
+  interface Shown { messageId: number; reply: string; type: string }
+
+  const secondEmpty = (over: Partial<EmptyReplyDeps> = {}) => {
+    const shown: Shown[] = [];
+    const row = thought();
+    const h = harness([{ is_user: true, mes: "hello" }, row], {
+      promote: (messageId, target, reply, type) => {
+        shown.push({ messageId, reply, type });
+        (target as { mes: string }).mes = reply;
+        return wrote();
+      },
+      ...over,
+    });
+    const swipeIn = () => {
+      row.swipe_id = 1;
+      row.swipes = ["", ""];
+      row.extra = { reasoning: drafted };
+    };
+    return { h, row, shown, swipeIn };
+  };
+
+  it("shows the drafted reply once, keeps the thought, and journals it", async () => {
+    const { h, row, shown, swipeIn } = secondEmpty();
+    const recovery = new EmptyReplyRecovery(h.deps);
+    await recovery.observe(1, "normal");
+    swipeIn();
+
+    await expect(recovery.observe(1, "swipe")).resolves.toBe("promoted");
+    await expect(recovery.observe(1, "swipe")).resolves.toBeNull();
+
+    expect(shown).toEqual([{ messageId: 1, type: "swipe", reply: expect.stringMatching(/^\*The ferryman leans[^\n]*\*\n\n"Far bank\?"/) }]);
+    expect(shown[0].reply).not.toMatch(/^\s*\*\s/m);
+    expect(row.extra.reasoning).toBe(drafted);
+    expect(h.asked).toEqual([1]);
+    expect(h.journal.map(([summary]) => summary)).toEqual([EMPTY_REPLY_ASKED, EMPTY_REPLY_PROMOTED]);
+    expect(h.journal[1][1]).toContain("message 1 (Kayla)");
+    expect(recovery.records().map((record) => record.outcome)).toEqual(["asked-again", "promoted"]);
+  });
+
+  it("shows it at once while the group round goes on, so the next voice reads it", async () => {
+    const { h, shown, swipeIn } = secondEmpty();
+    const recovery = new EmptyReplyRecovery(h.deps);
+    await recovery.observe(1, "normal");
+    swipeIn();
+    h.setBusy(true);
+
+    const observed = recovery.observe(1, "swipe");
+
+    expect(shown).toHaveLength(1);
+    expect(recovery.pending()).toBe(false);
+    await expect(observed).resolves.toBe("promoted");
+  });
+
+  it("asks again first: a first empty reply with a drafted thought is swiped, not shown", async () => {
+    const { h, row, shown } = secondEmpty();
+    row.extra = { reasoning: drafted };
+    const recovery = new EmptyReplyRecovery(h.deps);
+
+    await expect(recovery.observe(1, "normal")).resolves.toBe("asked-again");
+
+    expect(shown).toEqual([]);
+    expect(h.asked).toEqual([1]);
+  });
+
+  it("leaves the reply as before when the thought holds no drafted reply, or nothing can show one", async () => {
+    const plain = secondEmpty();
+    const recovery = new EmptyReplyRecovery(plain.h.deps);
+    await recovery.observe(1, "normal");
+    plain.row.swipe_id = 1;
+    await expect(recovery.observe(1, "swipe")).resolves.toBe("left");
+    expect(plain.shown).toEqual([]);
+
+    const unwired = secondEmpty({ promote: undefined });
+    const other = new EmptyReplyRecovery(unwired.h.deps);
+    await other.observe(1, "normal");
+    unwired.swipeIn();
+    await expect(other.observe(1, "swipe")).resolves.toBe("left");
+    expect(unwired.h.journal.map(([summary]) => summary)).toEqual([EMPTY_REPLY_ASKED, EMPTY_REPLY_LEFT]);
+  });
+
+  it("says why when the write is refused, and leaves the reply for the player", async () => {
+    const refused = secondEmpty({ promote: () => couldNot("the reply is no longer in the open chat") });
+    const recovery = new EmptyReplyRecovery(refused.h.deps);
+    await recovery.observe(1, "normal");
+    refused.swipeIn();
+
+    await expect(recovery.observe(1, "swipe")).resolves.toBe("left");
+
+    expect(refused.h.journal.map(([summary]) => summary)).toEqual([EMPTY_REPLY_ASKED, EMPTY_REPLY_LEFT]);
+    expect(refused.h.journal[1][1]).toContain("no longer in the open chat");
   });
 });
 

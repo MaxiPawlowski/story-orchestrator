@@ -156,6 +156,10 @@ export class TurnBridge {
     await this.enqueueBoundary(held, false);
   }
 
+  commitRecovered(messageId: number, type: string): Promise<void> {
+    return this.onRenderedReply(type, messageId);
+  }
+
   private thoughtOnly(messageId: number): boolean {
     const chat = getContext().chat as unknown[] | undefined;
     return isThoughtOnlyReply(chat?.[messageId], this.emptyReply?.tags() ?? REASONING_RESIDUE_TAGS);

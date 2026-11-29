@@ -811,7 +811,7 @@
     },
     "src/runtime/emptyReply.ts#EmptyReplyRecovery.observe": {
       "status": "local",
-      "note": "2026-10-08 empty reply: the only write after its await is the in-memory pending counter in finally; every chat write is in recover."
+      "note": "2026-10-08 empty reply: the only write after its await is the in-memory pending counter in finally; every chat write is in recover. 2026-11-29 C29: showing the drafted reply of a second empty reply (promote) happens before any await, inside the render event that reported it."
     },
     "src/runtime/emptyReply.ts#EmptyReplyRecovery.recover": {
       "status": "checked",
