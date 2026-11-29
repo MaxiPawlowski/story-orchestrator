@@ -146,7 +146,8 @@ export class TalkPacing {
   spotlight(chosen: TalkCandidate, source: TalkDecisionSource | null, context: PlanContext): VoicePlan {
     const plan = this.plain(chosen);
     const spotlight = this.policy()?.spotlight;
-    if (!spotlight || source === "mention") return plan;
+    const ruledLead = source === "rules" && chosen.rosterId === findCandidate(context.candidates, context.control.lead)?.rosterId;
+    if (!spotlight || source === "mention" || ruledLead) return plan;
     const picked = pickQuiet(this.rows(), this.pool(context, spotlight.members).map(quiet), this.entryStart(), spotlight.quietAfter, this.host.random?.() ?? undefined);
     return picked && picked.rosterId !== chosen.rosterId ? this.spotlit(picked) : plan;
   }
