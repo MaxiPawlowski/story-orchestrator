@@ -11,6 +11,8 @@ describe("v3.0 19 round 3: playerActs", () => {
     "When we stop to rest, I check everyone's boots.",
     "I stop and listen. Is anyone following us?",
     "*draws a blade*",
+    "\"We go down now.\" I light a small flame in my palm and lead the way.",
+    "\"Stay close.\" We take the stairs.",
   ])("an action: %s", (line) => expect(playerActs(line)).toBe(true));
 
   it.each([
@@ -19,6 +21,8 @@ describe("v3.0 19 round 3: playerActs", () => {
     "All right. I'll think it over tonight.",
     "How long until sundown?",
     "\"I run,\" she said.",
+    "\"Stay close,\" I whisper.",
+    "\"Where does it lead?\" I ask the priest.",
   ])("not an action: %s", (line) => expect(playerActs(line)).toBe(false));
 });
 

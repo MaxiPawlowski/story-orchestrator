@@ -1052,3 +1052,9 @@ Owner playtest chat 2026-11-29 (private evidence; counts and message numbers onl
 - C43 merged 126222dea, branch Vast 20261129T201429-23qwm1 and integrated 20261129T201922-om837w green (same skips). Live owed: a player line that names a member in the third person.
 - C43 live (bundle 14ecc6cb1de7, 20:30Z): a player line opening "<companion>'s right about …" and asking the stranger a question. The judge's narrator pick stood (no `mention` decision for the companion); the narrator answered as the stranger, and the companion spoke later on a judge pick. Before the fix the same shape (#208) gave the turn to the companion by mention, and the question went unanswered.
 - C38 seen live again (message 216): a thought-only reply was recovered, and the owed narrator then spoke (`rules`).
+
+## C44 an action after a quoted line was not an action (playtest #235, Claude 2026-11-29)
+- Seen: the player line opened with speech, then acted ("\"…\" I light a small flame … \"…\""), gave orders and named two members. Both spoke, then the judge picked silence; the narrator never answered the action, though C37 owes it.
+- Cause: `playerActs` (`src/talk/playerActs.ts`) blanks quoted speech with a space, and its first-person pattern needs the text start or punctuation before "I/We", so "\" I light" never matched. Every action written after a quote missed the owed lead (C37) and the reaction/address paths that read `playerActs`.
+- Fix: quotes are blanked as a sentence end (". "); speech-tag verbs after a quote ("I whisper", "I ask the priest") join `NOT_ACTS`, so a line that only speaks still does not act.
+- Test: `playerActs.test.ts` two action cases after a quote (fail on master), two speech-tag cases (stay not actions).
