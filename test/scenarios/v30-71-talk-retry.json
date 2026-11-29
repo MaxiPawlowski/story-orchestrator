@@ -1,0 +1,182 @@
+{
+  "model": "any",
+  "_note": "v3.0 71 talk retry stall, real model: the text-completions route is blocked at the transport (the text server gone, as in the playtest) while the player sends a line, so talk control decides a voice (judge or rules: the director's call is blocked too) and that voice never produces a reply; the block is lifted and the player sends an empty message, a retry on the same line with the same decision key. For the failed line the group's activation strategy is set in memory to Manual (restored after), so ST drafts nobody and talk control's reconcile starts the chosen member, whose start dies at the block: the playtest shape (the chosen narrator was never drafted; its reconcile start died with the server) that arms the reconcile guard. During the retry the cards' talkativeness is set in memory (restored after): the chosen member 0, every other member 1, so ST's natural activation drafts every other member and never the chosen one, the playtest shape (each retry drafted 2-4 members, all vetoed). Talk control vetoes those drafts by the cached pick; before the fix the reconcile guard set by the failed first start then skipped the reconcile and nothing was posted (the stall); after the fix the player's own loud round clears the guard and the cached pick is started. Passes only when the first reply after the line is the chosen member's. With untouched activation ST itself drafted the chosen member, which passed on the pre-fix build too (control 2026-11-29), hence the talkativeness setup; with natural activation on the failed line ST drafted the chosen member there too, no reconcile ran, the guard was never armed and the pre-fix build passed again (control 2026-11-29 16:30Z), hence the Manual setup. No mocks.",
+  "requires": {
+    "lane": "model",
+    "group": "Group: Arin, DM Narrator",
+    "members": [
+      "Luke",
+      "Ponticius",
+      "Arin",
+      "DM Narrator"
+    ],
+    "why": "the reply is the model; the decision cache and the reconcile guard are code"
+  },
+  "steps": [
+    {
+      "eval": "for (const name of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[name]; return { cleared: true, mocks: Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug')).length };",
+      "log": true
+    },
+    {
+      "import_story": {
+        "title": "SO-V3071 Talk Retry",
+        "description": "v3.0 plan 71 live check fixture.",
+        "qualities": [
+          {
+            "key": "at_bridge",
+            "type": "bool",
+            "source": "extractor",
+            "rubric": "Has the party reached the old bridge?"
+          }
+        ],
+        "checkpoints": [
+          {
+            "id": "camp",
+            "name": "Camp",
+            "objective": "Decide how to cross the river.",
+            "type": "anchor",
+            "start": true,
+            "talk_control": {
+              "speakers": [
+                {
+                  "member": "Luke"
+                },
+                {
+                  "member": "Ponticius"
+                },
+                {
+                  "member": "Arin"
+                },
+                {
+                  "member": "DM Narrator"
+                }
+              ],
+              "director": true,
+              "chain": {
+                "max": 2,
+                "stop_on_transition": false,
+                "yield_on_question": false
+              }
+            }
+          },
+          {
+            "id": "bridge",
+            "name": "Bridge",
+            "objective": "Cross it.",
+            "type": "anchor",
+            "talk_control": {
+              "speakers": [
+                {
+                  "member": "Luke"
+                },
+                {
+                  "member": "Ponticius"
+                },
+                {
+                  "member": "Arin"
+                },
+                {
+                  "member": "DM Narrator"
+                }
+              ],
+              "director": true,
+              "chain": {
+                "max": 2,
+                "stop_on_transition": false,
+                "yield_on_question": false
+              }
+            }
+          }
+        ],
+        "transitions": [
+          {
+            "from": "camp",
+            "to": "bridge",
+            "priority": 1,
+            "gate": {
+              "q": "at_bridge",
+              "op": "==",
+              "v": true
+            }
+          }
+        ],
+        "roster": [
+          {
+            "id": "DM Narrator",
+            "name": "DM Narrator",
+            "role": "narrator"
+          },
+          {
+            "id": "Arin",
+            "name": "Arin",
+            "role": "companion"
+          },
+          {
+            "id": "Luke",
+            "name": "Luke",
+            "role": "companion"
+          },
+          {
+            "id": "Ponticius",
+            "name": "Ponticius",
+            "role": "companion"
+          }
+        ]
+      }
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "block_route": "**/api/backends/text-completions/generate"
+    },
+    {
+      "eval": "const ctx = SillyTavern.getContext(); const group = ctx.groups.find((g) => String(g.id) === String(ctx.groupId)); const state = { group, strategy: group.activation_strategy, playerPass: [], later: [], open: true }; state.onDraft = (chid) => (state.open ? state.playerPass : state.later).push(SillyTavern.getContext().characters[Number(chid)]?.name ?? String(chid)); state.onEnd = () => { state.open = false; }; ctx.eventSource.on(ctx.eventTypes.GROUP_MEMBER_DRAFTED, state.onDraft); ctx.eventSource.on(ctx.eventTypes.GROUP_WRAPPER_FINISHED, state.onEnd); group.activation_strategy = 2; globalThis.__v3071manual = state; return { manual: true, prior: state.strategy ?? null };",
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "*I point across the river at the far bank and squint.* Is that smoke over there, or just mist?",
+        "timeoutMs": 300000
+      }
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "eval": "const ctx = SillyTavern.getContext(); const state = globalThis.__v3071manual; if (!state) return { restored: false }; state.group.activation_strategy = state.strategy; ctx.eventSource.removeListener(ctx.eventTypes.GROUP_MEMBER_DRAFTED, state.onDraft); ctx.eventSource.removeListener(ctx.eventTypes.GROUP_WRAPPER_FINISHED, state.onEnd); globalThis.__v3071firstDrafts = { playerPass: state.playerPass, later: state.later }; delete globalThis.__v3071manual; return { restored: true, strategy: state.strategy ?? null, firstDrafts: globalThis.__v3071firstDrafts };",
+      "log": true
+    },
+    {
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const chat = SillyTavern.getContext().chat; const lastUser = chat.map((m, i) => (m.is_user ? i : -1)).filter((i) => i >= 0).at(-1); const decisions = rt.getTalkState().decisions.filter((d) => d.messageId === lastUser).map((d) => ({ m: d.messageId, chosen: d.chosenName ?? null, source: d.source, step: d.chainStep })); const replies = chat.slice(lastUser + 1).filter((m) => !m.is_user && !m.is_system && String(m.mes ?? '').trim()).map((m) => m.name); const ends = (rt.extras.chainEnds ?? []).filter((e) => e.messageId >= lastUser); const firstDrafts = globalThis.__v3071firstDrafts ?? null; globalThis.__v3071retry = { lastUser, chosen: decisions[0]?.chosen ?? null, firstDecisions: decisions, firstDrafts, repliesAfterFailure: replies, endsAfterFailure: ends }; if (!firstDrafts || firstDrafts.playerPass.length) throw new Error('setup: the failed line must draft nobody so the reconcile starts the chosen member: ' + JSON.stringify(globalThis.__v3071retry)); if (!decisions.length || !decisions[0].chosen) throw new Error('no talk decision with a chosen member on the failed line: ' + JSON.stringify(globalThis.__v3071retry)); if (replies.length) throw new Error('a reply landed although every generation was blocked: ' + JSON.stringify(globalThis.__v3071retry)); return globalThis.__v3071retry;",
+      "log": true
+    },
+    {
+      "unblock_route": "**/api/backends/text-completions/generate"
+    },
+    {
+      "eval": "const ctx = SillyTavern.getContext(); const before = ctx.chat.length; const group = ctx.groups.find((g) => String(g.id) === String(ctx.groupId)); const chosen = globalThis.__v3071retry.chosen; const cards = group.members.map((avatar) => ctx.characters.find((c) => c.avatar === avatar)).filter(Boolean); const saved = cards.map((c) => [c, c.talkativeness]); for (const c of cards) c.talkativeness = c.name === chosen ? '0' : '1'; const drafts = []; const later = []; let open = true; const onDraft = (chid) => (open ? drafts : later).push(SillyTavern.getContext().characters[Number(chid)]?.name ?? String(chid)); const onEnd = () => { open = false; }; ctx.eventSource.on(ctx.eventTypes.GROUP_MEMBER_DRAFTED, onDraft); ctx.eventSource.on(ctx.eventTypes.GROUP_WRAPPER_FINISHED, onEnd); const ta = document.querySelector('#send_textarea'); ta.value = ''; ta.dispatchEvent(new Event('input', { bubbles: true })); const shown = (el) => !!el && getComputedStyle(el).display !== 'none'; const generating = () => shown(document.querySelector('#mes_stop')) || !shown(document.querySelector('#send_but')); const t0 = Date.now(); while (!shown(document.querySelector('#send_but')) && Date.now() - t0 < 60000) await new Promise((r) => setTimeout(r, 500)); document.querySelector('#send_but').click(); let idleSince = 0; while (Date.now() - t0 < 600000) { await new Promise((r) => setTimeout(r, 1000)); if (generating()) { idleSince = 0; continue; } if (!idleSince) idleSince = Date.now(); if (SillyTavern.getContext().chat.length > before && Date.now() - idleSince > 10000) break; if (Date.now() - idleSince > 90000) break; } for (const [c, t] of saved) c.talkativeness = t; ctx.eventSource.removeListener(ctx.eventTypes.GROUP_MEMBER_DRAFTED, onDraft); ctx.eventSource.removeListener(ctx.eventTypes.GROUP_WRAPPER_FINISHED, onEnd); const chat = SillyTavern.getContext().chat; globalThis.__v3071retryDrafts = { playerPass: drafts, later }; return { before, after: chat.length, chosen, chosenInPlayerPass: drafts.includes(chosen), playerPass: drafts, later, added: chat.slice(before).map((m) => ({ name: m.name, user: !!m.is_user, len: String(m.mes ?? '').length })), ms: Date.now() - t0 };",
+      "log": true
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const chat = SillyTavern.getContext().chat; const first = globalThis.__v3071retry; const replies = chat.slice(first.lastUser + 1).filter((m) => !m.is_user && !m.is_system && String(m.mes ?? '').trim()).map((m) => m.name); const decisions = rt.getTalkState().decisions.filter((d) => d.messageId >= first.lastUser).map((d) => ({ m: d.messageId, chosen: d.chosenName ?? null, source: d.source, step: d.chainStep })); const ends = (rt.extras.chainEnds ?? []).filter((e) => e.messageId >= first.lastUser); const journal = (rt.extras.journal ?? []).filter((r) => r.messageId >= first.lastUser).map((r) => r.summary); const drafts = globalThis.__v3071retryDrafts ?? null; const res = { chosen: first.chosen, firstReplyAfterRetry: replies[0] ?? null, replies, drafts, decisions, ends, journal, first }; if (!drafts || !drafts.playerPass.length || drafts.playerPass.includes(first.chosen)) throw new Error('setup: the retry pass must draft only members other than the chosen one: ' + JSON.stringify(res)); if (!replies.length) throw new Error('the retry produced no reply (the stall): ' + JSON.stringify(res)); if (replies[0] !== first.chosen) throw new Error('the retry did not start the chosen member first: ' + JSON.stringify(res)); return res;",
+      "log": true,
+      "keep": true
+    }
+  ]
+}

@@ -740,3 +740,40 @@ Notes:
   view, or stock files the review kept; places with several views or no fitting file stay unmapped); `check_backgrounds.py`
   validates keys, files and generator agreement. `check_all --no-cache` ALL GREEN on the Vast box against plugin 26c2bdb79.
 - Pin bumped; all 9 stories re-imported in their groups; the playtest chat took the Saga update (compatible, nothing dropped).
+## Live real-model checks (GPU 1 lane, Claude 2026-11-29)
+### Setup
+- Lane 72 on the PC (ST :8172, CDP 9372), seeded fresh, pointed at pod k=7: tunnel 127.0.0.1:18087 -> Vast box 62882574 GPU 1,
+  llama-server :18086 serving `Artemis-31B-v1m-Q4_K_M.gguf`, 2 slots, n_ctx 32768. Owner ST, lane 0 and GPU 0 untouched.
+- Fixed build: worktree `C:/dev/so-71-live` at master 5b897dc6c, bundle 252510a3 (frozen on the lane). Pre-fix control: detached
+  worktree `C:/dev/so-71-prefix` at ce6929d29 (before the talk fix), bundle 5f4d0640.
+- Scenarios (no mocks, real replies, TypeSafe judge): `test/scenarios/v30-71-c34-no-repeat.json`, `v30-71-talk-retry.json`,
+  `v30-71-c37-lead-owed.json`, `v30-71-c6-said.json`. Each run `st-lanes.mts batch --lanes 72 --repeat 2 <scenario>`; rows under
+  `C:/dev/so-lanes/72/debug/batch/<id>/`, archived to so-sessions (label `v30-71-live`).
+- From 16:39Z lanes 45 and 78 (another agent) also used pod 7; the later batches ran with `--allow-load` (slower, not redder).
+### C34 same member twice in a row
+- Fixed build: GREEN x2, batch 2026-11-29T15-40-41-425Z (no adjacent repeat over 3 player lines, chains of 2+ voices).
+  An earlier attempt (15-37-23-161Z) was vacuous (every chain one voice); the scenario was strengthened before the counted run.
+- Pre-fix control: RED x2, batch 2026-11-29T16-19-24-245Z: one member spoke 4 times in a row (chain `cap`, 4 voices). The check
+  separates fixed from unfixed.
+### Talk retry stall
+- First scenario versions passed on both builds (fixed 15-40-41-425Z, 16-09-44-636Z; pre-fix 16-19-24-245Z, 16-30-26-112Z): ST
+  drafted the chosen member on the failed line, so no reconcile ran and the guard was never armed; the retry could not stall.
+- Final scenario: on the failed line the group's activation strategy is Manual in memory (ST drafts nobody, the reconcile starts
+  the chosen member, which dies at the blocked route: the playtest shape); on the empty-send retry the chosen card's
+  talkativeness is 0 and the others 1 (the others are drafted and vetoed). Setup errors if either pass drafts the wrong set.
+- Pre-fix control: RED x2, batch 2026-11-29T16-39-28-637Z: "the retry produced no reply (the stall)"; retry pass drafted the
+  three other members, all vetoed, nothing posted.
+- Fixed build: GREEN x2, batch 2026-11-29T16-46-03-271Z: the retry pass drafted the three others, then the chosen member
+  replied first. Live-verified.
+### C37 lead owed after a player action
+- Fixed build: GREEN 3 of 4 (15-40-41-425Z run 2; 16-09-44-636Z runs 1-2). Run 1 of 15-40-41-425Z RED: the addressee answered,
+  then the chain ended `yield` (step 1, rules, nobody chosen) before the lead spoke. In `advanceChain` the yield
+  check (end-after, pacing yield, or the voice asking the player a question) runs before `decideChainSpeaker` consults
+  `leadOwed`, so a yield still beats an owed lead (which of the three fired is not recorded). Pre-fix control not run.
+- Open question for the owner: should an owed lead voice outrank a yield (e.g. the addressee asks the player something while
+  the action is still unresolved), or is yielding right?
+### C6 said lines
+- Fixed build: scenario GREEN x2 (15-40-41-425Z), but a manual read of the replies shows the trim is narrow: companions were
+  still voiced in prose in 10 of 10 narrator replies; a cut can leave dangling context around the removed paragraph;
+  kept paragraphs are rejoined with single newlines; the journal row names the
+  wrong messageId. Not a pass for the owner's complaint. C6 v2 is in build by another agent; this branch changes no C6 code.

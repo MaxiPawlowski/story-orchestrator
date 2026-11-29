@@ -1,0 +1,197 @@
+{
+  "model": "any",
+  "_note": "v3.0 71 C37, real model: profiled talk (profile conversation, lead DM Narrator, director on, roster roles). Three player lines each name a companion and act on the world; the named companion must answer first and the lead must speak later in the same chain (before the judge can end it). A round whose chain ends on a yield (the addressee asked the player something; checked before any chain step) is recorded as yieldedBeforeLead, not failed: C37 covers the judge end only; the run fails when no round reached the owed-lead path. No mocks.",
+  "requires": {
+    "lane": "model",
+    "group": "Group: Arin, DM Narrator",
+    "members": [
+      "Luke",
+      "Ponticius",
+      "Arin",
+      "DM Narrator"
+    ],
+    "why": "the voices are the model; the owed-lead rule is code"
+  },
+  "steps": [
+    {
+      "eval": "for (const name of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[name]; return { cleared: true, mocks: Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug')).length };",
+      "log": true
+    },
+    {
+      "eval": "globalThis.__v3071c37 = []; return { reset: true };"
+    },
+    {
+      "import_story": {
+        "title": "SO-V3071 Lead Owed",
+        "description": "v3.0 plan 71 live check fixture.",
+        "qualities": [
+          {
+            "key": "at_bridge",
+            "type": "bool",
+            "source": "extractor",
+            "rubric": "Has the party reached the old bridge?"
+          }
+        ],
+        "checkpoints": [
+          {
+            "id": "camp",
+            "name": "Camp",
+            "objective": "Decide how to cross the river.",
+            "type": "anchor",
+            "start": true,
+            "talk_control": {
+              "lead": "DM Narrator",
+              "speakers": [
+                {
+                  "member": "Luke"
+                },
+                {
+                  "member": "Ponticius"
+                },
+                {
+                  "member": "Arin"
+                },
+                {
+                  "member": "DM Narrator"
+                }
+              ],
+              "director": true,
+              "profile": "conversation"
+            }
+          },
+          {
+            "id": "bridge",
+            "name": "Bridge",
+            "objective": "Cross it.",
+            "type": "anchor",
+            "talk_control": {
+              "lead": "DM Narrator",
+              "speakers": [
+                {
+                  "member": "Luke"
+                },
+                {
+                  "member": "Ponticius"
+                },
+                {
+                  "member": "Arin"
+                },
+                {
+                  "member": "DM Narrator"
+                }
+              ],
+              "director": true,
+              "profile": "conversation"
+            }
+          }
+        ],
+        "transitions": [
+          {
+            "from": "camp",
+            "to": "bridge",
+            "priority": 1,
+            "gate": {
+              "q": "at_bridge",
+              "op": "==",
+              "v": true
+            }
+          }
+        ],
+        "roster": [
+          {
+            "id": "DM Narrator",
+            "name": "DM Narrator",
+            "role": "narrator"
+          },
+          {
+            "id": "Arin",
+            "name": "Arin",
+            "role": "companion"
+          },
+          {
+            "id": "Luke",
+            "name": "Luke",
+            "role": "companion"
+          },
+          {
+            "id": "Ponticius",
+            "name": "Ponticius",
+            "role": "companion"
+          }
+        ]
+      }
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "eval": "globalThis.__v3071addressee = \"Arin\"; return { addressee: globalThis.__v3071addressee };"
+    },
+    {
+      "send_generate": {
+        "text": "Arin, cover me. *I wade into the shallows and start cutting the rope that ties the old ferry raft to its post.*",
+        "timeoutMs": 600000
+      }
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const chat = SillyTavern.getContext().chat; const lastUser = chat.map((m, i) => (m.is_user ? i : -1)).filter((i) => i >= 0).at(-1); const rows = chat.slice(lastUser + 1).filter((m) => !m.is_user && !m.is_system && String(m.mes ?? '').trim()); const voices = rows.map((m) => m.name); const tails = rows.map((m) => m.name + ': ...' + String(m.mes).trim().slice(-160)); const decisions = rt.getTalkState().decisions.filter((d) => d.messageId >= lastUser).map((d) => ({ m: d.messageId, chosen: d.chosenName ?? null, source: d.source, step: d.chainStep })); const ends = (rt.extras.chainEnds ?? []).filter((e) => e.messageId >= lastUser); const want = globalThis.__v3071addressee; const leadSpoke = voices.slice(1).includes('DM Narrator'); const endReason = ends.at(-1)?.reason ?? null; const res = { userLine: lastUser, addressee: want, voices, tails, decisions, ends, leadAfterAddressee: voices[0] === want && leadSpoke, yieldedBeforeLead: !leadSpoke && endReason === 'yield' }; (globalThis.__v3071c37 ??= []).push(res); if (voices[0] !== want) throw new Error('the addressed member did not answer first: ' + JSON.stringify(res)); if (!leadSpoke && endReason !== 'yield') throw new Error('the lead did not speak after the addressee and the chain did not end on a yield: ' + JSON.stringify(res)); return res;",
+      "log": true
+    },
+    {
+      "eval": "globalThis.__v3071addressee = \"Luke\"; return { addressee: globalThis.__v3071addressee };"
+    },
+    {
+      "send_generate": {
+        "text": "Luke, hold the lantern up. *I pry the rusted lid off the chest we found under the bridge.*",
+        "timeoutMs": 600000
+      }
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const chat = SillyTavern.getContext().chat; const lastUser = chat.map((m, i) => (m.is_user ? i : -1)).filter((i) => i >= 0).at(-1); const rows = chat.slice(lastUser + 1).filter((m) => !m.is_user && !m.is_system && String(m.mes ?? '').trim()); const voices = rows.map((m) => m.name); const tails = rows.map((m) => m.name + ': ...' + String(m.mes).trim().slice(-160)); const decisions = rt.getTalkState().decisions.filter((d) => d.messageId >= lastUser).map((d) => ({ m: d.messageId, chosen: d.chosenName ?? null, source: d.source, step: d.chainStep })); const ends = (rt.extras.chainEnds ?? []).filter((e) => e.messageId >= lastUser); const want = globalThis.__v3071addressee; const leadSpoke = voices.slice(1).includes('DM Narrator'); const endReason = ends.at(-1)?.reason ?? null; const res = { userLine: lastUser, addressee: want, voices, tails, decisions, ends, leadAfterAddressee: voices[0] === want && leadSpoke, yieldedBeforeLead: !leadSpoke && endReason === 'yield' }; (globalThis.__v3071c37 ??= []).push(res); if (voices[0] !== want) throw new Error('the addressed member did not answer first: ' + JSON.stringify(res)); if (!leadSpoke && endReason !== 'yield') throw new Error('the lead did not speak after the addressee and the chain did not end on a yield: ' + JSON.stringify(res)); return res;",
+      "log": true
+    },
+    {
+      "eval": "globalThis.__v3071addressee = \"Ponticius\"; return { addressee: globalThis.__v3071addressee };"
+    },
+    {
+      "send_generate": {
+        "text": "Ponticius, keep watch on the road. *I climb the leaning signpost to look over the reeds.*",
+        "timeoutMs": 600000
+      }
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const chat = SillyTavern.getContext().chat; const lastUser = chat.map((m, i) => (m.is_user ? i : -1)).filter((i) => i >= 0).at(-1); const rows = chat.slice(lastUser + 1).filter((m) => !m.is_user && !m.is_system && String(m.mes ?? '').trim()); const voices = rows.map((m) => m.name); const tails = rows.map((m) => m.name + ': ...' + String(m.mes).trim().slice(-160)); const decisions = rt.getTalkState().decisions.filter((d) => d.messageId >= lastUser).map((d) => ({ m: d.messageId, chosen: d.chosenName ?? null, source: d.source, step: d.chainStep })); const ends = (rt.extras.chainEnds ?? []).filter((e) => e.messageId >= lastUser); const want = globalThis.__v3071addressee; const leadSpoke = voices.slice(1).includes('DM Narrator'); const endReason = ends.at(-1)?.reason ?? null; const res = { userLine: lastUser, addressee: want, voices, tails, decisions, ends, leadAfterAddressee: voices[0] === want && leadSpoke, yieldedBeforeLead: !leadSpoke && endReason === 'yield' }; (globalThis.__v3071c37 ??= []).push(res); if (voices[0] !== want) throw new Error('the addressed member did not answer first: ' + JSON.stringify(res)); if (!leadSpoke && endReason !== 'yield') throw new Error('the lead did not speak after the addressee and the chain did not end on a yield: ' + JSON.stringify(res)); return res;",
+      "log": true
+    },
+    {
+      "eval": "const all = globalThis.__v3071c37 ?? []; const owed = all.filter((r) => !r.yieldedBeforeLead); if (!owed.length) throw new Error(\"every round ended on a yield before the lead, so the C37 path was not reached: \" + JSON.stringify(all)); return { rounds: all.length, leadAfterAddressee: all.filter((r) => r.leadAfterAddressee).length, yieldedBeforeLead: all.filter((r) => r.yieldedBeforeLead).length, voices: all.map((r) => r.voices), ends: all.map((r) => r.ends), tails: all.map((r) => r.tails) };",
+      "log": true,
+      "keep": true
+    }
+  ]
+}
