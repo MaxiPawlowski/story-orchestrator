@@ -391,7 +391,7 @@ export interface ArmContext<I extends ArmInputs = ArmInputs> {
   clean?: (raw: string) => string;
 }
 export interface ArmResult { answer: string; passes: ArmPass[] }
-export interface ParseOptions { durableField?: boolean; permanentFacts?: boolean }
+export interface ParseOptions { durableField?: boolean; permanentFacts?: boolean; clean?: boolean }
 export interface Arm { id: ArmId; summary: string; model: boolean; parse: ParseOptions; run: <I extends ArmInputs>(context: ArmContext<I>) => Promise<ArmResult> }
 
 export type ArmId = 'control' | 'K1' | 'K2' | 'K2c' | 'K2s' | 'K3' | 'K3a' | 'K4' | 'K4a' | 'A1' | 'D4';

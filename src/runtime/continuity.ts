@@ -4,6 +4,7 @@ import { CONTINUITY_MAX_FACTS } from "@judge/policy";
 import type { WardenCheckFinding } from "@stagecraft/index";
 import { isLive, type ConflictPair, type LedgerView, type MemoryEntry } from "@memory/index";
 import type { Provenance } from "@memory/provenance";
+import { CLAIM_TYPE } from "@memory/cleanContract";
 import type { JudgeRuntime } from "./judge";
 import { rosterIdForName, rosterMemberName } from "./roster";
 import { gameLayer } from "@engine/validate/gameLayer";
@@ -35,7 +36,7 @@ export function establishedFacts(
   // be the thing a character is corrected toward.
   const live = entries
     .filter((entry) => isLive(entry))
-    .filter((entry) => (entry.tier === "facts" || entry.pinned) && !entry.supersededBy && !entry.foldedInto && !entry.contradicted)
+    .filter((entry) => (entry.tier === "facts" || entry.pinned) && entry.type !== CLAIM_TYPE && !entry.supersededBy && !entry.foldedInto && !entry.contradicted)
     .sort((left, right) => Number(Boolean(right.pinned)) - Number(Boolean(left.pinned)) || right.importance - left.importance || right.createdAt - left.createdAt)
     .map((entry) => ({ id: entry.id, text: entry.text, ...(entry.provenance ? { provenance: entry.provenance } : {}) }));
   const bound = ledger.filter((row) => row.bound).map((row) => {

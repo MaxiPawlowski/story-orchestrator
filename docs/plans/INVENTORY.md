@@ -1121,6 +1121,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 66/scene-end promotion, entity profiles, Mem0 write ops, K7 cairn ids, sentence privacy judge: NOT BUILT — "deferred" (66 §9.2/9.5)
   - 66/instrument audit: RESEARCH — 66 §Instrument audit (window-end leak 78 labels, matcher FN 0.30; no verdict flips)
   - 66/instrument fix (window-start eval context, finish per pass, semantic + lenient scorers, window-context): BUILT — branch v3.0-66-instr-fix, unmerged (b2541a6ae); leak 78 -> 0; semantic scorer FAIL (held 0.61/0.63 vs 0.85), matcher stays; stage 2 rescore no flips (66 §Instrument fix)
+  - 66/re-measure on the fixed instrument (68 step 3: control x3 per GPU, K4a, R-perm): RESEARCH — 66 §Re-measure 2026-11-29: K4a FAIL again (headline +0.173, claims +5, secrets +4; Sol +0.275), R-perm claims +3/+4; no arm adopted; live suites owed (box unreachable 07:12 UTC)
 - 67-decision-models-audit: PARTIAL — 2.1 beatSame + 2.5 calibrations built on branch v3.0-67-judge, unmerged; 2.2-2.4 not built — judge/decider use audit
   - 67/2.1 beatSame (`judge.uses.beatSame`, on): BUILT — branch v3.0-67-judge; held-out same 22/23, new held 0/55, p95 256 ms x2 (threshold 0.85); live row owed
   - 67/2.1 decider-4b column: NOT BUILT — 3090 in use by the owner on 2026-11-28
@@ -1132,10 +1133,12 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
 - 68-decisions-2026-11-28: RESEARCH — process/model/Vast/delegated product decisions; open: 60 C2 push cost default, memory stage 3 spend, owner journal playtest
   - 68/plan 38 as side-pass cost/value audit: NOT BUILT — branch v3.0-38-sidepass created with no commits
   - 68/docs/plans/INVENTORY.md rule: NOT BUILT — file does not exist on master
-- 69-read-contract-cleanup: NOT BUILT — plan for owner review (2026-11-28); shared read prompt cleanup; needs 66 S3-2 merged and the instrument fix
-  - 69/C `memory.cleanContract` (type decides durability, FACT out of the prompt, `claim` line kind, tail memory recap): NOT BUILT — 69 §3
-  - 69/C+P expiration decides (R-perm-equivalent under the clean contract): NOT BUILT — 69 §3.1
-  - 69/K4a per-pass tails (no step reminder in passes 2-3, ATTRIBUTION_RULE removed): NOT BUILT — 69 §3.5
+- 69-read-contract-cleanup: PARTIAL — owner-approved 2026-11-28; built off on unmerged branch v3.0-69-build (rebased on master, f73241ce4, gates green Vast 20261129T065814-zo8bwt remote-only, test:debug/test:plugin skipped); measured 2026-11-29: C, C+P, C+K4a all FAIL (69 §Measurement record); live suites + format ratings owed
+  - 69/C `memory.cleanContract` (type decides durability, FACT out of the prompt, `claim` line kind, tail memory recap): BUILT-OFF — v3.0-69-build; measured FAIL (secrets 28 vs 24, any tier -0.048, false demotion 0.069, claim precision 0.70 all arms); keep off (69 §Measurement record)
+  - 69/C+P expiration decides (R-perm-equivalent under the clean contract): BUILT-OFF — measured FAIL (headline +0.028 vs +0.03; 54-67 fact rows demoted a run); keep off
+  - 69/K4a per-pass tails (no step reminder in passes 2-3, ATTRIBUTION_RULE removed): BUILT-OFF — measured C+K4a FAIL (headline +0.093 vs +0.10, claims +5, vs K4a -0.081); keep off
+  - 69/S3-2 claim holder cases (tagged, wrong, unknown holder under rowAudience): BUILT — de28c1ad7 (`secretClaim.review.test.ts`)
+  - 69/live suite x3 per arm, format ratings x3, K5 store replay for C+P/C+K4a: NOT BUILT — owed; box unreachable from 07:12 UTC 2026-11-29, ratings skipped because every arm already failed a declared line
 - 71-playtest-fixes-2026-11-29: PARTIAL — owner playtest 2026-11-29 findings, one section per branch
   - 71/C10 own name before the action (reply repair `own-name`, rides `talk.crossVoiceTrim`): BUILT — branch v3.0-pt-reply, unmerged; live real-model check owed
   - 71/C6 narrator voices drafted members: RESEARCH — intended rule `NARRATOR_SELF_VOICED` applied, model ignored it; nothing built (freeze); candidates in 71 §C6

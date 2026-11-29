@@ -296,6 +296,7 @@ export const defaultMemorySettings = (): MemoryRuntimeSettings => ({
   durableField: false,
   focusedPasses: false,
   permanentFacts: false,
+  cleanContract: false,
   constraintRecall: false,
 });
 
@@ -348,6 +349,7 @@ const sanitizeInnerVoice = (memory: MemoryRuntimeSettings, defaults: MemoryRunti
   memory.durableField = memory.durableField === true;
   memory.focusedPasses = memory.focusedPasses === true;
   memory.permanentFacts = memory.permanentFacts === true;
+  memory.cleanContract = memory.cleanContract === true;
   memory.constraintRecall = memory.constraintRecall === true;
   return memory;
 };

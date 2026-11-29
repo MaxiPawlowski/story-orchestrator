@@ -14,6 +14,7 @@ export interface ReadMemory {
   focused?: boolean;
   permanent?: boolean;
   recall?: boolean;
+  clean?: boolean;
 }
 
 export interface ReadMemoryParts {
@@ -29,14 +30,16 @@ export function readMemoryParts(memory: ReadMemory | null | undefined, window: S
   options: { deltasOnly?: boolean; capable?: boolean }): ReadMemoryParts {
   if (!memory) return { contract: {}, rows: null };
   const full = !options.deltasOnly;
-  const set = full && memory.neighbours ? neighbourSet(selectNeighbours(memory.entries, windowText(window))) : null;
+  const clean = full && memory.clean === true;
+  const set = full && memory.neighbours ? neighbourSet(selectNeighbours(memory.entries, windowText(window)), clean) : null;
   const tags: ReadTagOptions = {
     ...(full && memory.keys ? { keys: true } : {}),
     ...(full && memory.relations && options.capable ? { relations: true } : {}),
-    ...(full && memory.durable ? { durable: true } : {}),
+    ...(full && memory.durable && !clean ? { durable: true } : {}),
     ...(full && memory.focused ? { focused: true } : {}),
     ...(full && memory.permanent ? { permanent: true } : {}),
     ...(memory.recall ? { recall: true } : {}),
+    ...(clean ? { clean: true } : {}),
     ...(memory.acts && scope.some((entry) => entry.key.startsWith("rel_")) ? { acts: true } : {}),
   };
   return { contract: { ...(set ? { neighbours: [set.section] } : {}), ...(Object.keys(tags).length ? { readTags: tags } : {}) }, rows: set?.rows ?? null };

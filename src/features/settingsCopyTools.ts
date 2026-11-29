@@ -273,6 +273,9 @@ export const SETTING_COPY_TOOLS = {
   "memory.permanentFacts": copy("Permanent memories with the lasting facts (trial, off)",
     "A memory the story read marks expiration=permanent is kept with the lasting facts whatever its type (a revelation, a detail). Same prompt, no extra "
       + "model call; only where the memory is kept changes. Off until the memory spike measures it. Not rated yet."),
+  "memory.cleanContract": copy("Clean memory read contract (trial, off)",
+    "The story read asks for memory one way (type, or expiration with Permanent memories on), drops the FACT line and adds a claim line "
+      + "(\"Ana says ...\") for what a character only says. Same model calls. Off until the memory spike measures it."),
   "memory.constraintRecall": copy("Rules recalled after the transcript (trial, off)",
     "The story read repeats its output rules in four short numbered lines after the transcript, so a long window does not push them out of the model's "
       + "attention. A few more prompt tokens, no extra model call. Off until the live suite measures it. Not rated yet."),

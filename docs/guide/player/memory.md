@@ -67,6 +67,14 @@ Each tag is optional, so a read that ignores them works as before.
 - **Social acts behind feelings.** A feeling change can carry what was done (helped, lied, insulted...). Stories can count
   those acts; an act of yours counts only when your own line shows it.
 
+**Clean memory read contract** (trial, off; Settings → Authoring → Prompt trials, Author view) asks the story read for each
+memory one way. The memory type alone decides what is kept for later (fact, relationship, event, preference) and what only
+for now (scene, detail); with **Permanent memories with the lasting facts** also on, `expiration=permanent` decides instead.
+The FACT line and the revelation and development types leave the prompt. What a character only says (a claim, a report, an
+accusation the chat does not show) gets its own claim line, stored as "Ana says: ..." with the session details and never
+kept as a lasting fact; a claim told in private carries the listener's tag. A two-line memory reminder sits after the
+transcript. Same model calls; off until the memory spike measures it.
+
 ## Memorize an existing chat
 
 **Memorize chat** reads the whole chat history into memory, for a chat that started before the extension was on.
