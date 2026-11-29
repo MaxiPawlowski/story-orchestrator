@@ -368,7 +368,9 @@ export class RuntimeManager extends SettingsDelegates {
   getEngineState(): EngineState | null { return this.loaded ? this.engine.serialize() : null; }
   checkpointEntryValue(key: string): EntryValue { return this.loaded ? this.engine.checkpointEntryValue(key) : { known: false }; }
   syncSceneBackground(at: { boundary: number; messageId: number }) {
-    return this.loaded ? this.effects.syncSceneBackground(this.loaded.story, this.engine.activeCheckpoint, this.extras, this.engine.serialize().blackboard.values, at) : Promise.resolve();
+    const run = beginRun(this.owner.ownership), checkpoint = this.loaded ? this.engine.activeCheckpoint : undefined;
+    if (!this.loaded || !checkpoint || !run.stillOwns()) return Promise.resolve();
+    return this.effects.sceneBackground(this.loaded.story, checkpoint, this.extras, this.engine.serialize().blackboard.values, { checkpointId: checkpoint.id, ...at }, run);
   }
   getPlayerTurns(): number { return this.loaded && this.engine.activeCheckpoint?.stretch ? playerTurnsInCheckpoint(this.engine.serialize(), coordinatorHosts.chat.chatRows()) : 0; }
   getReadCursorSeed(): number | null { return this.loaded ? readCursorSeed(this.engine.serializeHistory()) : null; }

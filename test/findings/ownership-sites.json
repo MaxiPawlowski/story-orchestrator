@@ -505,10 +505,6 @@
       "status": "checked",
       "note": "v2.3 plan 03: the widest write edge in the extension -- World Info flags in shared lorebook FILES, Authors Note and preset as install state, and cast_changes mutating the GROUP disabled_members, which outlives the chat. Checked before EVERY host-facing write rather than once per group of them (2026-09-22: the preset sat below the Author Note await and the background below applyCastChanges per-member awaits with no check between, so the background was the one write that could land in another chat; it now checks per member inside the loop, before the preset, and before the background). It stops rather than completing, because whatever moved the world runs its own applyCheckpoint."
     },
-    "src/runtime/effectsApplier.ts#EffectsApplier.syncSceneBackground": {
-      "status": "checked",
-      "note": "v3.0 71 C23 (2026-11-29): boundary work place-background. Returns before any write with no open chat or group, mints a RunGuard and refuses when the active checkpoint is not the one it was asked for or the run lapsed; its one host write (the background, through withLedger: pending row persisted and verified before the host call) follows that check. Case: placeBackgroundEffect.test.ts \"an unmapped place, another active beat or no open chat writes nothing\"."
-    },
     "src/runtime/coordinators/agendaProposalCoordinator.ts#AgendaProposalCoordinator.propose": {
       "status": "checked",
       "note": "v2.7 plan 37 L3, in play since v2.8 (2026-10-09, scheduled by the meanwhile-proposals boundary work and scene breaks): mints a RunGuard over the read window before the curator call and returns before any write when it lapsed; the proposal ring is written only after that check, and notify is re-checked after the persist. Case: agendaProposals.test.ts \"writes nothing when the chat moves during the call\"."

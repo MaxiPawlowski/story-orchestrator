@@ -555,17 +555,20 @@ Worktree `C:\dev\so-pt-residency`. Evidence read only: `<so-lanes>/0/debug/local
   mapped place's from the start; entry unknown (snapshot window passed) = place wins. Entry value = the engine's retained
   snapshot at `checkpointStartedBoundary` (`StoryEngine.checkpointEntryValue`), so it is a function of the engine state and
   history: rollback and reopen give the answer replay gives.
-- Runtime: `applyCheckpointNow` asks `sceneBackground` instead of reading `effects.background` (so reopen and rollback reapply show
-  the place); boundary work `place-background` (order 4, not on a fired boundary, also after the end) calls
-  `RuntimeManager.syncSceneBackground` -> `EffectsApplier.syncSceneBackground`: no chat/group = nothing, RunGuard + active
-  checkpoint check, idempotent (`holdsBackground`), host write through `withLedger` (pending row persisted and verified first;
-  the row carries boundary and message, so `restoreFor({since})` on rollback puts the earlier background back like any other
-  background row). Ownership census row `EffectsApplier.syncSceneBackground` (checked).
+- Runtime: `applyCheckpointNow` asks `EffectsApplier.sceneBackground` (logic in `runtime/sceneBackground.ts`, keeps the applier
+  inside the 600-line file budget) instead of reading `effects.background`, so reopen and rollback reapply show the place;
+  boundary work `place-background` (order 4, not on a fired boundary, also after the end) calls `RuntimeManager.syncSceneBackground`:
+  mints a RunGuard, needs a loaded story and active checkpoint, and passes the guard down, so a chat that moves during the
+  write-ahead save gets no background (row `failed`, `SCENE_MOVED`). Idempotent (`holdsBackground`); host write through
+  `withLedger` (no open chat = nothing; pending row persisted and verified first; the row carries boundary and message, so
+  `restoreFor({since})` on rollback puts the earlier background back like any other background row). Defect-replay mutant
+  `background-write-unowned` re-anchored to the new call (the check before the background in `applyCheckpointNow` is unchanged).
 - On by default: authored data, no switch (like `effects.background`); nothing happens for a story without the map.
 - Guide: topic `background` covers `place_backgrounds` (story-guide.md + `guideTopics.ts`, `guideCoverage` STORY row);
   `npm run docs:guide`, `npm run docs:settings` rerun; feature copy `backgrounds` mentions places.
 - Tests (synthetic names): `engine/placeBackground.test.ts` (parse, refusals, follow/return, rollback, new beat entry, fallbacks,
-  storyDiff), `runtime/placeBackgroundEffect.test.ts` (one ledgered write, return to the beat's file, refusals, hydrate).
+  storyDiff), `runtime/placeBackgroundEffect.test.ts` (one ledgered write, return to the beat's file, refusals, lapse during the
+  save + control, hydrate).
 ### What the campaign must author
 - Per story, a top-level `place_backgrounds` mapping each `location` enum value whose look differs to an installed ST background
   file (the same names checkpoints already use; files the install lacks raise `background-missing` in the Studio and switch nothing).

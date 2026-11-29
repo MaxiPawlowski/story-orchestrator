@@ -483,7 +483,7 @@ export interface Story {
   stagecraft?: StoryStagecraft;
   scene_read?: StorySceneRead;
   lore_select?: StoryLoreSelect;
-  house_rules?: string[];
+  house_rules?: string[]; place_backgrounds?: Record<string, BackgroundEffect>;
   scaffolding?: Record<string, Scaffolding>;
   objective_block?: "auto" | "off";
   display?: StoryDisplay;
@@ -496,7 +496,7 @@ export interface Story {
   codex?: import("./codexSchema").StoryCodex; observations?: import("./observationSchema").Observation[];
   clock?: StoryClock; calendar?: import("./lifeSchema").CalendarInput;
   living?: StoryLiving; factions?: import("./factionSchema").Faction[]; norms?: import("./cueSchema").StoryNorm[];
-  talk_defaults?: StoryTalkDefaults; backdrop_defaults?: BackdropDefaults; place_backgrounds?: Record<string, BackgroundEffect>;
+  talk_defaults?: StoryTalkDefaults; backdrop_defaults?: BackdropDefaults;
   lore_while?: import("./loreWhileSchema").LoreWhile[];
 }
 
