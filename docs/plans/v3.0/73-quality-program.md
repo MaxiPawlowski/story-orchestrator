@@ -90,4 +90,9 @@ wait rise). Before this change there is no `queueMs`; the playtest's 9.5 s direc
 Gate record:
 - local: `npx tsc --noEmit` clean; `npx tsc -p tsconfig.test.json` clean; eslint on changed src files clean;
   `node --test server-plugin/story-orchestrator-judge/plugin.test.mjs` 50 pass, 0 fail; `npm run docs:settings` regenerated.
-- Vast full gates: PENDING
+- Vast run 20261129T155249-clhh9k (1cd28283b): red, `test` only: `sceneBurst.review.test.ts` expected two scene reads in
+  flight at once; scene is background, so the second now waits for the reserved slot. That test is about burst dedupe, not
+  priority: its harness sets `lanes: () => false` (c5691dc6b).
+- Vast run 20261129T155800-790wn6 (c5691dc6b): GREEN, no --resume (build, test:replay, typecheck, typecheck:test,
+  debug:typecheck, test:release, lint, test, test-storybook:ci); test:debug and test:plugin skipped per owner rule (plugin
+  test file run locally above).
