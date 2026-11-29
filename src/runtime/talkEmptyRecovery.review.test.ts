@@ -23,6 +23,8 @@ const makeRun = (picks: Array<string | null>, second: "reply" | "empty" = "reply
   const budget = new SpeechBudget({ chat: () => chat, chatId: () => "chat-1", events: () => events, setEvents: (next) => { events = next; }, policy: () => policy, persist: () => undefined });
   const lastSpeaker = () => { const row = [...chat].reverse().find((entry) => !entry.is_user); return row ? BY_NAME[row.name] ?? null : null; };
   let recovery: EmptyReplyRecovery | null = null;
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
   const host: TalkControlHost = {
     ownership: testOwnership(),
     isGroupChat: () => true,
@@ -73,7 +75,7 @@ const makeRun = (picks: Array<string | null>, second: "reply" | "empty" = "reply
     storyChat: () => "chat-1", openChat: () => "chat-1", row: (id) => chat[id], chatLength: () => chat.length + (options.followed ? 1 : 0),
     busy: () => controller.chainPending(),
     askAgain: async (id) => { calls.asked.push(id); await swipe(id); return { ok: true }; },
-    ownership: () => testOwnership(), journal: () => undefined, wait: () => (options.held ? new Promise<void>(() => undefined) : Promise.resolve()),
+    ownership: () => testOwnership(), journal: () => undefined, wait: () => (options.held ? new Promise<void>(() => undefined) : gate),
     outcome: (id, outcome) => controller.onEmptyReplyOutcome(id, outcome),
   });
   const run = async () => {
@@ -85,6 +87,7 @@ const makeRun = (picks: Array<string | null>, second: "reply" | "empty" = "reply
     const observed = (recovery as EmptyReplyRecovery).observe(1, "normal");
     await controller.onWrapperFinished();
     const parked = { ends: [...calls.ends], triggered: [...calls.triggered] };
+    release();
     return { parked, outcome: options.held ? null : await observed };
   };
   const finn = async () => {
