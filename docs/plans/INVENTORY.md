@@ -1165,7 +1165,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 73/W-B G9 journal tail dedupe (row key in `so-journal follow`, seeded from the --out file, `<out>.lock` refuses a second tail) + shared loader `scripts/debug/lib/journalLoad.mts` used by every journal reader: BUILT — branch v3.0-73-b
   - 73/W-B G7 guardrail KPIs `so-kpi.mts` (+ `so-session digest` findings `kpi`), first baseline from the owner playtest 2026-11-29: BUILT — branch v3.0-73-b; reply route needs payloads.jsonl, preset name not recorded (sampler fingerprint only)
 - 73-quality-program: PARTIAL — W-F on branch v3.0-73-f, unmerged
-  - 73/W-F G4 prompt composition telemetry (st-payload `composition` + `reply` rows, served token counts, `so-kpi` composition section with block share, growth, term-overlap precision estimate v1) + context recall suite `so-needles.mts` (so-needles/1, floors NF1-NF4 predeclared): BUILT — branch v3.0-73-f, scripts only; judge-based attribution not built (candidate); distractor arm not run
+  - 73/W-F G4 prompt composition telemetry (st-payload `composition` + `reply` rows, served token counts, `so-kpi` composition section with block share, growth, term-overlap precision estimate v1) + context recall suite `so-needles.mts` (so-needles/1, floors NF1-NF4 predeclared): BUILT — branch v3.0-73-f, scripts only; first model run 2026-11-29: NF1 1.0, NF2 MISS 0.417, NF3 0.5, NF4 1.0; facts tier held 0 of 12 needles; second run owed; judge-based attribution not built (candidate); distractor arm not run
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56
