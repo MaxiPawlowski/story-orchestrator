@@ -100,6 +100,14 @@ export class TalkPacing {
 
   owed(): number { return this.pending().length; }
 
+  leadOwed(candidates: TalkCandidate[], control: TalkControl): TalkCandidate | null {
+    const lead = this.profiled() ? findCandidate(candidates, control.lead) : null;
+    const { line, window } = this.playerLine();
+    if (!lead || line < 0 || !playerActs(window[line].text)) return null;
+    const name = lead.name.trim().toLowerCase();
+    return window.slice(line + 1).some((message) => message.speaker.trim().toLowerCase() === name) ? null : lead;
+  }
+
   private acts(): boolean {
     const { line, window } = this.playerLine();
     return line >= 0 && line === window.length - 1 && playerActs(window[line].text) && !vocativeMembers(this.host.getRoster?.() ?? [], window[line].text).length;
@@ -138,7 +146,8 @@ export class TalkPacing {
   spotlight(chosen: TalkCandidate, source: TalkDecisionSource | null, context: PlanContext): VoicePlan {
     const plan = this.plain(chosen);
     const spotlight = this.policy()?.spotlight;
-    if (!spotlight || source === "mention") return plan;
+    const ruledLead = source === "rules" && chosen.rosterId === findCandidate(context.candidates, context.control.lead)?.rosterId;
+    if (!spotlight || source === "mention" || ruledLead) return plan;
     const picked = pickQuiet(this.rows(), this.pool(context, spotlight.members).map(quiet), this.entryStart(), spotlight.quietAfter, this.host.random?.() ?? undefined);
     return picked && picked.rosterId !== chosen.rosterId ? this.spotlit(picked) : plan;
   }

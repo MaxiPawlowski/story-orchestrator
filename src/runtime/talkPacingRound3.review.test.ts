@@ -184,3 +184,17 @@ describe("v3.0 19 round 3: owed voices and the decision lead", () => {
     expect(leadLengthLine("Narrator", 140)).not.toContain(LEAD_SETTLE_CLAUSE);
   });
 });
+
+describe("playtest C37: a player action is not left without the lead", () => {
+  const history: Line[] = [{ speaker: "Rook", text: "Hello.", isUser: true }, { speaker: "Narrator", text: "The rain thins." }];
+
+  it("after the addressed member answers an action, the lead speaks before the chain can end", async () => {
+    const { calls } = await run({ control: { director: true, lead: "Narrator", profile: "conversation" }, line: "Mara, watch my back. I burn the roots off the door.", history, picks: ["Mara", null] }, [["Mara"], ["Narrator"]]);
+    expect(calls.triggered.slice(0, 2)).toEqual(["Mara", "Narrator"]);
+  });
+
+  it("control: a question to a member with no action leaves the end to the judge", async () => {
+    const { calls } = await run({ control: { director: true, lead: "Narrator", profile: "conversation" }, line: "Mara, are you hurt?", history, picks: ["Mara", null] }, [["Mara"]]);
+    expect(calls.triggered).toEqual(["Mara"]);
+  });
+});
