@@ -232,3 +232,44 @@ Asked by: owner/Claude playtest report 2026-11-29. Built by: Claude.
   test:replay, typecheck, typecheck:test, lint, test:release, debug:typecheck, test 12479 passed / 30 skipped, test-storybook:ci
   1215 passed). SKIPPED: test:debug, test:plugin (owner rule: no gates on the PC; no files of theirs changed).
 - Live real-model gate: not run (no lane or GPU use while the owner plays). C19 is a default only; C20 changed no code.
+
+## C21 picture notice names a memory refusal, discover 400, C13 early road transition (branch `v3.0-pt-notice`, Claude 2026-11-29)
+
+### C21 finding
+- The page wakes ComfyUI with a start-only lease (`comfyWake.ts` `leaseWake`). When the controller's commit guard refuses the start
+  (`arbiter.mjs` `comfyStartCommit`, log `start-only lease [...]: ComfyUI was not started, text kept loaded: Not enough memory ...`), the
+  broker answered `{lease: null, brokered: false, warning}`; `gpuBroker.ts` logged the warning and dropped it, `discoverAwake` threw the
+  generic "let the request through" error and `imageServerWait(..., unreachable=true)` mapped it to `IMAGE_UNAVAILABLE` ("the image
+  server is not running").
+- Discover 400: `story-orchestrator-media` `/discover` let `ComfyUnreachable` reach the shared route catch (400), which the browser logs
+  as a console error on every picture attempt while ComfyUI is down or refused.
+
+### C21 fix (Claude 2026-11-29)
+- Controller: a start refused with `error.commitShort` answers `refused: 'memory'` beside the warning (start-only lease and the
+  no-text start path). The managed plugin passes the body through unchanged.
+- Page: `GpuReservation.refusal?: "memory"`; `leaseWake` carries it; `discoverAwake` throws `ImageUnavailable(IMAGE_NO_MEMORY)` when
+  ComfyUI still does not answer after a memory refusal. Player line: "Pictures are paused: there is not enough memory to start the image
+  server while the story model is loaded." A server that is down without a refusal keeps "the image server is not running".
+- Media plugin: `/discover` answers an unreachable ComfyUI with 200 `{unavailable: 'comfy-unreachable', error}`; `comfyDiscover`
+  turns it into the same thrown error as before (so the wake and the notice above follow), with no failed request in the console.
+  Other `/discover` failures (ComfyUI answering non-OK, bad JSON) stay 400.
+- Tests: jest `sprites/builder/comfyWake.test.ts` (memory refusal -> `IMAGE_NO_MEMORY`; plain pass-through -> `IMAGE_UNAVAILABLE`;
+  ComfyUI answering after a refusal is used); node:test `broker.test.mjs` (commit-guard refused start-only lease -> `refused:
+  'memory'`, text kept loaded, log line), `media.test.mjs` (discover unreachable -> 200 typed body).
+
+### C13 finding (evidence: private `test/sessions/evidence/owner-playtest-2026-11-29/journal.jsonl`, counts only)
+- The transition is authored on the decision, not on the departure. Gate of the hub -> road transition: `all [path == <posting>,
+  party_name != ""]`. The player's own line at message 8 committed to the posting and named the party; the cue read (`cue:<hub>-><road>`,
+  window 1-8) accepted the path, the party name and `location = <hub hall>` from that line; the delta queued and applied at boundary 8
+  (message 10, after both replies), where the gate held and the transition fired (background, stage, cast changes).
+- The engine did what the story says: one transition per boundary, gate evaluated after the drain, nothing read ahead. Every read from
+  boundary 8 to 11 still put `location` at the hall; `location` first read the road at boundary 12 (message 17). So the stage showed
+  the road for four boundaries while the scene was still the hall.
+- Verdict: authoring issue in the campaign gate, not an engine defect. No engine change.
+- Proposed campaign change (not committed; campaign repo is private, `scripts/build_adventurer.py` `TRANSITIONS`, the three rows into
+  the road checkpoint from the hub, the tavern and the steward): add a departure leaf to each gate, e.g.
+  `{"q": "location", "op": "in", "v": [<road>, <village gate>, <village wall>, <village>]}`, so commitment alone stays in the hub and
+  the road scene starts when a read puts the party outside the city. The cue trigger already includes departure phrases ("set out",
+  "head north", "leave the city"), so a cue read lands on the departure turn. `tests/routes-*.json` that walk this edge would need a
+  seeded location; `tests/trigger-cases.json` is unaffected (cue regex). Alternative: a latching `departed_city` flag with its own
+  rubric. Owner/Sol to pick; then rebuild, pin bump, reinstall.

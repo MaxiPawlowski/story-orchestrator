@@ -66,6 +66,7 @@ export async function mediaStatus(): Promise<MediaStatus | null> {
 
 export async function comfyDiscover(signal?: AbortSignal): Promise<ComfyDiscovery> {
   const data = await request("/discover", undefined, signal);
+  if (isRecord(data) && data.unavailable === "comfy-unreachable") throw new Error(typeof data.error === "string" ? data.error : "ComfyUI is not reachable.");
   if (!isRecord(data) || !isRecord(data.nodes)) throw new Error("ComfyUI discovery returned no node schemas.");
   const strings = (key: string): string[] => {
     const values = data[key];
