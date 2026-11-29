@@ -1,0 +1,200 @@
+{
+  "model": "any",
+  "_note": "v3.0 71 C34, real model: an unscripted director chain (max 4, no_repeat false, allow_silence false, stop_on_player false, yield_on_question off, roster roles so the judge may direct) over three player lines that invite the companions to talk; after each round the voices after the player line must hold no member twice in a row. Fails on an adjacent repeat, and as vacuous when no chain reached two voices. No mocks.",
+  "requires": {
+    "lane": "model",
+    "group": "Group: Arin, DM Narrator",
+    "members": [
+      "Luke",
+      "Ponticius",
+      "Arin",
+      "DM Narrator"
+    ],
+    "why": "the chain picks are judge/director reads; the no-repeat rule is code"
+  },
+  "steps": [
+    {
+      "eval": "for (const name of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[name]; return { cleared: true, mocks: Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug')).length };",
+      "log": true
+    },
+    {
+      "eval": "globalThis.__v3071chains = []; return { reset: true };"
+    },
+    {
+      "import_story": {
+        "title": "SO-V3071 No Repeat",
+        "description": "v3.0 plan 71 live check fixture.",
+        "qualities": [
+          {
+            "key": "at_bridge",
+            "type": "bool",
+            "source": "extractor",
+            "rubric": "Has the party reached the old bridge?"
+          }
+        ],
+        "checkpoints": [
+          {
+            "id": "camp",
+            "name": "Camp",
+            "objective": "Decide how to cross the river.",
+            "type": "anchor",
+            "start": true,
+            "talk_control": {
+              "speakers": [
+                {
+                  "member": "Luke"
+                },
+                {
+                  "member": "Ponticius"
+                },
+                {
+                  "member": "Arin"
+                },
+                {
+                  "member": "DM Narrator"
+                }
+              ],
+              "director": true,
+              "no_repeat": false,
+              "allow_silence": false,
+              "chain": {
+                "max": 4,
+                "stop_on_transition": false,
+                "yield_on_question": false,
+                "stop_on_player": false
+              }
+            }
+          },
+          {
+            "id": "bridge",
+            "name": "Bridge",
+            "objective": "Cross it.",
+            "type": "anchor",
+            "talk_control": {
+              "speakers": [
+                {
+                  "member": "Luke"
+                },
+                {
+                  "member": "Ponticius"
+                },
+                {
+                  "member": "Arin"
+                },
+                {
+                  "member": "DM Narrator"
+                }
+              ],
+              "director": true,
+              "no_repeat": false,
+              "allow_silence": false,
+              "chain": {
+                "max": 4,
+                "stop_on_transition": false,
+                "yield_on_question": false,
+                "stop_on_player": false
+              }
+            }
+          }
+        ],
+        "transitions": [
+          {
+            "from": "camp",
+            "to": "bridge",
+            "priority": 1,
+            "gate": {
+              "q": "at_bridge",
+              "op": "==",
+              "v": true
+            }
+          }
+        ],
+        "roster": [
+          {
+            "id": "DM Narrator",
+            "name": "DM Narrator",
+            "role": "narrator"
+          },
+          {
+            "id": "Arin",
+            "name": "Arin",
+            "role": "companion"
+          },
+          {
+            "id": "Luke",
+            "name": "Luke",
+            "role": "companion"
+          },
+          {
+            "id": "Ponticius",
+            "name": "Ponticius",
+            "role": "companion"
+          }
+        ]
+      }
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "send_generate": {
+        "text": "*I drop my pack by the fire.* The bridge is rotten, the ford is deep. Talk it out among yourselves, I will listen.",
+        "timeoutMs": 600000
+      }
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "eval": "const ctx = SillyTavern.getContext(); const chat = ctx.chat; const lastUser = chat.map((m, i) => (m.is_user ? i : -1)).filter((i) => i >= 0).at(-1); const after = chat.slice(lastUser + 1).filter((m) => !m.is_system && !m.is_user && String(m.mes ?? '').trim()).map((m) => m.name); const repeats = after.filter((n, i) => i > 0 && n === after[i - 1]); const ends = (globalThis.storyOrchestratorRuntime.extras.chainEnds ?? []).filter((e) => e.messageId >= lastUser); const res = { userLine: lastUser, voices: after, repeats, ends }; (globalThis.__v3071chains ??= []).push(res); if (repeats.length) throw new Error('a member spoke twice in a row: ' + JSON.stringify(res)); return res;",
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "*I keep quiet and let the others argue, sharpening my knife.*",
+        "timeoutMs": 600000
+      }
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "eval": "const ctx = SillyTavern.getContext(); const chat = ctx.chat; const lastUser = chat.map((m, i) => (m.is_user ? i : -1)).filter((i) => i >= 0).at(-1); const after = chat.slice(lastUser + 1).filter((m) => !m.is_system && !m.is_user && String(m.mes ?? '').trim()).map((m) => m.name); const repeats = after.filter((n, i) => i > 0 && n === after[i - 1]); const ends = (globalThis.storyOrchestratorRuntime.extras.chainEnds ?? []).filter((e) => e.messageId >= lastUser); const res = { userLine: lastUser, voices: after, repeats, ends }; (globalThis.__v3071chains ??= []).push(res); if (repeats.length) throw new Error('a member spoke twice in a row: ' + JSON.stringify(res)); return res;",
+      "log": true
+    },
+    {
+      "send_generate": {
+        "text": "*I nod slowly.* Go on, all of you. Convince each other.",
+        "timeoutMs": 600000
+      }
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 120000
+      }
+    },
+    {
+      "eval": "const ctx = SillyTavern.getContext(); const chat = ctx.chat; const lastUser = chat.map((m, i) => (m.is_user ? i : -1)).filter((i) => i >= 0).at(-1); const after = chat.slice(lastUser + 1).filter((m) => !m.is_system && !m.is_user && String(m.mes ?? '').trim()).map((m) => m.name); const repeats = after.filter((n, i) => i > 0 && n === after[i - 1]); const ends = (globalThis.storyOrchestratorRuntime.extras.chainEnds ?? []).filter((e) => e.messageId >= lastUser); const res = { userLine: lastUser, voices: after, repeats, ends }; (globalThis.__v3071chains ??= []).push(res); if (repeats.length) throw new Error('a member spoke twice in a row: ' + JSON.stringify(res)); return res;",
+      "log": true
+    },
+    {
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const chains = globalThis.__v3071chains ?? []; const decisions = rt.getTalkState().decisions.map((d) => ({ m: d.messageId, step: d.chainStep, chosen: d.chosenName ?? null, source: d.source })); const multi = chains.filter((c) => c.voices.length >= 2).length; const res = { chains: chains.map((c) => c.voices), multiVoiceChains: multi, voices: chains.reduce((n, c) => n + c.voices.length, 0), adjacentRepeats: chains.reduce((n, c) => n + c.repeats.length, 0), ends: rt.extras.chainEnds ?? [], decisions }; if (!multi) throw new Error('no chain reached two voices, so the check is vacuous: ' + JSON.stringify(res)); return res;",
+      "log": true,
+      "keep": true
+    }
+  ]
+}

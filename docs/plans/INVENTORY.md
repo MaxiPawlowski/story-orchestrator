@@ -1156,8 +1156,10 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 71/C29 second thought-only reply shows the reply drafted at the end of its thought (`thoughtDraft.ts`, `EmptyReplyRecovery.promote`): BUILT — branch v3.0-pt-empty; live owed
   - 71/C29 reply thinking budget ignored on llama.cpp b11888 raw TC (no `generation_prompt` request field): NOT BUILT — patch commit + rebuild owed, owner's call; 71 §C29
   - 71/C30 cast-muted: path history of `cast_changes` counts as the story's own mutes; severity blocks -> degrades: BUILT — branch v3.0-pt-empty; live owed
-  - 71/talk retry stall (cached pick vetoed every draft, reconcile guard never re-armed after a failed start): BUILT — merged master d8dbc6d41; live owed
-  - 71/C34 same member twice in a row in a chain under `no_repeat: false`: BUILT — merged master d8dbc6d41; live owed
+  - 71/talk retry stall (cached pick vetoed every draft, reconcile guard never re-armed after a failed start): BUILT — merged master d8dbc6d41; live GREEN x2 on GPU-1 lane 72 (batch 2026-11-29T16-46-03-271Z), pre-fix control RED x2 (16-39-28-637Z); 71 §Live real-model checks
+  - 71/C34 same member twice in a row in a chain under `no_repeat: false`: BUILT — merged master d8dbc6d41; live GREEN x2 (lane 72 batch 2026-11-29T15-40-41-425Z), pre-fix control RED x2 (16-19-24-245Z); 71 §Live real-model checks
+  - 71/C6 said lines (`trimSaidLines`, quoted line attributed to another enabled member): BUILT — merged master 85159a4b2; live scenario GREEN x2 (15-40-41-425Z) but narrow: companions still voiced in 10 of 10 narrator replies, dangling context, single-newline joins, wrong journal messageId; C6 v2 in build; 71 §Live real-model checks
+  - 71/C37 lead owed a voice after a player action (`TalkPacing.leadOwed`): BUILT — merged master 5b897dc6c; live GREEN 3 of 4 (15-40-41-425Z, 16-09-44-636Z), one round ended `yield` before the lead; owner question (owed lead vs yield) in 71 §Live real-model checks
   - 71/C23 background follows the party's `location` inside a checkpoint (`place_backgrounds`, boundary work `place-background`): BUILT — merged master; campaign map + live check owed
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
