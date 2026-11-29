@@ -982,3 +982,8 @@ Owner playtest chat 2026-11-29 (private evidence; counts and message numbers onl
 - A chain voice came back thought-only (message 204, 1359 thought chars); the recovery swiped once, the recovered reply posted, and the chain went on: a talk decision followed at 19:58:50, after the recovery (19:57:51). Before the fix the chain ended `empty` at the thought-only reply with no later decision (#176/#177). The judge chose silence there, a legitimate end.
 - C39: the feedback ledger holds that swipe as `{kind: swipe, by: auto}`, read through `storyOrchestratorFeedback.ledger()`; the player rates leave it out.
 - C41 deployed in the same session (505b40ad3); no stranger's line cut since (#203 kept a stranger's quoted line).
+
+## C43 a member spoken of counted as addressed (playtest #208, Claude 2026-11-29)
+- Seen: the player line opened "<companion>'s right, we can't stay." and then asked a question of a stranger the narrator voices. The judge picked the narrator; 0.4 s later the chain's addressee rule ("mention") gave the turn to the companion, because any mention of a member counts as address (`narrowByMention`). The narrator never spoke and the question went unanswered.
+- Fix (`src/talk/rules.ts`): a mention followed by `'s` (possessive or "is" contraction) or by ` is` / ` was` is a member spoken of, not spoken to, and does not narrow or make an addressee. Vocatives ("X, is the bridge safe?") and action mentions ("I hand X the map", C28's "X knows the way") are unchanged.
+- Test: `talk.test.ts` "playtest C43: a member spoken of … is not addressed; the one spoken to still is" (fails on master, synthetic names).
