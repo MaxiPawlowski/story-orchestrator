@@ -731,3 +731,12 @@ Notes:
   to the judge).
 - Gates: Vast 20261129T151631-kjeh18 RED (new test: spotlight swapped the owed lead for a quieter member; fixed), then
   20261129T152245-jv27cy all green 277 s; test:debug, test:plugin skipped (owner rule). Live check owed.
+
+## Integration and C23 campaign map (2026-11-29, Claude)
+
+- Integrated master 5b897dc6c (C6, talk retry + C34, C35, C23, C37): Vast run 20261129T152810-b5tr5f all green 259 s (test:debug, test:plugin skipped,
+  owner rule). Built, staged and installed in the owner ST.
+- Campaign `pt-place-bg` merged as campaign master 47575f0: `place_backgrounds` on all 9 stories (111 rows: a place with one rendered
+  view, or stock files the review kept; places with several views or no fitting file stay unmapped); `check_backgrounds.py`
+  validates keys, files and generator agreement. `check_all --no-cache` ALL GREEN on the Vast box against plugin 26c2bdb79.
+- Pin bumped; all 9 stories re-imported in their groups; the playtest chat took the Saga update (compatible, nothing dropped).
