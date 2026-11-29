@@ -42,11 +42,9 @@ export const READ_CONTRACT_FEATURES: readonly Feature[] = [
   {
     id: "clean-contract", name: "Clean memory read contract", area: "memory", audience: "author",
     oneLine: "The story read asks for each memory one way, and has a claim line for what a character only says.",
-    what: "Durability is asked once: the memory type decides what is kept for later (with Permanent memories on, expiration=permanent decides instead). "
-      + "The FACT line and the revelation and development types leave the prompt; lasting facts are MEMORY lines. What a character says, claims or reports "
-      + "that the transcript does not show is a claim line, stored as \"Ana says: ...\" with the session details, never a lasting fact; a claim told in "
-      + "private carries the listener's character tag. A two-line memory reminder sits after the transcript, before the direction reminder. With Three "
-      + "focused story reads on, each pass gets its own closing lines. Off by default until the memory spike measures it. Not rated yet.",
+    what: "Durability is asked once: the memory type decides what is kept for later (expiration does, with Permanent memories on). No FACT line, "
+      + "no revelation or development types. What a character only says is a claim line (\"Ana says: ...\"), never a lasting fact. A two-line memory "
+      + "reminder sits after the transcript. Off until the memory spike measures it.",
     where: settingsAt("#so-clean-contract", "Authoring › Prompt trials"),
     settings: ["memory.cleanContract"], doc: "player/memory.md", status: "shipped", needs: ["story"],
   },
