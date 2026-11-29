@@ -1159,6 +1159,9 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 71/talk retry stall (cached pick vetoed every draft, reconcile guard never re-armed after a failed start): BUILT — merged master d8dbc6d41; live owed
   - 71/C34 same member twice in a row in a chain under `no_repeat: false`: BUILT — merged master d8dbc6d41; live owed
   - 71/C23 background follows the party's `location` inside a checkpoint (`place_backgrounds`, boundary work `place-background`): BUILT — merged master; campaign map + live check owed
+- 73-quality-program: PARTIAL — W-B on branch v3.0-73-b, unmerged
+  - 73/W-B G9 journal tail dedupe (row key in `so-journal follow`, seeded from the --out file, `<out>.lock` refuses a second tail) + shared loader `scripts/debug/lib/journalLoad.mts` used by every journal reader: BUILT — branch v3.0-73-b
+  - 73/W-B G7 guardrail KPIs `so-kpi.mts` (+ `so-session digest` findings `kpi`), first baseline from the owner playtest 2026-11-29: BUILT — branch v3.0-73-b; reply route needs payloads.jsonl, preset name not recorded (sampler fingerprint only)
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56

@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { loadJournalRows } from './lib/journalLoad.mts';
 import { coverage, extrasValue, measureSession, type ChatMessage, type JudgeCallRow, type JournalRow, type ModelCallRow, type PayloadRow, type SessionInput } from './lib/sidePassCost.mts';
 
 const USAGE = `Usage: node scripts/debug/so-sidepass-cost.mts <session dir> [<session dir> ...] [--out <file.json>]
@@ -25,7 +26,7 @@ type Rec = Record<string, unknown>;
 
 export function loadSession(dir: string): { input: SessionInput; extras: Rec | null; sources: Rec } {
   const payloadPath = [join(dir, 'payloads.jsonl'), join(dir, 'payloads.jsonl.gz')].find(existsSync) ?? null;
-  const journalTail = existsSync(join(dir, 'journal.jsonl')) ? readJsonl(join(dir, 'journal.jsonl')) : [];
+  const journalTail = loadJournalRows(join(dir, 'journal.jsonl'));
   const chatPath = firstFile(dir, (name) => name.startsWith('chat-full-') && name.endsWith('.json'));
   const runtimePath = firstFile(dir, (name) => name.startsWith('runtime-') && name.endsWith('.json'));
   const exportPath = firstFile(dir, (name) => name.startsWith('journal-') && name.endsWith('.json'));

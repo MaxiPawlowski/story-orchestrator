@@ -4,9 +4,10 @@
 
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, rm } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { followSessionJournal, renderMarkdown } from './so-journal.mts';
+import { followSessionJournal, renderMarkdown, tailLockPath } from './so-journal.mts';
+import { loadJournal } from './lib/journalLoad.mts';
 import { testTempDir } from '../lib/testTemp.mjs';
 
 // The page closure runs against `SillyTavern.getContext()` and `globalThis.storyOrchestratorRuntime`.
@@ -294,4 +295,35 @@ test('T1-7: a chat switch before the load tags the departing story\'s events wit
   assert.deepEqual(tagged, [
     ['chat-a', 'boundary 10'], ['chat-a', 'guild-hall → road-to-wendhope'], ['chat-b', 'boundary 1'],
   ], 'the adventurer journal was re-emitted under the Aegis chat id (T1-7 digest: 24 rollbacks, 2 jumps)');
+});
+
+test('G9: a second tail on the same --out file is refused while the first still runs (owner playtest 2026-11-29: two tails, 40% duplicate lines)', async () => {
+  const dir = await testTempDir('so-journal-lock-');
+  const out = join(dir, 'follow.jsonl');
+  try {
+    await writeFile(tailLockPath(out), JSON.stringify({ pid: process.ppid, startedAt: '2026-11-29T11:24:54Z' }), 'utf-8');
+    await assert.rejects(runTail([() => {}], { out }), /another journal tail/);
+    await writeFile(tailLockPath(out), JSON.stringify({ pid: 2147483646, startedAt: '2026-11-29T11:24:54Z' }), 'utf-8');
+    await runTail([() => {}], { out });
+    await assert.rejects(readFile(tailLockPath(out), 'utf-8'), /ENOENT/, 'a finished tail releases its lock');
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('G9: a restarted tail does not replay rows already in its --out file', async () => {
+  const dir = await testTempDir('so-journal-restart-');
+  const out = join(dir, 'follow.jsonl');
+  world.events = [event('2026-09-20T00:00:00Z', 'boundary', 'boundary 1'), { ...event('2026-09-20T00:00:01Z', 'judge', 'judge lore in 300 ms'), detail: { use: 'lore', latencyMs: 300 } }];
+  world.audits = [{ id: 'a1', createdAt: '2026-09-20T00:00:03Z', reason: 'cadence', window: { from: 0, to: 6 }, scope: [], acceptedDeltas: [], rejected: [] }];
+  try {
+    await runTail([() => {}], { out });
+    world.events = [...world.events, event('2026-09-20T00:00:05Z', 'delta', 'path = wendhope')];
+    await runTail([() => {}], { out });
+    const rows = (await readFile(out, 'utf-8')).trim().split('\n').map((line) => JSON.parse(line));
+    assert.deepEqual(rows.map((row) => row.kind), ['session', 'boundary', 'judge', 'audit', 'session', 'delta']);
+    assert.equal(loadJournal(out).duplicates, 0);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

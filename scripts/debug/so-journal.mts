@@ -1,10 +1,12 @@
-import { appendFile, mkdir, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEBUG_DIR } from './lib/connection.mts';
 import { evaluateInST } from './lib/evaluate.mts';
 import { runCli, hasHelpFlag, stripCommonArgs } from './lib/cli.mts';
 import { openMostRecentGroupChat } from './st-navigation.mts';
+import { journalKeys, journalRowKey } from './lib/journalLoad.mts';
 
 const USAGE = `Usage: node scripts/debug/so-journal.mts <export|show|follow> [options]
 
@@ -24,7 +26,9 @@ follow [--out <file.jsonl>] [--interval-ms 1000] [--kind k,k] [--no-audits]
   Prints each new journal event as it appears and, unless --no-audits, the full extraction
   audit behind every read: window, trigger reason, scope, prompt, raw response and each
   rejected line with its reason. Follows the player across chat switches and page reloads.
-  With --out, every line is also appended as JSONL — the P0 record. Ctrl-C to stop.`;
+  With --out, every line is also appended as JSONL — the P0 record. Ctrl-C to stop.
+  An existing --out file is read first: rows already in it are never written again (a restart or a
+  page reload does not replay the ring), and a second tail on the same file is refused (<out>.lock).`;
 
 const safeName = (value: string) => String(value ?? 'chat').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60);
 
@@ -128,27 +132,53 @@ export async function readFollowFrame(page, wantAudits) {
   }, wantAudits);
 }
 
-// The detail is part of the identity. One read can accept the same quality twice with different
-// evidence, and those rows share timestamp, kind, boundary, message id and summary — keyed on
-// those alone the second one vanished from the record (Astra review, 2026-09-20). Erring toward a
-// duplicate row is right here: losing a delta that really happened is the worse failure.
-const eventKey = (event) => `${event.at}|${event.kind}|${event.boundary}|${event.messageId}|${event.summary}|${JSON.stringify(event.detail ?? null)}`;
+const alive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error?.code === 'EPERM';
+  }
+};
+
+export const tailLockPath = (out) => `${out}.lock`;
+
+export async function claimTailLock(out) {
+  const path = tailLockPath(out);
+  if (existsSync(path)) {
+    let holder = null;
+    try { holder = JSON.parse(await readFile(path, 'utf-8')); } catch {}
+    if (holder?.pid && holder.pid !== process.pid && alive(holder.pid)) throw new Error(`another journal tail (pid ${holder.pid}, since ${holder.startedAt}) already writes ${out}; stop it first`);
+  }
+  await writeFile(path, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }), 'utf-8');
+  return async () => {
+    try {
+      const holder = JSON.parse(await readFile(path, 'utf-8'));
+      if (holder?.pid === process.pid) await rm(path, { force: true });
+    } catch {}
+  };
+}
 
 export async function followSessionJournal(page, { out = null, intervalMs = 1000, kinds = null, audits = true, onLine = null, shouldStop = null, onReady = null } = {}) {
   let announced = false;
+  if (out) await mkdir(resolve(out, '..'), { recursive: true });
+  const release = out ? await claimTailLock(out) : async () => {};
+  const recorded = out ? journalKeys(out) : new Set();
   const seenEvents = new Set();
   const seenAudits = new Set();
+  let events = 0;
+  let auditCount = 0;
   let session = null;
   let stopped = false;
   const stop = () => { stopped = true; };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
-  const done = () => {
+  const done = async () => {
     process.off('SIGINT', stop);
     process.off('SIGTERM', stop);
+    await release();
   };
 
-  if (out) await mkdir(resolve(out, '..'), { recursive: true });
   // The file is the record; the console is a convenience. A closed stdout (piped to `head`, a
   // detached terminal) must not end a session tail — on 2026-09-20 an EPIPE from `| head -12` cut
   // a live run off mid-poll and the record silently lost every audit of that poll.
@@ -197,17 +227,21 @@ export async function followSessionJournal(page, { out = null, intervalMs = 1000
 
     for (const event of frame.events ?? []) {
       const owner = typeof event.inheritedFrom === 'string' ? event.inheritedFrom : chatId;
-      const key = `${owner}|${frame.storyId}|${eventKey(event)}`;
+      const row = { ...event, chatId: owner };
+      const key = journalRowKey(row);
       if (seenEvents.has(key)) continue;
       seenEvents.add(key);
+      events += 1;
+      if (recorded.has(key)) continue;
       if (kinds?.length && !kinds.includes(event.kind)) continue;
-      await emit({ ...event, chatId: owner });
+      await emit(row);
     }
 
     for (const audit of frame.audits ?? []) {
       if (!audit?.id || seenAudits.has(audit.id)) continue;
       seenAudits.add(audit.id);
-      await emit({
+      auditCount += 1;
+      const row = {
         at: audit.createdAt,
         kind: 'audit',
         boundary: -1,
@@ -226,7 +260,8 @@ export async function followSessionJournal(page, { out = null, intervalMs = 1000
           prompt: audit.prompt,
           rawResponse: audit.rawResponse,
         },
-      });
+      };
+      if (!recorded.has(journalRowKey(row))) await emit(row);
     }
 
     if (!announced && onReady) {
@@ -236,8 +271,8 @@ export async function followSessionJournal(page, { out = null, intervalMs = 1000
     if (shouldStop?.()) break;
     await new Promise((resolveWait) => setTimeout(resolveWait, intervalMs));
   }
-  done();
-  return { events: seenEvents.size, audits: seenAudits.size };
+  await done();
+  return { events, audits: auditCount };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

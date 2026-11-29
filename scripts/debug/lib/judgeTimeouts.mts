@@ -2,6 +2,8 @@
 // journal-follow streams (a record's cleanup ring holds only the last chat; the follow stream holds every
 // chat). The close rules are the plan's predeclared ones and are not tuned here.
 
+import { journalRows } from './journalLoad.mts';
+
 export const WARDEN_TIMEOUT_MS = 4000;
 export const SCENE_TIMEOUT_MS = 2500;
 export const WARDEN_MIN_CALLS = 100;
@@ -60,13 +62,9 @@ export function dedupe(events: TimeoutEvent[]): TimeoutEvent[] {
 }
 
 export function eventsFromJsonl(text: string): TimeoutEvent[] {
-  const events = text.split(/\r?\n/).filter((line) => line.trim()).flatMap((line) => {
-    try {
-      const event = toEvent(JSON.parse(line), null);
-      return event ? [event] : [];
-    } catch {
-      return [];
-    }
+  const events = journalRows(text).flatMap((row) => {
+    const event = toEvent(row, null);
+    return event ? [event] : [];
   });
   return dedupe(events);
 }

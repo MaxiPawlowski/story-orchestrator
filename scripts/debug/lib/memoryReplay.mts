@@ -4,6 +4,7 @@
 // the product read path is injected (memoryReplayProduct.mts) and the transport is a fetch-like function.
 
 import { createHash } from 'node:crypto';
+import { journalRows } from './journalLoad.mts';
 import { rowStates, type NegativeLabel } from './memoryEval.mts';
 import { citationNumbers, citedRowLines, withoutCitations } from '../../../src/memory/citations.ts';
 
@@ -39,7 +40,7 @@ export interface RecordedSession {
 /** A model call from the journal: `at` is when it started (the journal line is written then; `at + ms` is when it answered). */
 export interface ModelCallRecord { role: string; pass: string; at: number; ms: number }
 
-export const modelCalls = (journalText: string): ModelCallRecord[] => jsonLines(journalText).filter((line) => line.kind === 'model-call' && line.detail && typeof line.detail.role === 'string')
+export const modelCalls = (journalText: string): ModelCallRecord[] => journalRows(journalText).filter((line) => line.kind === 'model-call' && line.detail && typeof line.detail.role === 'string')
   .map((line) => ({ role: String(line.detail.role), pass: String(line.detail.pass ?? line.detail.role), at: Date.parse(line.at), ms: Number(line.detail.ms ?? 0) }));
 
 const jsonLines = (text: string): Array<Record<string, any>> => text.split(/\r?\n/).flatMap((line) => { try { return line.trim() ? [JSON.parse(line)] : []; } catch { return []; } });
@@ -49,7 +50,7 @@ const jsonLines = (text: string): Array<Record<string, any>> => text.split(/\r?\
  * less the typed judge call that runs before it (the scheduler reads state, asks the judge, then the model).
  */
 export function recordedReads(journalText: string): RecordedRead[] {
-  const lines = jsonLines(journalText);
+  const lines = journalRows(journalText);
   let since = 0;
   const reads: RecordedRead[] = [];
   for (const line of lines) {

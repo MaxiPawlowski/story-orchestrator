@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { askSol, SOL_MODEL } from './lib/e0LabelRun.mts';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { loadJournalRows } from './lib/journalLoad.mts';
 import { adjudicationPack, adjudicationVerdicts, citedSummary, transcriptMessages, transcriptOf, complete, heldCovers, k2CitedPrompt, noteLines, withoutLines, K2C_WINDOW, k2PrivacyPrompt, privacyItems, experimentBanner, experimentKind, gateSummary, negativeHitsInSummaries, paritySample, paritySummary, payloadFor, promptParity, recordedSession, REPLAY_SCHEMA, summaryWrites, wirePrompt, wireTemplate, type AdjudicationItem, type FetchLike, type ParityRecord, type ParseOptions, type RecordedSession, type WireTemplate } from './lib/memoryReplay.mts';
 import { ALL_ARMS, armOf, filingCounts } from './lib/memoryReplayClean.mts';
 import { chooseWindows, secretWindows, SECRET_FOCUS, EVAL_SCHEMA, ingestLabels, jsonObjectOf, labelPack, negativeViolations, packsOf, violationClass, placeLabel, rowStates, scoreAnswers, type CoveringRead, type EvalMessage, type EvalSet, type EvalWindow, type MemoryRow } from './lib/memoryEval.mts';
@@ -90,9 +91,7 @@ function sessionDirs(): string[] {
 }
 
 function journalLines(dir: string): Array<Record<string, any>> {
-  const path = join(dir, 'journal.jsonl');
-  if (!existsSync(path)) return [];
-  return readFileSync(path, 'utf-8').split(/\r?\n/).flatMap((line) => { try { return [JSON.parse(line)]; } catch { return []; } });
+  return loadJournalRows(join(dir, 'journal.jsonl'));
 }
 
 function loadSession(dir: string): SessionRecord {
