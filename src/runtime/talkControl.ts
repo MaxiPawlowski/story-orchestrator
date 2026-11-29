@@ -86,6 +86,11 @@ interface CachedDecision {
   checkpointId: string;
 }
 
+interface Reconciled {
+  key: string;
+  run: RunGuard | null;
+}
+
 interface PendingDecision {
   key: string;
   promise: Promise<Decision>;
@@ -119,7 +124,7 @@ export class TalkController {
   private pending: PendingDecision | null = null;
   private forcedChid: number | null = null;
   private pass: PassState | null = null;
-  private reconciled: { key: string; run: RunGuard | null } | null = null;
+  private reconciled: Reconciled | null = null;
   private chain: ChainState | null = null;
   private inFlight = 0;
   private pacing: TalkPacingApi = IDLE_PACING;
@@ -139,13 +144,17 @@ export class TalkController {
     return work.finally(() => { this.inFlight -= 1; });
   }
 
-  private trigger(name: string, chain: ChainState | null = null): void {
+  private trigger(name: string, chain: ChainState | null = null, mark: Reconciled | null = null): void {
+    const refused = () => {
+      if (mark && this.reconciled === mark) this.reconciled = null;
+      if (chain && this.chain === chain) this.endChain("refused");
+    };
     const started = this.host.triggerMember(name).then((result) => {
       if (!result || result.ok) return;
       log.info(`speaker direction: ${name} was not started: ${result.reason}`);
-      if (chain && this.chain === chain) this.endChain("refused");
+      refused();
     }).catch((error: unknown) => {
-      if (chain && this.chain === chain) this.endChain("refused");
+      refused();
       throw error;
     });
     void this.track(started).catch((error) => log.warn("speaker direction: the chosen voice could not be triggered", error));
@@ -154,7 +163,10 @@ export class TalkController {
   onGenerationStarted(params: Record<string, unknown> | undefined, type: string | null = null) {
     this.forcedChid = params && typeof params.force_chid === "number" ? params.force_chid : null;
     if (this.forcedChid !== null && this.pass) this.pass.forced = true;
-    if (type === LOUD_INTERCEPT_TYPE && this.forcedChid === null && !this.pass) this.yieldToPlayer();
+    if (type === LOUD_INTERCEPT_TYPE && this.forcedChid === null && !this.pass) {
+      this.reconciled = null;
+      this.yieldToPlayer();
+    }
   }
 
   onPlayerMessage() {
@@ -276,11 +288,12 @@ export class TalkController {
       return;
     }
     if (this.reconciled?.key === key && this.reconciled.run?.stillOwns() !== false) return;
-    this.reconciled = { key, run: this.cached?.key === key ? this.cached.run : null };
+    const mark: Reconciled = { key, run: this.cached?.key === key ? this.cached.run : null };
+    this.reconciled = mark;
     const chain = this.chain;
     const first = chain && chain.spokeCount === 0 && !chain.plan && !chain.aborted ? this.startFirst(chain) : null;
-    if (first) this.trigger(first.name, chain);
-    else this.trigger(decision.name);
+    if (first) this.trigger(first.name, chain, mark);
+    else this.trigger(decision.name, null, mark);
   }
 
   private endChain(reason: ChainEndReason | null = null): void {
@@ -362,7 +375,8 @@ export class TalkController {
     if (!next) { this.endChain(config.mode === "scripted" ? "script" : chain.why ?? "rules"); return; }
     if (this.sceneMoves(chain, config)) { this.endChain("transition"); return; }
     const candidate = findCandidate(context.candidates, next.name);
-    if (!candidate || (control.no_repeat !== false && chain.speakers.includes(candidate.rosterId))) { this.endChain("rules"); return; }
+    const again = config.mode !== "scripted" && candidate?.rosterId === chain.speakers.at(-1);
+    if (!candidate || again || (control.no_repeat !== false && chain.speakers.includes(candidate.rosterId))) { this.endChain("rules"); return; }
     const voice = reaction ?? (config.mode === "director" ? this.pacing.spotlight(candidate, next.source, context) : this.pacing.plain(candidate));
     this.launch(this.pacing.address(voice, context), chain, config);
   }
@@ -384,7 +398,8 @@ export class TalkController {
   private async decideChainSpeaker(control: TalkControl, config: TalkChainConfig, chain: ChainState): Promise<{ name: string; source: TalkDecisionSource } | null> {
     const window = this.host.getWindow();
     const { line, members } = this.addressed(window);
-    const fresh = (candidate: TalkCandidate) => control.no_repeat === false || !chain.speakers.includes(candidate.rosterId);
+    const justSpoke = chain.speakers.at(-1);
+    const fresh = (candidate: TalkCandidate) => candidate.rosterId !== justSpoke && (control.no_repeat === false || !chain.speakers.includes(candidate.rosterId));
     const candidates = this.candidates(control, members).filter(fresh);
     if (!candidates.length) return null;
     const answered = new Set(window.slice(line + 1).map((message) => message.speaker.trim().toLowerCase()));

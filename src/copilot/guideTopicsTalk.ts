@@ -7,7 +7,7 @@ export const TALK_TOPICS = {
     text: "Who speaks next in a group: speakers [{member, weight}], lead (picked first), no_repeat, allow_silence (needs the director), director (an AI picks the speaker), "
       + "chain (several voices answer one message: mode director or scripted with a sequence, max, stop_on_transition, stop_on_player, hold_extraction, "
       + "yield_on_question: default on, a voice asking the player ends it). List the lead in speakers. no_repeat defaults on: no member repeats within a chain; "
-      + "false permits repeats up to max. A player line or STOP ends the old chain; every chain records why it ended (yield, judge, cap, budget, player, ...). "
+      + "false permits repeats up to max, never twice in a row (scripted aside). A player line or STOP ends the old chain; every chain records why it ended (yield, judge, cap, budget, player, ...). "
       + "An unlisted lead joins at weight 1. A name nobody has is skipped.",
   },
   "talk-pacing": {

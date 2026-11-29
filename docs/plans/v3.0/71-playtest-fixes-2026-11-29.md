@@ -581,3 +581,31 @@ Notes:
   against plugin `ece0b332d`; not run on the PC. Box copy in `/root/campcheck` (0700).
 - Pin `scripts/debug/adolion-fresh.pin.json`, `test/sessions/charters.json`, `14-cards.md` moved 150c15d -> 883898e; story index rebuilt.
 - The running playtest chat keeps its pinned copy; the owner library and groups take the new stories at reinstall.
+## Talk-decision retry stall, C34 same member twice in a row (branch `v3.0-pt-talk`, Claude 2026-11-29)
+### Finding 1: the narrator was chosen, every other draft vetoed, and the narrator never started
+- Evidence (private, counts only): journal `talk` rows, `payloads.jsonl`, the chat's `extras.chainEnds`. Player line #65 at
+  08:30Z: decision narrator (judge); its reply died with the text server (C32); chain end `refused`, 1 voice. 11:13-11:17Z,
+  after the controller fix, 4 empty-input sends on the same line: each drafted 2-4 members, all vetoed (chain ends `player`,
+  0 voices, x4), no reply. 11:18Z a manual `/trigger` of the narrator (forced, bypasses talk control) posted #66.
+- Cause (`runtime/talkControl.ts`): the decision is cached by `chat:checkpoint:lastMessageId:revision`, and the once-per-decision
+  reconcile guard `reconciled = {key, run}` held while the run owned its world. A retry on the same player line has the same key
+  and an unchanged world, so the cached pick vetoed every draft and `finishWrapper` skipped the reconcile ("already started").
+  The first start had failed, so nothing ever started the chosen member. Nothing else re-arms the guard: no new message lands.
+- Not the cause: `voiceStart` busy refusal (the retries reconciled nothing at all), a decision reused across drafts of one round
+  (pinned per pass by design, `passKey`).
+### Finding 2 (C34): one member answered its own reply (#71, #72)
+- Chain on #70 recorded `cap`, 3 voices: member A (#71), member A again (#72, judge pick at #71), narrator (#73). The checkpoint
+  authors `talk_control.no_repeat: false`, so `decideChainSpeaker` offered the voice that had just spoken back to the judge, and
+  the judge picked it. Not ST's draft and a chained voice both starting one member: #72's draft was our own chain trigger.
+### Fix (Claude 2026-11-29)
+- Retry: a refused or failed reconcile start clears the guard it set (`trigger(name, chain, mark)`), and a player's own new loud
+  round (non-forced `normal` GENERATION_STARTED outside a wrapper, the same signal that ends the old chain as `player`) clears it
+  too. A wrapper nobody asked for (ST auto mode) still reconciles once per decision.
+- C34: an unscripted chain never offers or accepts the member that just spoke (`fresh` in `decideChainSpeaker`, plus a guard on
+  the pick in `advanceChain` for the reaction path). `no_repeat: false` still allows A, B, A; a scripted `sequence` keeps its
+  authored order. Guide (`story-guide.md` talk-control "Chain repeats", `guideTopicsTalk.ts`) says so; `npm run docs:guide` run.
+- Tests (synthetic names, `runtime/talkControl.test.ts`): "playtest 2026-11-29: a refused trigger leaves the decision open ...",
+  "playtest 2026-11-29: the player's own retry on the same line starts the chosen member again ...", "playtest C34: with
+  no_repeat off a member may speak again later in the chain, never twice in a row". "stops at max ..." no longer relied on a
+  back-to-back repeat (its judge now names the last offered candidate). "reconciles at most once per decision" unchanged.
+### Gate record
