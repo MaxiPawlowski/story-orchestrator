@@ -43,6 +43,14 @@ export interface JudgeAskOptions {
 
 type AskedIn = { boundary: number; messageId: number } & Partial<TurnStamp>;
 
+type SpanWindow = { startedAt: number; endedAt: number };
+
+const judgeSpan = (use: string, provider: string, asked: TurnStamp, window: SpanWindow, owner: { chatId: string | null } | null | undefined, result: JudgeResult) => traceLog.span({
+  turnId: asked.turnId, ...(asked.cause ? { cause: asked.cause } : {}), kind: "judge", name: use, route: provider, ...window, ...(owner ? { chatId: owner.chatId } : {}),
+  queueMs: Math.max(0, window.endedAt - window.startedAt - result.latencyMs), outcome: result.fallback ?? (result.cached ? "cached" : "ok"),
+  tokens: { input: result.usage?.input_tokens ?? null, output: result.usage?.output_tokens ?? null },
+});
+
 export const JUDGE_STATUS_TTL_MS = 60_000;
 export const JUDGE_PROBE_TIMEOUT_MS = 5000;
 
@@ -244,11 +252,7 @@ export class JudgeRuntime {
       }
     }
     const endedAt = (this.deps.now ?? Date.now)();
-    const span = traceLog.span({
-      turnId: asked.turnId, ...(asked.cause ? { cause: asked.cause } : {}), kind: "judge", name: use, route: provider, startedAt: askedAt, endedAt, ...(token ? { chatId: token.chatId } : {}),
-      queueMs: Math.max(0, endedAt - askedAt - result.latencyMs), outcome: result.fallback ?? (result.cached ? "cached" : "ok"),
-      tokens: { input: result.usage?.input_tokens ?? null, output: result.usage?.output_tokens ?? null },
-    });
+    const span = judgeSpan(use, provider, asked, { startedAt: askedAt, endedAt }, token, result);
     const record: JudgeCallRecord = {
       at: new Date(endedAt).toISOString(),
       turnId: asked.turnId, ...(asked.cause ? { cause: asked.cause } : {}), spanId: span.spanId, queueMs: span.queueMs,

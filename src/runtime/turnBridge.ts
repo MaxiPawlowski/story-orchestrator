@@ -155,6 +155,10 @@ export class TurnBridge {
     this.feedback = seam;
   }
 
+  private noteMutation(kind: MutationKind, messageId: number, from: number, decoded: { count: number } | null, browse: boolean) {
+    this.feedback?.mutation(kind, messageId, { from, ...(decoded ? { count: decoded.count } : {}), browse });
+  }
+
   private noteSent(value: unknown) {
     const id = hostMessageId(value);
     if (id !== null) this.feedback?.sent(id);
@@ -360,7 +364,7 @@ export class TurnBridge {
     if (!decoded) this.refreshIdentity();
     const drift = edited ? this.save?.firstDrift() ?? null : null;
     const from = decoded?.start ?? Math.min(messageId, drift ?? messageId);
-    this.feedback?.mutation(kind, messageId, { from, ...(decoded ? { count: decoded.count } : {}), browse: recommit });
+    this.noteMutation(kind, messageId, from, decoded, recommit);
     const held = heldStoppedReply(this.chatId());
     if (held !== null && held >= from && (kind === "delete" || kind === "swipe")) clearStoppedReply();
     for (const key of this.turnKeys) {

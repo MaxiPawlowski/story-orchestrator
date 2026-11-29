@@ -1,4 +1,4 @@
-import type { RunOwnership, RunToken } from "./runToken";
+import type { RunOwnership, RunToken, TokenCheck } from "./runToken";
 import type { TurnStamp } from "./turnTrace";
 import type { FeedbackEvent, FeedbackKind, FeedbackLedger, FeedbackPlace } from "./feedback/ledger";
 import type { FEEDBACK_IMPL } from "./feedback/recorder";
@@ -36,10 +36,7 @@ const textOf = (row: ChatRow | null): string => (typeof row?.mes === "string" ? 
 const isReply = (row: ChatRow | null): boolean => Boolean(row) && row?.is_user !== true && row?.is_system !== true;
 const swipeCount = (row: ChatRow | null): number => (Array.isArray(row?.swipes) ? row.swipes.length : 0);
 
-export const ownsFeedback = (ownership: RunOwnership, token: RunToken): boolean => {
-  const check = ownership.check(token);
-  return check.ok || check.reason === "revision" || check.reason === "window";
-};
+export const ownsFeedback = (check: TokenCheck): boolean => check.ok || check.reason === "revision" || check.reason === "window";
 
 export class FeedbackPort {
   private texts = new Map<number, { text: string; stamp: TurnStamp }>();
@@ -108,7 +105,7 @@ export class FeedbackPort {
     if (!base) return;
     const token = this.deps.ownership.mint();
     const impl = await (this.deps.impl ?? loadImpl)();
-    if (!ownsFeedback(this.deps.ownership, token)) return;
+    if (!ownsFeedback(this.deps.ownership.check(token))) return;
     const event = { ...base, note, by };
     const settings = this.deps.settings();
     const frozen = impl.freezeCase(event, settings, { dump: this.deps.traceDump(event.chatId), captures: this.deps.captures() });
@@ -140,7 +137,7 @@ export class FeedbackPort {
 
   private async finish(event: FeedbackEvent, token: RunToken): Promise<void> {
     const impl = await (this.deps.impl ?? loadImpl)();
-    if (!ownsFeedback(this.deps.ownership, token)) return;
+    if (!ownsFeedback(this.deps.ownership.check(token))) return;
     const built = impl.buildRow(event, this.deps.settings());
     this.deps.store((ledger) => impl.withRow(ledger, built));
   }
