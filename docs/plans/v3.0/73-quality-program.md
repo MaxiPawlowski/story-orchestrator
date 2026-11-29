@@ -453,3 +453,17 @@ turned into fixes by hand.
 - Vast run 20261129T173951-93ryiv (d139a7fed): GREEN, no --resume (build, test:replay, typecheck, typecheck:test, lint,
   test:release incl. main entry budget, debug:typecheck, test, test-storybook:ci); test:debug and test:plugin skipped per owner
   rule (the new script tests ran locally above).
+
+## W-I side passes on the second GPU (G2-B, Claude 2026-11-29)
+- Owner: "seguí con G2-B y el lote nocturno". Side passes of the owner ST use profile `Story Orchestrator Memory RunPod`
+  (`extraction.profileId` and the memory model) and `Image Director` (image prompts); both pointed at the box controller on
+  GPU 0 (127.0.0.1:18890), the same GPU as the replies. First real trace (turn #147): wall 292 s, replies 86% of the critical
+  path, side model calls 3%; W-B baseline: read p50 19.6 s / p95 78 s, inner 11.2 s, synthesis 15.0 s on GPU 0.
+- Built: `scripts/debug/so-side-route.mts status|gpu0|gpu1` moves those two profiles between GPU 0 (18890) and the GPU-1 lane
+  server (pod 7 tunnel 127.0.0.1:18087; plain llama-server, ctx 32768, 2 slots, MTP drafter, no member cache), in page, with a
+  backup of the previous URLs in `C:/dev/backups/story-orchestrator/side-route/`; replies keep their profiles. Test
+  `so-side-route.test.mts`.
+- Not switched yet (Claude): GPU 1 is busy with dev lanes (W-F needles, W-G ablations measuring latency, C6 v2); owner rule:
+  dev work first. Measurement plan once those finish: 6 turns on gpu0, 6 on gpu1, same chat stretch; compare from the trace
+  export first-reply ms, wall ms, side model-call p50/p95 and reply span ms; keep gpu1 if first reply and wall drop without a
+  side-pass p95 regression.
