@@ -2,7 +2,7 @@
 
 **Status: PLANNED 2026-10-30** (harvest 2026-10-30, index `30-harvest-index.md`). Nothing built. Size: S each, M total.
 **Measured 2026-11-28** (cost and value of every side pass, offline): rows R1-R8 below, ranked.
-**R1-R5 built 2026-11-28** on `v3.0-38-build` (unmerged; §Build R1-R5): offline replays done, GPU rows owed. H1-H7 and R6-R8 not built.
+**R1-R5 built 2026-11-28** on `v3.0-38-build` (unmerged; §Build R1-R5): offline replays done; GPU rows 2026-11-29: R1 forced-lost PASS, R2 j5 x2 PASS, R4 TTFT MISS (-2.5 % vs -30 %); R3/R5 floors and goldens owed. H1-H7 and R6-R8 not built.
 Small, independent items in the v2.8 69 bundle style, landed separately by gate class: privacy tests (H4, H5), checks (H6),
 parser (H1), prompt (H2), vector order (H7).
 
@@ -326,6 +326,31 @@ the lore-name scan live in lazy chunks).
   `up 6` (background); `node scripts/debug/st-lanes.mts start 93 94 --judge-lanes 2`; check PONG + judge status; then
   `nohup bash D:/so-vast-lanes/p38/laneA.sh` and `laneB.sh` (they re-freeze the bundle per row). After: pull/release pods 5/6,
   `so-evidence.mts archive --label p38-gpu`, keep the instance running.
+
+### GPU rows result 2026-11-29 (Vast 62882574, resumed 02:44Z after the PC restart)
+
+- Setup as the resume note: lanes 93 (control, sidePass all off) / 94 (arm, all on), frozen bundle df91f07b, pods 5/6 on
+  box servers p38a (1 slot, `--no-slots`) / p38b (`--parallel 2 --kv-unified`, slots on). Light PC lane drivers (no gates,
+  no batches beyond these rows); 8000/lane 0/9222/local GPU/controller/ComfyUI untouched.
+- Evidence: `so-evidence.mts archive --label p38-gpu --lanes 93,94 --pods 5,6` -> `test/sessions/evidence/phase-c/p38-gpu`
+  (186 files, problems []); pods 5/6 pulled + released exit 0; lanes 93/94 stopped. (Unscoped archive refused on pod 9,
+  not this work.) Box hours for this work ~3.3 h (23:51Z-03:05Z incl. the restart gap); instance and tmux p38a/p38b left running.
+- **R4 TTFT, `v30-38-ttft` 10 turns, rerun whole** (both GREEN 1/1, batch 2026-11-29T02-44-19-913Z):
+  - control 93 firstTokenMs 6154 6563 5054 4895 5295 6953 7189 7815 7503 8702, median **6758**;
+  - arm 94 4387 5153 5074 5422 6423 7251 6756 7408 7514 7589, median **6590**: **-2.5 % vs floor -30 %: MISS** (recorded,
+    not retuned).
+  - Server side (pods requests.jsonl, row window, prompts > 2000 tokens, 24 each): prefix reuse 0.039 (1 slot) vs 0.147
+    (2 slots); prompt ms 87.8 s vs 79.2 s. Slot split on the arm: slot 0 (chat) 19 requests, slot 1 (side) 34; control all
+    54 on slot 0. Erase/clear lines in either server log: 0. VRAM +621 MiB.
+  - Reading: pinning works and reuse rises, but TTFT is dominated by the full-prompt eval of each turn (Gemma SWA restores
+    only from a checkpoint before the first differing token), so the -30 % floor is not reachable by R4 alone.
+- **R1 forced-pick** (`live-v24-05-forced-pick`): both arms GREEN, forced ["one entry"], lost [] -> forced-lost share **0/1 on
+  both arms (PASS)**. Payload goldens with a live judge: **owed** (owner rule 2026-11-29, no lane batches on the PC).
+- **R2 j5-group-direction x2** on the arm: GREEN x2 (7/7 automated each, 134 s / 160 s), **PASS**.
+- **R3 presence/unused**: **owed**; the ttft scenario records no inner-beat outcomes (needs a journal tail on the row).
+  Two-prefetch question stays open.
+- **R5 replay floors**: **owed** (not measured on these rows).
+- Run headers: start captures exited 3 on both lanes (not diagnosed), end captures exit 0; no header diff claimed.
 
 ## Unresolved questions
 
