@@ -3,7 +3,7 @@ export { currentUserHandle } from "@services/stHost/userIdentity";
 export type { HostArgMacro } from "@services/stHost/macroEngine";
 export { showTextPopup, showConfirmPopup, showChoicePopup, askConfirm } from "@services/stHost/popup";
 export { bindNavbarDrawerToggle, openGroupMemberList, toggleNavbarDrawer } from "@services/stHost/drawers";
-export { readReplyText, rewriteReplyText, readReasoningTags, sendSystemChatMessage, swipeForNewReply, type HostReplyText } from "@services/stHost/chatMessages";
+export { readReplyText, rewriteReplyText, readReasoningTags, removeLastReply, sendSystemChatMessage, swipeForNewReply, type HostReplyText } from "@services/stHost/chatMessages";
 export type { TextPopupOptions, ConfirmPopupOptions, ChoicePopupOptions, ConfirmAnswer } from "@services/stHost/popup";
 export { readExtensionPromptBlocks, readInjectedPromptBlocks } from "@services/stHost/promptInspector";
 export type { ExtensionPromptBlock, ExtensionPromptBlocks, InjectedPromptBlock } from "@services/stHost/promptInspector";
@@ -87,7 +87,7 @@ export {
   addGroupMembers, getActiveGroup, groupMemberPosition, openGroupById, resolveGroupMemberId, setGroupMembersDisabled, setGroupMemberDisabled, setGroupMemberFlags, readGroupMemberDisabled,
 } from "@services/stHost/groups";
 export { fillChatInput, guardHostStream, readChatInput, watchHostChatMove, hostSystemUserName, isHostGenerating, stopHostGeneration, willAddUserMessage } from "@services/stHost/generation";
-export { installDraftGuard, isUserStoppedReply, startGroupVoice, startGroupVoiceAt } from "@services/stHost/generation";
+export { installDraftGuard, isFailedStreamReply, isUserStoppedReply, startGroupVoice, startGroupVoiceAt } from "@services/stHost/generation";
 export { draftedCardName, draftedLoreMember, forceActivateEntries, getScannableEntries, readScanBuffer, type HostScanBuffer, type HostScannableEntry } from "@services/stHost/worldInfoActivate";
 export { readLorebookEntries, setLorebookEntriesDisabled } from "@services/stHost/worldInfoFiles";
 export { observeWorldInfoScans, loadedEntries, type HostEntriesLoaded, type WorldInfoScanObservation } from "@services/stHost/worldInfoEvidence";

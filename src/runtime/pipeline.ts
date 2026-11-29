@@ -1,5 +1,6 @@
 import type { ExtractionHealth } from "@extraction/index";
 import type { BusyJob } from "./busy";
+import { FAILED_REPLY_CHIP, failedReplyNow, failedReplyText, type FailedReply } from "./failedReplyState";
 
 export const busyText = (jobs: readonly BusyJob[], now = Date.now()): string | null => {
   const setup = jobs.find((job) => job.kind === "setup");
@@ -49,7 +50,20 @@ export interface PipelineStatus {
   nextAction: PipelineNextAction | null;
   retryable?: true;
   waitingOn?: PipelineWaitingOn;
+  chip?: string;
 }
+
+export type FailedReplyStatus = Pick<FailedReply, "members" | "errored" | "removed">;
+
+const failedReplyDetail = (failed: FailedReplyStatus): string =>
+  `${failed.errored ? "the reply's stream ended in a backend error" : "the reply came back with no text and no thought"}; `
+  + `${failed.removed ? "its empty message was removed" : "no story turn counted"}`;
+
+export const withFailedReply = (status: PipelineStatus, failed: FailedReplyStatus | null = failedReplyNow()): PipelineStatus =>
+  !failed || status.state === "complete" ? status : {
+    state: "error", text: failedReplyText(failed.members, failed.errored), chip: FAILED_REPLY_CHIP, needsSetup: false, nextAction: null, retryable: true,
+    detail: failedReplyDetail(failed),
+  };
 
 export const HUD_COPY = {
   open: "Open the story card",
@@ -138,7 +152,7 @@ export function derivePipelineStatus(
 ): PipelineStatus {
   if (lostCheckpointId) return lostPlace(lostCheckpointId);
   const status = baseStatus(extraction, expansion, health, ended, active, now);
-  return health?.kind === "transport" && health.fallback && !status.detail ? { ...status, detail: failoverDetail(health.fallback) } : status;
+  return withFailedReply(health?.kind === "transport" && health.fallback && !status.detail ? { ...status, detail: failoverDetail(health.fallback) } : status);
 }
 
 const readStalled = (since: number, now: number): PipelineStatus =>

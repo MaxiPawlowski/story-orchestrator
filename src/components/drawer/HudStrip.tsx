@@ -58,7 +58,7 @@ export const HudStrip = ({ snapshot, onOpenStory, onOpenSettings, card, sheet }:
   const pending = playerPendingCount(snapshot.pendingDeltas);
   const working = busyText(snapshot.busy ?? []);
   const pipeline = snapshot.pipeline;
-  const chip = working ?? (pipeline.state === "not-configured" && !snapshot.lastRollback ? null : hudChipLabel(pipeline.state, Boolean(snapshot.lastRollback), pipeline.waitingOn));
+  const chip = working ?? pipeline.chip ?? (pipeline.state === "not-configured" && !snapshot.lastRollback ? null : hudChipLabel(pipeline.state, Boolean(snapshot.lastRollback), pipeline.waitingOn));
   const alert = chip ? null : hudSetupAlert(snapshot);
   const counts = hudSetupCounts(snapshot);
   const sheetAvailable = Boolean(sheet && card?.tabs.length);
