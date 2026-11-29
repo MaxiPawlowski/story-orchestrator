@@ -1,6 +1,6 @@
 import type { HostLoreBindings } from "@services/STAPI";
 import { readRequirements, type RequirementsView } from "./requirementsRead";
-import { expectedCastMutes } from "./castEffect";
+import { castHistory, expectedCastMutes } from "./castEffect";
 
 const lore = (overrides: Partial<HostLoreBindings> = {}): HostLoreBindings => ({ global: [], chat: null, persona: null, characters: [], ...overrides });
 const view = (overrides: Partial<HostLoreBindings> = {}, persona = "Mira", members: string[] = []): RequirementsView => ({ persona, members, lore: lore(overrides) });
@@ -91,5 +91,45 @@ describe("CR-U: a muted required member is named, not counted present", () => {
   });
   it("enable wins over disable like the cast writer, and unrelated tracked mutes remain intentional", () => {
     expect(expectedCastMutes([{ id: "guest", name: "Belle" }], { disable: ["guest"], enable: ["BELLE"] }, ["belle", "Arin"])).toEqual(["Arin"]);
+  });
+});
+
+describe("playtest 2026-11-29 C30: a mute an earlier checkpoint of this run authored stays intentional", () => {
+  const roster = [{ id: "guest", name: "Belle" }, { id: "host", name: "Arin" }];
+  const cast = { members: ["Arin", "Belle"] };
+  const story = {
+    checkpointById: {
+      hall: { effects: { cast_changes: { enable: ["host"], disable: ["guest"] } } },
+      road: { effects: {} },
+      camp: { effects: { cast_changes: { enable: ["guest"] } } },
+    },
+  } as unknown as Parameters<typeof castHistory>[0];
+
+  it("reads the cast changes of every checkpoint entered before the active one, in order", () => {
+    expect(castHistory(story, ["hall", "road"])).toEqual([{ enable: ["host"], disable: ["guest"] }]);
+    expect(castHistory(story, ["hall", "road", "camp"])).toEqual([{ enable: ["host"], disable: ["guest"] }]);
+    expect(castHistory(story, ["road"])).toEqual([]);
+    expect(castHistory(story, [])).toEqual([]);
+  });
+
+  it("a member the group already had muted when the first checkpoint muted them is not a repair after the story moves on", () => {
+    const storyMuted = expectedCastMutes(roster, undefined, [], castHistory(story, ["hall", "road"]));
+    expect(readRequirements(cast, { ...view({}, "Mira", ["arin", "belle"]), muted: ["belle"], storyMuted }, scan).mutedMembers).toEqual([]);
+  });
+
+  it("control: without the history the same mute reads as someone else's (the playtest banner)", () => {
+    const storyMuted = expectedCastMutes(roster, undefined, []);
+    expect(readRequirements(cast, { ...view({}, "Mira", ["arin", "belle"]), muted: ["belle"], storyMuted }, scan).mutedMembers).toEqual(["Belle"]);
+  });
+
+  it("a later checkpoint or the active one that brings the member back makes a lingering mute a repair again", () => {
+    const later = expectedCastMutes(roster, undefined, [], castHistory(story, ["hall", "camp", "road"]));
+    expect(readRequirements(cast, { ...view({}, "Mira", ["arin", "belle"]), muted: ["belle"], storyMuted: later }, scan).mutedMembers).toEqual(["Belle"]);
+    const active = expectedCastMutes(roster, { enable: ["guest"] }, [], castHistory(story, ["hall", "road"]));
+    expect(active).toEqual([]);
+  });
+
+  it("a mute this chat wrote itself still counts after a history enable", () => {
+    expect(expectedCastMutes(roster, undefined, ["Belle"], [{ enable: ["guest"] }])).toEqual(["Belle"]);
   });
 });

@@ -78,8 +78,8 @@ const fired = (check: Check) => runCheck(check, everything(EXCLUSIVE_VARIANTS[ch
 
 const REPAIR_ORDER = [
   "memory-model", "model-role", "story-needs-group",
-  "cast-absent", "cast-unbound", "cast-muted", "lore-absent", "lore-unscanned", "lore-hidden", "persona-absent", "persona-unselected", "memory-slot-taken", "save-unconfirmed", "persona-fit", "persona-lock",
-  "model-role-outage", "context-over-server", "transcript-copiers", "model-not-thinking", "tunnelvision-story-lore", "stepped-thinking-separated", "presence-hides-chat", "prompt-inspector-on", "two-polishers",
+  "cast-absent", "cast-unbound", "lore-absent", "lore-unscanned", "lore-hidden", "persona-absent", "persona-unselected", "memory-slot-taken", "save-unconfirmed", "persona-fit", "persona-lock",
+  "model-role-outage", "context-over-server", "cast-muted", "transcript-copiers", "model-not-thinking", "tunnelvision-story-lore", "stepped-thinking-separated", "presence-hides-chat", "prompt-inspector-on", "two-polishers",
   "worldsapart-lore", "deslopper-rewrites-saved", "deep-swipe-rewinds", "echocore-appends", "ejs-template-runs", "persona-switch", "persona-fit-cast", "lore-budget-starved", "library-lost-to-tab", "state-size-large", "chapter-unsummarized", "wi-gating-drift", "story-lore-global", "orphaned-lorebooks", "judge-route-uncalibrated", "styles-missing",
   "images-on-no-service", "image-model-missing", "image-model-retired", "image-prompt-profile-missing", "story-workflow-missing", "stage-pack-missing", "quest-scope-overflow", "relationship-scope-overflow",
   "discovery-scope-overflow", "patterns-unavailable",

@@ -23,15 +23,26 @@ export const planCastChanges = (roster: NormalizedStory["roster"], authored: unk
   };
 };
 
-export const expectedCastMutes = (roster: NormalizedStory["roster"], authored: unknown, tracked: string[]): string[] => {
-  const flags = new Map(tracked.map((name) => [name.trim().toLowerCase(), name]));
-  for (const [name, disabled] of planCastChanges(roster, authored, () => true)?.changes ?? []) {
-    const key = name.trim().toLowerCase();
-    if (disabled) flags.set(key, name);
-    else flags.delete(key);
-  }
+export const expectedCastMutes = (roster: NormalizedStory["roster"], authored: unknown, tracked: string[], history: readonly unknown[] = []): string[] => {
+  const flags = new Map<string, string>();
+  const fold = (value: unknown) => {
+    for (const [name, disabled] of planCastChanges(roster, value, () => true)?.changes ?? []) {
+      const key = name.trim().toLowerCase();
+      if (disabled) flags.set(key, name);
+      else flags.delete(key);
+    }
+  };
+  history.forEach(fold);
+  for (const name of tracked) flags.set(name.trim().toLowerCase(), name);
+  fold(authored);
   return [...flags.values()];
 };
+
+export const castHistory = (story: Pick<NormalizedStory, "checkpointById">, path: readonly string[]): unknown[] =>
+  path.slice(0, -1).flatMap((id) => {
+    const cast = story.checkpointById?.[id]?.effects?.cast_changes;
+    return cast === undefined ? [] : [cast];
+  });
 
 const backgroundStem = (name: unknown) => String(name ?? "").trim().toLowerCase().replace(/\.[a-z0-9]{2,5}$/, "");
 

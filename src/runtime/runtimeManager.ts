@@ -589,7 +589,7 @@ export class RuntimeManager extends SettingsDelegates {
       this.engine.activeCheckpoint, this.extras, this.getSnapshot(), mode, stagedPath(this.engine.checkpointPath, this.engine.serialize().stagedFrom), gate); }
   private refreshRequirements() {
     this.extras.requirements = evaluateRequirements(this.loaded?.story ?? null, requirementsOptions(this.extras.memory.wiBook),
-      this.extras.effects.cast, this.loaded ? this.engine.activeCheckpoint?.effects?.cast_changes : undefined);
+      this.extras.effects.cast, this.loaded ? this.engine.activeCheckpoint?.effects?.cast_changes : undefined, this.loaded ? this.engine.checkpointPath : []);
     this.extras.updatedAt = new Date().toISOString();
   }
   readonly requirementsHost: RequirementsHost = { ...this.lifecycle, hydrate: () => this.applyActive("hydrate"), refresh: () => {

@@ -205,7 +205,7 @@ export const MODEL_CHECKS: readonly Check[] = [MEMORY_MODEL_CHECK, MODEL_ROLE_CH
 export const REQUIREMENT_CHECKS: readonly Check[] = [
   story("cast-absent", "cast", "player", fromRequirements(castAbsent), "stories"),
   story("cast-unbound", "cast", "player", fromRequirements(castUnbound), "stories"),
-  story("cast-muted", "cast", "player", fromRequirements(castMuted), "stories"),
+  { ...story("cast-muted", "cast", "player", fromRequirements(castMuted), "stories"), severity: "degrades" },
   story("lore-absent", "lore", "player", fromRequirements(loreAbsent), "story-lorebooks"),
   story("lore-unscanned", "lore", "player", fromRequirements(loreUnscanned), "story-lorebooks"),
   story("lore-hidden", "lore", "author", (snapshot) => {

@@ -4,7 +4,7 @@ import { readRequirements, type RequirementsOptions } from "./requirementsRead";
 import type { MemoryMirrorBook, RequirementsState } from "./types";
 import { scanGatingActive } from "./worldInfoMode";
 import { storyLoreActive } from "./storyLore";
-import { expectedCastMutes } from "./castEffect";
+import { castHistory, expectedCastMutes } from "./castEffect";
 
 export const storyRequirements = (story: Pick<NormalizedStory, "requirements" | "roster">): NormalizedStory["requirements"] => {
   const members = story.requirements?.members;
@@ -12,7 +12,7 @@ export const storyRequirements = (story: Pick<NormalizedStory, "requirements" | 
 };
 
 export function evaluateRequirements(story: NormalizedStory | null, options: RequirementsOptions,
-  storyCast: Array<{ member: string; disabled: boolean }> = [], activeCast?: unknown): RequirementsState {
+  storyCast: Array<{ member: string; disabled: boolean }> = [], activeCast?: unknown, path: readonly string[] = []): RequirementsState {
   if (!story) return { ready: true, missingPersonas: [], missingMembers: [], missingLorebooks: [] };
   const context = getContext();
   const persona = typeof context.name1 === "string" ? context.name1 : "";
@@ -25,7 +25,7 @@ export function evaluateRequirements(story: NormalizedStory | null, options: Req
     ...(requirements?.personas?.length ? { personas: listPersonas() } : {}),
     members: members ? listGroupMembers() : [],
     muted: members ? listMutedGroupMembers() : [],
-    storyMuted: expectedCastMutes(story.roster, activeCast, storyMuted),
+    storyMuted: expectedCastMutes(story.roster, activeCast, storyMuted, castHistory(story, path)),
     cards: members ? getAllCharacterNames() : [],
     lore: readLoreBindings(),
   }, options);
