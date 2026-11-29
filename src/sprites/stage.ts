@@ -32,7 +32,7 @@ import { passageRead, passageTarget } from "./passageClick";
 import { castInventory, loadCast, SpriteListCache, syncMuted, type Actor } from "./castLoad";
 import { packedSet, packIdentityDeps } from "./packs/stagePacks";
 import { withDefaultBuilders } from "./defaultRecipe";
-import { stagePackIssues } from "./stageHealth"; import { recentSpeakers } from "./presence";
+import { stagePackIssues } from "./stageHealth"; import { cue, recentSpeakers } from "./presence";
 import { ExpressionCallRing, expressionDeps, type ExpressionCallTrace } from "./expressionCalls";
 export { storedReads, type StoredRead } from "./storedReads";
 
@@ -104,7 +104,7 @@ export class SpriteStage {
     const ready = this.ready();
     const direction = this.direction();
     const actors = this.actors
-      .filter((actor) => standsOnStage({ keys: actor.keys, muted: actor.muted, speaking: actor.name === this.speaking || actor.name === this.standing, present: this.recent.has(actor.name) }, direction))
+      .filter((actor) => standsOnStage({ keys: actor.keys, muted: actor.muted, ...cue(actor.name, this.speaking, this.standing, this.recent) }, direction))
       .map((actor) => ({ name: actor.name, avatar: actor.avatar, label: actor.label, path: actor.path, set: actor.set,
         pose: actor.pose, framing: memberDirection(direction, actor.keys).framing,
         frames: actor.frames.get(actor.set)?.get(actor.label), spotlight: isSpotlit(direction, actor.keys),
@@ -411,7 +411,7 @@ export class SpriteStage {
     this.chooseSets();
     for (const actor of this.actors) this.setFace(actor.name, this.directedFace(actor, direction));
     const seen = new Set<string>(); this.standing = null;
-    this.recent = recentSpeakers(spriteChatLength(), spriteMessage, readsOf, NARRATION);
+    this.recent = recentSpeakers(spriteChatLength(), spriteMessage, readsOf, NARRATION, this.actors.map((a) => a.name));
     for (let id = spriteChatLength() - 1; id >= 0 && seen.size < this.actors.length; id -= 1) {
       const message = spriteMessage(id);
       if (!message || message.isUser || message.isSystem) continue;

@@ -140,8 +140,8 @@ if (!body || body.story !== deps.storyId || !deps.keysFor(member.name).includes(
 export async function loadCast(members: SpriteCastMember[], deps: CastLoadDeps): Promise<CastLoad> {
   const loaded = await Promise.all(members.map((member) => loadMember(member, deps)));
   const actors = loaded.filter((entry): entry is Actor => "avatar" in entry);
-  const gaps = loaded.filter((entry): entry is MemberGap => !("avatar" in entry));
-  for (const actor of actors) if (actor.staleSource) gaps.push({ name: actor.name, folder: actor.profile.folder, muted: actor.muted, reason: "stale-source" });
+  const stale = actors.filter((actor) => actor.staleSource).map((actor): MemberGap => ({ name: actor.name, folder: actor.profile.folder, muted: actor.muted, reason: "stale-source" }));
+  const gaps = [...loaded.filter((entry): entry is MemberGap => !("avatar" in entry)), ...stale];
   return { actors, gaps };
 }
 
