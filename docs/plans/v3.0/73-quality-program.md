@@ -450,3 +450,6 @@ turned into fixes by hand.
 - Vast run 20261129T172714-eh6ro0: red, `test` only: askOnce still one branch over; the show-me arms table lacked the new target.
 - Vast run 20261129T173446-4g689l (3ead85055): `test` green (12634 passed); red only on the known
   `Studio/StudioModal › GuideOpensAboveTheStudioFromEveryTab` storybook flake (same as the v3.0-pt-yield branch gate).
+- Vast run 20261129T173951-93ryiv (d139a7fed): GREEN, no --resume (build, test:replay, typecheck, typecheck:test, lint,
+  test:release incl. main entry budget, debug:typecheck, test, test-storybook:ci); test:debug and test:plugin skipped per owner
+  rule (the new script tests ran locally above).
