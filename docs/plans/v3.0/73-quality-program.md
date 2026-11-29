@@ -237,7 +237,7 @@ reply is reported as cost only unless the run gave it lead turns. `score` refuse
   show is cost: scene adds ~25 s of background work per reply, inner ~24 s of side model time per reply, with no measured
   per-reply quality gain for any of the three. Larger N (or `--lead` runs) is needed before any default changes; defaults
   untouched, owner decides.
-- Evidence: `C:devso-lanes%debugablatew-g-1` (plan, runs, kpi.json, pack.json, key.sealed.json, judge/, verdict.json),
+- Evidence: `C:\dev\so-lanes\45\debug\ablate\w-g-1` (plan, runs, kpi.json, pack.json, key.sealed.json, judge/, verdict.json),
   archived with `so-evidence.mts archive --label w-g-ablate --lanes 45 --allow-incomplete` to
   `test/sessions/evidence/phase-c/w-g-ablate` (incomplete only because pod 7 is still running for another agent and was not
   released; not committed/pushed to so-sessions yet: `npm run sessions:archive`).
