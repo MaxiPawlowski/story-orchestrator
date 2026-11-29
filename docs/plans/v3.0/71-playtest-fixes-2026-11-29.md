@@ -660,3 +660,16 @@ Notes:
   passed). Skipped: test:debug, test:plugin (box rule, not run locally either: owner rule).
 - Live real-model gate: not run (owner's ST and GPU in use, no lanes). Owed: a retried send on a line whose chosen voice failed
   to start gets that voice; a `no_repeat: false` checkpoint never drafts the same member twice in a row.
+
+## C37 player action left without the lead (branch `v3.0-pt-lead`, Claude 2026-11-29)
+
+- Finding (playtest #135-#137, journal `talk` rows): the player acted on the world while naming a companion; the companion
+  answered (addressee first), then the judge chose silence (`silence speaks (judge)`), so the narrator never resolved the action;
+  an empty send drafted the same companion again.
+- Change: `TalkPacing.leadOwed` (profiled talk only): when the latest player line acts (`playerActs`) and the lead has not spoken
+  since it, a chain step with no addressee pending gives the lead the voice (source `rules`) before the judge can end the chain;
+  `spotlight` no longer replaces a lead the rules owed a voice. `talkPacingIdle` stub gains `leadOwed`.
+- Tests: `talkPacingRound3.review.test.ts` C37 block (lead after the addressee; control: a question with no action leaves the end
+  to the judge).
+- Gates: Vast 20261129T151631-kjeh18 RED (new test: spotlight swapped the owed lead for a quieter member; fixed), then
+  20261129T152245-jv27cy all green 277 s; test:debug, test:plugin skipped (owner rule). Live check owed.
