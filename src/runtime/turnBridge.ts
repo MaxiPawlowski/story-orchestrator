@@ -56,6 +56,11 @@ export interface EmptyReplySeam {
   observe: (messageId: number, type: unknown) => void;
 }
 
+export interface FailedReplySeam {
+  claims: (messageId: number, type: unknown) => boolean;
+  playerSent: () => void;
+}
+
 export type MutationSeam = (kind: MutationKind, messageId: number, entered?: boolean) => (() => Promise<void>) | null;
 
 export type ReplySettle = (messageId: number, type: unknown) => Promise<void>;
@@ -85,6 +90,7 @@ export class TurnBridge {
   private unsubscribe: (() => void) | null = null;
   private seam: MutationSeam | null = null;
   private emptyReply: EmptyReplySeam | null = null;
+  private failedReply: FailedReplySeam | null = null;
   private settle: ReplySettle | null = null;
   private stopped: StopSeam | null = null;
 
@@ -98,7 +104,7 @@ export class TurnBridge {
       { eventName: "GROUP_WRAPPER_FINISHED", handler: () => void this.flushPending() },
       { eventName: "MESSAGE_RECEIVED", handler: (messageId, type) => void this.onRenderedReply(type, messageId) },
       { eventName: "CHARACTER_MESSAGE_RENDERED", handler: (messageId, type) => void this.onRenderedReply(type, messageId) },
-      { eventName: "MESSAGE_SENT", handler: () => { clearRegeneration(); this.marked.clear(); this.refreshIdentity(); void this.releaseStopped(); } },
+      { eventName: "MESSAGE_SENT", handler: () => { clearRegeneration(); this.marked.clear(); this.refreshIdentity(); this.failedReply?.playerSent(); void this.releaseStopped(); } },
       { eventName: "MESSAGE_SWIPE_DELETED", handler: () => this.refreshIdentity() },
       { eventName: "MESSAGE_SWIPED", handler: (messageId) => this.onMutation(messageId, "swipe") },
       { eventName: "MESSAGE_EDITED", handler: (messageId) => void this.onMutation(messageId, "edit") },
@@ -122,6 +128,10 @@ export class TurnBridge {
 
   setEmptyReplySeam(seam: EmptyReplySeam | null) {
     this.emptyReply = seam;
+  }
+
+  setFailedReplySeam(seam: FailedReplySeam | null) {
+    this.failedReply = seam;
   }
 
   setReplySettle(seam: ReplySettle | null) {
@@ -190,6 +200,8 @@ export class TurnBridge {
         return;
       }
     }
+
+    if (id !== null && this.failedReply?.claims(id, type)) return;
 
     if (id !== null && this.thoughtOnly(id)) {
       this.emptyReply?.observe(id, type);

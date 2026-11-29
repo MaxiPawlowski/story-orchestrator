@@ -16,7 +16,7 @@ if (!configFile) throw new Error('Usage: node scripts/local/controller.mjs <conf
 const guard = new URL('./comfyMemoryGuard/__init__.py', import.meta.url);
 const config = withControllerDefaults(JSON.parse(await fs.readFile(configFile, 'utf8')));
 const imagesOff = config.images === false;
-const arbiterConfig = { ...config, comfySupervise: !imagesOff, telemetryPython: config.telemetryPython ?? config.comfyPython,
+const arbiterConfig = { ...config, comfySupervise: !imagesOff, telemetryPython: config.telemetryPython ?? config.comfyPython, commitGuard: config.commitGuard ?? process.platform === 'win32',
     comfyExtraArgs: ['--cache-ram', '8', '--reserve-vram', '2', ...(config.comfyExtraArgs ?? [])] };
 const controllerBuild = await brokerBuild([guard]);
 const comfyGet = async (route) => {
@@ -51,8 +51,9 @@ const performance = createLiveSettings({ target: arbiterConfig, scheduler: () =>
 const status = async () => {
     await gateway.memberCache?.nativeState?.().catch(() => null);
     await gateway.memberCache?.refreshSpillUsage?.().catch(() => null);
-    return controllerStatus({ config: arbiterConfig, scheduler: arbiter.scheduler.status(), imageCache: arbiter.imageCache,
-    telemetry: (await arbiter.status({ fresh: true })).telemetry, controllerBuild, pid: process.pid, configFile, performance: performance.status(), promptReuse: gateway.promptReuse?.status() ?? null, memberCache: gateway.memberCache?.status() ?? null, textOrphans });
+    return { ...controllerStatus({ config: arbiterConfig, scheduler: arbiter.scheduler.status(), imageCache: arbiter.imageCache,
+    telemetry: (await arbiter.status({ fresh: true })).telemetry, controllerBuild, pid: process.pid, configFile, performance: performance.status(), promptReuse: gateway.promptReuse?.status() ?? null, memberCache: gateway.memberCache?.status() ?? null, textOrphans }),
+    commitGuard: arbiterConfig.commitGuard === true, crashRecovery: arbiter.crashRecovery() };
 };
 const gateway = createGateway({ arbiter, config: arbiterConfig, allowOrigin: /^http:\/\/(127\.0\.0\.1|localhost):(8000|81\d\d)$/,
     routes: createSettingsRoutes({ configFile, port: config.gatewayPort, live: performance,

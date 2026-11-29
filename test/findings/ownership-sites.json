@@ -801,6 +801,14 @@
       "status": "delegate",
       "note": "v2.6 plan 14 T0 fixes: the dedupe runs before any await; the boundary is queued by awaits TurnBridge.enqueueBoundary, which owns the check."
     },
+    "src/runtime/failedReply.ts#FailedReplyRecovery.retry": {
+      "status": "local",
+      "note": "2026-11-29 failed reply: after the awaited sweep and each member retry it only clears its own in-memory failure line, and only when it is still the failure the retry started from (failedReply.test.ts 'retry asks each failed member again and clears the line'). The retry itself is ST's own group voice start, which refuses while a reply is being written."
+    },
+    "src/runtime/failedReply.ts#FailedReplyRecovery.sweep": {
+      "status": "checked",
+      "note": "2026-11-29 failed reply: mints a run at entry and re-checks it after the idle wait, before each removal of the trailing blank message and before the failure line and journal; a chat switch drops it with no removal or journal (failedReply.test.ts 'removes nothing once the chat moved on'). Only the claimed blank rows are removed, only while each is still the last message."
+    },
     "src/runtime/emptyReply.ts#EmptyReplyRecovery.observe": {
       "status": "local",
       "note": "2026-10-08 empty reply: the only write after its await is the in-memory pending counter in finally; every chat write is in recover."

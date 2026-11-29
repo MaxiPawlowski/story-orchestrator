@@ -30,6 +30,12 @@ describe("a render that meets another render's lease waits for it instead of fai
     e.sleep.mockImplementation(async () => { abort.abort(new Error("cancelled")); });
     await expect(waitWhileBusy(always, { ...e, signal: abort.signal })).rejects.toThrow("cancelled");
   });
+  test("a background render deferred while the text model is busy retries on the slow step until text goes idle", async () => {
+    const deferred = new Error("Image admission deferred: a background image waits for the text model to go idle (60 s without a request); text stays loaded.");
+    const c = clock(), attempt = jest.fn().mockRejectedValueOnce(deferred).mockResolvedValue({ lease: "l", brokered: true });
+    await expect(waitWhileBusy(attempt, c)).resolves.toEqual({ lease: "l", brokered: true });
+    expect(c.sleep.mock.calls.map((call) => call[0])).toEqual([20000]);
+  });
   test("a background render holds while a player-facing render waits, and the hold does not spend its patience", async () => {
     const c = clock(); let held = 3;
     const attempt = jest.fn().mockResolvedValue({ lease: "l", brokered: true });

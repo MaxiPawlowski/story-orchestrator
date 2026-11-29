@@ -1,5 +1,6 @@
 import type { ExtractionHealth } from "@extraction/index";
 import type { BusyJob } from "./busy";
+import { failedReplyStatus } from "./failedReplyState";
 
 export const busyText = (jobs: readonly BusyJob[], now = Date.now()): string | null => {
   const setup = jobs.find((job) => job.kind === "setup");
@@ -49,7 +50,11 @@ export interface PipelineStatus {
   nextAction: PipelineNextAction | null;
   retryable?: true;
   waitingOn?: PipelineWaitingOn;
+  chip?: string;
 }
+
+export const withFailedReply = (status: PipelineStatus, failed: PipelineStatus | null = failedReplyStatus()): PipelineStatus =>
+  (!failed || status.state === "complete" ? status : failed);
 
 export const HUD_COPY = {
   open: "Open the story card",
@@ -138,7 +143,7 @@ export function derivePipelineStatus(
 ): PipelineStatus {
   if (lostCheckpointId) return lostPlace(lostCheckpointId);
   const status = baseStatus(extraction, expansion, health, ended, active, now);
-  return health?.kind === "transport" && health.fallback && !status.detail ? { ...status, detail: failoverDetail(health.fallback) } : status;
+  return withFailedReply(health?.kind === "transport" && health.fallback && !status.detail ? { ...status, detail: failoverDetail(health.fallback) } : status);
 }
 
 const readStalled = (since: number, now: number): PipelineStatus =>
