@@ -375,10 +375,14 @@ export class TalkController {
     if (!next) { this.endChain(config.mode === "scripted" ? "script" : chain.why ?? "rules"); return; }
     if (this.sceneMoves(chain, config)) { this.endChain("transition"); return; }
     const candidate = findCandidate(context.candidates, next.name);
-    const again = config.mode !== "scripted" && candidate?.rosterId === chain.speakers.at(-1);
-    if (!candidate || again || (control.no_repeat !== false && chain.speakers.includes(candidate.rosterId))) { this.endChain("rules"); return; }
+    if (!candidate || this.repeats(control, config, chain, candidate.rosterId)) { this.endChain("rules"); return; }
     const voice = reaction ?? (config.mode === "director" ? this.pacing.spotlight(candidate, next.source, context) : this.pacing.plain(candidate));
     this.launch(this.pacing.address(voice, context), chain, config);
+  }
+
+  private repeats(control: TalkControl, config: TalkChainConfig, chain: ChainState, rosterId: string): boolean {
+    if (config.mode !== "scripted" && rosterId === chain.speakers.at(-1)) return true;
+    return control.no_repeat !== false && chain.speakers.includes(rosterId);
   }
 
   private sceneMoves(chain: ChainState, config: TalkChainConfig): boolean {
