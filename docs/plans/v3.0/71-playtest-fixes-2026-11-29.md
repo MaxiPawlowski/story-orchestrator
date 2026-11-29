@@ -942,5 +942,5 @@ Owner playtest chat 2026-11-29 (private evidence; counts and message numbers onl
 - Local (PC, no jest per owner rule): `npx tsc --noEmit` 0, `npx tsc -p tsconfig.test.json` 0, `npx tsc -p scripts/debug/tsconfig.json` 0,
   eslint on changed src files clean, `node --test scripts/debug/lib/feedbackKpi.test.mts` 3/3; ownership census and code-health
   S2-S5 measured locally with no unexpected or stale rows.
-- Full gates on Vast: GATES_PENDING
+- Full gates on Vast (`vast-gates.mjs --remote-only -- --skip=test:debug,test:plugin`, no `--resume`): run 20261129T192407-ngz41s all green (build, test:replay, typecheck, typecheck:test, debug:typecheck, test:release, lint, test, test-storybook:ci); test:debug and test:plugin skipped (owner rule: no gates on the PC; the touched script test ran locally with node --test). First run 20261129T191759-lhsxcp RED at `test`: two new C38 rows read the parked chain after the recovery had already finished in microtasks (test timing, product behaviour as designed); fixed by holding the recovery's idle wait until the read (c1ad12693).
 - Live real-model check owed (a chain voice coming back thought-only is not reproducible on demand).
