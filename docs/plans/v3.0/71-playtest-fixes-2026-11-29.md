@@ -273,3 +273,12 @@ Asked by: owner/Claude playtest report 2026-11-29. Built by: Claude.
   "head north", "leave the city"), so a cue read lands on the departure turn. `tests/routes-*.json` that walk this edge would need a
   seeded location; `tests/trigger-cases.json` is unaffected (cue regex). Alternative: a latching `departed_city` flag with its own
   rubric. Owner/Sol to pick; then rebuild, pin bump, reinstall.
+
+### Gate record
+- Vast remote-only (`node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-pt-notice --remote-only
+  -- --skip=test:debug,test:plugin`) on `23d68e819`: NOT RUN. The box refused ssh (`ssh5.vast.ai port 27628: Connection refused`,
+  exit 2), retried every 30 s for 5 min, still down. Full gates owed before merge; no green claimed.
+- Local (light, the plugin files test:plugin would cover, skipped on the box anyway): `node --test` on
+  `story-orchestrator-gpu/broker.test.mjs` + `story-orchestrator-media/media.test.mjs`: 44/44. jest not run (owner rule).
+- Live real-model gate: not run (no lane or GPU while the owner plays). Owed: a picture attempt with the commit guard refusing
+  ComfyUI beside loaded text shows the memory line in the HUD; no `/discover` 400 in the console.
