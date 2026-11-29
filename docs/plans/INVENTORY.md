@@ -1164,6 +1164,9 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
 - 73-quality-program: PARTIAL — W-B on branch v3.0-73-b, unmerged
   - 73/W-B G9 journal tail dedupe (row key in `so-journal follow`, seeded from the --out file, `<out>.lock` refuses a second tail) + shared loader `scripts/debug/lib/journalLoad.mts` used by every journal reader: BUILT — branch v3.0-73-b
   - 73/W-B G7 guardrail KPIs `so-kpi.mts` (+ `so-session digest` findings `kpi`), first baseline from the owner playtest 2026-11-29: BUILT — branch v3.0-73-b; reply route needs payloads.jsonl, preset name not recorded (sampler fingerprint only)
+- 73-quality-program: PARTIAL — branch v3.0-73-d, unmerged
+  - 73/W-D G6 transition audit (`BoundaryLogEntry.audit`, `engine/earlyFire.ts` reasons, Record tab "Why the story moved", journal `transition-audit`, Author-view early-fire rate): BUILT — branch v3.0-73-d; offline playtest 2 of 5 flagged (C13, C36), 0 false positives; live owed
+  - 73/W-D judge "was this transition earned?": NOT BUILT — candidate, no calibration set; with W-H (G8) — 73 §W-D
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56

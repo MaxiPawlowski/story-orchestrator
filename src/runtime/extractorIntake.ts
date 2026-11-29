@@ -21,7 +21,7 @@ export interface ExtractorIntakeDeps {
 type ReadWindow = { from: number; to: number };
 
 export function extractorIntake(deps: ExtractorIntakeDeps) {
-  const enqueueFresh = (story: NormalizedStory | null, readings: ParsedDelta[], window: ReadWindow, origin: string) => {
+  const enqueueFresh = (story: NormalizedStory | null, readings: ParsedDelta[], window: ReadWindow, origin: string, players: ReadonlySet<number>) => {
     const engine = deps.engine();
     const fresh = freshBeats(story, engine, readings);
     deps.held(`${fresh.held.length} feeling reading(s) held: same beat or same event as the last step`, fresh.held);
@@ -29,7 +29,8 @@ export function extractorIntake(deps: ExtractorIntakeDeps) {
     const { accepted, levels: tensionLevels } = deps.tension(fresh.accepted, window.to);
     if (!accepted.length) return;
     const versions = engine.serialize().blackboard.versions;
-    const deltas = accepted.map((entry) => (typeof entry.messageId === "number" ? { ...entry.delta, evidenceAt: entry.messageId } : entry.delta));
+    const deltas = accepted.map((entry) => (typeof entry.messageId === "number"
+      ? { ...entry.delta, evidenceAt: entry.messageId, ...(players.has(entry.messageId) ? { evidenceFromPlayer: true } : {}) } : entry.delta));
     engine.enqueue({ source: "extractor", origin, blackboardVersionSum: Object.values(versions).reduce((sum, version) => sum + version, 0), turnRange: window, deltas,
       ...(tensionLevels.length ? { tensionLevels } : {}) });
   };
@@ -38,6 +39,7 @@ export function extractorIntake(deps: ExtractorIntakeDeps) {
     const story = deps.story();
     const engine = deps.engine();
     const windowMessages = () => deps.chat().chatWindow(window.from, window.to).messages;
+    const players = new Set(windowMessages().filter((message) => message.isUser).map((message) => message.messageId));
     const committed = story ? applyCommitEvidence(story, acceptedDeltas, windowMessages, engine.serialize().blackboard.values) : { accepted: acceptedDeltas, held: [] };
     deps.held(`${committed.held.length} commitment reading(s) held: no line the player wrote in the window shows the commitment`, committed.held);
     const guarded = story ? applyRatingGrounding(story.qualityByKey, engine.serialize().blackboard.values, committed.accepted,
@@ -45,11 +47,11 @@ export function extractorIntake(deps: ExtractorIntakeDeps) {
     deps.held(`${guarded.held.length} rating reading(s) held: the evidence did not ground the level`, guarded.held);
     const judge = deps.judge();
     const asks = judge?.active("beatSame") ? beatAsks(story, engine, guarded.accepted) : [];
-    if (!story || !judge || !asks.length) return enqueueFresh(story, guarded.accepted, window, origin);
+    if (!story || !judge || !asks.length) return enqueueFresh(story, guarded.accepted, window, origin, players);
     const run = beginRun(deps.ownership(), window);
     const text = (messageId: number) => deps.chat().chatWindow(messageId, messageId).messages[0]?.text ?? null;
     void judgeSameEvents(judge, story, text, asks, guarded.accepted).then((judged) => {
-      if (run.stillOwns()) enqueueFresh(story, judged, window, origin);
+      if (run.stillOwns()) enqueueFresh(story, judged, window, origin, players);
     });
   };
 }

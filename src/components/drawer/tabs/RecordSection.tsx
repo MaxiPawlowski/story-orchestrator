@@ -1,6 +1,8 @@
 import type { RecordView } from "@runtime/authorConsole";
 import { EmptyState } from "@components/ui/EmptyState";
 import { Button } from "@components/ui/Button";
+import type { TransitionAuditView } from "@runtime/transitionAuditView";
+import { TransitionAuditPanel } from "./TransitionAuditPanel";
 
 const causeText = (row: RecordView["rows"][number]): string => (row.causes.length === 1
   ? `the player's line in message ${row.causes[0].playerSpan.messageId} (${row.causes[0].key} = ${String(row.causes[0].value)})`
@@ -8,7 +10,20 @@ const causeText = (row: RecordView["rows"][number]): string => (row.causes.lengt
 
 const told = (row: RecordView["rows"][number]): string[] => Object.entries(row.audience).filter(([, state]) => state === "told" || state === "witnessed").map(([member]) => member);
 
-export const RecordSection = ({ view, onJump }: { view: RecordView | null | undefined; onJump?: (messageId: number) => void }) => {
+interface RecordSectionProps {
+  view: RecordView | null | undefined;
+  transitions?: TransitionAuditView | null;
+  onJump?: (messageId: number) => void;
+}
+
+export const RecordSection = ({ view, transitions, onJump }: RecordSectionProps) => (
+  <div className="so-console-stack">
+    <TransitionAuditPanel view={transitions} onJump={onJump} />
+    <RecordRows view={view} onJump={onJump} />
+  </div>
+);
+
+const RecordRows = ({ view, onJump }: RecordSectionProps) => {
   if (!view) return <EmptyState title="The story record is off">Switch on Story record in Settings › Features to list what happened.</EmptyState>;
   if (!view.rows.length) return <EmptyState title="Nothing recorded yet">Rows appear as the story moves: places reached, quests closed, consequences applied.</EmptyState>;
   return (

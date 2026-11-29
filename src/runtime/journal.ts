@@ -1,4 +1,4 @@
-import { isCodexKey, isRevealKey, type ApplyQueueEntry, type BoundaryLogEntry } from "@engine/index";
+import { isCodexKey, isRevealKey, type ApplyQueueEntry, type AuditLeaf, type BoundaryLogEntry, type TransitionAudit } from "@engine/index";
 import type { ReconciliationEvent, SharedReadAudit } from "@extraction/index";
 import type { JudgeCallRecord } from "@judge/index";
 import { judgeCallUse } from "@judge/settings";
@@ -10,7 +10,7 @@ export const JOURNAL_LIMIT = 200;
 export const PAYLOAD_CAPTURE_LIMIT = 5;
 
 export type JournalEventKind = "status" | "flag" | "story" | "boundary" | "transition" | "extraction" | "delta" | "reconciliation" | "payload" | "talk" | "stagecraft"
-  | "judge" | "lore" | "chapter" | "model-call" | "author" | "learned" | "reveal";
+  | "judge" | "lore" | "chapter" | "model-call" | "author" | "learned" | "reveal" | "transition-audit";
 
 // The persisted half of the journal: things nothing else records. Additive kinds read back fine
 // from older chats — `sanitizeJournalRecords` keeps any record that carries a kind and a summary.
@@ -55,7 +55,8 @@ export interface JournalSources {
 }
 
 const KIND_ORDER: JournalEventKind[] = [
-  "flag", "author", "story", "boundary", "transition", "extraction", "delta", "reconciliation", "talk", "judge", "model-call", "stagecraft", "lore", "chapter", "payload", "status", "learned",
+  "flag", "author", "story", "boundary", "transition", "transition-audit", "extraction", "delta", "reconciliation", "talk", "judge", "model-call", "stagecraft", "lore", "chapter",
+  "payload", "status", "learned",
   "reveal",
 ];
 
@@ -78,6 +79,15 @@ export const DISCARD_REASON = "superseded: a newer read covered the same turns";
 const writeText = (entry: ApplyQueueEntry) => entry.deltas.map((delta) => `${delta.q}=${String(delta.v)}`);
 const queueRow = (entry: ApplyQueueEntry) => ({ origin: entry.origin ?? entry.source, deltas: writeText(entry) });
 
+const leafText = (leaf: AuditLeaf): string => {
+  const read = leaf.origin ? ` ${leaf.origin}` : "";
+  const range = leaf.range ? ` msgs ${leaf.range.from}-${leaf.range.to}` : "";
+  return `${leaf.q}=${String(leaf.value)} (${leaf.source}${read}${range}${leaf.boundary === null ? "" : ` @${leaf.boundary}`})`;
+};
+
+export const transitionAuditSummary = (audit: TransitionAudit): string =>
+  `why ${audit.from} → ${audit.to}: ${audit.leaves.map(leafText).join("; ") || "no leaf"}${audit.early.length ? `; early: ${audit.early.join(", ")}` : ""}`;
+
 // Every boundary is journaled, including one that applied nothing, and each write says
 // which read produced it (`origin` = the audit id) so read -> applied/discarded links by identity.
 const boundaryEvents = (log: BoundaryLogEntry[]): JournalEvent[] => log.flatMap((entry) => {
@@ -96,6 +106,7 @@ const boundaryEvents = (log: BoundaryLogEntry[]): JournalEvent[] => log.flatMap(
   if (entry.fired) {
     events.push({ ...base, kind: "transition", summary: `${entry.before.activeCheckpointId} → ${entry.after.activeCheckpointId}`, detail: { gate: entry.fired.gate, source: entry.source } });
   }
+  if (entry.audit) events.push({ ...base, kind: "transition-audit", summary: transitionAuditSummary(entry.audit), detail: { ...entry.audit } });
   const after = entry.after?.blackboard?.values ?? {};
   const learned = Object.keys(after).filter((key) => isCodexKey(key) && entry.before?.blackboard?.values?.[key] === undefined);
   if (learned.length) events.push({ ...base, kind: "learned", summary: `learned ${learned.join(", ")}`, detail: { keys: learned } });

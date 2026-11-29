@@ -185,7 +185,11 @@ export const DrawerTabs = ({
                   <ActivitySection snapshot={snapshot} manager={manager} onJump={onJumpToMessage} onOpenHealth={() => setActive("health")} />
                 </SectionBody>
               )}
-              {active === "record" && <SectionBody id="record"><RecordSection view={snapshot.consoleAuthor?.record} onJump={onJumpToMessage} /></SectionBody>}
+              {active === "record" && (
+                <SectionBody id="record">
+                  <RecordSection view={snapshot.consoleAuthor?.record} transitions={snapshot.consoleAuthor?.transitions} onJump={onJumpToMessage} />
+                </SectionBody>
+              )}
               {active === "pipeline" && <SectionBody id="pipeline"><PipelineSection snapshot={snapshot} manager={manager} /></SectionBody>}
             </TabPanel>
           </Tabs>

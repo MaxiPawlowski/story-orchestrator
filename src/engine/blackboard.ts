@@ -9,6 +9,7 @@ export interface BlackboardDelta {
   writer?: "card-entry" | "extractor" | "manual";
   boundary?: number;
   evidenceAt?: number;
+  evidenceFromPlayer?: boolean;
   playerSpan?: PlayerSpan;
   beat?: string;
   act?: string;

@@ -10,6 +10,8 @@ import { gameLayer } from "./validate/gameLayer";
 import { actPass } from "./socialActs";
 import type { EntryValue } from "./placeBackground";
 import { rollbackMoved } from "./rollbackDetectors";
+import { transitionAudit } from "./transitionAudit";
+import type { TransitionAudit } from "./earlyFire";
 
 export type { DerivedQualityView, EntryView } from "./engineViews";
 import type { DerivedQualityView, EntryView } from "./engineViews";
@@ -62,6 +64,7 @@ export interface BoundaryLogEntry {
   context: BoundaryContext;
   queue: QueueDrainResult;
   evaluated: Record<string, PrimitiveValue> | null;
+  audit?: TransitionAudit;
 }
 
 // The oldest point a rollback can reach, and everything that gets there. Persisted with the state:
@@ -267,6 +270,8 @@ export class StoryEngine {
     const outgoing = story.outgoingByCheckpoint[this.activeCheckpointId] ?? [];
     const evaluated = blackboard.snapshot().values;
     const fired = this.awaitsPlayer(normalizedContext) ? null : selectFiring(outgoing, blackboard);
+    const audit = fired ? transitionAudit({ story, fired, boundary: this.boundary + 1, checkpointStartedBoundary: before.checkpointStartedBoundary,
+      log: this.boundaryLog, current: { before: before.blackboard.values, after: evaluated, queue } }) : null;
     let effects: CheckpointEffects | null = null;
 
     if (fired) {
@@ -287,7 +292,7 @@ export class StoryEngine {
 
     this.boundary += 1;
     const after = this.serialize();
-    this.boundaryLog.push({ at: this.host.now(), boundary: this.boundary, before, after, fired, source: "gate", context: normalizedContext, queue, evaluated });
+    this.boundaryLog.push({ at: this.host.now(), boundary: this.boundary, before, after, fired, source: "gate", context: normalizedContext, queue, evaluated, ...(audit ? { audit } : {}) });
     if (this.boundaryLog.length > 200) this.boundaryLog.shift();
     this.recordSnapshot();
 
