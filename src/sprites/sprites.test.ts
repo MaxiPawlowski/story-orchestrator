@@ -227,7 +227,14 @@ describe("stage direction", () => {
 });
 
 describe("who stands on stage", () => {
-  const actor = (name: string, patch: { muted?: boolean; speaking?: boolean } = {}) => ({ keys: directionKeys(name), muted: false, speaking: false, ...patch });
+  const actor = (name: string, patch: { muted?: boolean; speaking?: boolean; present?: boolean } = {}) => ({ keys: directionKeys(name), muted: false, speaking: false, ...patch });
+
+  it("without a cast direction only the speaker and members of the recent replies stand (owner playtest 2026-11-29)", () => {
+    expect(standsOnStage(actor("Vallie", { present: false }), null)).toBe(false);
+    expect(standsOnStage(actor("Belle", { present: false, speaking: true }), null)).toBe(true);
+    expect(standsOnStage(actor("Ellie", { present: true }), null)).toBe(true);
+    expect(standsOnStage(actor("Ellie"), null)).toBe(true);
+  });
 
   it("a direction that only frames, spotlights or hides keeps everyone else", () => {
     const framing = readStageDirection({ framing: "thigh", spotlight: "Natalia", cast: { Kane: { hidden: true } } });
