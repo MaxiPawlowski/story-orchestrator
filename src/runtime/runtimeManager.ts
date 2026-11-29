@@ -60,8 +60,6 @@ import { onEnterRollbackPlan } from "./npcReplyRewind";
 import { stagedPath } from "./worldInfoGates";
 import { chatSettle } from "./chatSettle";
 import type { MutationKind } from "./turnBridge";
-import type { FeedbackPort } from "./feedbackPort";
-import type { FeedbackLedger } from "./feedback/ledger";
 import { SettingsDelegates } from "./settingsDelegates";
 import { required } from "@utils/guards";
 import { chanceContext, createChanceSeams } from "./chance";
@@ -78,9 +76,9 @@ export class RuntimeManager extends SettingsDelegates {
   readonly chance = createChanceSeams(() => chanceContext(this.loaded, this.loadedChatId, this.engine.currentBoundary));
   private engine = new StoryEngine({ now: () => Date.now(), enabled: () => this.getEnabledCharacterIds(),
     derive: deriveQualities(this.chance, () => this.loaded?.story ?? null, coordinatorHosts.chat.chatRows), offers: () => this.co.cues.evidence(), chanceIds: () => this.chance.ids() });
-  private loaded: LoadedStory | null = null;
+  protected loaded: LoadedStory | null = null;
   private loadedChatId: string | null = null;
-  private extras: RuntimeExtras = createExtras(getGlobalSettings);
+  protected extras: RuntimeExtras = createExtras(getGlobalSettings);
   private judge: JudgeRuntime | null = null;
   private validationErrors: ValidationError[] = [];
   private status = "No story loaded";
@@ -405,9 +403,6 @@ export class RuntimeManager extends SettingsDelegates {
   recordLoreFired(record: LoreFiredRecord) { if (!this.loaded) return; this.extras.lore = recordLoreFired(this.extras.lore, record); void this.persist(); this.notify(); }
   setInlineSettings(patch: Partial<InlineSettings>) { this.setUiSettings({ inline: { ...this.extras.ui.inline, ...patch } }); }
   recordJudgeCall(call: JudgeCallRecord) { this.extras.judge = appendJudgeCall(this.extras.judge, call); this.touch(); }
-  feedback: FeedbackPort | null = null;
-  updateFeedback(change: (ledger: FeedbackLedger | undefined) => FeedbackLedger) { if (this.loaded) this.extras.feedback = change(this.extras.feedback); }
-  getFeedback(): FeedbackLedger | null { return this.extras.feedback ?? null; }
   recordJudgeDrift(sample: JudgeDriftSample | "too-large") { this.extras.judge = { ...this.extras.judge, drift: appendJudgeDrift(this.extras.judge.drift, sample) }; }
   recordModelCall(record: ModelCallRecord) { this.extras.modelCalls = acceptModelCall(this.extras.modelCalls, record, this.loadedChatId); this.touch(); }
   getSceneRead(): SceneReadRecord | null { return this.extras.judge.scene; }

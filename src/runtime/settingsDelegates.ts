@@ -2,10 +2,17 @@ import { CoordinatorDelegates } from "./managerDelegates";
 import type { SettingsControl, UiSettingsPatch } from "./settingsControl";
 import type { StoryFeatureId, FeatureTuning } from "@engine/featurePolicy";
 import type { TalkChainSettings } from "./settingsModel";
-import type { CopilotRuntimeSettings, ExtractionRuntimeSettings, MemoryRuntimeSettings, PacingSettings } from "./types";
+import type { CopilotRuntimeSettings, ExtractionRuntimeSettings, MemoryRuntimeSettings, PacingSettings, RuntimeExtras, LoadedStory } from "./types";
+import type { FeedbackPort } from "./feedbackPort";
+import type { FeedbackLedger } from "./feedback/ledger";
 
 export abstract class SettingsDelegates extends CoordinatorDelegates {
   protected abstract readonly settingsControl: SettingsControl;
+  protected abstract extras: RuntimeExtras;
+  protected abstract loaded: LoadedStory | null;
+  feedback: FeedbackPort | null = null;
+  updateFeedback(change: (ledger: FeedbackLedger | undefined) => FeedbackLedger) { if (this.loaded) this.extras.feedback = change(this.extras.feedback); }
+  getFeedback(): FeedbackLedger | null { return this.extras.feedback ?? null; }
   getEffectiveSettings() { return this.settingsControl.effective(); }
   protected refreshFeatureSettings() { this.settingsControl.derive(); }
   setFeatureOverride(id: StoryFeatureId, policy: "off" | FeatureTuning | null) { return this.settingsControl.feature(id, policy); }
