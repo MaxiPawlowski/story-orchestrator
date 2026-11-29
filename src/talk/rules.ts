@@ -15,8 +15,6 @@ const FUNCTION_WORDS = new Set([
 export const nameKeys = (name: string): string[] => {
   const words = extractWords(name);
   const content = words.filter((word) => !FUNCTION_WORDS.has(word));
-  const significant = content.filter((word) => word.length > 2);
-  if (significant.length) return [...new Set(significant)];
   if (content.length) return [...new Set(content)];
   return words.length ? [words.join(" ")] : [];
 };
