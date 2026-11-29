@@ -13,10 +13,13 @@ export interface CrossVoiceHit {
   at: number;
 }
 
+export type CrossVoiceCut = "tail" | "lead";
+
 export interface CrossVoiceTrim {
   text: string;
   hit: CrossVoiceHit;
   removed: number;
+  cut: CrossVoiceCut;
 }
 
 export const CROSS_VOICE_MIN_KEPT = 40;
@@ -85,11 +88,34 @@ const lineStart = (text: string, at: number) => {
   return start < 0 ? 0 : start + 1;
 };
 
+const visibleLength = (text: string) => text.replace(/[\s*_~>"“”]/g, "").length;
+
+const firstHeader = (text: string, self: readonly string[], others: readonly VoiceParty[]) => crossVoiceHits(text, self, others).find((entry) => entry.kind === "header");
+
+const beforeHeader = (text: string, self: readonly string[], others: readonly VoiceParty[]): string => {
+  const hit = firstHeader(text, self, others);
+  return (hit ? text.slice(0, lineStart(text, hit.at)) : text).trim();
+};
+
+const DIALOGUE_LINE = /^[ \t>*_~]*["\u201C]/u;
+
+const afterLeadBlock = (text: string, at: number): string => {
+  const lines = text.slice(at).split("\n");
+  let next = 1;
+  while (next < lines.length && (!lines[next].trim() || DIALOGUE_LINE.test(lines[next]))) next += 1;
+  return lines.slice(next).join("\n");
+};
+
 export const trimCrossVoice = (text: string, self: readonly string[], others: readonly VoiceParty[], minKept: number = CROSS_VOICE_MIN_KEPT): CrossVoiceTrim | null => {
   const plain = text.replace(/\r\n/g, "\n");
-  const hit = crossVoiceHits(plain, self, others).find((entry) => entry.kind === "header");
+  const hit = firstHeader(plain, self, others);
   if (!hit) return null;
-  const kept = plain.slice(0, lineStart(plain, hit.at)).trimEnd();
-  if (kept.replace(/[\s*_~>"“”]/g, "").length < minKept) return null;
-  return { text: kept, hit, removed: plain.length - kept.length };
+  const start = lineStart(plain, hit.at);
+  const head = plain.slice(0, start);
+  if (visibleLength(head)) {
+    const kept = head.trimEnd();
+    return visibleLength(kept) < minKept ? null : { text: kept, hit, removed: plain.length - kept.length, cut: "tail" };
+  }
+  const kept = beforeHeader(afterLeadBlock(plain, start), self, others);
+  return visibleLength(kept) < minKept ? null : { text: kept, hit, removed: plain.length - kept.length, cut: "lead" };
 };

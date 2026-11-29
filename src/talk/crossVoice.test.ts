@@ -38,6 +38,27 @@ describe("cross-voice trim", () => {
     expect(trim?.text).toBe(BODY);
     expect(trim?.hit.party).toBe("bram");
     expect(trim?.removed).toBeGreaterThan(0);
+    expect(trim?.cut).toBe("tail");
+  });
+
+  it("drops only a foreign header block at the very start and keeps the narration after it", () => {
+    const lead = "Bram: *Bram shifts the hammer on his shoulder.* \"Quiet out here.\"";
+    for (const text of [`${lead}\n${BODY}`, `${lead}\n\n${BODY}`, `  **Bram:** *He nods.*\n"Too quiet."\n${BODY}`]) {
+      const trim = trimCrossVoice(text, ["Narrator"], others);
+      expect(trim).toEqual({ text: BODY, hit: expect.objectContaining({ party: "bram", at: expect.any(Number) }), removed: text.length - BODY.length, cut: "lead" });
+    }
+  });
+
+  it("keeps the speaker's own header and cuts a later foreign header after a lead block", () => {
+    const own = `Narrator: ${BODY}`;
+    expect(trimCrossVoice(`Bram: "Agreed."\n${own}`, ["Narrator"], others)?.text).toBe(own);
+    expect(trimCrossVoice(`Bram: "Agreed."\n${BODY}\nMax: "Then go."`, ["Narrator"], others)?.text).toBe(BODY);
+  });
+
+  it("leaves a reply whose lead block leaves too little untouched", () => {
+    expect(trimCrossVoice("Bram: \"Agreed.\"\n*He nods.*", ["Narrator"], others)).toBeNull();
+    expect(trimCrossVoice("Bram: \"Agreed.\"\n\"And we go at once, all of us, before the tide turns.\"", ["Narrator"], others)).toBeNull();
+    expect(trimCrossVoice(`Bram: "Agreed."\nMax: ${BODY}`, ["Narrator"], others)).toBeNull();
   });
 
   it("keeps a reply that would be left too short, and one with no header", () => {
