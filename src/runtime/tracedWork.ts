@@ -4,15 +4,10 @@ import type { SpanKind } from "./turnTrace";
 const outcomeOf = (value: unknown): string =>
   (value && typeof value === "object" && "ok" in value && value.ok === false ? "refused" : "ok");
 
-export const timed = async <T,>(span: ReturnType<typeof traceLog.begin>, run: () => Promise<T>): Promise<T> => {
-  try {
-    const value = await run();
-    span.end({ outcome: outcomeOf(value) });
-    return value;
-  } catch (error) {
-    span.end({ outcome: "error" });
-    throw error;
-  }
+export const timed = <T,>(span: ReturnType<typeof traceLog.begin>, run: () => Promise<T>): Promise<T> => {
+  const pending = run();
+  void pending.then((value) => span.end({ outcome: outcomeOf(value) }), () => span.end({ outcome: "error" }));
+  return pending;
 };
 
 type AsyncMethod = (...args: never[]) => Promise<unknown>;
