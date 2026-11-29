@@ -1,3 +1,4 @@
+import { fnv1a } from "@utils/fnv";
 import { isRecord } from "@utils/guards";
 import type { JudgeAnswer, JudgeQuestion, JudgeRequest } from "./types";
 
@@ -42,14 +43,7 @@ export interface JudgeDriftQueue {
 
 export const emptyJudgeDrift = (): JudgeDriftQueue => ({ samples: [], tooLarge: 0 });
 
-export function driftHash(text: string): number {
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < text.length; index += 1) {
-    hash ^= text.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash >>> 0;
-}
+export const driftHash = (text: string): number => parseInt(fnv1a(text), 16);
 
 export const driftKey = (offer: Pick<JudgeDriftOffer, "chatId" | "use" | "boundary" | "messageId">, requestText: string): string =>
   `${offer.chatId ?? "-"}|${offer.use}|${String(offer.boundary)}|${String(offer.messageId)}|${driftHash(requestText).toString(16)}`;
