@@ -77,6 +77,7 @@ export interface JudgeSettingsWrite {
   expansion?: Partial<JudgeSettings["expansion"]>;
   provider?: Partial<JudgeProviderRoutes>;
   noticesSeen?: JudgeProviderId[];
+  driftSample?: boolean;
 }
 
 export function setJudgeSettings(patch: JudgeSettingsWrite): GlobalSettings {
@@ -87,6 +88,7 @@ export function setJudgeSettings(patch: JudgeSettingsWrite): GlobalSettings {
     expansion: { ...current.expansion, ...(patch.expansion ?? {}) },
     provider: { ...current.provider, ...(patch.provider ?? {}) },
     ...(patch.noticesSeen ? { noticesSeen: patch.noticesSeen } : {}),
+    ...(patch.driftSample !== undefined ? { driftSample: patch.driftSample } : {}),
   } });
 }
 

@@ -1164,6 +1164,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
 - 73-quality-program: PARTIAL — W-B on branch v3.0-73-b, unmerged
   - 73/W-B G9 journal tail dedupe (row key in `so-journal follow`, seeded from the --out file, `<out>.lock` refuses a second tail) + shared loader `scripts/debug/lib/journalLoad.mts` used by every journal reader: BUILT — branch v3.0-73-b
   - 73/W-B G7 guardrail KPIs `so-kpi.mts` (+ `so-session digest` findings `kpi`), first baseline from the owner playtest 2026-11-29: BUILT — branch v3.0-73-b; reply route needs payloads.jsonl, preset name not recorded (sampler fingerprint only)
+  - 73/W-H G8 judge drift sampling (switch `judge.driftSample`, seeded 3% sample of answered judge calls in `extras.judge.drift`, `so-judge-drift.mts` export + relabel vs calibration floor): BUILT — branch v3.0-73-h, unmerged; first live sample owed (playtest journal has no request text)
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56
@@ -1352,7 +1353,8 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 59/D2 Sol rating: CPU — PASS recorded only on unmerged v3.0-sol-ratings; merge the record — 43a7eca33
 - v3.0 68/remote gates parity: CPU — Vast gates vs a local run — 68 §Vast
 
-### GPU (local model or rented box) (99)
+### GPU (local model or rented box) (100)
+- v3.0 73/W-H first live judge drift sample (play with `judge.driftSample` on, `so-judge-drift.mts export --live`, `relabel --sol`): GPU/OWNER — 73 §W-H
 - v3.0 73/W-A director + pictureCue latency+queue p50/p95 with `sidePass.judgeLanes` off vs on, plugin status lanes: GPU — 73 §W-A
 - v3.0 71/F4 live: discovery wake and backdrop depth during a round never swap text (controller.log has no no-model swap-text): GPU — 71 §Owed runs
 - v3.0 71/F1 owner controller restart with commitGuard + image play session (no bad_alloc, reply wait around images): GPU/OWNER — 71 §Owed runs

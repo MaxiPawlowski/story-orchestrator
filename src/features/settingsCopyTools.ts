@@ -141,6 +141,11 @@ export const SETTING_COPY_TOOLS = {
     "A second, fast model for yes/no and pick-one decisions. Each use can be switched off on its own and says what it sends. "
       + "It never receives character cards, persona text, other chats or the key.",
   ),
+  "judge.driftSample": copy(
+    "Keep a few judge answers for a drift check",
+    "About 3 in 100 judge answers (at most 24 a session, 4 per check) are kept in this chat with the question they answered, so a later check can compare "
+      + "the judge with a reference reader and tell whether it still meets the level it was measured at. Nothing more is sent while you play, and it never changes where a use runs.",
+  ),
   "judge.uses": copy(
     "Judge uses",
     "Each use answers one kind of question for the story. Switch off any you do not want; the story falls back to its usual path.",

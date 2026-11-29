@@ -236,6 +236,7 @@ An optional fast model for small choices; it never blocks a reply. [More](../set
 | Setting | Where | Scope | What it does | Default | Key |
 |---|---|---|---|---|---|
 | **Use the judge** | Settings → Judge | Install | A second, fast model for yes/no and pick-one decisions. Each use can be switched off on its own and says what it sends. It never receives character cards, persona text, other chats or the key. | On | `judge.enabled` |
+| **Keep a few judge answers for a drift check** | Settings → Judge | Install | About 3 in 100 judge answers (at most 24 a session, 4 per check) are kept in this chat with the question they answered, so a later check can compare the judge with a reference reader and tell whether it still meets the level it was measured at. Nothing more is sent while you play, and it never changes where a use runs. | On | `judge.driftSample` |
 | **Judge uses** | Settings → Judge | Install | Each use answers one kind of question for the story. Switch off any you do not want; the story falls back to its usual path. | Per entry | `judge.uses` |
 | **Where this use runs** | Settings → Judge | Install | Which provider answers this use. A provider that was not measured for a use is refused, and the use takes its usual path. The attention and voice checks share the warden's call, so they take the warden's provider and have none of their own. | Per entry | `judge.provider` |
 

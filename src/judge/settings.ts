@@ -3,6 +3,7 @@ import { JUDGE_CALL_RING_LIMIT, JUDGE_DEFAULT_MODEL, JUDGE_DEFAULT_TIMEOUT_MS } 
 import type { JudgeCallRecord } from "./types";
 import { DEFAULT_JUDGE_PROVIDER, isJudgeProviderId, JUDGE_PROVIDER_IDS, type JudgeProviderId } from "./providers";
 import { isRecord } from "@utils/guards";
+import { dropJudgeDriftAfter, sanitizeJudgeDrift, type JudgeDriftQueue } from "./drift";
 
 export const JUDGE_USE_KEYS = [
   "director",
@@ -69,6 +70,7 @@ export interface JudgeSettings {
   expansion: JudgeExpansionSettings;
   provider: JudgeProviderRoutes;
   noticesSeen: JudgeProviderId[];
+  driftSample: boolean;
 }
 
 /** Monotonic spend per chat, exempt from rollback — a rolled-back call was still paid for. */
@@ -84,6 +86,7 @@ export interface JudgeRuntimeState {
   calls: JudgeCallRecord[];
   scene: SceneReadRecord | null;
   meter: JudgeMeter;
+  drift?: JudgeDriftQueue;
 }
 
 export const JUDGE_USES_OFF_BY_DEFAULT: readonly JudgeUseKey[] = ["loreExclusive"];
@@ -100,6 +103,7 @@ export const defaultJudgeSettings = (): JudgeSettings => ({
   expansion: { variants: 1, temperature: 0.7, pick: "code" },
   provider: defaultJudgeProviders(),
   noticesSeen: [],
+  driftSample: true,
 });
 
 export function sanitizeJudgeSettings(value: unknown): JudgeSettings {
@@ -125,6 +129,7 @@ export function sanitizeJudgeSettings(value: unknown): JudgeSettings {
       return [key, isJudgeProviderId(routed) ? routed : defaults.provider[key]];
     })) as JudgeProviderRoutes,
     noticesSeen: JUDGE_PROVIDER_IDS.filter((id) => seen.includes(id)),
+    driftSample: typeof value.driftSample === "boolean" ? value.driftSample : defaults.driftSample,
   };
 }
 
@@ -153,7 +158,8 @@ export function sanitizeJudgeRuntime(value: unknown): JudgeRuntimeState {
   if (!isRecord(value) || !Array.isArray(value.calls)) return createJudgeRuntime();
   const calls = value.calls.filter((entry): entry is JudgeCallRecord => isRecord(entry) && typeof entry.use === "string" && typeof entry.at === "string" && typeof entry.messageId === "number");
   const scene = isSceneReadRecord(value.scene) ? value.scene : null;
-  return { calls: calls.slice(-JUDGE_CALL_RING_LIMIT), scene, meter: sanitizeJudgeMeter(value.meter) };
+  const drift = sanitizeJudgeDrift(value.drift);
+  return { calls: calls.slice(-JUDGE_CALL_RING_LIMIT), scene, meter: sanitizeJudgeMeter(value.meter), ...(drift ? { drift } : {}) };
 }
 
 const NEVER_SENT: ReadonlySet<string> = new Set(["unavailable", "invalid", "disabled", "no-roles", "no-seam", "busy", "uncalibrated", "auth", "too-large"]);
@@ -190,6 +196,7 @@ export const dropJudgeCallsAfter = (state: JudgeRuntimeState, messageId: number)
   calls: state.calls.filter((entry) => entry.messageId < messageId),
   scene: state.scene && state.scene.messageId < messageId ? state.scene : null,
   meter: state.meter,
+  ...(state.drift ? { drift: dropJudgeDriftAfter(state.drift, messageId) } : {}),
 });
 
 export const JUDGE_USE_LABELS: Record<JudgeUseKey, string> = {
