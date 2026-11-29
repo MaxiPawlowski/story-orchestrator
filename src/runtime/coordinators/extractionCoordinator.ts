@@ -1,6 +1,6 @@
 import type { EngineState, NormalizedStory, NormalizedTransition } from "@engine/index";
 import { maxTokensForInput } from "@extraction/callBudget";
-import { askShortTerm, CompactionAttempts, compactionKey } from "../shortTermVerdict";
+import { agedWindow, askShortTerm, CompactionAttempts, compactionKey } from "../shortTermVerdict";
 import { defaultContextLimit } from "@extraction/inputBudget";
 import { isLapse } from "@extraction/modelError";
 import { askText } from "@extraction/modelRoute";
@@ -438,6 +438,9 @@ export class ExtractionCoordinator {
     if (!window.messages.length) return;
     const previous = memory.shortTermEntry();
     if (previous?.pinned) return;
+    const anchorEnd = memory.shortTermSummaryEnd;
+    const anchor = `${previous?.id ?? ""}:${anchorEnd}`;
+    if (this.compactions.waits(anchor, window.to)) return;
     // This one REPLACES the rolling short-term entry, so a stale result does not merely add noise
     // — it overwrites the live summary with one describing another chat or an edited window.
     const run = beginRun(this.deps.ownership, { from: window.from, to: window.to });
@@ -446,15 +449,16 @@ export class ExtractionCoordinator {
     const key = compactionKey(window, previous?.id ?? null, fit.text);
     if (!run.stillOwns() || !this.compactions.admits(key)) return;
     const asked = await askShortTerm({ model: this.deps.model, memory, previous: previous?.text ?? null, fit, run, build: buildShortTermSummaryPrompt,
-      count: (text) => this.budget("synthesis").meter.count(text) });
+      count: (text) => this.budget("synthesis").meter.count(text), aged: agedWindow(anchorEnd, window.to) });
     if (!asked) return;
     const { summary, verdict } = asked;
     const span = { from: fit.from, to: window.to };
     if (!verdict.ok) {
-      this.compactions.refused(key, asked.retried);
+      this.compactions.refused(key, asked.retried, anchor, window.to);
       return this.deps.journal?.("compaction-refused", `messages ${span.from}-${span.to}: the summary was ${verdict.reason}; the previous short-term entry is kept`);
     }
-    this.compactions.accepted(key);
+    this.compactions.accepted(key, anchor);
+    if (verdict.lossy) this.deps.journal?.("compaction-aged", `messages ${span.from}-${span.to}: kept after ${span.to - anchorEnd} messages without an accepted summary; the summary was ${verdict.lossy.reason}, ${verdict.lossy.dropped} names left it`);
     const entry = this.newEntry({ provenance: this.provenanceFor(span, "short-term-compaction"), tier: "short_term",
         text: summary, type: "scene", importance: 2, expiration: "session", entities: verdict.entities,
         evidence: fit.text, messageId: span.to });
