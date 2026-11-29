@@ -1,4 +1,4 @@
-import { getContext, subscribeToHostEvents, type HostSubscriptionEntry } from "@services/STAPI";
+import { getContext, subscribeToHostEvents, willAddUserMessage, type HostSubscriptionEntry } from "@services/STAPI";
 import { withholds } from "../generationLifecycle";
 import { isPlayerSend } from "../playerSend";
 import { traceLog, type SpanEnd } from "../traceLog";
@@ -17,7 +17,18 @@ const memberName = (characterId: unknown): string | null => {
   return typeof name === "string" ? name : null;
 };
 
-export const subscribeTraceEvents = (): (() => void) => {
+export type GenerationFeedback = (kind: "regenerate" | "empty-send") => void;
+
+const playerGeneration = (type: unknown, options: unknown, dryRun: unknown): "regenerate" | "empty-send" | null => {
+  if (dryRun === true) return null;
+  const params = options && typeof options === "object" ? options as Record<string, unknown> : {};
+  if (params.automatic_trigger || params.quiet_prompt || params.force_chid !== undefined) return null;
+  if (type === "regenerate") return "regenerate";
+  if (type !== undefined && type !== "normal") return null;
+  return willAddUserMessage(type, params, false) ? null : "empty-send";
+};
+
+export const subscribeTraceEvents = (onGeneration: GenerationFeedback = () => undefined): (() => void) => {
   const detach = traceLog.attach(() => getContext().chatId ?? null);
   let drafted: string | null = null;
   let open: OpenReply | null = null;
@@ -33,7 +44,9 @@ export const subscribeTraceEvents = (): (() => void) => {
       if (id !== null && isPlayerSend(id, chat)) traceLog.playerSent(getContext().chatId ?? null, id, chat?.[id]);
     } },
     { eventName: "GROUP_MEMBER_DRAFTED", handler: (characterId) => { drafted = memberName(characterId); } },
-    { eventName: "GENERATION_STARTED", handler: (type, _options, dryRun) => {
+    { eventName: "GENERATION_STARTED", handler: (type, options, dryRun) => {
+      const player = drafted === null ? playerGeneration(type, options, dryRun) : null;
+      if (player) onGeneration(player);
       if (dryRun === true || withholds(type)) return;
       close("superseded");
       const startedAt = Date.now();

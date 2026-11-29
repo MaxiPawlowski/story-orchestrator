@@ -115,6 +115,7 @@ export interface RuntimeExtras {
   cuedLines?: CuedLine[];
   speech?: import("./speechLedger").SpeechEvent[];
   chainEnds?: import("./chainEnds").ChainEnd[];
+  feedback?: import("./feedback/ledger").FeedbackLedger;
   deferredOpener?: DeferredOpener;
   requirements: RequirementsState;
   lastAppliedCheckpointId: string | null;

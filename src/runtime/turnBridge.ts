@@ -67,6 +67,12 @@ export type ReplySettle = (messageId: number, type: unknown) => Promise<void>;
 
 export type StopSeam = (messageId: number) => boolean;
 
+export interface FeedbackSeam {
+  sent: (messageId: number) => void;
+  reply: (messageId: number) => void;
+  mutation: (kind: MutationKind, messageId: number, detail: { from: number; count?: number; browse?: boolean }) => void;
+}
+
 interface PendingBoundary {
   run: RunGuard;
   messageId: number | null;
@@ -93,6 +99,7 @@ export class TurnBridge {
   private failedReply: FailedReplySeam | null = null;
   private settle: ReplySettle | null = null;
   private stopped: StopSeam | null = null;
+  private feedback: FeedbackSeam | null = null;
 
   constructor(private readonly manager: RuntimeManager, private readonly save: ChatSave | null = null) {}
 
@@ -104,7 +111,9 @@ export class TurnBridge {
       { eventName: "GROUP_WRAPPER_FINISHED", handler: () => void this.flushPending() },
       { eventName: "MESSAGE_RECEIVED", handler: (messageId, type) => void this.onRenderedReply(type, messageId) },
       { eventName: "CHARACTER_MESSAGE_RENDERED", handler: (messageId, type) => void this.onRenderedReply(type, messageId) },
-      { eventName: "MESSAGE_SENT", handler: () => { clearRegeneration(); this.marked.clear(); this.refreshIdentity(); this.failedReply?.playerSent(); void this.releaseStopped(); } },
+      { eventName: "MESSAGE_SENT", handler: (messageId) => {
+        clearRegeneration(); this.marked.clear(); this.refreshIdentity(); this.failedReply?.playerSent(); this.noteSent(messageId); void this.releaseStopped();
+      } },
       { eventName: "MESSAGE_SWIPE_DELETED", handler: () => this.refreshIdentity() },
       { eventName: "MESSAGE_SWIPED", handler: (messageId) => this.onMutation(messageId, "swipe") },
       { eventName: "MESSAGE_EDITED", handler: (messageId) => void this.onMutation(messageId, "edit") },
@@ -140,6 +149,15 @@ export class TurnBridge {
 
   setStopSeam(seam: StopSeam | null) {
     this.stopped = seam;
+  }
+
+  setFeedbackSeam(seam: FeedbackSeam | null) {
+    this.feedback = seam;
+  }
+
+  private noteSent(value: unknown) {
+    const id = hostMessageId(value);
+    if (id !== null) this.feedback?.sent(id);
   }
 
   private chatId(): string {
@@ -217,6 +235,7 @@ export class TurnBridge {
       const key = continued ? `${id}:${continueStamp(id)}` : String(id);
       if (this.turnKeys.has(key)) return;
       this.turnKeys.add(key);
+      this.feedback?.reply(id);
       if (continued) this.save?.fingerprints.forgetFrom(id);
     } else if (now - this.lastRenderedAt < 250) {
       return;
@@ -341,6 +360,7 @@ export class TurnBridge {
     if (!decoded) this.refreshIdentity();
     const drift = edited ? this.save?.firstDrift() ?? null : null;
     const from = decoded?.start ?? Math.min(messageId, drift ?? messageId);
+    this.feedback?.mutation(kind, messageId, { from, ...(decoded ? { count: decoded.count } : {}), browse: recommit });
     const held = heldStoppedReply(this.chatId());
     if (held !== null && held >= from && (kind === "delete" || kind === "swipe")) clearStoppedReply();
     for (const key of this.turnKeys) {

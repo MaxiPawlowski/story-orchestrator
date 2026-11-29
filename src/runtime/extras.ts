@@ -26,6 +26,7 @@ import { createSaveHealth } from "./saveHealth";
 import { sanitizeCuedLines, sanitizeOnEnterPosts } from "./npcReplyRewind";
 import { sanitizeSpeech } from "./speechLedger";
 import { sanitizeChainEnds } from "./chainEnds";
+import { sanitizeFeedback } from "./feedback/ledger";
 import { sanitizeDeferredOpener } from "./openerDeferral";
 import { freshBriefing, sanitizeBriefingRecord } from "./briefing";
 import { freshPlayerSetup, sanitizePlayerSetup } from "./playerSetup";
@@ -421,6 +422,7 @@ export interface RestartCarry {
   features?: RuntimeExtras["overrides"];
   overrides: ChatOverrides;
   journal: RuntimeExtras["journal"];
+  feedback?: RuntimeExtras["feedback"];
   from: string;
 }
 
@@ -429,13 +431,15 @@ export const carryStartSeed = (story: NormalizedStory, extras: RuntimeExtras, pe
 
 export const restartCarry = (extras: RuntimeExtras, checkpoint: string | undefined, boundary: number): RestartCarry => ({
   carry: extras.carry, features: readFeaturePolicies(extras.overrides),
-  overrides: readChatOverrides(extras), journal: [...extras.journal], from: `${checkpoint ?? "the story"} (boundary ${boundary})`,
+  overrides: readChatOverrides(extras), journal: [...extras.journal], feedback: extras.feedback, from: `${checkpoint ?? "the story"} (boundary ${boundary})`,
 });
 
 export const restartedExtras = (carry: RestartCarry, read: () => GlobalSettings): RuntimeExtras => {
   const extras = createExtras(read);
   extras.overrides = readFeaturePolicies(carry.features);
   extras.journal = sanitizeJournalRecords(carry.journal);
+  const feedback = sanitizeFeedback(carry.feedback);
+  if (feedback) extras.feedback = feedback;
   extras.carry = carry.carry;
   return applyGlobalSettings(extras, read(), carry.overrides);
 };
@@ -488,6 +492,8 @@ export const hydrateExtras = (persisted: RuntimeExtras | undefined, read: () => 
   if (extras.cuedLines !== undefined) extras.cuedLines = sanitizeCuedLines(extras.cuedLines);
   if (extras.speech !== undefined) extras.speech = sanitizeSpeech(extras.speech);
   if (extras.chainEnds !== undefined) extras.chainEnds = sanitizeChainEnds(extras.chainEnds);
+  const feedback = sanitizeFeedback(extras.feedback);
+  if (feedback) extras.feedback = feedback; else delete extras.feedback;
   if (extras.deferredOpener !== undefined) {
     const deferred = sanitizeDeferredOpener(extras.deferredOpener);
     if (deferred) extras.deferredOpener = deferred;

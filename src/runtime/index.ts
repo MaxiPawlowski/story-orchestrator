@@ -34,6 +34,7 @@ import type { CopierFilter } from "./copierFilterHost";
 import { startKeepLastQuestion, startPromptTrials, startTalk } from "./wiring/talk";
 import { attachGenerationObservers, subscribeGenerationEvents } from "./wiring/generation";
 import { subscribeTraceEvents } from "./wiring/trace";
+import { startFeedback } from "./wiring/feedback";
 import { publishSpikeDebug } from "./spikeDebug";
 import type { Disposers, LiveParts, WindowAccess } from "./wiring/types";
 import { log } from "@utils/log";
@@ -128,6 +129,7 @@ const startWatches = () => {
   bridge = new TurnBridge(runtimeManager, runtimeManager.chatSave);
   bridge.setStopSeam(isUserStoppedReply);
   bridge.start();
+  runtimeDisposers.push(startFeedback(runtimeManager, bridge));
   runtimeDisposers.push(startEmptyReplyRecovery(bridge, () => live.talk?.chainPending() ?? false));
   void import("./failedReplyHost").then(({ startFailedReplyRecovery }) => {
     if (started && bridge) runtimeDisposers.push(startFailedReplyRecovery(bridge, () => live.talk?.chainPending() ?? false));
@@ -176,7 +178,7 @@ export const RUNTIME_GLOBALS = [
 export function startRuntime() {
   if (started) return runtimeManager;
   started = true;
-  runtimeDisposers.push(subscribeTraceEvents());
+  runtimeDisposers.push(subscribeTraceEvents((kind) => runtimeManager.feedback?.generation(kind)));
   runtimeDisposers.push(startSaveWatcherSurface());
   runtimeDisposers.push(watchPendingWorldSaves());
   void loadHostOverrides().then(({ installHostOverrides }) => {

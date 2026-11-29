@@ -350,6 +350,9 @@
       "sideSlot": true,
       "cadence": true,
       "judgeLanes": true
+    },
+    "diagnostics": {
+      "feedback": true
     }
   }
 }

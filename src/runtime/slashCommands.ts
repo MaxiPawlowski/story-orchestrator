@@ -95,12 +95,16 @@ async function cpCommand(manager: RuntimeManager, value: string | string[]) {
     return dump(snapshot.convergence.map((entry) => `${entry.reached ? "✔" : "○"} ${entry.anchorId} ${entry.progress}/${entry.threshold}`).join("\n"));
   }
   if (command === "chapters" || command === "seal" || command === "unseal") return (await loadChapterKit()).chapterSlash(manager, `cp-${command}`, parts[1], dump, show);
+  if (command === "case") {
+    await manager.flagMoment(parts.slice(1).join(" "), "author");
+    return show("Kept this turn as a test case.");
+  }
   if (command === "memorize") {
     const ok = await manager.memorizeChat();
     if (!ok) return show(manager.getSnapshot().memory.backfill?.lastError ?? "Memorize backlog could not start.");
     return show(manager.getSnapshot().status);
   }
-  return dump("Author commands: /cp list, /cp state, /cp activate <id>, /cp set <quality> <value>, /cp converge, /cp chapters, /cp seal, /cp unseal <recordId>"
+  return dump("Author commands: /cp list, /cp state, /cp activate <id>, /cp set <quality> <value>, /cp converge, /cp chapters, /cp seal, /cp unseal <recordId>, /cp case [note]"
     + " · debug: /cp extract [response], /cp expand [response] · players want /story");
 }
 

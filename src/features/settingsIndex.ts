@@ -61,6 +61,7 @@ export const SETTING_CONTROLS: Record<string, string> = {
   "image.safeMode": "so-image-safe-mode",
   "judge.enabled": "so-judge-enabled",
   "judge.driftSample": "so-judge-drift-sample",
+  "diagnostics.feedback": "so-diagnostics-feedback",
   "judge.expansion.pick": "so-judge-expansion-pick",
   "judge.expansion.variants": "so-judge-expansion-variants",
   "memory.chapters.chronicleTokens": "so-chapter-budget",
@@ -135,7 +136,7 @@ const AUTHOR_SETTINGS: ReadonlySet<string> = new Set(["worldInfo.lorePins", "wor
   "pacing.stuckLadder", "pacing.engagement", "stagecraft.livingLeads", "stagecraft.livingCandidates",
   "memory.neighbourRead", "memory.readKeys", "memory.relationRows", "memory.socialActs", "memory.durableField", "memory.focusedPasses", "memory.permanentFacts",
   "memory.constraintRecall", "sidePass.loreBudget", "sidePass.directorSkip", "sidePass.innerWait", "sidePass.sideSlot", "sidePass.cadence", "sidePass.judgeLanes", "memory.cleanContract",
-  "judge.driftSample"]);
+  "judge.driftSample", "diagnostics.feedback"]);
 
 const firstSentence = (text: string): string => /^(.+?[.!?])(\s|$)/.exec(text)?.[1] ?? text;
 const copyOf = (key: string): SettingCopy | undefined => (SETTING_COPY as Record<string, SettingCopy>)[key];
