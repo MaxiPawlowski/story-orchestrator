@@ -581,3 +581,18 @@ Notes:
   against plugin `ece0b332d`; not run on the PC. Box copy in `/root/campcheck` (0700).
 - Pin `scripts/debug/adolion-fresh.pin.json`, `test/sessions/charters.json`, `14-cards.md` moved 150c15d -> 883898e; story index rebuilt.
 - The running playtest chat keeps its pinned copy; the owner library and groups take the new stories at reinstall.
+
+## C6 said lines (branch `v3.0-pt-said`, Claude 2026-11-29; owner: "seguí con todo lo abierto del playtest")
+
+- Finding: after the header cut (C6/C20), the narrator still wrote companions' spoken lines in prose (playtest #117: a quoted
+  line plus "<member>'s voice calls from the rooftop"); the member then spoke the same beat on its own turn.
+- Change: `talk/crossVoice.ts` `trimSaidLines` drops each paragraph where a quote sits with an attribution to another party
+  (`"...," Name said`, `Name says, "..."`, `Name's voice ...`; speech verbs widened: reported, barked, roared, bellowed, yelled,
+  cried, hissed, rasped, warned, ordered). `runtime/crossVoicePass.ts` runs it after the header cut, only for roster members
+  enabled in the group (`selfVoiced` = `enabledCharacterIds`, wired in `crossVoiceLive.ts`); the player's echoed words and muted
+  members are kept; a reply left under 40 visible characters is kept whole. One write, a journal row per cut
+  (`CROSS_VOICE_SAID_TRIMMED`). Same switch `talk.crossVoiceTrim`; copy and settings reference updated.
+- Tests (synthetic names): `talk/crossVoice.test.ts` said-line trim, `runtime/crossVoicePass.test.ts` C6 block.
+- Gates: Vast run 20261129T144005-wtycuk (`node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree
+  C:/dev/so-pt-said --remote-only -- --skip=test:debug,test:plugin`), all green 317 s; test:debug, test:plugin skipped (owner
+  rule, no gates on the PC; no plugin or debug file touched). Live check: next playtest turns on the owner ST after install.

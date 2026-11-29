@@ -13,7 +13,7 @@ export interface CrossVoiceHit {
   at: number;
 }
 
-export type CrossVoiceCut = "tail" | "lead";
+export type CrossVoiceCut = "tail" | "lead" | "said";
 
 export interface CrossVoiceTrim {
   text: string;
@@ -25,7 +25,8 @@ export interface CrossVoiceTrim {
 export const CROSS_VOICE_MIN_KEPT = 40;
 
 const SPEECH_VERBS = ["said|says|asked|asks|replied|replies|answered|answers|whispered|whispers|muttered|mutters|murmured|murmurs|called|calls",
-  "shouted|shouts|added|adds|snapped|snaps|growled|growls|laughed|laughs|sighed|sighs|continued|continues|offered|offers|insisted|insists|retorted|retorts"].join("|");
+  "shouted|shouts|added|adds|snapped|snaps|growled|growls|laughed|laughs|sighed|sighs|continued|continues|offered|offers|insisted|insists|retorted|retorts",
+  "reported|reports|barked|barks|roared|roars|bellowed|bellows|yelled|yells|cried|cries|hissed|hisses|rasped|rasps|warned|warns|ordered|orders"].join("|");
 
 const TITLES = new Set(["the", "and", "von", "van", "del", "der", "des", "sir", "lord", "lady", "dame", "captain", "king", "queen", "prince", "princess",
   "master", "mistress", "father", "mother", "brother", "sister", "doctor", "miss", "mrs", "old", "young", "saint", "elder"]);
@@ -45,6 +46,7 @@ interface Compiled {
   header: RegExp;
   quoted: RegExp;
   leading: RegExp;
+  voiced: RegExp;
 }
 
 const alternation = (names: readonly string[]) => [...names].sort((a, b) => b.length - a.length).map((name) => escapePattern(name).replace(/ /g, "\\s+")).join("|");
@@ -58,6 +60,7 @@ const compile = (party: VoiceParty, self: ReadonlySet<string>): Compiled | null 
     header: new RegExp(`^[ \\t>*_~\\[(]*${who}(?![\\p{L}\\p{N}])[ \\t*_\\])]*:(?!\\/)`, "mu"),
     quoted: new RegExp(`[,.!?\\u2026\\u2014\\u2013-][*_]*["\\u201D][*_]*[ \\t]+${who}[ \\t]+(?:${SPEECH_VERBS})(?![\\p{L}])`, "u"),
     leading: new RegExp(`(?<![\\p{L}\\p{N}])${who}[ \\t]+(?:${SPEECH_VERBS})[,:]?[ \\t]*[*_]*["\\u201C]`, "u"),
+    voiced: new RegExp(`(?<![\\p{L}\\p{N}])${who}['\\u2019]s[ \\t]+voice(?![\\p{L}])`, "u"),
   };
 };
 
@@ -118,4 +121,26 @@ export const trimCrossVoice = (text: string, self: readonly string[], others: re
   }
   const kept = beforeHeader(afterLeadBlock(plain, start), self, others);
   return visibleLength(kept) < minKept ? null : { text: kept, hit, removed: plain.length - kept.length, cut: "lead" };
+};
+
+const QUOTE = /["\u201C\u201D]/u;
+
+const speaksIn = (line: string, entry: Compiled) => QUOTE.test(line) && (entry.quoted.test(line) || entry.leading.test(line) || entry.voiced.test(line));
+
+export const trimSaidLines = (text: string, self: readonly string[], others: readonly VoiceParty[], minKept: number = CROSS_VOICE_MIN_KEPT): CrossVoiceTrim | null => {
+  const plain = text.replace(/\r\n/g, "\n");
+  const compiled = compileAll(self, others);
+  if (!compiled.length) return null;
+  let hit: CrossVoiceHit | null = null;
+  let at = 0;
+  const kept: string[] = [];
+  for (const line of plain.split("\n")) {
+    const entry = compiled.find((candidate) => speaksIn(line, candidate));
+    if (entry) hit ??= { kind: "said", party: entry.party.id, player: entry.party.player === true, at };
+    else kept.push(line);
+    at += line.length + 1;
+  }
+  if (!hit) return null;
+  const rest = kept.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return visibleLength(rest) < minKept ? null : { text: rest, hit, removed: plain.length - rest.length, cut: "said" };
 };

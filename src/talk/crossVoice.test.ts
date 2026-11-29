@@ -1,4 +1,4 @@
-import { crossVoiceHits, partyNames, trimCrossVoice, type VoiceParty } from "./crossVoice";
+import { crossVoiceHits, partyNames, trimCrossVoice, trimSaidLines, type VoiceParty } from "./crossVoice";
 
 const others: VoiceParty[] = [
   { id: "bram", names: partyNames("Bram Holt", ["the Smith"]) },
@@ -65,5 +65,32 @@ describe("cross-voice trim", () => {
     expect(trimCrossVoice("*Nods.*\nBram: \"Agreed, we go now.\"", ["Mara"], others)).toBeNull();
     expect(trimCrossVoice("Bram: the whole reply is his.", ["Mara"], others)).toBeNull();
     expect(trimCrossVoice(`${BODY} "Fine," Bram said.`, ["Mara"], others)).toBeNull();
+  });
+});
+
+describe("said-line trim", () => {
+  const narration = "*The fog thickens over the street and the shrieking grows louder from every alley around them.*";
+
+  it("drops a line where a member speaks in quotes and keeps the narration", () => {
+    for (const line of [
+      "\"We're out of time!\" *Bram's voice calls from the rooftop, sharp.* \"Get out of there!\"",
+      "\"Hold the door,\" Bram said, and turned back to the street.",
+      "Bram shouts, \"Down!\" and ducks behind the cart.",
+      "\"Move,\" Bram barks.",
+    ]) {
+      const trim = trimSaidLines(`${narration}\n\n${line}`, ["Narrator"], others);
+      expect(trim).toEqual({ text: narration, hit: expect.objectContaining({ kind: "said", party: "bram" }), removed: expect.any(Number), cut: "said" });
+    }
+  });
+
+  it("keeps lines that name a member without giving them quoted words, and the speaker's own lines", () => {
+    const text = `${narration}\nBram's voice is gone, swallowed by the fog. *Nobody answers.*\n"Run," Mara said.`;
+    expect(trimSaidLines(text, ["Mara"], others)).toBeNull();
+  });
+
+  it("drops every member line but keeps a reply that would be left too short", () => {
+    const two = `${narration}\n"Go," Bram said.\n\n"Now," the Smith said.`;
+    expect(trimSaidLines(two, ["Narrator"], others)?.text).toBe(narration);
+    expect(trimSaidLines(`*Nods.*\n"Go," Bram said.`, ["Narrator"], others)).toBeNull();
   });
 });
