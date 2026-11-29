@@ -542,3 +542,8 @@ Owner (2026-11-29): "seguí con G2-B y el lote nocturno". Built by Claude; scrip
 - Owner: should the owner rule also skip when you play on the box's GPU 0 (today it does: any owner ST chat save in 10 min)?
 - Owner: once W-I moves side passes to GPU 1, nightly and play share that GPU only if you play at 03:30; keep as is?
 - Owner: commit the nightly archives to so-sessions automatically (`npm run sessions:archive` pushes), or keep that manual?
+
+### Owner decisions (2026-11-29)
+- The skip rule stays as built: nightly skips when the owner ST saved a chat in the last 10 min, box GPU 0 play included ("dejalo así").
+- Nightly archives are committed to so-sessions by hand, never automatically ("archivá manual").
+- The GPU-1 sharing question closes with the first: playing at 03:30 skips the nightly.
