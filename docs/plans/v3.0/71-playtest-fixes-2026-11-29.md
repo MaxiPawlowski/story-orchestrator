@@ -306,7 +306,7 @@ Asked by: owner/Claude playtest report 2026-11-29. Built by: Claude.
 ### Gate record
 - Local (light, owner rule): `npx tsc --noEmit`, `npx tsc --noEmit -p tsconfig.test.json`, eslint on the changed src files:
   clean. Ownership census (`test/findings/ownershipCensus.ts`, run as a script) unchanged for the touched files; jest not run.
-- Vast: OWED. 2026-11-29 08:3xZ `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-pt-empty
+- Vast: OWED. 2026-11-29 08:26Z `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-pt-empty
   --remote-only -- --skip=test:debug,test:plugin` -> "could not reach the box ... Connection refused" (down since 07:12Z). No full
   `npm run gates` has run on this branch; merge waits for one green run without `--resume`.
 - Live real-model gate: NOT run (no lane or model use while the owner plays). Owed: a thought-only second reply in a lane
