@@ -163,7 +163,8 @@ export class ResidencyScheduler {
         } catch (error) {
             this.lastError = error.message;
             this.reloadFailures += 1;
-            this.reloadRetryAt = Date.now() + Math.min(this.config.textReloadMaxBackoffMs ?? 60000, 5000 * 2 ** (this.reloadFailures - 1));
+            const backoffMs = Math.min(this.config.textReloadMaxBackoffMs ?? 60000, 5000 * 2 ** (this.reloadFailures - 1));
+            this.reloadRetryAt = Date.now() + (error.commitShort ? Math.max(backoffMs, this.config.textCommitRetryMs ?? 600000) : backoffMs);
         } finally { this.restoring = false; void this.pump(); }
     }
 

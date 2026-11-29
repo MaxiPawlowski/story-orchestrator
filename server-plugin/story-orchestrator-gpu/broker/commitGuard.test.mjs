@@ -212,3 +212,10 @@ test('commit guard (playtest C32): the text commit plan reports what a sleep fre
     backend.sleeping = null;
     backend.child = null;
 });
+
+test('commit guard: after the idle image server has dropped its models, it is not stopped for a shortfall stopping it cannot cover', async (t) => {
+    const { backend, spawned, reclaims } = await guardedBackend(t, { commit: [20000], reclaim: () => true });
+    await assert.rejects(backend.load('fast'), (error) => error.commitShort === true);
+    assert.deepEqual(reclaims.map(({ stop }) => stop), [false]);
+    assert.equal(spawned.length, 0);
+});
