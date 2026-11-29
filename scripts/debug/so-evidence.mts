@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROJECT_ROOT } from './lib/connection.mts';
@@ -19,13 +19,16 @@ commits and pushes the private repo. Nothing here is ever written into the publi
   check [--lanes 1,2] [--pods 0]
                  every batch row under the lanes' debug/batch: re-check its evidence.json / required files;
                  every pod: the teardown check. Exit 1 on any INCOMPLETE row or unreleased pod
-  archive --label <name> [--lanes 1,2] [--pods 0] [--since <iso>] [--dry-run] [--allow-incomplete]
+  archive --label <name> [--lanes 1,2] [--pods 0] [--since <iso>] [--dry-run] [--allow-incomplete] [--records-only] [--with <dir>]
                  copy lanes' debug/{batch,runs,b1,payload,screenshots}, run headers, journey records, journals,
                  tails (*.jsonl), scenario results, server.log, pod.json, adolion-fresh reports, the batch
                  summaries and every pods/<k>/ file into <so-sessions>/evidence/phase-c/<label>/ with ARCHIVE.json
                  (path, bytes, sha256 per file). Never copies data/, chromium-profile, secrets or session.json.
                  Refuses when the check fails (unless --allow-incomplete) or the destination is not both inside the
-                 so-sessions work tree and ignored by the public repo
+                 so-sessions work tree and ignored by the public repo. --since also limits the check to batches written since.
+                 --records-only (v3.0 73 W-J): only runner logs, records, evidence/batch/bundle json and run headers; no page
+                 captures, journals, server logs or pod files (pods only when --pods names them). --with <dir> adds that
+                 dir's .json/.md files under with/ (the nightly digest and results)
   verify <dir>   re-hash an archive against its ARCHIVE.json`;
 
 const LANES_ROOT = lanesRootFor(process.env, PROJECT_ROOT);
@@ -61,14 +64,14 @@ function publicIgnored(dest: string, sessions: string): boolean | null {
 const allLanes = () => (existsSync(LANES_ROOT) ? readdirSync(LANES_ROOT).filter((name) => /^\d+$/.test(name)).map(Number) : []);
 const allPods = () => (existsSync(resolve(LANES_ROOT, 'pods')) ? readdirSync(resolve(LANES_ROOT, 'pods')).filter((name) => /^\d+$/.test(name)).map(Number) : []);
 
-export function checkRows(lanesRoot: string, lanes: number[]) {
+export function checkRows(lanesRoot: string, lanes: number[], since = 0) {
   const rows: Array<{ dir: string; complete: boolean; problems: string[] }> = [];
   for (const n of lanes) {
     const batchRoot = resolve(lanesRoot, String(n), 'debug', 'batch');
     if (!existsSync(batchRoot)) continue;
     for (const stamp of readdirSync(batchRoot)) {
       const stampDir = resolve(batchRoot, stamp);
-      if (!existsSync(resolve(stampDir, 'batch.json'))) continue;
+      if (!existsSync(resolve(stampDir, 'batch.json')) || statSync(resolve(stampDir, 'batch.json')).mtimeMs < since) continue;
       for (const row of readdirSync(stampDir)) {
         const dir = resolve(stampDir, row);
         const evidencePath = resolve(dir, ROW_FILES.evidence);
@@ -86,8 +89,8 @@ export function checkRows(lanesRoot: string, lanes: number[]) {
   return rows;
 }
 
-function check(lanes: number[], pods: number[]) {
-  const rows = checkRows(LANES_ROOT, lanes);
+function check(lanes: number[], pods: number[], since = 0) {
+  const rows = checkRows(LANES_ROOT, lanes, since);
   const podVerdicts = pods.map((k) => ({ pod: k, ...releaseVerdict(podDir(LANES_ROOT, k)) }));
   const incomplete = rows.filter((row) => !row.complete);
   return { ok: !incomplete.length && podVerdicts.every((verdict) => verdict.ok), rows: rows.length, incomplete, pods: podVerdicts };
@@ -97,7 +100,7 @@ async function main() {
   const [command, ...rest] = process.argv.slice(2);
   if (!command || command === '--help') { console.log(USAGE); return; }
   const lanes = argValue(rest, '--lanes') ? numbers(argValue(rest, '--lanes')) : allLanes();
-  const pods = argValue(rest, '--pods') ? numbers(argValue(rest, '--pods')) : allPods();
+  const pods = argValue(rest, '--pods') ? numbers(argValue(rest, '--pods')) : rest.includes('--records-only') ? [] : allPods();
   if (command === 'check') {
     const out = check(lanes, pods);
     console.log(JSON.stringify(out, null, 2));
@@ -105,7 +108,8 @@ async function main() {
   } else if (command === 'archive') {
     const label = argValue(rest, '--label');
     if (!label || !/^[A-Za-z0-9._-]+$/.test(label)) throw new Error('archive needs --label <name> (letters, digits, . _ -)');
-    const verdict = check(lanes, pods);
+    const since = argValue(rest, '--since');
+    const verdict = check(lanes, pods, since ? Date.parse(since) : 0);
     if (!verdict.ok && !rest.includes('--allow-incomplete')) {
       console.log(JSON.stringify(verdict, null, 2));
       throw new Error('archive refused: evidence is incomplete or a pod is not released (so-pod.mts release <k>); --allow-incomplete archives it anyway and records the verdict');
@@ -115,8 +119,8 @@ async function main() {
     const problems = destinationProblems(dest, { sessionsRoot: sessions, publicIgnored: sessions ? publicIgnored(dest, sessions) : null });
     if (problems.length) throw new Error(`archive refused: ${problems.join('; ')}`);
     if (existsSync(resolve(dest, 'ARCHIVE.json'))) throw new Error(`${dest} already holds an archive: pick a new --label`);
-    const since = argValue(rest, '--since');
-    const plan = planArchive(LANES_ROOT, { lanes, pods, since: since ? Date.parse(since) : 0 });
+    const withDir = argValue(rest, '--with');
+    const plan = planArchive(LANES_ROOT, { lanes, pods, since: since ? Date.parse(since) : 0, recordsOnly: rest.includes('--records-only'), extra: withDir ? { dir: resolve(withDir), as: 'with' } : null });
     if (rest.includes('--dry-run')) {
       console.log(JSON.stringify({ dest, files: plan.items.length, bytes: plan.items.reduce((sum, item) => sum + item.bytes, 0), skipped: plan.skipped, list: plan.items.map((item) => item.to) }, null, 2));
       return;

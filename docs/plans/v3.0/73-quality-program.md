@@ -28,6 +28,7 @@ Every feature added is on by default (owner rule) and gets its guide/settings co
 - W-B: built on branch v3.0-73-b (scripts only), see its section.
 - W-H: built on branch v3.0-73-h, see its section; first live sample owed.
 - W-E: built on branch v3.0-73-e, see its section; real-model rows and a recorded fixture replay owed.
+- W-J: built on branch v3.0-73-j (scripts, schedule, tray), see its section; first scheduled night 2026-11-30 03:30.
 
 ## Unresolved questions
 - Owner (from 72): "on by default" vs "on unless an ablation shows a loss" once W-G exists.
@@ -467,3 +468,46 @@ turned into fixes by hand.
   dev work first. Measurement plan once those finish: 6 turns on gpu0, 6 on gpu1, same chat stretch; compare from the trace
   export first-reply ms, wall ms, side model-call p50/p95 and reply span ms; keep gpu1 if first reply and wall drop without a
   side-pass p95 regression.
+
+## W-J nightly batch (G10, branch `v3.0-73-j`, Claude 2026-11-29)
+Owner (2026-11-29): "seguí con G2-B y el lote nocturno". Built by Claude; scripts only (no `src/` change, no remote gate needed).
+
+### Design (decided by Claude 2026-11-29)
+- `scripts/debug/so-nightly.mts run [--dry-run] [--list <file>[:list]] [--lane 96] [--pod 7] [--repeat 2] [--worktree C:/dev/so-nightly]
+  [--allow-load] [--skip-owner-check] [--wait-load-min 60] [--no-archive]`; `latest [--open]`; `owner-check`. Pure parts in
+  `scripts/debug/lib/nightly.mts` (row fold, night comparison, trend, owner rule, digest), test `lib/nightly.test.mts` (13).
+- Preflight, each failure = a "not run" digest + trend entry, exit 0 (never red because the box is gone): owner not playing
+  locally; box reachable over ssh (`pods/7/target.json`: ssh5.vast.ai:27628, key `id_ed25519_vast`) and its GPU-1 llama-server
+  (`127.0.0.1:18086`) healthy; the pod tunnel 127.0.0.1:18087 healthy, else `so-pod.mts up 7` started detached (left running);
+  pod 7 model lanes under `SO_MAX_LLM_LANES` (waits up to 60 min, `--allow-load` overrides); >= 8 GiB free on the lanes drive.
+- Owner-playing rule (cheap, two reads): the local controller `127.0.0.1:18888/health` has `text.pid` set or `activeText`/`waitingText`
+  > 0, or any owner ST chat file (`data/default-user/chats`, `group chats`, `*.jsonl`, two levels) was written in the last 10 min.
+  The chat-file rule also catches play on the box's GPU 0 through ST :8000 (the owner's ST saves every reply). Owner ST is only read.
+- Build: detached worktree `C:/dev/so-nightly` at master (`git worktree add --detach`, `checkout --detach master`, `worktree:setup`,
+  `SO_BUILD_TYPECHECK=0 npm run build`: webpack only, install-free, not a gate). A build failure is a regression row in the digest.
+- Lane 96 (ST 8196, CDP 9396) re-seeded every night: `st-lanes stop`, `seed --fresh`, `pod 96 7 --from-local`, then the
+  owner's Vast controller URL (127.0.0.1:18890, plus 18888/18889) moved to 18087 with the same `retargetProfiles`/`retargetPodUrls`;
+  refused (not run) if any of those ports is still named; `adolion-fresh seed 96 --resume` (images/sprites off, campaign at its
+  pin); ports re-checked after. Remote authoring features stay as the owner has them (on), so authoring calls go to Sol as in play.
+- Tails: `so-journal follow` + `st-payload arm --persist` with acks into the night dir; `st-lanes batch --lanes 96 --repeat 2
+  --bundle C:/dev/so-nightly <scenarios>` (frozen bundle, reload); script rows once through `st-lanes run 96 --`; tails drained.
+- After: `so-kpi` over the night dir (kpi.json), `kpiJumps` against the previous night's kpi.json; payloads gzipped. Regression =
+  a row GREEN last night now RED or MIXED (any red run), a live-suite tier now below its floor, a so-kpi jump, or master not
+  building. Fixed and new rows are listed apart. Previous night = newest results.json that ran (not-run nights and dry runs skipped).
+- Output (private, outside the repo): `<so-lanes>/nightly/<id>/` (`digest.md`, `results.json`, `kpi.json`, `journal.jsonl`,
+  `payloads.jsonl.gz`, `nightly.log`), `<so-lanes>/nightly/trend.json` (per night: commit, green/red, per-row verdict, KPI rates,
+  live-suite shares; cap 120), `latest.json`, `latest-digest.md`. `<id>` = local date (time suffix when taken), dry runs `-dry`.
+- Archive: `so-evidence.mts archive --label nightly-<id> --lanes 96 --since <start> --records-only --allow-incomplete --with <night dir>`.
+  New flags: `--records-only` copies only runner logs, record/evidence/batch/bundle/replay/pod json and run headers (no page.jsonl,
+  server.log, tunnel/pod captures, journals; pods only when `--pods` names them); `--with <dir>` adds its .json/.md under `with/`;
+  `--since` now also limits the evidence check to batches written since. Commit stays manual (`npm run sessions:archive`).
+- Cleanup: lane 96 stopped (re-seeded next night); GPU-1 server and pod 7 tunnel left running; owner ST settings.json hashed before
+  and after (a change is noted, the nightly never writes it).
+- Batch list `test/batches/nightly.json` (valid under `batchListProblems`): list `nightly` = the four v30-71 live scenarios, turn
+  types real, a02 stopped reply, v30-38 ttft, 60 C1 check turn, 64 F1 lore while, hf regen (x2 each), live suite `--set time
+  --no-stop` (once); estimated ~1.5 h on the box plus ~10 min build/seed. List `proof` = talk retry, c37 lead owed, live suite.
+- Schedule: Windows task **"SO nightly batch"**, daily 03:30, current user, interactive, limited, 5 h limit, no new instance while
+  one runs, no wake. Action `wscript.exe C:\dev\tools\so-nightly\run-hidden.vbs` -> `nightly.ps1` (checks out master in
+  `C:\dev\so-nightly`, runs its `so-nightly.mts run`; until this branch merges it drives from `C:\dev\so-73-j`), log
+  `C:\dev\tools\so-nightly\nightly.log` (rotated at 5 MB). Remove: `Unregister-ScheduledTask -TaskName 'SO nightly batch'`.
+- Tray: Story Orchestrator > Development > "Nightly batch: last digest" opens `C:\dev\so-lanes\nightly\latest-digest.md` (read-only).

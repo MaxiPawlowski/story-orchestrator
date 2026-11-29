@@ -2,12 +2,15 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { harnessFs } from '../../lib/laneSafety.mjs';
 const { copyFileSync, mkdirSync, writeFileSync } = harnessFs;
-import { dirname, isAbsolute, relative, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, relative, resolve } from 'node:path';
 
 export const LANE_DEBUG_DIRS = ['batch', 'runs', 'b1', 'screenshots', 'payload', 'p41', 'pose-latency', 'showcase-images'];
 export const LANE_DEBUG_FILE = /^(?:run-header-.*\.json|journey-.*\.(?:json|md)|.*_journey-.*\.json|journal-.*|engine-history-.*|.*so-scenario-(?:result|failure)\.json|.*\.jsonl|so-journey-(?:config-snapshot|asset-baseline)\.json|adolion-fresh-asset-baseline\.json)$/;
 export const LANE_ROOT_FILES = ['server.log', 'pod.json', 'lease.json'];
 export const NEVER = /(?:^|[\\/])(?:chromium-profile|data|node_modules)(?:[\\/]|$)|secrets|\.env$|session\.json$/i;
+
+export const RECORD_FILE = /^(?:(?:record|evidence|batch|bundle|replay|failure|pod)\.json|runner\.log|batch-.*\.json|.*so-scenario-(?:result|failure)\.json|run-header-.*\.json)$/;
+export const EXTRA_FILE = /\.(?:json|md)$/;
 
 export interface ArchiveItem { from: string; to: string; bytes: number }
 export interface ArchivePlan { items: ArchiveItem[]; skipped: string[] }
@@ -24,11 +27,12 @@ function walk(dir: string, out: string[] = [], base: string = dir): string[] {
   return out;
 }
 
-export function planArchive(lanesRoot: string, { lanes, pods, since = 0 }: { lanes: number[]; pods: number[]; since?: number }): ArchivePlan {
+export function planArchive(lanesRoot: string, { lanes, pods, since = 0, recordsOnly = false, extra = null }: { lanes: number[]; pods: number[]; since?: number; recordsOnly?: boolean; extra?: { dir: string; as: string } | null }): ArchivePlan {
   const items: ArchiveItem[] = [];
   const skipped: string[] = [];
   const add = (from: string, to: string) => {
     if (NEVER.test(relative(lanesRoot, from))) { skipped.push(from); return; }
+    if (recordsOnly && !RECORD_FILE.test(basename(from))) return;
     const info = statSync(from);
     if (info.mtimeMs < since) return;
     items.push({ from, to: to.replace(/\\/g, '/'), bytes: info.size });
@@ -52,6 +56,7 @@ export function planArchive(lanesRoot: string, { lanes, pods, since = 0 }: { lan
     for (const file of walk(dir)) add(file, `pod-${k}/${relative(dir, file)}`);
   }
   if (existsSync(lanesRoot)) for (const name of readdirSync(lanesRoot)) if (/^batch-.*\.json$/.test(name)) add(resolve(lanesRoot, name), `batches/${name}`);
+  if (extra) for (const file of walk(extra.dir)) if (EXTRA_FILE.test(file)) items.push({ from: file, to: `${extra.as}/${relative(extra.dir, file)}`.replace(/\\/g, '/'), bytes: statSync(file).size });
   return { items, skipped };
 }
 

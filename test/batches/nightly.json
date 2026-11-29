@@ -1,0 +1,38 @@
+{
+  "format": "so-batch-lists/1",
+  "title": "Nightly real-model regression batch (v3.0 73 W-J)",
+  "source": "docs/plans/v3.0/73-quality-program.md §W-J nightly batch (plan 72 G10)",
+  "rules": [
+    "Run by scripts/debug/so-nightly.mts run (03:30 local, scheduled task 'SO nightly batch'), not by st-lanes batch --list: so-nightly builds master in its worktree, re-seeds its lane (adolion-fresh, pod 7) and freezes the bundle first.",
+    "Scenario rows run through st-lanes batch --repeat 2 --bundle <nightly worktree>; script rows once through st-lanes run.",
+    "Every row is a real model call on the box's GPU-1 lane server (Artemis, pod 7 tunnel 127.0.0.1:18087); model any = plumbing or code rules around real replies, so a row's verdict is code, the replies are kept in the row evidence.",
+    "Budget: the nightly list stays under about 2 h on the box (measured 2026-11-29: the four v30-71 rows ~27 min for x2).",
+    "Add the scenarios of features merged in the last days; drop a row only with a reason in plan 73 W-J."
+  ],
+  "lists": {
+    "nightly": {
+      "why": "every night: plan 71 playtest fixes (talk control, said lines, lead owed), turn types, stopped replies, side-pass latency, check turn, lore while, regenerate, live suite time set",
+      "rows": [
+        { "id": "v30-71-c34-no-repeat", "kind": "scenario", "target": "test/scenarios/v30-71-c34-no-repeat.json", "model": "any", "controller": true, "note": "71 C34 same member twice in a row; ~5 min a run" },
+        { "id": "v30-71-c37-lead-owed", "kind": "scenario", "target": "test/scenarios/v30-71-c37-lead-owed.json", "model": "any", "controller": true, "note": "71 C37; 3 of 4 green on 2026-11-29 (a yield can beat the owed lead: open owner question)" },
+        { "id": "v30-71-c6-said", "kind": "scenario", "target": "test/scenarios/v30-71-c6-said.json", "model": "any", "controller": true, "note": "71 C6 said-line trim" },
+        { "id": "v30-71-talk-retry", "kind": "scenario", "target": "test/scenarios/v30-71-talk-retry.json", "model": "any", "controller": true, "note": "71 talk retry stall; ~2 min a run" },
+        { "id": "turn-types-real", "kind": "scenario", "target": "test/scenarios/live-v4-turn-types-real.json", "model": "any", "controller": true, "note": "TurnBridge on real replies" },
+        { "id": "a02-stopped-reply", "kind": "scenario", "target": "test/scenarios/v29-a02-stopped-reply.json", "model": "any", "controller": true },
+        { "id": "v30-38-ttft", "kind": "scenario", "target": "test/scenarios/v30-38-ttft.json", "model": "any", "controller": true, "note": "side passes off the reply path (38, 73 W-A/W-I)" },
+        { "id": "v30-60-c1-check-turn", "kind": "scenario", "target": "test/scenarios/live-v30-60-c1-check-turn.json", "model": "any", "controller": true },
+        { "id": "v30-64-f1-lore-while", "kind": "scenario", "target": "test/scenarios/live-v30-64-f1-lore-while.json", "model": "any", "controller": true },
+        { "id": "v30-hf-regen", "kind": "scenario", "target": "test/scenarios/v30-hf-regen.json", "model": "any", "controller": true },
+        { "id": "live-suite-time", "kind": "script", "target": "node scripts/debug/so-live-suite.mts run --set time --no-stop", "model": "judged", "controller": true, "gpu": true, "note": "5 time-window fixtures through the lane's extraction profile; tier floors trended" }
+      ]
+    },
+    "proof": {
+      "why": "the reduced list that proved the loop end to end (2026-11-29)",
+      "rows": [
+        { "id": "proof-v30-71-talk-retry", "kind": "scenario", "target": "test/scenarios/v30-71-talk-retry.json", "model": "any", "controller": true },
+        { "id": "proof-v30-71-c37-lead-owed", "kind": "scenario", "target": "test/scenarios/v30-71-c37-lead-owed.json", "model": "any", "controller": true },
+        { "id": "proof-live-suite-time", "kind": "script", "target": "node scripts/debug/so-live-suite.mts run --set time --no-stop", "model": "judged", "controller": true, "gpu": true }
+      ]
+    }
+  }
+}
