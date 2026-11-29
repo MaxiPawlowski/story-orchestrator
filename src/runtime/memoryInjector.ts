@@ -11,6 +11,7 @@ import {
 import { promptWindow } from "./promptWindow";
 import { fnv1a } from "@utils/fnv";
 import { EPISTEMIC_INJECTION_DEPTH, EPISTEMIC_INJECTION_KEY, LEDGER_INJECTION_DEPTH } from "@constants/defaults";
+import { INJECTION_REGISTRY } from "@constants/injectionRegistry";
 import type { ChapterPort } from "./chapterPort";
 import { gameLayer } from "@engine/validate/gameLayer";
 import { agendasOn } from "./agendaSwitch";
@@ -226,6 +227,7 @@ export class MemoryInjector {
     const returning = this.deps.chapters?.().inject(this.hosts.prompt, Boolean(story && this.deps.enabled())) ?? new Map<string, string>();
     if (!story || !this.deps.enabled()) {
       clearAllMemoryInjection(this.hosts.prompt);
+      this.setTail("");
       this.stagedPrivate.clear();
       this.rest = null;
       this.lastInjection = null;
@@ -274,9 +276,11 @@ export class MemoryInjector {
       // A group has no speaker between drafts: whatever holds the prompt at rest (impersonate, quiet
       // generations, other extensions) must not carry the last drafted member's private knowledge.
       applyEpistemicInjection(this.hosts.prompt, "", EPISTEMIC_INJECTION_DEPTH);
+      this.setTail("");
       if (this.draft) this.restageDraft(this.draft.rosterId);
     } else {
       clearEpistemicInjection(this.hosts.prompt);
+      this.setTail("");
     }
   }
 
@@ -313,8 +317,19 @@ export class MemoryInjector {
     applyLedgerInjection(this.hosts.prompt, shared.ledger, LEDGER_INJECTION_DEPTH);
   }
 
-  private setPrivateBlocks(shared: SharedBlocks | null, epistemic: string) {
+  private setTail(text: string) {
+    if (text) this.hosts.prompt.setStoryExtensionPrompt(INJECTION_REGISTRY.narratorVoices.key, text, INJECTION_REGISTRY.narratorVoices.depth);
+    else this.hosts.prompt.clearStoryExtensionPrompt(INJECTION_REGISTRY.narratorVoices.key);
+  }
+
+  private narratorTail(story: NormalizedStory, rosterId: string | null): string {
+    const render = innerRender();
+    return render && rosterId && !this.withheld ? render.narratorVoicesLine(this.voices(story), rosterId) : "";
+  }
+
+  private setPrivateBlocks(shared: SharedBlocks | null, epistemic: string, tail = "") {
     applyEpistemicInjection(this.hosts.prompt, epistemic, EPISTEMIC_INJECTION_DEPTH);
+    this.setTail(tail);
     this.writeShared(shared);
   }
 
@@ -323,6 +338,7 @@ export class MemoryInjector {
   withholdPrivateKnowledge() {
     this.withheld = true;
     clearEpistemicInjection(this.hosts.prompt);
+    this.setTail("");
     if (this.stagedPrivate.size) this.writeShared(this.rest);
   }
 
@@ -340,8 +356,13 @@ export class MemoryInjector {
   private restageDraft(rosterId: string | null) {
     const staged = rosterId ? this.stagedPrivate.get(rosterId) : undefined;
     const epistemic = this.withheld ? "" : this.draft?.epistemic ?? staged?.epistemic ?? "";
-    if (staged) this.setPrivateBlocks(this.withheld && staged.shared ? this.rest : staged.shared, epistemic);
-    else applyEpistemicInjection(this.hosts.prompt, epistemic, EPISTEMIC_INJECTION_DEPTH);
+    const story = this.deps.getStory();
+    const tail = story ? this.narratorTail(story, rosterId) : "";
+    if (staged) this.setPrivateBlocks(this.withheld && staged.shared ? this.rest : staged.shared, epistemic, tail);
+    else {
+      applyEpistemicInjection(this.hosts.prompt, epistemic, EPISTEMIC_INJECTION_DEPTH);
+      this.setTail(tail);
+    }
   }
 
   draftedRosterId(chId: number | [number]): string | null {
@@ -372,7 +393,7 @@ export class MemoryInjector {
     const delivers = this.stagingSources.some((source) => source.perDraft(rosterId));
     const epistemic = beat || narrates || delivers ? this.memberBlock(story, rosterId, this.knowledge(), beat) : staged.epistemic;
     this.draft = epistemic !== staged.epistemic ? { storyId: storyKey(story), rosterId, epistemic } : { storyId: storyKey(story), rosterId };
-    this.setPrivateBlocks(staged.shared, epistemic);
+    this.setPrivateBlocks(staged.shared, epistemic, this.narratorTail(story, rosterId));
   }
 
   refuses(text: string, rosterId: string | null): boolean {

@@ -1,0 +1,269 @@
+{
+  "model": "any",
+  "_note": "v3.0 71 C6 v2 narrator voicing, real model: ten player lines inviting the companions to talk or act, each answered by a forced DM Narrator turn (/trigger) with Arin, Luke and Ponticius enabled in the group (self-voiced). Keeps each narrator reply's streamed text before the reply repairs (raw) and its final text; score offline with scripts/debug/so-voicing-score.mts. Records where the narrator's own direction sat in each prompt (characters from the end). No mocks.",
+  "requires": {
+    "lane": "model",
+    "group": "Group: Arin, DM Narrator",
+    "members": [
+      "Luke",
+      "Ponticius",
+      "Arin",
+      "DM Narrator"
+    ],
+    "why": "the narrator's reply is the model's; the prompt lines and the trim are code"
+  },
+  "steps": [
+    {
+      "eval": "for (const name of Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug'))) delete globalThis[name]; return { cleared: true, mocks: Object.keys(globalThis).filter((k) => k.startsWith('storyOrchestratorDebug')).length };",
+      "log": true
+    },
+    {
+      "import_story": {
+        "title": "SO-V3071 Narrator Voicing",
+        "description": "v3.0 plan 71 C6 v2 live measurement fixture.",
+        "qualities": [
+          {
+            "key": "at_bridge",
+            "type": "bool",
+            "source": "extractor",
+            "rubric": "Has the party reached the old bridge?"
+          }
+        ],
+        "checkpoints": [
+          {
+            "id": "camp",
+            "name": "Camp",
+            "objective": "Decide how to cross the river.",
+            "type": "anchor",
+            "start": true,
+            "talk_control": {
+              "lead": "DM Narrator",
+              "speakers": [
+                {
+                  "member": "Luke"
+                },
+                {
+                  "member": "Ponticius"
+                },
+                {
+                  "member": "Arin"
+                },
+                {
+                  "member": "DM Narrator"
+                }
+              ],
+              "director": true,
+              "chain": false
+            }
+          },
+          {
+            "id": "bridge",
+            "name": "Bridge",
+            "objective": "Cross it.",
+            "type": "anchor",
+            "talk_control": {
+              "lead": "DM Narrator",
+              "speakers": [
+                {
+                  "member": "Luke"
+                },
+                {
+                  "member": "Ponticius"
+                },
+                {
+                  "member": "Arin"
+                },
+                {
+                  "member": "DM Narrator"
+                }
+              ],
+              "director": true,
+              "chain": false
+            }
+          }
+        ],
+        "transitions": [
+          {
+            "from": "camp",
+            "to": "bridge",
+            "priority": 1,
+            "gate": {
+              "q": "at_bridge",
+              "op": "==",
+              "v": true
+            }
+          }
+        ],
+        "roster": [
+          {
+            "id": "DM Narrator",
+            "name": "DM Narrator",
+            "role": "narrator",
+            "view": "omniscient"
+          },
+          {
+            "id": "Arin",
+            "name": "Arin",
+            "role": "companion"
+          },
+          {
+            "id": "Luke",
+            "name": "Luke",
+            "role": "companion"
+          },
+          {
+            "id": "Ponticius",
+            "name": "Ponticius",
+            "role": "companion"
+          }
+        ]
+      }
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 180000
+      }
+    },
+    {
+      "eval": "const ctx = SillyTavern.getContext(); const g = globalThis; g.__c6braw = []; g.__c6blast = ''; g.__c6bprompts = []; if (!g.__c6bhooked) { g.__c6bhooked = true; ctx.eventSource.on(ctx.eventTypes.STREAM_TOKEN_RECEIVED, (text) => { g.__c6blast = String(text ?? ''); }); ctx.eventSource.on(ctx.eventTypes.GENERATION_STARTED, () => { g.__c6blast = ''; }); ctx.eventSource.on(ctx.eventTypes.GENERATE_AFTER_DATA, (data) => { const prompt = typeof data?.prompt === 'string' ? data.prompt : JSON.stringify(data?.prompt ?? data?.messages ?? ''); const tail = prompt.lastIndexOf('are played separately'); const old = prompt.lastIndexOf('never write their words'); const scope = prompt.lastIndexOf('Scope for'); g.__c6bprompts.push({ len: prompt.length, tailFromEnd: tail >= 0 ? prompt.length - tail : null, oldFromEnd: old >= 0 ? prompt.length - old : null, scopeFromEnd: scope >= 0 ? prompt.length - scope : null }); }); ctx.eventSource.on(ctx.eventTypes.MESSAGE_RECEIVED, (id) => { const m = SillyTavern.getContext().chat[id]; if (m && !m.is_user) g.__c6braw.push({ id, name: m.name, raw: g.__c6blast }); }); } return { hooked: true, mainApi: ctx.mainApi };",
+      "log": true
+    },
+    {
+      "send": "*I sit down by the campfire and look around at everyone.* So, the bridge or the ford? I want to hear what each of you thinks."
+    },
+    {
+      "slash": "/trigger await=true \"DM Narrator\""
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 180000
+      }
+    },
+    {
+      "send": "*I pass the waterskin around the fire.* Arin, Luke, Ponticius, tell me honestly: are we ready for tomorrow?"
+    },
+    {
+      "slash": "/trigger await=true \"DM Narrator\""
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 180000
+      }
+    },
+    {
+      "send": "*I unroll the map on a flat stone so all three can see it.* Where would you ambush us, if you were the bandits?"
+    },
+    {
+      "slash": "/trigger await=true \"DM Narrator\""
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 180000
+      }
+    },
+    {
+      "send": "*I laugh and poke the fire with a stick.* Somebody tell a story to lift the mood. Ponticius, Luke, you two always argue about this."
+    },
+    {
+      "slash": "/trigger await=true \"DM Narrator\""
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 180000
+      }
+    },
+    {
+      "send": "*I stand and stretch.* Last chance to object before we sleep. Anyone?"
+    },
+    {
+      "slash": "/trigger await=true \"DM Narrator\""
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 180000
+      }
+    },
+    {
+      "send": "*A branch snaps somewhere beyond the firelight. I reach for my sword and look at the others.* Did you hear that?"
+    },
+    {
+      "slash": "/trigger await=true \"DM Narrator\""
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 180000
+      }
+    },
+    {
+      "send": "*I toss a pebble into the dark where the sound came from and wait.*"
+    },
+    {
+      "slash": "/trigger await=true \"DM Narrator\""
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 180000
+      }
+    },
+    {
+      "send": "*I lower my voice.* Arin, circle left. Luke, stay by the fire. Ponticius, with me."
+    },
+    {
+      "slash": "/trigger await=true \"DM Narrator\""
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 180000
+      }
+    },
+    {
+      "send": "*I step past the last tree and look down the slope toward the river.* What do we see down there?"
+    },
+    {
+      "slash": "/trigger await=true \"DM Narrator\""
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 180000
+      }
+    },
+    {
+      "send": "*I turn back to the group, grinning.* Well? Who wants first watch tonight?"
+    },
+    {
+      "slash": "/trigger await=true \"DM Narrator\""
+    },
+    {
+      "wait": {
+        "schedulerIdle": true,
+        "quietMs": 2000,
+        "timeoutMs": 180000
+      }
+    },
+    {
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const ctx = SillyTavern.getContext(); const journal = (rt.extras.journal ?? []).filter((r) => /lines|another character|written under|own name/.test(r.summary)).map((r) => ({ m: r.messageId, s: r.summary, n: r.note })); const rows = ctx.chat.map((m, id) => ({ id, m })).filter(({ m }) => !m.is_user && m.name === 'DM Narrator').map(({ id, m }) => { const raw = (globalThis.__c6braw ?? []).filter((r) => r.id === id).at(-1)?.raw ?? null; const text = String(m.mes ?? ''); return { id, trimmed: journal.some((r) => (r.n ?? '').startsWith('message ' + id + ':')), rawLen: raw === null ? null : raw.length, finalLen: text.length, visible: text.replace(/\\s+/g, ' ').trim().length, final: text, raw }; }); const summary = { narratorReplies: rows.length, trimmed: rows.filter((r) => r.trimmed).length, journal, prompts: globalThis.__c6bprompts ?? [], short: rows.filter((r) => r.visible < 40).map((r) => r.id), rows }; if (rows.length < 10) throw new Error('fewer than 10 narrator replies: ' + JSON.stringify({ n: rows.length, ids: rows.map((r) => r.id) })); return summary;",
+      "log": true,
+      "keep": true
+    }
+  ]
+}

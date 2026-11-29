@@ -777,3 +777,115 @@ Notes:
   still voiced in prose in 10 of 10 narrator replies; a cut can leave dangling context around the removed paragraph;
   kept paragraphs are rejoined with single newlines; the journal row names the
   wrong messageId. Not a pass for the owner's complaint. C6 v2 is in build by another agent; this branch changes no C6 code.
+
+## C6 v2 narrator voicing (measured) (branch `v3.0-71-c6b`, Claude 2026-11-29)
+
+Asked by: owner (via Claude lead): make the narrator stop voicing self-voiced companions, measured on a real model. Built by: Claude.
+Constraints kept: thinking and inner voice on, no feature switched off.
+
+### Metric
+- Per narrator reply: does it put quoted words (quote) or an action (act) in the mouth of a self-voiced, group-enabled member?
+  Scored on what the model wrote (streamed text, thinking cut at the last `<channel|>`), before the reply repairs.
+- Detector `talk/crossVoice.ts` `replyVoicing` (pure, line based): header line, quote with name attribution (`named`), quote on a
+  line led by the member's name (`led`), quote with a pronoun after a line about the member (`pronoun`), bare quote line right
+  after the member's line (`carried`), member-led or pronoun-led line with no quote (`action`). The member subject carries through
+  pronoun and quote-first lines and resets on a line led by anything else or on a quote attributed to someone else
+  (`"...," the woman says`, `you say`). The speaker's own header and own attributed quotes never count.
+- Scorer `scripts/debug/so-voicing-score.mts <result.json...> [--show]`; `rate` = Sol blind pairwise (below).
+- Hand check (Claude, line by line): 58 flagged quote lines over 20 replies (the two lane 72 runs from earlier today plus the
+  baseline here): 58 of 58 are a companion's words; 2 of 58 name the wrong companion (a story continued across another member's
+  action line), reply verdict unaffected. One false positive found and fixed before scoring (`"...," the woman says, her voice ...`
+  after a member's line read as that member: an NPC attribution now resets the subject). No missed companion quote in the sample.
+  Actions: 63 flagged lines, all real member actions (narrated presence counts too, so `act` is the lower-precision secondary number).
+
+- Scenario `test/scenarios/v30-71-c6b-narrator-voicing.json`: story with `DM Narrator` `view: omniscient` as lead (the playtest
+  narrator is omniscient; the earlier lane 72 check had no `view`, so its narrator never received `NARRATOR_SELF_VOICED`), Arin,
+  Luke, Ponticius enabled; ten player lines that invite the companions to talk or act, each answered by a forced `/trigger` of the
+  narrator; records where the narrator's direction sits in each prompt (characters from the end).
+- Lane 74 (adolion-fresh seed, images off), profiles at 127.0.0.1:18890 (pod 7 already had 2 model lanes up), Artemis, thinking on.
+  Each arm on its own frozen bundle (`st-lanes bundle 74 freeze`, page reloaded). The toy group was repaired on the lane copy: the
+  seed's strip had removed Arin and DM Narrator from it; their cards were copied in from the owner's install (read only).
+
+### Results (10 narrator replies per run, counts)
+- Baseline, master (bundle 0563647d; directive at depth 4 inside the narrator block, 1.8k-3.9k chars from the prompt end):
+  quote 8/10 replies (27 quote lines), any 9/10. The cross-voice pass trimmed 1.
+- Arm A (bundle 42e18fa6): the self-voiced directive moved out of the depth-4 narrator block into its own depth-0 injection
+  `story_orchestrator_narrator_voices` (last system line, 374 chars from the prompt end), set only while an omniscient member is
+  drafted, cleared at rest, withheld for quiet/impersonate; positive phrasing: "<Narrator>, write the world: the place, the people
+  nobody else plays, and what happens because of the player's action. <A, B and C> are played separately and answer on their own
+  turns right after you, so leave their words, gestures and decisions to them; at most say where they are." + the named-first
+  line + "End your reply once the world has answered." Quote 1/10 (3 lines), any 5/10 (actions mostly presence).
+- Arm B (stop strings / logit bias on companion headers): not run. Header shapes were 3 of 27 voiced quote lines in the baseline
+  and sat at the reply's start (a `\nName:` stop string cannot match offset 0); 24 of 27 were prose shapes no stop string matches.
+  A logit bias on member names would also stop the narrator naming them. The preset keeps `names_as_stop_strings: false` (owner's).
+- Arm C (bundle 5c65c4a9): narrator-only scope in the lead length line ("near 150 words ... Resolve what the world and the people
+  nobody else plays do in answer, then stop: the other members of the group answer on their own turns after you"), depth 4 in the
+  guidance block, no layout move. Quote 8/10 (21 lines), any 9/10: no effect on voicing; replies shorter.
+- Arm A+C (bundle 7b592c99): quote 0/10, any 5/10.
+- Final branch build (A + trim changes, bundle 7e2b5d2c): quote 0/10, any 5/10. Arm A over both runs: quote 1/20.
+- Sol blind rating (`so-voicing-score.mts rate`, opencode `openai/gpt-6.2-sol`, pairs by player line, sides shuffled by seed,
+  prompt says no sub-agents; preference for the better narrator turn in a group where companions speak for themselves, plus a
+  1-5 writing score ignoring who speaks): A vs baseline 9-1-0 (arm, base, tie), writing 3.3 vs 3.9; A+C vs baseline 10-0-0,
+  writing 3.2 vs 3.9; final vs baseline 10-0-0, writing 3.4 vs 3.9. Read: the arm's reply is the better narrator turn, but as
+  standalone prose it scores ~0.5 lower: with the companions' lines gone and every line addressed to the companions, the forced
+  narrator turn is mostly atmosphere. In play talk control drafts the addressed companions; this fixture forces the narrator.
+
+### Decision (Claude 2026-11-29)
+- Ship arm A (the moved, positively phrased directive). Drop C: no voicing effect alone, A+C equals A within noise, one change fewer.
+- The block move is a prompt layout change (architecture: prompt layout is quality-rated). The depth-0 line is static per narrator
+  draft and depth 0 already holds per-turn blocks, so the cacheable prefix does not move. Rated above: arm preferred in 29 of 30
+  pairs, writing score ~0.5 lower. Owner's call whether the lower standalone writing score needs a follow-up.
+
+### Backstop trim (same switch `talk.crossVoiceTrim`)
+- `trimSaidLines` now runs on the detector: in an omniscient member's reply it drops every quote shape (named, led, pronoun,
+  carried) of a self-voiced, group-enabled member, plus that member's adjacent action lines (the lead-in "Luke clears his throat."
+  and the follow-up "*He sheathes his blade.*"), so no dangling lead-in or orphan pronoun line is left. Other speakers keep the
+  named-only shape (their own pronoun speech would read as the member's). Whole lines only, never part of one; blank lines between
+  paragraphs kept; a reply left under 40 visible characters is kept whole, as before.
+- Offline on the baseline and arm C raw replies: 8 of 20 trimmed, all coherent on reading; 10 kept whole because removing the
+  companions would empty them (replies made only of companion beats; arm A is what fixes those). Arm C's build (before the beat
+  rule) left one reply as two orphan "He ..." lines; the beat rule now keeps that reply whole instead.
+- "Single newlines after the trim" (earlier finding): ST's own `collapse_newlines: true` in the owner's settings collapses every
+  reply's blank lines (untrimmed replies too: 0 blank lines in every final of the lane 72 runs); not the trim.
+- Journal rows of the cross-voice and own-name passes now carry the reply's own message id (`noteRecap(..., messageId)`). Live,
+  arm C run: journal `messageId` 2, 10, 12, 16, 20 for trims of messages 2, 10, 12, 16, 20 (was the engine's last boundary message).
+
+### Code
+- `memory/innerRender.ts` `narratorVoicesLine`, `NARRATOR_WRITES`/`NARRATOR_LEAVES`/`NARRATOR_YIELDS`; `NARRATOR_SELF_VOICED`
+  removed from the narrator block. `runtime/memoryInjector.ts` sets and clears the line with the epistemic block's lifecycle.
+  `constants/injectionRegistry.ts` `narratorVoices` (depth 0, withheld for quiet/impersonate, in the depth-0 collision set).
+- `talk/crossVoice.ts` `replyVoicing`, `QUOTE_SHAPES`/`NAMED_SHAPES`, `trimSaidLines(text, self, others, shapes)`;
+  `runtime/crossVoicePass.ts` `voiceParties(...).narrates`; message ids in `crossVoicePass`, `ownNamePass`, `crossVoiceLive`,
+  `runtimeManager.noteRecap`.
+- Copy: `settingsCopy.ts`, `mechanicsFeatures.ts`; `npm run docs:settings`. Golden `test/goldens/v2.7-03-group-payload.json`
+  edited by hand for the moved line (no jest on the PC). `so-context-savings.mts` fixed sentences follow the new text.
+- Tests (synthetic names): `talk/crossVoice.test.ts` (detector shapes, stranger reset, measured trim shapes, member beat, own
+  quote), `runtime/crossVoicePass.test.ts` (narrator shapes, journal id, a member's reply keeps pronoun shapes),
+  `runtime/coordinators/innerVoiceInjection.review.test.ts` T1-2 (line set on the narrator draft, cleared at rest and on withhold).
+
+### Evidence
+- Lane 74 debug dir: `2026-11-29T16-57-35-665Z` (baseline), `T17-05-42-306Z` (A), `T17-13-57-010Z` (C), `T17-23-26-923Z` (A+C),
+  `T17-40-06-241Z` (final) `_so-scenario-result.json`; Sol labels `runs/c6b-rating-{A,AC,final}/`. Archived with `so-evidence.mts archive --label c6b --lanes 74`
+  into the private work tree `test/sessions/evidence/phase-c/c6b/` (127 files); `npm run sessions:archive` not run yet.
+
+### Gate record
+- Local (owner rule, no jest/gates on the PC): `npx tsc --noEmit -p tsconfig.json`, `npx tsc --noEmit -p tsconfig.test.json`,
+  `npx tsc -p scripts/debug/tsconfig.json` clean; eslint on the changed src files clean.
+- Vast `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-71-c6b --remote-only --
+  --skip=test:debug,test:plugin`:
+  - run 20261129T174208-84clj0 RED at `test`: `injectionRegistry.test` withheld list lacked `narratorVoices`;
+    `arrivalEquivalence.test` golden lacked the new scenario (`[]` findings). Both fixed.
+  - run 20261129T174827-vuy91v RED at `test-storybook:ci` only: `Studio/StudioModal › GuideOpensAboveTheStudioFromEveryTab`
+    (guide dialog not found, 28.6 s on the loaded box; the previous run passed all 1217 stories on the same Storybook inputs). Flake.
+  - run 20261129T175510-db6hyg (no `--resume`) ALL GREEN: build, test:replay, typecheck, typecheck:test, lint, test:release,
+    debug:typecheck, test (12602 passed, 30 skipped), test-storybook:ci (1217 passed). Skipped: test:debug, test:plugin (owner rule).
+    The plan doc's gate record was added after this run (docs only).
+- Live real-model gate: the final branch build on lane 74 (bundle 7e2b5d2c, scenario above): 10/10 narrator replies with the
+  depth-0 line 374 chars from the prompt end, 0/10 quote-voicing, no reply left under 40 characters. Trim journal ids checked live on
+  the arm C build. Not merged, not staged into the owner's ST.
+
+### Unresolved questions
+- Standalone writing score of the narrator's forced turns drops ~0.5 (Sol); accept, or follow up with a no-filler narrator line?
+- Re-check on the owner's next playtest (talk control drafting, not forced turns) whether the narrator still pads when companions
+  are addressed.
+- `npm run sessions:archive` for the private evidence copy (not run).

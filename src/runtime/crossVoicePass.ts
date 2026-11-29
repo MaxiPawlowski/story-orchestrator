@@ -1,5 +1,5 @@
 import { castCardName, type NormalizedStory } from "@engine/index";
-import { crossVoiceHits, partyNames, trimCrossVoice, trimSaidLines, type VoiceParty } from "@talk/crossVoice";
+import { NAMED_SHAPES, QUOTE_SHAPES, crossVoiceHits, partyNames, trimCrossVoice, trimSaidLines, type VoiceParty } from "@talk/crossVoice";
 import type { WriteResult } from "@utils/writeResult";
 import { visibleReplyText } from "./emptyReply";
 
@@ -18,7 +18,7 @@ export interface CrossVoiceDeps {
   selfVoiced?: () => readonly string[] | null;
   read: (messageId: number) => CrossVoiceReply | null;
   write: (messageId: number, text: { mes: string; reasoning: string }) => WriteResult;
-  journal: (summary: string, note: string) => void;
+  journal: (summary: string, note: string, messageId: number) => void;
 }
 
 export const CROSS_VOICE_TRIMMED = "A reply went on to write another character's lines; it was cut where they began";
@@ -31,13 +31,13 @@ export const CROSS_VOICE_KEPT = "A reply was written under another character's n
 
 const fold = (text: string) => text.trim().toLowerCase();
 
-export const voiceParties = (story: NormalizedStory, speaker: string, player: string): { self: string[]; others: VoiceParty[] } => {
+export const voiceParties = (story: NormalizedStory, speaker: string, player: string): { self: string[]; others: VoiceParty[]; narrates: boolean } => {
   const roster = story.roster ?? [];
   const own = roster.find((member) => fold(castCardName(member)) === fold(speaker));
   const self = own ? partyNames(castCardName(own), own.aliases ?? []) : partyNames(speaker);
   const others: VoiceParty[] = roster.filter((member) => member !== own).map((member) => ({ id: member.id, names: partyNames(castCardName(member), member.aliases ?? []) }));
   if (player.trim() && fold(player) !== fold(speaker)) others.push({ id: "player", names: partyNames(player), player: true });
-  return { self, others };
+  return { self, others, narrates: own?.view === "omniscient" };
 };
 
 export const speakingParties = (others: readonly VoiceParty[], selfVoiced: readonly string[] | null | undefined): VoiceParty[] => {
@@ -59,8 +59,8 @@ const headerCut = (text: string, self: string[], others: VoiceParty[]): Cut | "k
   return { text: trim.text, removed: trim.removed, summary: trim.cut === "lead" ? CROSS_VOICE_LEAD_TRIMMED : CROSS_VOICE_TRIMMED, player: trim.hit.player };
 };
 
-const saidCut = (text: string, self: string[], others: VoiceParty[]): Cut | null => {
-  const trim = trimSaidLines(text, self, others);
+const saidCut = (text: string, self: string[], others: VoiceParty[], narrates: boolean): Cut | null => {
+  const trim = trimSaidLines(text, self, others, narrates ? QUOTE_SHAPES : NAMED_SHAPES);
   return trim ? { text: trim.text, removed: trim.removed, summary: CROSS_VOICE_SAID_TRIMMED, player: trim.hit.player } : null;
 };
 
@@ -69,17 +69,17 @@ export const crossVoicePass = (deps: CrossVoiceDeps) => (messageId: number): voi
   const story = deps.story();
   const reply = deps.read(messageId);
   if (!story || !reply || reply.isUser || !reply.name || !visibleReplyText(reply.mes)) return;
-  const { self, others } = voiceParties(story, reply.name, deps.player());
+  const { self, others, narrates } = voiceParties(story, reply.name, deps.player());
   if (!others.length) return;
   const header = headerCut(reply.mes, self, others);
   if (header === "kept") {
-    deps.journal(CROSS_VOICE_KEPT, `message ${messageId}: cutting at the other name would leave too little of the reply`);
+    deps.journal(CROSS_VOICE_KEPT, `message ${messageId}: cutting at the other name would leave too little of the reply`, messageId);
     return;
   }
-  const said = saidCut(header ? header.text : reply.mes, self, speakingParties(others, deps.selfVoiced?.()));
+  const said = saidCut(header ? header.text : reply.mes, self, speakingParties(others, deps.selfVoiced?.()), narrates);
   const cuts = [header, said].filter((cut): cut is Cut => cut !== null);
   const last = cuts.at(-1);
   if (!last) return;
   if (!deps.write(messageId, { mes: last.text, reasoning: reply.reasoning }).ok) return;
-  for (const cut of cuts) deps.journal(cut.summary, `message ${messageId}: ${cut.removed} characters written as ${cut.player ? "you" : "another member"} removed`);
+  for (const cut of cuts) deps.journal(cut.summary, `message ${messageId}: ${cut.removed} characters written as ${cut.player ? "you" : "another member"} removed`, messageId);
 };

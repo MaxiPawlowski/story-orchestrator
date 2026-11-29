@@ -95,14 +95,20 @@ const NARRATOR_TAGS: EpistemicTag[] = ["hiding", "intends", "knows"];
 
 export const NARRATOR_HEADER = "What the cast privately holds (use this to foreshadow; reveal nothing a character conceals unless the scene reveals it):";
 
-export const NARRATOR_SELF_VOICED = "These characters speak and act for themselves on their own turns; never write their words or choices:";
 export const NARRATOR_NAMED_FIRST = "Voice anyone else the scene needs, and when the story already names someone who fits, use them rather than inventing a stranger.";
+export const NARRATOR_WRITES = "write the world: the place, the people nobody else plays, and what happens because of the player's action.";
+export const NARRATOR_LEAVES = "are played separately and answer on their own turns right after you, so leave their words, gestures and decisions to them; at most say where they are.";
+export const NARRATOR_YIELDS = "End your reply once the world has answered.";
 export const NARRATOR_OUTWARD_CLAUSE = "Narrate only what the player could see or hear: other characters' inner lives reach the prose through what they say, do and choose, never as "
   + "reported thoughts, explained motives or emotions named as fact, and no feeling owes a visible tell.";
 
-const renderSelfVoiced = (voices: CastVoice[], self: string): string => {
+const listed = (names: string[]) => (names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+
+export const narratorVoicesLine = (voices: CastVoice[], self: string): string => {
+  const own = voices.find((voice) => voice.id === self);
   const names = voices.filter((voice) => voice.selfVoiced && voice.id !== self).map((voice) => voice.name);
-  return names.length ? `${NARRATOR_SELF_VOICED} ${names.join(", ")}.\n${NARRATOR_NAMED_FIRST}` : "";
+  if (!own?.omniscient || !names.length) return "";
+  return [`${own.name}, ${NARRATOR_WRITES}`, `${listed(names)} ${NARRATOR_LEAVES}`, NARRATOR_NAMED_FIRST, NARRATOR_YIELDS].join(" ");
 };
 
 export interface NarratorScope {
@@ -144,7 +150,7 @@ export const narratorScope = (
 };
 
 export const renderNarratorBlock = (entries: EpistemicEntry[], voices: CastVoice[], self: string, scope?: NarratorScope, outward = false): string =>
-  joinBlocks(joinBlocks(renderSelfVoiced(voices, self), renderNarratorHoldings(entries, voices, self, scope)), outward ? NARRATOR_OUTWARD_CLAUSE : "");
+  joinBlocks(renderNarratorHoldings(entries, voices, self, scope), outward ? NARRATOR_OUTWARD_CLAUSE : "");
 
 interface Holding {
   id: string;

@@ -1,4 +1,4 @@
-import { crossVoiceHits, partyNames, trimCrossVoice, trimSaidLines, type VoiceParty } from "./crossVoice";
+import { QUOTE_SHAPES, crossVoiceHits, partyNames, replyVoicing, trimCrossVoice, trimSaidLines, type VoiceParty } from "./crossVoice";
 
 const others: VoiceParty[] = [
   { id: "bram", names: partyNames("Bram Holt", ["the Smith"]) },
@@ -92,5 +92,74 @@ describe("said-line trim", () => {
     const two = `${narration}\n"Go," Bram said.\n\n"Now," the Smith said.`;
     expect(trimSaidLines(two, ["Narrator"], others)?.text).toBe(narration);
     expect(trimSaidLines(`*Nods.*\n"Go," Bram said.`, ["Narrator"], others)).toBeNull();
+  });
+});
+
+describe("reply voicing detector", () => {
+  const cast: VoiceParty[] = [{ id: "bram", names: partyNames("Bram Holt") }, { id: "ilse", names: partyNames("Ilse") }];
+  const shapes = (text: string) => replyVoicing(text, ["Narrator"], cast).lines.map((line) => [line.shape, line.party]);
+
+  it("follows a member-led action line into the quoted line after it", () => {
+    expect(shapes("Bram shifts his weight by the fire.\n\n\"The bridge is the honest way,\" he says.")).toEqual([["action", "bram"], ["pronoun", "bram"]]);
+    expect(shapes("Ilse leans back against a tree.\n\"Three years ago I lost a map.\" She shrugs.")).toEqual([["action", "ilse"], ["carried", "ilse"]]);
+  });
+
+  it("reads a quote on a line led by a member, in or out of asterisks, and a possessive voice", () => {
+    expect(shapes("*Bram snorts, crossing his arms.* \"So we die. Lovely.\"")).toEqual([["led", "bram"]]);
+    expect(shapes("*Ilse's voice is like silk.* \"A fine tale.\"")).toEqual([["named", "ilse"]]);
+    expect(shapes("Bram Holt grins. \"Ford.\"")).toEqual([["led", "bram"]]);
+  });
+
+  it("gives a pronoun-led quote to the member the same line names before it", () => {
+    expect(shapes("*The waterskin reaches Ilse. She takes a sip.* \"Ready enough,\" she says.")).toEqual([["pronoun", "ilse"]]);
+  });
+
+  it("does not carry a member past narration led by something else, or onto a stranger's words", () => {
+    expect(shapes("Bram nods.\n*The fire pops.*\n\"Halt!\"")).toEqual([["action", "bram"]]);
+    expect(shapes("Bram nods.\n\"Halt!\" a guard shouts from the trees.")).toEqual([["action", "bram"]]);
+    expect(shapes("*The innkeeper wipes a mug.* \"More ale?\"")).toEqual([]);
+    expect(shapes("Bram nods.\n\"A wise precaution,\" *the woman says, her voice low.*\n\"Go home.\"")).toEqual([["action", "bram"]]);
+  });
+
+  it("strips the speaker's own header and never counts the speaker", () => {
+    expect(shapes("Narrator: Bram leans in.")).toEqual([["action", "bram"]]);
+    expect(replyVoicing("Narrator: \"Night falls,\" Narrator says.", ["Narrator"], cast).lines).toEqual([]);
+  });
+
+  it("lists who was given words and who only acted", () => {
+    const voicing = replyVoicing("Ilse sharpens a knife.\nBram laughs. \"Fine.\"", ["Narrator"], cast);
+    expect(voicing.quoted).toEqual(["bram"]);
+    expect(voicing.acted).toEqual(["ilse"]);
+  });
+});
+
+describe("said-line trim, measured shapes (plan 71 C6 v2)", () => {
+  const cast: VoiceParty[] = [{ id: "bram", names: partyNames("Bram Holt") }, { id: "max", names: partyNames("Max"), player: true }];
+  const opening = "*Rain drums on the tavern roof while the fire burns low and the room empties out.*";
+  const closing = "*Somewhere outside a cart rattles past and the lantern by the door gutters in the draught.*";
+
+  it("drops a quote led by the member's name, a pronoun quote after the member's action, and that action as its lead-in", () => {
+    for (const middle of ["*Bram snorts.* \"Fine.\"", "Bram sets down his mug.\n\n\"Fine,\" he says.", "Bram sets down his mug.\n\"Three winters ago I lost a map.\""]) {
+      const trim = trimSaidLines(`${opening}\n\n${middle}\n\n${closing}`, ["Narrator"], cast, QUOTE_SHAPES);
+      expect(trim?.text).toBe(`${opening}\n\n${closing}`);
+      expect(trim?.hit).toEqual(expect.objectContaining({ party: "bram", player: false }));
+    }
+  });
+
+  it("takes the member's whole beat around a removed quote, so no line about them is left dangling", () => {
+    const beat = "Bram straightens.\n\"The ford.\"\n*He sheathes his knife and looks at the river.*";
+    expect(trimSaidLines(`${opening}\n${beat}\n${closing}`, ["Narrator"], cast, QUOTE_SHAPES)?.text).toBe(`${opening}\n${closing}`);
+    expect(trimSaidLines(`${beat}\n*He nods once.*`, ["Narrator"], cast, QUOTE_SHAPES)).toBeNull();
+  });
+
+  it("removes whole lines only, never part of one, and keeps the player's echoed words", () => {
+    expect(trimSaidLines(`${opening}\nBram nods.\n"Wait," you say, and he stops.\n${closing}`, ["Narrator"], cast, QUOTE_SHAPES)).toBeNull();
+    const trim = trimSaidLines(`${opening} Bram grins at the door.\n"Late again," he mutters.\n${closing}`, ["Narrator"], cast, QUOTE_SHAPES);
+    expect(trim?.text).toBe(`${opening} Bram grins at the door.\n${closing}`);
+  });
+
+  it("by default drops only quotes attributed by name, and never a quote the speaker attributes to itself", () => {
+    expect(trimSaidLines(`${opening}\nBram sets down his mug.\n"Fine," he says.\n${closing}`, ["Mara"], cast)).toBeNull();
+    expect(trimSaidLines(`${opening}\nBram shrugs. "Fine," Mara says.\n${closing}`, ["Mara"], cast, QUOTE_SHAPES)).toBeNull();
   });
 });
