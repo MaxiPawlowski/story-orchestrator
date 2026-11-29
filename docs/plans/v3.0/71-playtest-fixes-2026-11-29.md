@@ -227,3 +227,8 @@ Asked by: owner/Claude playtest report 2026-11-29. Built by: Claude.
 ### Gate record
 - Local (light): jest on `src/backdrop`, `src/features`, `runtime/crossVoicePass`, deviceSettings/settings, `components/settings`:
   172 passed.
+- Vast remote only, run `20261129T052230-nydshu` on `bab1a804d` (`node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628
+  --worktree C:/dev/so-pt-voice --remote-only -- --skip=test:debug,test:plugin`): all green in 274 s, no `--resume` (build,
+  test:replay, typecheck, typecheck:test, lint, test:release, debug:typecheck, test 12479 passed / 30 skipped, test-storybook:ci
+  1215 passed). SKIPPED: test:debug, test:plugin (owner rule: no gates on the PC; no files of theirs changed).
+- Live real-model gate: not run (no lane or GPU use while the owner plays). C19 is a default only; C20 changed no code.
