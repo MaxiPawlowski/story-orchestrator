@@ -1159,6 +1159,8 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 71/talk retry stall (cached pick vetoed every draft, reconcile guard never re-armed after a failed start): BUILT — merged master d8dbc6d41; live owed
   - 71/C34 same member twice in a row in a chain under `no_repeat: false`: BUILT — merged master d8dbc6d41; live owed
   - 71/C23 background follows the party's `location` inside a checkpoint (`place_backgrounds`, boundary work `place-background`): BUILT — merged master; campaign map + live check owed
+- 73-quality-program: PARTIAL — W-C on branch v3.0-73-c, unmerged; other workstreams own their rows
+  - 73/W-C G1 per-turn trace + token accounting (turnId, span ring, Author Turns waterfall, `storyOrchestratorTrace.export`): BUILT — branch v3.0-73-c d5e70ddf4; gate Vast 20261129T163451-at3d60 green; real-model live check owed
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56
