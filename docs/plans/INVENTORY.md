@@ -1159,6 +1159,9 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 71/talk retry stall (cached pick vetoed every draft, reconcile guard never re-armed after a failed start): BUILT — merged master d8dbc6d41; live owed
   - 71/C34 same member twice in a row in a chain under `no_repeat: false`: BUILT — merged master d8dbc6d41; live owed
   - 71/C23 background follows the party's `location` inside a checkpoint (`place_backgrounds`, boundary work `place-background`): BUILT — merged master; campaign map + live check owed
+- 73-quality-program: PARTIAL — branch v3.0-73-d, unmerged
+  - 73/W-D G6 transition audit (`BoundaryLogEntry.audit`, `engine/earlyFire.ts` reasons, Record tab "Why the story moved", journal `transition-audit`, Author-view early-fire rate): BUILT — branch v3.0-73-d; offline playtest 2 of 5 flagged (C13, C36), 0 false positives; live owed
+  - 73/W-D judge "was this transition earned?": NOT BUILT — candidate, no calibration set; with W-H (G8) — 73 §W-D
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56

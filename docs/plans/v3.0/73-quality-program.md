@@ -29,3 +29,64 @@ Every feature added is on by default (owner rule) and gets its guide/settings co
 ## Unresolved questions
 - Owner (from 72): "on by default" vs "on unless an ablation shows a loss" once W-G exists.
 - Owner (from 72): per-turn cost shown to you, or only latency and quality.
+
+## W-D transition audit (G6, branch `v3.0-73-d`, Claude 2026-11-29)
+
+### Design (decided by Claude 2026-11-29)
+- Evidence lives on the fired boundary's own log entry: `BoundaryLogEntry.audit` (`engine/transitionAudit.ts`, pure, computed in
+  `commitBoundary` right after `selectFiring`). Rollback drops it with the entry; replay recomputes the same record (no clock in it);
+  it persists with the engine history. No new slice, no new rollback detector, no compiled key.
+- Per contributing gate leaf (a leaf whose comparison holds, sign flipped under `not`): value, `boundary` (latest write), `since`
+  (boundary it took the current value), `source` = `read` | `reconciliation` | `author` (`/cp set`, writer `manual`) | `code`
+  (derive, latch, counters, entry) | `roll` (a `roll` quality changed without a queue write) | `start` (unchanged inside the retained
+  history), the read's `origin` (audit id), its input `range`, `evidenceAt` (message of the quoted line), `reads` (distinct reads,
+  applied or superseded, that wrote the same value since `since`) and `player` (the commit guard's `playerSpan`, or the new
+  `BlackboardDelta.evidenceFromPlayer`, set in `extractorIntake` when the quoted message is the player's). The quote itself stays in the
+  read's audit ring; the Author view looks it up by `origin`.
+- Detector `engine/earlyFire.ts` (pure, type-only imports so the offline script runs it unchanged), reasons:
+  - `early-in-checkpoint`: fired within its checkpoint's first 2 boundaries (`EARLY_FIRE_BOUNDARIES`) and the edge has no authored
+    pace (an `urgent` edge or a source with `min_turns` is the author's own pace, not flagged).
+  - `single-read`: two or more evidence leaves (read, re-check, author) and one read, applied in the firing boundary, supplied every
+    one of them for the first time, uncorroborated. A single-leaf gate met by one read is the gate as written and is not flagged:
+    taken literally (b) flagged 5 of 5 playtest fires (every gate fires on the boundary its last read lands), so it was narrowed to
+    the collapsed conjunction, which is C13's shape.
+  - `no-player-evidence`: the gate is about a player act (source `agency.objective_kind: player_action`, or a leaf value under
+    `commit_evidence`/`player_action`) and no leaf rests on a player line or an author set.
+  - `roll-decided`: a roll leaf held, beside no settled evidence leaf (settled = held from an earlier boundary, read by two reads,
+    the player's line, or the author).
+- Surfaces (Author only): Record tab block "Why the story moved" (`TransitionAuditPanel`, lazy with `RecordSection`; leaves with
+  source, read, messages, turn, agreeing reads and the quoted line; one warning line per reason) plus the session early-fire rate
+  (`snapshot.consoleAuthor.transitions.rate` = fired, early, per reason; built only in Author view through the lazy author console);
+  journal row `transition-audit` after each `transition` row (summary + the audit as detail). Shown whatever the Story record switch
+  says. Player surfaces unchanged (`consoleAuthor` is null outside Author view; nothing on Play, HUD, sheet or inline).
+- Checks registry: not used. A check is a setup/repair state the player or author can fix now; an early fire is a past event of the
+  story graph, so its home is the Record tab and the journal. Recorded, not built.
+- Judge "was this transition earned?": NOT BUILT, candidate. No calibration row exists for such a use, so a switch would only answer
+  `uncalibrated`; build it with W-H (G8) sampling, Sol-labelled fires as its calibration set (the two playtest fires are a start, far
+  from a floor).
+- Guide: `transitions` topic, bullet "Why it fired" (`npm run docs:guide`). No field or setting added (`docs:settings` not needed).
+
+### Offline validation (owner playtest 2026-11-29, private journal; counts and message numbers only)
+- Tool: `node scripts/debug/so-transition-audit.mts <journal.jsonl> --story <story.json>` (dedupes repeated tail lines, rebuilds each
+  fire's leaves from boundary rows, read rows and delta rows, player lines from the read prompts' `(player)` speaker tags, then runs the
+  same `earlyFireReasons`). Story: the campaign build pinned at the playtest (`150c15d`, the Saga story).
+- 5 fired gate transitions (9 transition lines before dedupe). Flagged: 2.
+  - C13 (boundary 8, message 10): `single-read`; both evidence leaves from one cue read in the firing boundary (one of them a player
+    line), checkpoint boundary 8, no pace.
+  - C36 (boundary 56, message 86): `roll-decided`; the roll leaf beside one read leaf written that boundary by one read (the boundary
+    before, another read had it false).
+  - Not flagged: boundary 17 (message 26), 41 (62), 49 (75): single-leaf gates met by one read (49 also held by its `min_turns` counter).
+  - False positives 0 of 3; misses 0 of 2. Five fires is a small sample; the in-page record decides on real play.
+- Unit: `engine/earlyFire.test.ts` (each reason + controls, the single-leaf control, the rate), `engine/transitionAudit.test.ts` (leaf
+  provenance, corroboration across boundaries, pace exemptions, player act, roll beside fresh vs held read, author set, rollback drops it,
+  replay and reload give the same record), `runtime/transitionAuditView.test.ts` (quotes, clip, rate, journal row order, Author-only
+  slice); `TransitionAuditPanel.stories.tsx` (play); `scripts/debug/so-transition-audit.test.mts` (node:test, 4/4 locally).
+
+### Files
+- `src/engine/earlyFire.ts`, `src/engine/transitionAudit.ts`, `src/engine/engine.ts` (`audit` on the entry, `auditSteps`),
+  `src/engine/blackboard.ts` (`evidenceFromPlayer`), `src/engine/index.ts`; `src/runtime/extractorIntake.ts`, `src/runtime/journal.ts`
+  (`transition-audit`), `src/runtime/transitionAuditView.ts`, `src/runtime/authorConsole.ts` (`transitions`);
+  `src/components/drawer/tabs/TransitionAuditPanel.tsx` (+ stories), `RecordSection.tsx`, `DrawerTabs.tsx`;
+  `scripts/debug/so-transition-audit.mts` (+ test); guide `transitions`.
+
+### Gate record

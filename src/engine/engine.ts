@@ -10,6 +10,8 @@ import { gameLayer } from "./validate/gameLayer";
 import { actPass } from "./socialActs";
 import type { EntryValue } from "./placeBackground";
 import { rollbackMoved } from "./rollbackDetectors";
+import { transitionAudit, type AuditStep } from "./transitionAudit";
+import type { TransitionAudit } from "./earlyFire";
 
 export type { DerivedQualityView, EntryView } from "./engineViews";
 import type { DerivedQualityView, EntryView } from "./engineViews";
@@ -62,6 +64,7 @@ export interface BoundaryLogEntry {
   context: BoundaryContext;
   queue: QueueDrainResult;
   evaluated: Record<string, PrimitiveValue> | null;
+  audit?: TransitionAudit;
 }
 
 // The oldest point a rollback can reach, and everything that gets there. Persisted with the state:
@@ -267,6 +270,8 @@ export class StoryEngine {
     const outgoing = story.outgoingByCheckpoint[this.activeCheckpointId] ?? [];
     const evaluated = blackboard.snapshot().values;
     const fired = this.awaitsPlayer(normalizedContext) ? null : selectFiring(outgoing, blackboard);
+    const audit = fired ? transitionAudit({ story, fired, boundary: this.boundary + 1, checkpointStartedBoundary: before.checkpointStartedBoundary,
+      steps: this.auditSteps(before, evaluated, queue) }) : null;
     let effects: CheckpointEffects | null = null;
 
     if (fired) {
@@ -287,7 +292,7 @@ export class StoryEngine {
 
     this.boundary += 1;
     const after = this.serialize();
-    this.boundaryLog.push({ at: this.host.now(), boundary: this.boundary, before, after, fired, source: "gate", context: normalizedContext, queue, evaluated });
+    this.boundaryLog.push({ at: this.host.now(), boundary: this.boundary, before, after, fired, source: "gate", context: normalizedContext, queue, evaluated, ...(audit ? { audit } : {}) });
     if (this.boundaryLog.length > 200) this.boundaryLog.shift();
     this.recordSnapshot();
 
@@ -509,6 +514,11 @@ export class StoryEngine {
     const view = { boundary, phase, pressures: this.pressureSwitch(), values: blackboard.entries(), visitedPath: this.visitedPath, activeCheckpointId: this.activeCheckpointId,
       agendas: this.agendaSwitch(), ...(chance ? { chance } : {}), ...(enabled ? { enabled } : {}) };
     for (const writer of writers) for (const delta of writer(story, view)) blackboard.applyDelta({ q: delta.q, v: delta.v, source: "code" });
+  }
+
+  private auditSteps(before: EngineState, evaluated: Record<string, PrimitiveValue>, queue: QueueDrainResult): AuditStep[] {
+    const logged = this.boundaryLog.map((entry) => ({ boundary: entry.boundary, before: entry.before.blackboard.values, after: entry.after.blackboard.values, queue: entry.queue }));
+    return [...logged, { boundary: this.boundary + 1, before: before.blackboard.values, after: evaluated, queue }];
   }
 
   private recordSnapshot(): void {
