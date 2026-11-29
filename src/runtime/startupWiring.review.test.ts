@@ -98,6 +98,8 @@ import { profileRoute } from "@extraction/modelRoute";
 
 const settle = () => settleTurns(30);
 
+beforeAll(async () => { await (await import("./lorePort")).loadLoreKit(); });
+
 beforeEach(() => {
   mockHost.context.chatId = "branch-1";
   mockHost.context.chatMetadata = branchMetadata();

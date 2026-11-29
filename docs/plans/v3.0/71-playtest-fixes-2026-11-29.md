@@ -232,3 +232,27 @@ Asked by: owner/Claude playtest report 2026-11-29. Built by: Claude.
   test:replay, typecheck, typecheck:test, lint, test:release, debug:typecheck, test 12479 passed / 30 skipped, test-storybook:ci
   1215 passed). SKIPPED: test:debug, test:plugin (owner rule: no gates on the PC; no files of theirs changed).
 - Live real-model gate: not run (no lane or GPU use while the owner plays). C19 is a default only; C20 changed no code.
+
+## Bundle room (branch `v3.0-bundle-room`, Claude 2026-11-29)
+
+Decision (Claude 2026-11-29): free main-bundle room for the pending fix branches without raising the 1,300,000 B budget.
+Six branches each add a few hundred bytes to a KB on top of master at 1,299,683 B (1,299,702 B in a local build of the same tree).
+
+- Moved: `runtime/wiring/lore.ts` (`startLore`) behind a preloaded kit, the `talkPort` idiom: `runtime/lorePort.ts`
+  (`loreKit`/`loadLoreKit`), loaded in `index.tsx` beside the repair/talk kits and awaited before `startRuntime()`.
+  Everything only it reaches leaves the entry with it: `loreSelect`, `worldInfoScanHost`, the scan gating, lore evidence host,
+  sampler overlay host, story lore host and the extension-conflict/TunnelVision/TavernOS readers it starts.
+- `startRuntime` reads `loreKit()`; `wiring/generation.ts` takes `LoreWiring | null`. The kit is always loaded before the
+  runtime starts, so nothing changes in play; a failed chunk load logs "lore selection did not load" and the runtime runs
+  without lore selection instead of not starting.
+- Bytes: `dist/index.js` 1,299,702 -> 1,244,735 B (-54,967 B, room 55,265 B).
+- Guard: `lazyHarness.guard.test.ts` `LAZY_LORE_WIRING` (wiring/lore, loreSelect, worldInfoScanHost never statically reachable
+  from the entry). Tests driving the real `startRuntime` preload the kit (generationWiring, loreForceWiring, lifecycleDispose,
+  startupWiring, stopRuntime, shippedSurface).
+
+### Gate record
+
+- Local: `npm run typecheck` ok, `npm run typecheck:test` ok, `npm run lint` 0 errors (2 old warnings), `npm run build` ok
+  (index.js 1,244,735 B), `npx jest --findRelatedTests` on the touched files 9 suites / 83 passed, plus architecture,
+  codeHealth, oneBuild, stylesheet, promptCost, wiring suites 67 passed.
+- Vast remote: see below.

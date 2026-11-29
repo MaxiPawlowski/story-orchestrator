@@ -75,6 +75,7 @@ describe("runtime/index.ts generation wiring (v2.4 plan 01 T6)", () => {
   let spies: Record<string, jest.SpyInstance>;
 
   beforeEach(async () => {
+    await (await import("./lorePort")).loadLoreKit();
     const { startRuntime } = await import("./index");
     startRuntime();
     spies = {

@@ -1148,6 +1148,8 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
 - 71-playtest-fixes-2026-11-29: PARTIAL — branch v3.0-pt-voice, unmerged
   - 71/C20 narrator reply opening under a member's `Name:` header not cut: RESEARCH — cross-voice pass ran and kept it by plan 42 G1's hard rule (offset-0 header leaves < 40 chars); pinned by a test; nothing built (freeze); candidate in 71 §C20
   - 71/C19 backdrop moving backgrounds default `off` (still images; owner 2026-11-27, 68 §decisions): BUILT — branch v3.0-pt-voice
+- 71-playtest-fixes-2026-11-29: PARTIAL — branch v3.0-bundle-room, unmerged
+  - 71/bundle room: lore wiring behind preloaded kit `runtime/lorePort.ts`, main bundle 1,299,702 -> 1,244,735 B, budget unchanged: BUILT — branch v3.0-bundle-room
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56
