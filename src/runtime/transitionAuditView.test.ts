@@ -7,7 +7,7 @@ import { transitionAuditView } from "./transitionAuditView";
 const story = parseStoryOrThrow({
   id: "audit-view", title: "Audit view", description: "fixture",
   qualities: [
-    { key: "oath", type: "bool", source: "extractor", latching: true, rubric: "Oath sworn?", display: { label: "Oath sworn" } },
+    { key: "oath", type: "bool", source: "extractor", latching: true, rubric: "Oath sworn?" },
     { key: "banner", type: "string", source: "extractor", rubric: "Banner" },
   ],
   checkpoints: [
@@ -41,7 +41,7 @@ describe("v3.0 73 W-D: transition audit surfaces", () => {
     expect(view?.rows).toHaveLength(1);
     const [row] = view?.rows ?? [];
     expect(row).toMatchObject({ boundary: 1, messageId: 2, from: "The Hall", to: "The Road", early: ["early-in-checkpoint", "single-read"] });
-    expect(row.leaves[0]).toMatchObject({ q: "oath", label: "Oath sworn", quote: "We swear it here.", player: true });
+    expect(row.leaves[0]).toMatchObject({ q: "oath", label: "oath", quote: "We swear it here.", player: true });
     expect(row.leaves[1].quote).toHaveLength(240);
     expect(transitionAuditView(story, played().stateLog, [])?.rows[0].leaves[0].quote).toBeUndefined();
   });

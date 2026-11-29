@@ -11,12 +11,17 @@ export interface AuditStep {
   queue: QueueDrainResult;
 }
 
+interface LoggedState {
+  blackboard: { values: Readonly<Record<string, PrimitiveValue>> };
+}
+
 export interface AuditInput {
   story: NormalizedStory;
   fired: NormalizedTransition;
   boundary: number;
   checkpointStartedBoundary: number;
-  steps: readonly AuditStep[];
+  log: ReadonlyArray<{ boundary: number; before: LoggedState; after: LoggedState; queue: QueueDrainResult }>;
+  current: Omit<AuditStep, "boundary">;
 }
 
 interface Write {
@@ -52,10 +57,15 @@ const isRead = (write: Write): boolean => write.delta.writer !== "manual" && wri
 
 const changedSource = (quality: Quality | undefined): LeafSource => (quality?.roll ? "roll" : "code");
 
-const leafOf = (leaf: GateLeaf, input: AuditInput, values: Readonly<Record<string, PrimitiveValue>>): AuditLeaf => {
+const stepsOf = (input: AuditInput): AuditStep[] => [
+  ...input.log.map((entry) => ({ boundary: entry.boundary, before: entry.before.blackboard.values, after: entry.after.blackboard.values, queue: entry.queue })),
+  { boundary: input.boundary, ...input.current },
+];
+
+const leafOf = (leaf: GateLeaf, steps: readonly AuditStep[], story: NormalizedStory, values: Readonly<Record<string, PrimitiveValue>>): AuditLeaf => {
   const value = values[leaf.q];
-  const quality = input.story.qualityByKey[leaf.q];
-  const newest = [...input.steps].reverse();
+  const quality = story.qualityByKey[leaf.q];
+  const newest = [...steps].reverse();
   let latest: { boundary: number; write: Write | null } | null = null;
   let since: number | null = null;
   const reads = new Set<string>();
@@ -99,8 +109,9 @@ const paceOf = (story: NormalizedStory, transition: NormalizedTransition): Audit
 
 export function transitionAudit(input: AuditInput): TransitionAudit {
   const { story, fired, boundary } = input;
-  const values = input.steps[input.steps.length - 1]?.after ?? {};
-  const leaves = contributing(fired.gate, values).map((leaf) => leafOf(leaf, input, values));
+  const steps = stepsOf(input);
+  const values = input.current.after;
+  const leaves = contributing(fired.gate, values).map((leaf) => leafOf(leaf, steps, story, values));
   const playerAct = story.checkpointById[fired.from]?.agency?.objective_kind === "player_action"
     || leaves.some((leaf) => commitsValue(story.qualityByKey[leaf.q], leaf.value));
   const base = { boundary, from: fired.from, to: fired.to, inCheckpoint: boundary - input.checkpointStartedBoundary, pace: paceOf(story, fired), playerAct, leaves };
