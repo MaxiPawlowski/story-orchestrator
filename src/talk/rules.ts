@@ -6,6 +6,19 @@ const normalize = (value: string) => value.trim().toLowerCase();
 
 const extractWords = (value: string) => value.toLowerCase().match(/\b\w+\b/g) ?? [];
 
+const FUNCTION_WORDS = new Set([
+  "the", "a", "an", "of", "and", "or", "in", "on", "at", "to", "for", "from", "by", "with", "into", "upon", "over", "under",
+  "de", "la", "le", "les", "du", "del", "der", "des", "da", "di", "do", "el", "van", "von", "den", "ten", "ter", "y",
+  "its", "his", "her", "my", "your", "our", "their", "this", "that", "who", "is",
+]);
+
+export const nameKeys = (name: string): string[] => {
+  const words = extractWords(name);
+  const content = words.filter((word) => !FUNCTION_WORDS.has(word));
+  if (content.length) return [...new Set(content)];
+  return words.length ? [words.join(" ")] : [];
+};
+
 const matchesRef = (candidate: TalkCandidate, ref: string) => {
   const search = normalize(ref);
   return normalize(candidate.rosterId) === search || normalize(candidate.name) === search;
@@ -58,10 +71,9 @@ const addressedIn = (clause: string, word: string): boolean =>
 const clausesOf = (text: string): string[] => text.toLowerCase().replace(/\u2019/g, "'").split(/[.!?;:\n]+/);
 
 export const narrowByMention = (candidates: TalkCandidate[], text: string): TalkCandidate[] => {
-  const words = new Set(extractWords(text));
-  if (!words.size) return [];
+  if (!extractWords(text).length) return [];
   const clauses = clausesOf(text);
-  return candidates.filter((candidate) => extractWords(candidate.name).some((word) => words.has(word) && clauses.some((clause) => addressedIn(clause, word))));
+  return candidates.filter((candidate) => nameKeys(candidate.name).some((key) => clauses.some((clause) => addressedIn(clause, key))));
 };
 
 export const latestPlayerLine = (window: DirectorWindowMessage[], playerName: string): number => {

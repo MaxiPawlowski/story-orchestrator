@@ -346,3 +346,26 @@ Six branches each add a few hundred bytes to a KB on top of master at 1,299,683 
   `story-orchestrator-gpu/broker.test.mjs` + `story-orchestrator-media/media.test.mjs`: 44/44. jest not run (owner rule).
 - Live real-model gate: not run (no lane or GPU while the owner plays). Owed: a picture attempt with the commit guard refusing
   ComfyUI beside loaded text shows the memory line in the HUD; no `/discover` 400 in the console.
+## C28 a cast name's function words count as a mention (branch `v3.0-pt-mention`, Claude 2026-11-29; fix authorised by the owner despite the freeze)
+### Finding
+- Symptom: the away notice injected "<member> is not here: the player spoke to <member>" for a member the player never
+  named. The member's name has the form "The X of the Y".
+- Cause: `talk/rules.ts` `narrowByMention` matched a candidate when ANY word of its name appeared in a clause
+  (`extractWords(name)` kept "the", "of"). Any line with "the" addressed that member.
+- Callers of the same matcher: `addressedAmong` (away notice, `runtime/awayNotice.ts`), `addressedMembers`
+  (`runtime/talkControl.ts`, `runtime/talkPacing.ts`: talk-control mention narrowing and pacing), `narrowByMention`
+  (`runtime/talkDecide.ts`). `directAddress.ts`, `ownNameLead`, `crossVoice` and `aliases.ts` `nameMatcher` already use
+  `isGivenName` (capitalised, not "the"/"and"/titles), so they were not affected.
+### Fix (Claude 2026-11-29)
+- `nameKeys(name)` in `talk/rules.ts`: the name's words minus a function-word list (articles, prepositions, conjunctions,
+  name particles like de/van/von, possessives); a name made only of function words falls back to its full phrase.
+  `narrowByMention` matches on those keys. Single-word names, short given names ("Al", "Bo") and aliases (unchanged path,
+  `aliasKey` already strips a leading article) keep working; titles ("Captain", "Lady") still count, as before.
+- Tests (generic names): `talk/talk.test.ts` "playtest C28: function words in a cast name never mention it ...";
+  `runtime/awayNotice.test.ts` "playtest C28: an away member whose name holds articles is not addressed ...".
+  Existing narrowByMention/away-notice cases unchanged.
+- No local gates or jest (owner rule: no gates on the PC).
+- Vast remote run NOT done: `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree
+  C:/dev/so-pt-mention --remote-only -- --skip=test:debug,test:plugin` exited 2, "could not reach the box ...
+  Connection refused" (3 more ssh attempts refused). Gates NOT green; owed before merge.
+- Live real-model gate: not run (owner playing; no lane/GPU use).
