@@ -144,6 +144,22 @@ describe("a memory rollback through the real composition", () => {
     expect(rewound.entries?.map((row) => row.id)).not.toContain("s1");
   });
 
+  it("keeps a short-term entry whose span ends before a deleted trailing pair, so rollback matches replay", () => {
+    const start = {
+      ...state(),
+      entries: [entry("s1", 118, "summary of 1-118")],
+      shortTermSummaryEnd: 118,
+      derived: recordDerived([], { kind: "short_term", inputs: [], outputId: "s1", range: { from: 1, to: 118 }, removed: [], boundary: 61, messageId: 118 }),
+    };
+    const kept = reverseMemoryState(start as Partial<MemoryRollbackState> as MemoryRollbackState, 121, 60);
+    expect(kept.entries?.map((row) => row.id)).toEqual(["s1"]);
+    expect(kept.shortTermSummaryEnd).toBe(118);
+    const reaching = { ...start, derived: recordDerived([], { kind: "short_term", inputs: [], outputId: "s1", range: { from: 1, to: 122 }, removed: [], boundary: 61, messageId: 122 }) };
+    const dropped = reverseMemoryState(reaching as Partial<MemoryRollbackState> as MemoryRollbackState, 121, 60);
+    expect(dropped.entries?.map((row) => row.id)).toEqual([]);
+    expect(dropped.shortTermSummaryEnd).toBe(0);
+  });
+
   it("drops an arc summary whose source was invalidated", () => {
     const arc: ArcEntry = { id: "a1", text: "Find the ferryman", status: "resolved", entities: [], openedAt: 0, resolvedAt: 2, summary: "He was found." };
     const start = { ...state(), arcs: [arc], derived: recordDerived([], { kind: "arc_summary", inputs: ["a1"], boundary: 4, messageId: 10 }) };

@@ -1164,6 +1164,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 71/C38 chain parks on a thought-only voice while the empty-reply recovery retries it, then continues from the recovered reply (`ChainState.recovering`, `TalkController.onEmptyReplyOutcome`): BUILT — branch v3.0-pt-c38, unmerged; live owed; 71 §C38
   - 71/C39 feedback rows from our own repairs tagged `by: "auto"` (empty-reply swipe, failed-reply removal), out of so-kpi player rates, counted as recoveries: BUILT — branch v3.0-pt-c38, unmerged; 71 §C38
   - 71/C23 background follows the party's `location` inside a checkpoint (`place_backgrounds`, boundary work `place-background`): BUILT — merged master; campaign map + live check owed
+  - 71/C40 short-term block kept a `/del`eted stub reply (W-F needles): NOT A DEFECT — harness stub answered the compaction call too; product rollback correct, regression test only (branch v3.0-pt-c40); harness fix owed on v3.0-73-f; 71 §C40
 - 73-quality-program: PARTIAL — plan 72 G1-G10 build, one section per workstream
   - 73/W-A G2-A judge priority lanes (path/background, reserved slot, `sidePass.judgeLanes`, `lane`/`queueMs` on judge ring rows, plugin 1.10.0 status lanes): BUILT — branch v3.0-73-a, unmerged; live before/after owed
 - 73-quality-program: PARTIAL — W-B on branch v3.0-73-b, unmerged

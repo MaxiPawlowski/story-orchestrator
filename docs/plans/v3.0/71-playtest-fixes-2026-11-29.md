@@ -949,3 +949,31 @@ Owner playtest chat 2026-11-29 (private evidence; counts and message numbers onl
 - Cause: C6 v2's narrator trim uses `QUOTE_SHAPES`, which include `pronoun`. `replyVoicing` gave a pronoun-led quote ("she speaks … \"…\"") to the last party named anywhere earlier on the line; a companion was named three sentences before, in unrelated narration ("the crack of X's arrows"), so the stranger's line was attributed to the companion and cut.
 - Fix (`src/talk/crossVoice.ts`): a pronoun-led quote goes to a party named in the quote's sentence or the one before it (`nearFrom`, sentence ends before the quote); a mention further back, or a carried subject past two sentences, gives no speaker. Line-led, named, carried and action shapes unchanged.
 - Test: `crossVoice.test.ts` "does not give a pronoun-led quote to a member named more than a sentence before it" (fails on master, synthetic names), plus a positive control in the same test.
+## C40 short-term memory keeps a deleted reply (branch `v3.0-pt-c40`, Claude 2026-11-29)
+- Report: W-F needles run (lane 78, `so-needles`, no-model, `--answers stub`): after each probe pair was removed with `/del 2`,
+  23 of 24 later generations carried a short-term block equal, word for word, to the deleted stub answer.
+- Root cause: harness, not rollback. The evidence (payload ring, `C:/dev/so-73-f/test/sessions/evidence/needles/nomodel-1`)
+  holds exactly one short-term compaction request, sent during the first probe turn (boundary 61). Its NEW MESSAGES end at the
+  canned reply of replay turn 59 (message 118); the probe line (121) and its answer (122) are not in it. `so-needles` installs a
+  page `fetch` stub that answers EVERY `/api/backends/*/generate` request while a probe is armed, so the memory model's
+  compaction call got the stub text "I do not recall." back and stored it as the summary of messages 1-118. The derived
+  record is `short_term`, range to 118, messageId 118: `/del` of 121-122 rolls back from 121 and correctly keeps it (it read
+  nothing deleted; replay without the probe gives the same window). No later compaction ran (no model on the lane), so the
+  block stayed for every later probe. Probe N01 had no block because it ran before that compaction.
+- Product: no change. Rollback quarantine calls `memory.rollbackFromMessage` on every path, `rollbackDerived` drops a
+  short-term record whose messageId or span start reaches the cut and rewinds the watermark, and the injection is refreshed
+  after. Regression test pinning both halves with the run's numbers: `src/memory/derived.test.ts` "keeps a short-term entry
+  whose span ends before a deleted trailing pair, so rollback matches replay" (passes before and after: not failing-first,
+  because the product was right).
+- Harness fix owed on `v3.0-73-f` (not on master, so not in this branch): the stub must answer only the probe's own main
+  generation, e.g. capture the prompt at the non-dry `GENERATE_AFTER_DATA` and answer only the one request whose body
+  `prompt` equals it (one-shot); side passes then fail like they do during replay on a no-model lane. Until then a
+  `--answers stub` run's short-term (and any other side-pass) block can hold the stub text, and W-F's "deleted reply kept"
+  reading of it is void.
+- Side note, not built: `shortTermVerdict` accepted a 4-word non-summary ("I do not recall.") as a rolling 3-5 sentence
+  summary; a real model answering like that would overwrite the live summary the same way.
+- 2026-11-29 Claude: `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-pt-c40 --remote-only -- --skip=test:debug,test:plugin`
+  - run 20261129T192315-740fmb on 82d1b6ebe: RED at typecheck:test (new test cast to `DerivedInput` without `inputs`); fixed a3662ed55.
+  - run 20261129T193022-x6d1fc on a3662ed55: all green in 352.7 s (build, typecheck, typecheck:test, lint, test, test:replay,
+    test:release, debug:typecheck, test-storybook:ci). test:debug and test:plugin skipped (owner rule: no gates on the PC).
+  - Live check: none (no product change; the evidence run already shows the compaction window ends at message 118).
