@@ -936,7 +936,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 37/S2 bounded scheduler-safe Retry: BUILT — READ_WAIT_BOUND_MS, `retryExtraction` joins in-flight (5f1b0b9cb)
   - 37/S3 feature rows name model + writes: BUILT — FeatureList `FEATURE_WRITES` (29 S3-S9)
   - 37/S4 rollback chip own end: PARTIAL — cleared at next boundary (`runtimeManager.ts:250`); no dismiss
-- 38-side-pass-hygiene: NOT BUILT — "Nothing built" (status line), branch v3.0-38-sidepass has no commits (at master tip); 68 re-points plan 38 to a side-pass cost/value audit (owner 2026-11-28) — side-pass hygiene bundle
+- 38-side-pass-hygiene: PARTIAL — measurement merged (3a3ae9302); R1-R5 built on unmerged `v3.0-38-build` (2026-11-28), offline replays + GPU rows 2026-11-29 recorded (R4 TTFT MISS; R3/R5 floors, goldens owed); H items below — side-pass hygiene bundle
   - 38/H1 JSON repair in generation/living/copilot parse + `repaired:true` row + count first: PARTIAL — only living parse (`jsonRepair.ts`, small harvest); generation/copilot parse, model-call flag and the 1-in-50 count missing
   - 38/H2 bounded retry feedback (<=16 issues, <=160 chars, quoted): NOT BUILT — `living/prompt.ts:117,184` still joins raw `input.retry`
   - 38/H3 naming hint: DROPPED — Sol review (38 §Items)
@@ -944,6 +944,14 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 38/H5 no empty labels assertion: NOT BUILT — no such assertion in src/test/scripts
   - 38/H6 conflict rows: PARTIAL — TavernOS `generation-body-rewriter` built (`stHost/tavernOs.ts`); `reply-tracker-footer` (Simply-LoreAndTracker) not in `extensionConflicts.ts`
   - 38/H7 nested vector thresholds + self-filter: NOT BUILT — `consolidationMatches.ts` still 3 queries per row; `createNearDups.ts` unchanged
+  - 38/R1 lore-select wait budget (1.5 s a turn, late answers to the round cache, no on-path retry after a recent busy judge): BUILT (unmerged) — `sidePass.loreBudget`; replay B 46/48 turns inside budget (floor 0.9 PASS est.), A ~7.3 s/turn off the path; GPU 2026-11-29: forced-lost 0/1 both arms PASS; payload goldens owed
+  - 38/R2 talk director skip + parallel: BUILT (unmerged) — `sidePass.directorSkip`, `talkDecide.ts`; replay agreement 1.0, A ~2.3 s/turn; GPU 2026-11-29: j5-group-direction GREEN x2 PASS
+  - 38/R3 inner beat: PARTIAL (unmerged) — never-wait-twice + stale-prefetch skip built (`sidePass.innerWait`); talk-pick DROPPED (replay 69 vs 81 of 243, Claude 2026-11-28); presence/unused floors still owed (ttft row records no beats), unused expected MISS
+  - 38/R4 side passes on their own llama-server slot: BUILT (unmerged) — `sidePass.sideSlot`, gateway `/props` `so_broker`; GPU 2026-11-29: TTFT median 6758 -> 6590 ms (-2.5 %, floor -30 % MISS), prefix reuse 0.039 -> 0.147, 0 erases, +621 MiB
+  - 38/R5 cadence (quiet curator/lore create, local living pause after 2 refusals, polish once a turn): BUILT (unmerged) — `sidePass.cadence`; replay floors still owed
+  - 38/R6 judge boundary uses in one request: NOT BUILT — follows plan 67 (68)
+  - 38/R7 epistemic/ledger skip after an empty read: NOT BUILT
+  - 38/R8 measurements (no-idle player row, streamed timings, /props flood): NOT BUILT
 - 39-sprite-motion: BUILT — branch v3.0-39-sprite-motion merged (eda792b01) — sprite motion + transitions, `sprites.effects`
   - 39/build 1-9: BUILT — all nine in gate record (eda792b01)
   - 39/emote bubbles (D2): DROPPED — "stay parked" (39 §Gate record)

@@ -142,6 +142,7 @@ test('pinned slots route streamed chat to the chat slot and side passes to the s
         assert.deepEqual(arbiter.backend.status().slots, [0, 1, 0, 3]);
         const props = await (await fetch(`http://127.0.0.1:${port}/props`)).json();
         assert.equal(props.total_slots, 2);
+        assert.equal(props.so_broker, true);
     } finally { await gateway.close(); }
 });
 

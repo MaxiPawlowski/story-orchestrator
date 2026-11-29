@@ -12,6 +12,7 @@ import type { InnerFanOut } from "../types";
 
 export const INNER_CALLS_PER_TURN = 2;
 export const INNER_WINDOW_MESSAGES = 8;
+export const INNER_STALE_PREFETCH_MS = 3000;
 
 export interface InnerWindowMessage {
   speaker: string;
@@ -37,6 +38,8 @@ export interface InnerCoordinatorDeps {
   setBeats: (next: InnerBeat[]) => void;
   persist: () => Promise<void>;
   journal: (summary: string, note?: string) => void;
+  waitOnce?: () => boolean;
+  now?: () => number;
 }
 
 type Row = { is_user?: boolean; is_system?: boolean; name?: string } | null | undefined;
@@ -55,7 +58,7 @@ const draftAnchor = (rows: unknown[], memberName: string | undefined): number =>
 export class InnerCoordinator {
   private spent = { key: "", calls: 0 };
   private drafted = { key: "", members: new Set<string>() };
-  private inflight = new Map<string, Promise<unknown>>();
+  private inflight = new Map<string, { work: Promise<unknown>; at: number }>();
 
   constructor(private readonly deps: InnerCoordinatorDeps) {}
 
@@ -129,9 +132,11 @@ export class InnerCoordinator {
     const anchor = draftAnchor(rows, story.roster.find((member) => member.id === rosterId)?.name);
     const run = beginRun(this.deps.ownership, { from: anchor, to: anchor });
     const pending = this.inflight.get(`${chatId}:${rosterId}`);
-    if (pending) await pending.catch(() => undefined);
+    const once = this.deps.waitOnce?.() === true;
+    if (pending && once && this.clock() - pending.at > INNER_STALE_PREFETCH_MS) return false;
+    if (pending) await pending.work.catch(() => undefined);
     if (!run.stillOwns()) return false;
-    if (fresh()) return true;
+    if (fresh() || (pending && once)) return fresh();
     const key = turnKey(chatId, rows);
     if (this.drafted.key !== key) this.drafted = { key, members: new Set() };
     if (this.drafted.members.has(`${state.activeCheckpointId}:${rosterId}`)) return false;
@@ -145,8 +150,13 @@ export class InnerCoordinator {
   ): Promise<boolean> {
     const slot = `${this.deps.chatId() ?? ""}:${rosterId}`;
     const work = this.write(story, state, rosterId, anchor, run, key, repair);
-    this.inflight.set(slot, work);
-    return work.finally(() => { if (this.inflight.get(slot) === work) this.inflight.delete(slot); });
+    const entry = { work, at: this.clock() };
+    this.inflight.set(slot, entry);
+    return work.finally(() => { if (this.inflight.get(slot) === entry) this.inflight.delete(slot); });
+  }
+
+  private clock(): number {
+    return (this.deps.now ?? Date.now)();
   }
 
   private async write(

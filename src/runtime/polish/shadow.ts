@@ -15,6 +15,7 @@ import type { PolishHostDeps } from "./types";
 export interface ShadowTuning {
   holdMs: number;
   maxPerHour: number;
+  oncePerTurn?: boolean;
 }
 
 export interface ShadowDeps {
@@ -28,6 +29,8 @@ export interface ShadowDeps {
 }
 
 const HOUR_MS = 3600000;
+
+const turnOf = (rows: readonly unknown[], id: number): number => rows.slice(0, id + 1).map((row) => (row as PolishRow | null)?.is_user === true).lastIndexOf(true);
 
 const sheetFor = (story: NormalizedStory, member: RosterMember): DeliverySheet | undefined =>
   member.polish ?? (member.view === "omniscient" ? story.polish?.narration : undefined);
@@ -46,6 +49,7 @@ const contextBefore = (rows: readonly unknown[], id: number): ContextLine[] => r
 
 export function createShadow(deps: ShadowDeps) {
   const calls: number[] = [];
+  let spentTurn: string | null = null;
   const stopped = new Set<number>();
   const seen = new ContinuedPrefixes();
 
@@ -91,10 +95,12 @@ export function createShadow(deps: ShadowDeps) {
     const { story, row, plan, resting } = prepared;
     const now = deps.now();
     while (calls.length && now - calls[0] > HOUR_MS) calls.shift();
-    if (calls.length >= deps.tuning().maxPerHour) { record(base(row, id, plan.speaker, plan, "rate-limited")); return; }
+    const turn = `${deps.host.chatId() ?? ""}:${turnOf(deps.host.rows(), id)}`;
+    if (calls.length >= deps.tuning().maxPerHour || (deps.tuning().oncePerTurn && spentTurn === turn)) { record(base(row, id, plan.speaker, plan, "rate-limited")); return; }
     const route = deps.route();
     if (!deps.planted() && (!route.ok || !route.route || route.source === "fallback")) { record(base(row, id, plan.speaker, plan, "no-route")); return; }
     calls.push(now);
+    spentTurn = turn;
     const chatId = deps.host.chatId() ?? "";
     const candidate = deps.ledger.start(candidateKey(row, chatId, id, fingerprintOf), plan.findings.length, now, deps.tuning().holdMs);
     const run = beginRun(deps.host.ownership, { from: id, to: id });

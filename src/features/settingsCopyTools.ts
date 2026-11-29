@@ -6,6 +6,31 @@ export interface SettingCopy {
 export const copy = (label: string, help: string): SettingCopy => ({ label, help });
 
 export const SETTING_COPY_TOOLS = {
+  "sidePass.loreBudget": copy(
+    "Wait at most 1.5 s for the lore pick",
+    "A reply waits at most 1.5 seconds a turn for the judge's lore pick. After a busy judge in the last minute it is not asked twice while you wait; "
+      + "the word match stands in and the judge's late answer serves the next characters of the round.",
+  ),
+  "sidePass.directorSkip": copy(
+    "Ask the director only when needed",
+    "The speaker director's model call runs only when the judge and the rules have not already chosen and more than one character could speak. "
+      + "When both are needed they run at the same time and the first answer wins.",
+  ),
+  "sidePass.innerWait": copy(
+    "Never wait twice for the inner voice",
+    "A reply waits once, at most 3 seconds, for the character's inner voice: not again for a second try, and not at all for one prepared ahead "
+      + "that has been running longer than that. A late inner voice still serves the next swipe. The inner voice stays on.",
+  ),
+  "sidePass.sideSlot": copy(
+    "Side calls on their own server slot",
+    "On a plain llama.cpp server started with two or more slots, background calls go to the last slot and replies to the first, so the "
+      + "reply's prompt cache is kept. Nothing changes on the local controller or a one-slot server.",
+  ),
+  "sidePass.cadence": copy(
+    "Fewer calls nobody uses",
+    "In a chat where nobody reviews curator cards, the curator runs at checkpoint changes only and lore creation only for a name no entry covers; "
+      + "the living director on a local model pauses after two refused drafts at one place; shadow polish asks once a turn.",
+  ),
   "copilot.enabled": copy(
     "Enable the wizard",
     "Turns on the story wizard in the Studio and the author's suggestion tools. It uses your authoring model and costs calls only while you use it.",

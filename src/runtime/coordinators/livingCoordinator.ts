@@ -3,7 +3,6 @@ import { focusCandidates } from "@pacing/focus";
 import { directorDisclosure } from "@generation/living/disclosure";
 import type { ModelCall, SchedulerJob } from "@extraction/index";
 import type { BranchOutcome, DirectorJudge, DirectorOutcome } from "@generation/living/direct";
-import { refusalLine } from "@generation/living/refusal";
 import {
   branchTarget, divergenceSkip, followsPlayer, hasLiveBranch, latestPlayerTurn, markBranched, nextBranchId, stepDivergence, unmarkBranched,
   type DivergenceAnswer,
@@ -19,7 +18,7 @@ import {
 } from "@generation/living/types";
 import { beginRun, type RunGuard, type RunOwnership } from "../runToken";
 import type { LivingInputs } from "../livingInputs";
-import { candidateCheck, capProposals, isWaiting, now, patchProposal, proposalFrom, repairedNote, type ProposalBase } from "../livingProposals";
+import { candidateCheck, capProposals, isWaiting, now, patchProposal, proposalFrom, proposalJournal, type ProposalBase } from "../livingProposals";
 import { choiceFor, choiceShown, dropChoicesAfter, retainChoices, type DirectorCandidate } from "@generation/living/candidates";
 import { planDirectorChoice, type ChoiceSources } from "../directorChoice";
 
@@ -68,6 +67,7 @@ export interface LivingCoordinatorDeps {
   sceneDrawn?: (record: SceneTestRecord) => void;
   director?: () => { leads: boolean; candidates?: boolean; judgeCritic?: DirectorJudge };
   choiceSources?: () => ChoiceSources | null;
+  paused?: (frontierId: string, proposals: readonly DirectorProposal[]) => boolean;
 }
 
 export type LivingDecision = "accepted" | "rejected";
@@ -143,7 +143,11 @@ export class LivingCoordinator {
 
   due(): boolean {
     if (!this.deps.enabled() || this.inFlight || !this.isLiving() || !this.state.authored || this.atCap()) return false;
-    return Boolean(this.frontier()) && !this.waitingNow();
+    return Boolean(this.frontier()) && !this.waitingNow() && !this.held(this.frontier());
+  }
+
+  private held(frontierId: string | null): boolean {
+    return Boolean(frontierId && this.deps.paused?.(frontierId, this.state.proposals));
   }
 
   schedule(place: (job: SchedulerJob) => unknown): boolean {
@@ -167,14 +171,7 @@ export class LivingCoordinator {
     const divergence = base.kind === "branch" && proposal.status !== "failed" ? markBranched(this.divergence, base.frontierId) : this.divergence;
     const lastPass = { boundary: proposal.boundary, frontierId: base.frontierId, at: base.at };
     this.write({ ...this.state, passes: this.state.passes + 1, lastPass, divergence, proposals: [...this.state.proposals, proposal] });
-    const what = base.prepared ? "another way forward" : base.kind === "branch" ? "a branch" : "the next turning point";
-    const verb = base.autonomy === "auto" ? "wrote" : "proposed";
-    this.deps.journal(
-      proposal.status === "failed" ? "living director wrote nothing" : `living director ${verb} ${what}`,
-      proposal.status === "failed"
-        ? `${proposal.refusal ? `${refusalLine(proposal.refusal)}: ` : ""}${proposal.issues.join("; ")}`
-        : `after ${base.frontierId}: ${proposal.draft?.anchor.name ?? ""}${base.why ? ` (${base.why})` : ""}${repairedNote(proposal)}`,
-    );
+    this.deps.journal(...proposalJournal(proposal, base));
     await this.deps.persist();
     if (run.stillOwns()) this.deps.notify();
     return proposal;
@@ -251,7 +248,7 @@ export class LivingCoordinator {
   async checkDivergence(at: { boundary: number; messageId: number }, place: (job: SchedulerJob) => unknown): Promise<boolean> {
     const story = this.deps.getStory();
     const state = this.deps.getState();
-    if (!this.deps.branching() || this.inFlight || !story || !state || this.atCap() || this.waitingNow()) return false;
+    if (!this.deps.branching() || this.inFlight || !story || !state || this.atCap() || this.waitingNow() || this.held(state.activeCheckpointId)) return false;
     const activeId = state.activeCheckpointId;
     if (followsPlayer(story, activeId) || !(story.outgoingByCheckpoint[activeId] ?? []).length || hasLiveBranch(story, activeId) || !branchTarget(story, activeId)) return false;
     const turn = latestPlayerTurn(this.deps.chatRows());
@@ -272,7 +269,7 @@ export class LivingCoordinator {
   prefetchDue(): boolean {
     const story = this.deps.getStory();
     const state = this.deps.getState();
-    if (!this.deps.branching() || !this.deps.prefetch() || this.inFlight || !story || !state || this.atCap() || this.waitingNow()) return false;
+    if (!this.deps.branching() || !this.deps.prefetch() || this.inFlight || !story || !state || this.atCap() || this.waitingNow() || this.held(state.activeCheckpointId)) return false;
     const activeId = state.activeCheckpointId;
     if (state.boundary < 1 || followsPlayer(story, activeId) || this.divergence.branchedFrom.includes(activeId) || !(story.outgoingByCheckpoint[activeId] ?? []).length) return false;
     return !hasLiveBranch(story, activeId) && Boolean(branchTarget(story, activeId));

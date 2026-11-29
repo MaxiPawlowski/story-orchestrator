@@ -4,7 +4,7 @@ import { ModelCallError } from "@extraction/modelError";
 import { mintToken, tokenMatches, type RunContext, type RunOwnership, type RunToken } from "../runToken";
 import { RunOwner } from "../runOwner";
 import { createInnerBeatHost, INNER_DRAFT_WAIT_MS } from "../innerBeatHost";
-import { INNER_CALLS_PER_TURN, InnerCoordinator, type InnerCoordinatorDeps } from "./innerCoordinator";
+import { INNER_CALLS_PER_TURN, INNER_STALE_PREFETCH_MS, InnerCoordinator, type InnerCoordinatorDeps } from "./innerCoordinator";
 
 const story = {
   title: "Vault",
@@ -362,6 +362,35 @@ describe("the beat follows the drafted member (T3-1 fix wave)", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it("v3.0 38 R3: an in-flight prefetch older than the draft wait is not waited for, and no second call starts", async () => {
+    let release: (value: string) => void = () => {};
+    const held = new Promise<string>((resolve) => { release = resolve; });
+    let clock = 0;
+    const { deps, prompts, rows } = harness({ answers: [held] });
+    const coordinator = new InnerCoordinator({ ...deps, waitOnce: () => true, now: () => clock });
+    const running = coordinator.run();
+    rows.push({ name: "Max", mes: "Now.", is_user: true });
+    clock = INNER_STALE_PREFETCH_MS + 1;
+    expect(await coordinator.ensureFor("ponticius")).toBe(false);
+    expect(prompts).toHaveLength(1);
+    release("BEAT: Stall them.");
+    await running;
+  });
+
+  it("v3.0 38 R3: a young prefetch is waited for once; it is never followed by a second draft-time call", async () => {
+    let release: (value: string) => void = () => {};
+    const held = new Promise<string>((resolve) => { release = resolve; });
+    const { deps, prompts, rows } = harness({ answers: [held, "still no format", "BEAT: Third."] });
+    const coordinator = new InnerCoordinator({ ...deps, waitOnce: () => true, now: () => 0 });
+    const running = coordinator.run();
+    rows.push({ name: "Max", mes: "Now.", is_user: true });
+    const ensured = coordinator.ensureFor("ponticius");
+    release("no format");
+    await running;
+    expect(await ensured).toBe(false);
+    expect(prompts).toHaveLength(2);
   });
 
   it("does nothing outside a group or when the beat is switched off", async () => {

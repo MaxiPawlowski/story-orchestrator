@@ -1,5 +1,5 @@
 import type { BranchOutcome, DirectorOutcome } from "@generation/living/direct";
-import { refusalOf } from "@generation/living/refusal";
+import { refusalLine, refusalOf } from "@generation/living/refusal";
 import { choiceFor, chosenCandidate, type DirectorChoice } from "@generation/living/candidates";
 import { LIVING_PROPOSAL_LIMIT, type DirectorProposal, type LivingRuntimeState } from "@generation/living/types";
 
@@ -25,6 +25,13 @@ export const proposalFrom = (outcome: DirectorOutcome | BranchOutcome, base: Pro
 
 export const repairedNote = (proposal: DirectorProposal): string =>
   (proposal.draft?.repaired?.length ? `; repaired: ${proposal.draft.repaired.join("; ")}` : "");
+
+export const proposalJournal = (proposal: DirectorProposal, base: ProposalBase): [string, string] => {
+  const what = base.prepared ? "another way forward" : base.kind === "branch" ? "a branch" : "the next turning point";
+  if (proposal.status === "failed") return ["living director wrote nothing", `${proposal.refusal ? `${refusalLine(proposal.refusal)}: ` : ""}${proposal.issues.join("; ")}`];
+  return [`living director ${base.autonomy === "auto" ? "wrote" : "proposed"} ${what}`,
+    `after ${base.frontierId}: ${proposal.draft?.anchor.name ?? ""}${base.why ? ` (${base.why})` : ""}${repairedNote(proposal)}`];
+};
 
 export const candidateCheck = (choices: DirectorChoice[] | undefined, proposal: DirectorProposal): string[] => {
   const answer = proposal.kind === "branch" ? undefined : proposal.draft?.candidate;

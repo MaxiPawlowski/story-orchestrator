@@ -95,7 +95,7 @@ export function createGateway({ arbiter, config, fetchImpl = fetch, allowOrigin 
                 if (backend.status().pid && !backend.status().loading) {
                     try { const reply = await fetchImpl(`${backend.url}/props`, { signal: AbortSignal.timeout(2000) }); if (reply.ok) props = await reply.json(); } catch {}
                 }
-                answer(res, 200, { chat_template: '', ...props, default_generation_settings: { ...(props.default_generation_settings ?? {}), n_ctx: backend.servedContext() }, total_slots: slots(config)?.count ?? 1 });
+                answer(res, 200, { chat_template: '', ...props, default_generation_settings: { ...(props.default_generation_settings ?? {}), n_ctx: backend.servedContext() }, total_slots: slots(config)?.count ?? 1, so_broker: true });
                 return;
             }
             if (!TEXT_ROUTES.includes(route)) { answer(res, 404, { error: 'Unknown route.' }); return; }

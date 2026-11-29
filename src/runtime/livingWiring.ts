@@ -1,7 +1,7 @@
 import { parseStory } from "@engine/storyParser";
 import { isValidationErrorList, type EngineState, type NormalizedStory, type StoryEngine } from "@engine/index";
 import type { ModelCall } from "@extraction/index";
-import { getPlayerName } from "@services/STAPI";
+import { getPlayerName, profileExists } from "@services/STAPI";
 import { announceChanceDraw } from "./chance";
 import { LivingPort } from "./livingPort";
 import type { ExpansionCoordinator } from "./coordinators/expansionCoordinator";
@@ -12,6 +12,9 @@ import type { JudgeRuntime } from "./judge";
 import type { RunOwnership } from "./runToken";
 import { findStoryRecord, saveStoryRecord } from "./storyLibrary";
 import { getGlobalSettings } from "./settingsStore";
+import { resolveRoute } from "./passProfiles";
+import { LIVING_LOCAL_REFUSALS, pausedAfterRefusals } from "./sidePassCadence";
+import type { RouteResolution } from "@extraction/modelRoute";
 import { storyRecordOn } from "./recordSwitch";
 import { pressuresOn } from "./situationSwitch";
 import { DIRECTOR_CRITIC_TIMEOUT_MS } from "@judge/policy";
@@ -39,8 +42,11 @@ const rebuildFailure = (parsed: ReturnType<typeof parseStory> | null): string =>
 
 const divergence = () => import("@generation/living/divergence");
 
+export const localRoute = (resolution: RouteResolution): boolean => resolution.ok && resolution.route?.kind === "profile" && resolution.source === "fallback";
+
 export function wireLiving(wiring: LivingWiring): LivingPort {
   const { engine, expansion } = wiring;
+  const paused = pausedAfterRefusals(LIVING_LOCAL_REFUSALS, (summary, note) => wiring.journal("story", summary, note));
   return new LivingPort({
     ...wiring.view, ...wiring.lifecycle,
     loaded: () => {
@@ -63,6 +69,8 @@ export function wireLiving(wiring: LivingWiring): LivingPort {
     enabled: () => wiring.extras().stagecraft.settings.livingEnabled !== false,
     branching: () => wiring.extras().stagecraft.settings.branchingEnabled !== false,
     prefetch: () => wiring.extras().stagecraft.settings.prefetchEnabled !== false,
+    paused: (frontierId, proposals) => getGlobalSettings().sidePass.cadence && localRoute(resolveRoute(getGlobalSettings().extraction, "authoring", profileExists))
+      && paused(frontierId, proposals),
     recentTurns: async () => {
       const { windowLines, windowText } = await divergence();
       return windowText(windowLines(wiring.chatRows()));

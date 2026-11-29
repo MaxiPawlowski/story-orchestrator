@@ -40,6 +40,7 @@ const talkHost = (live: LiveParts, judgeRuntime: JudgeRuntime, { chatLastId, rec
     .some((reply) => reply.trigger === "onEnter" && reply.enabled !== false && reply.new_chat_only !== true),
   callDirector: (prompt, signal) => askText(runtimeManager.model, prompt, { role: "director", pass: "director", maxTokens: DIRECTOR_MAX_TOKENS, signal }),
   breakerOpen: () => live.scheduler?.breakerOpen(routedProfileId("director")) ?? false,
+  directorSkip: () => runtimeManager.getEffectiveSettings().sidePass.directorSkip,
   triggerMember: startGroupVoice,
   recordDecision: (audit) => runtimeManager.recordTalkDecision(audit),
   recordChainEnd: (end) => runtimeManager.recordChainEnd(end),

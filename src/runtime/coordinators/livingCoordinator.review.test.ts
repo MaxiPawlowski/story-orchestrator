@@ -9,6 +9,7 @@ import { createDivergenceState, type LivingRuntimeState } from "@generation/livi
 import { mintToken, tokenMatches, type RunContext } from "../runToken";
 import type { LivingInputs } from "../livingInputs";
 import { LivingCoordinator } from "./livingCoordinator";
+import { pausedAfterRefusals } from "../sidePassCadence";
 
 const fixture = (name: string): Record<string, unknown> => JSON.parse(readFileSync(join(process.cwd(), "test/fixtures", `${name}.story.json`), "utf8"));
 
@@ -32,6 +33,7 @@ interface RigOptions {
   prefetch?: boolean;
   refused?: string | null;
   restates?: (text: string) => boolean;
+  pauseAfter?: number;
 }
 
 const rig = (options: RigOptions = {}) => {
@@ -85,6 +87,7 @@ const rig = (options: RigOptions = {}) => {
     journal: (summary, note) => { calls.journal.push(summary); calls.notes.push(note); },
     persist: async () => { calls.persist += 1; },
     notify: () => { calls.notify += 1; },
+    ...(options.pauseAfter !== undefined ? { paused: pausedAfterRefusals(options.pauseAfter, (summary, note) => { calls.journal.push(summary); calls.notes.push(note); }) } : {}),
   });
   coordinator.adopt("activate");
   const commit = async (said: string = OFF_SCRIPT) => {
@@ -289,6 +292,23 @@ describe("v2.8 22 living director at runtime", () => {
     expect(proposal?.issues.join(" ")).toContain("name is required");
     await rigged.commit();
     expect(rigged.loaded.story.checkpoints.map((checkpoint) => checkpoint.id)).toEqual(["liv_open"]);
+  });
+
+  it("v3.0 38 R5b: on a local route the director stops after two refused drafts at one frontier", async () => {
+    const rigged = rig({ pauseAfter: 2, answers: ["not json", "{\"name\": 3}", "not json", "{\"name\": 3}"] });
+    await rigged.coordinator.propose();
+    expect(rigged.coordinator.due()).toBe(true);
+    await rigged.coordinator.propose();
+    expect(rigged.coordinator.due()).toBe(false);
+    expect(rigged.calls.journal).toContain("living director paused here");
+    expect(rigged.coordinator.prefetchDue()).toBe(false);
+  });
+
+  it("v3.0 38 R5b control: off a local route refused drafts do not pause the director", async () => {
+    const rigged = rig({ answers: ["not json", "{\"name\": 3}", "not json", "{\"name\": 3}"] });
+    await rigged.coordinator.propose();
+    await rigged.coordinator.propose();
+    expect(rigged.coordinator.due()).toBe(true);
   });
 
   it("a second apply at the same boundary writes nothing more", async () => {

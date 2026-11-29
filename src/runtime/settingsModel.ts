@@ -15,6 +15,7 @@ import type { BackdropSettings } from "@backdrop/types";
 import { defaultBackdropSettings, sanitizeBackdropSettings } from "@backdrop/settings";
 import { defaultChatElements, defaultPresenceSettings, sanitizeChatElements, sanitizePresenceSettings, type ChatElementSettings, type PresenceSettings } from "./displayToggles";
 import { deltaFrom, overDefaults } from "./settingsDelta";
+import { defaultSidePassSettings, sanitizeSidePassSettings, type SidePassSettings } from "./sidePassSettings";
 
 // The system default for answering one player message with several voices. A checkpoint's own
 // `talk_control.chain` overrides each field; absent fields fall back here.
@@ -83,6 +84,7 @@ export interface GlobalSettings {
   spikes: SpikeSettings;
   help: HelpSettings;
   characters: CharacterSettings;
+  sidePass: SidePassSettings;
 }
 
 export interface CharacterSettings {
@@ -322,6 +324,7 @@ export const defaultGlobalSettings = (): GlobalSettings => ({
   spikes: defaultSpikeSettings(),
   help: defaultHelpSettings(),
   characters: defaultCharacterSettings(),
+  sidePass: defaultSidePassSettings(),
 });
 
 const sanitizeInnerVoice = (memory: MemoryRuntimeSettings, defaults: MemoryRuntimeSettings): MemoryRuntimeSettings => {
@@ -458,6 +461,7 @@ export const sanitizeGlobalSettings = (value: unknown): GlobalSettings => {
     spikes: sanitizeSpikeSettings(value.spikes),
     help: sanitizeHelpSettings(value.help),
     characters: sanitizeCharacterSettings(value.characters),
+    sidePass: sanitizeSidePassSettings(value.sidePass),
   };
 };
 

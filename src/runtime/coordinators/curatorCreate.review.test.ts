@@ -81,6 +81,7 @@ interface Options {
   owner?: { chatId: string; groupId: string | null } | null;
   nearDups?: (subjects: NearDupSubject[], entries: CuratorEntryView[]) => Promise<NearDup[][] | null>;
   restatesSecret?: (text: string) => boolean;
+  quiet?: boolean;
 }
 
 const harness = (options: Options = {}) => {
@@ -110,6 +111,7 @@ const harness = (options: Options = {}) => {
       roster: () => ["Mira"],
       eligibility: () => createEligibility(options.model === undefined ? "deepseek:deepseek-chat" : options.model, options.rows ?? []),
       ...(options.nearDups ? { nearDups: options.nearDups } : {}),
+      ...(options.quiet !== undefined ? { quiet: () => options.quiet === true } : {}),
     },
     ...(options.owner !== undefined ? { chatOwner: () => options.owner ?? null } : {}),
     journal: (summary: string) => journal.push(summary),
@@ -139,6 +141,26 @@ beforeEach(() => {
   calls.remove = 0;
   host.createWIEntry.mockClear();
   host.deleteWIEntryAt.mockClear();
+});
+
+describe("v3.0 38 R5a: lore creation in a chat nobody reviews runs only for an uncovered name", () => {
+  it("skips the model call when every name two facts share already has an entry", async () => {
+    books.get("Story Lore")![3] = { uid: 3, comment: "Oskar", content: "The boatwright.", key: ["Oskar"], disable: false };
+    const env = harness({ quiet: true });
+    expect(await env.coordinator.runCreatePass("checkpoint", OSKAR)).toMatchObject({ ran: false, skipped: "covered" });
+    expect(env.model).not.toHaveBeenCalled();
+  });
+
+  it("asks when two facts name something no entry covers", async () => {
+    const env = harness({ quiet: true });
+    expect((await env.coordinator.runCreatePass("checkpoint", OSKAR)).ran).toBe(true);
+  });
+
+  it("control: a chat the author reviews asks as before", async () => {
+    books.get("Story Lore")![3] = { uid: 3, comment: "Oskar", content: "The boatwright.", key: ["Oskar"], disable: false };
+    const env = harness({ quiet: false });
+    expect((await env.coordinator.runCreatePass("checkpoint")).ran).toBe(true);
+  });
 });
 
 describe("v2.8 11: the curator create op, end to end through the coordinator", () => {

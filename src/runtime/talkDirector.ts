@@ -72,7 +72,7 @@ export async function runJudgeDecision(host: DirectorHost, ask: DirectorAsk): Pr
   }
 }
 
-export async function runDirectorDecision(host: DirectorHost, ask: DirectorAsk): Promise<Decision | null> {
+export async function runDirectorDecision(host: DirectorHost, ask: DirectorAsk, cancel?: AbortSignal): Promise<Decision | null> {
   const info = host.getCheckpointInfo();
   if (!info) return null;
   const { control, candidates: pool, window, handBack, sceneWork } = ask;
@@ -91,6 +91,9 @@ export async function runDirectorDecision(host: DirectorHost, ask: DirectorAsk):
     window,
   });
   const controller = new AbortController();
+  const stop = () => controller.abort(cancel?.reason);
+  if (cancel?.aborted) return null;
+  cancel?.addEventListener("abort", stop, { once: true });
   try {
     const raw = await withTimeout(
       host.callDirector(prompt, controller.signal),
@@ -104,7 +107,9 @@ export async function runDirectorDecision(host: DirectorHost, ask: DirectorAsk):
     const candidate = pool.find((entry) => entry.rosterId === verdict.rosterId);
     return candidate ? { kind: "member", rosterId: candidate.rosterId, name: candidate.name, source: "director" } : null;
   } catch (error) {
-    log.warn("speaker direction: the director failed, so the rules pick stands", error);
+    if (!cancel?.aborted) log.warn("speaker direction: the director failed, so the rules pick stands", error);
     return null;
+  } finally {
+    cancel?.removeEventListener("abort", stop);
   }
 }

@@ -154,8 +154,31 @@ describe("v2.9 plan 03 S2: shadow polish records, never writes", () => {
   });
 });
 
+describe("v3.0 38 R5c: shadow polish asks at most once a player turn", () => {
+  const second = async (manager: RuntimeManager) => {
+    mockContext.chat.push({ name: "Clerk", is_user: false, mes: `${REPLY} Again, indeed.`, send_date: "t4", swipe_id: 0, swipes: [REPLY] });
+    emit("MESSAGE_RECEIVED", mockContext.chat.length - 1, "normal");
+    await settleTurns(30);
+    return ring(manager);
+  };
+
+  it("a second reply in the same turn is recorded rate-limited without a call", async () => {
+    const { manager, model } = await receive();
+    expect((await second(manager)).map((row) => row.verdict)).toEqual(["accepted", "rate-limited"]);
+    expect(model).toHaveBeenCalledTimes(1);
+  });
+
+  it("control: with the cadence switch off both replies are asked", async () => {
+    mockContext.extensionSettings = { "story-orchestrator": { settings: { sidePass: { cadence: false } } } };
+    const { manager, model } = await receive();
+    await second(manager);
+    expect(model).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("57 B1: shadow polish on a continue after a lower swipe was deleted", () => {
   it("reads only the continued suffix, keyed without the swipe number", async () => {
+    mockContext.extensionSettings = { "story-orchestrator": { settings: { sidePass: { cadence: false } } } };
     const { manager } = await receive({ row: { swipe_id: 2, swipes: ["*The clerk shrugs.*", "*The clerk waits.*", REPLY] } });
     expect(ring(manager)).toHaveLength(1);
     const row = mockContext.chat[3];

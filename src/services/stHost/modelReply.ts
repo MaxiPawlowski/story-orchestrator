@@ -59,6 +59,7 @@ export interface ModelRequestHost {
   extractMessage: (json: unknown, type: string) => string;
   instructSequences: (name: string | undefined) => InstructSequences | null;
   reasoningRoute?: (profileId: string) => ReasoningRoute | null;
+  sideSlot?: (profileId: string) => number | null;
 }
 
 export const TEXT_COMPLETION_API = "textgenerationwebui";
@@ -178,13 +179,14 @@ export async function requestModelReply(host: ModelRequestHost, profileId: strin
   const budget = plan.applied && plan.thinks ? Math.max(0, Math.round(options.reasoningBudget ?? 0)) : 0;
   const total = maxTokens + budget;
   const marker = passMarker(selected === TEXT_COMPLETION_API ? host.textApiType?.(profile?.api) ?? null : null, options.pass);
+  const slot = selected === TEXT_COMPLETION_API ? host.sideSlot?.(profileId) ?? null : null;
   try {
     const json = await host.sendRequest(
       profileId,
       [{ role: "user", content: prompt }],
       total,
       { extractData: false, includePreset: true, includeInstruct: true, stream: false, ...(signal ? { signal } : {}) },
-      { ...samplerPayload(selected, options.samplers, total, Boolean(profile?.preset)), ...plan.payload, ...marker },
+      { ...samplerPayload(selected, options.samplers, total, Boolean(profile?.preset)), ...plan.payload, ...marker, ...(slot === null ? {} : { id_slot: slot }) },
     );
     const type = selected === CHAT_COMPLETION_API ? CHAT_COMPLETION_API : TEXT_COMPLETION_API;
     const extracted = host.extractMessage(json, type);

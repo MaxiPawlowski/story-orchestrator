@@ -4,6 +4,7 @@ import { requestModelReply, type InstructSequences, type ModelReply, type ModelR
 import { foldIncludeBody, type ReasoningRoute } from "./reasoningPayload";
 import { isRecord } from "@utils/guards";
 import type { HarnessBridgeClient } from "./harnessBridge";
+import { sideSlotFor } from "./sideSlot";
 
 export interface ConnectionProfileSummary {
   id: string;
@@ -115,6 +116,7 @@ const modelRequestHost = (): ModelRequestHost => ({
   },
   instructSequences: readInstructSequences,
   reasoningRoute: readReasoningRoute,
+  sideSlot: sideSlotFor,
 });
 
 export const openProfileToolBridge = async (profileId: string, maxTokens: number): Promise<HarnessBridgeClient> => (await import("./profileToolBridge")).createProfileToolBridge((messages, tools) =>

@@ -12,7 +12,7 @@ import { ExpansionCoordinator } from "./coordinators/expansionCoordinator";
 import { ExtractionCoordinator } from "./coordinators/extractionCoordinator";
 import { MemoryCoordinator } from "./coordinators/memoryCoordinator";
 import { PacingCoordinator } from "./coordinators/pacingCoordinator";
-import { StagecraftCoordinator } from "./coordinators/stagecraftCoordinator";
+import { StagecraftCoordinator, type StagecraftCoordinatorDeps } from "./coordinators/stagecraftCoordinator";
 import { createWarden, establishedFacts } from "./continuity";
 import { encounterOffers } from "@generation/paths";
 import { enabledCharacterIds, rosterMemberName } from "./roster";
@@ -25,6 +25,7 @@ import type { JournalRecordKind } from "./journal";
 import { requestBudgetFor } from "./requestBudget";
 import { pacingTrials } from "./stuckLeads";
 import { getGlobalSettings } from "./settingsStore";
+import { curatorQuiet } from "./sidePassCadence";
 import { heldStoppedReply } from "./stoppedReply";
 import type { RollbackDeps } from "./rollback";
 import type { StoryUpdateDeps } from "./storyUpdate";
@@ -198,7 +199,7 @@ function wireInner(port: ManagerPort, memory: MemoryCoordinator, pacing: () => P
   let innerHost: InnerBeatHost | null = null;
   let innerLoad: Promise<InnerBeatHost> | null = null;
   const loadInner = () => (innerLoad ??= loadInnerRender().then(() => import("./innerBeatHost"))
-    .then(({ innerBeatHostFor }) => (innerHost = innerBeatHostFor(port, memory, pacing()))));
+    .then(({ innerBeatHostFor }) => (innerHost = innerBeatHostFor(port, memory, pacing(), () => getGlobalSettings().sidePass.innerWait))));
   const running = new Set<Promise<unknown>>();
   const track = <T>(work: Promise<T>): Promise<T> => {
     running.add(work);
@@ -234,6 +235,14 @@ function storyUpdateDepsFor(port: ManagerPort, expansion: ExpansionCoordinator, 
 
 const wireSkip = (port: ManagerPort, pacing: PacingCoordinator, speech: ReturnType<typeof wireSpeech>, game: ReturnType<typeof createGamePort>) =>
   createSkipPort(port, { direct: (member, text) => pacing.armDirection(member, text), speech: speech.speech, outcomePending: () => game.outcomeBlock() !== null });
+
+const stagecraftLore = (port: ManagerPort, memory: MemoryCoordinator): NonNullable<StagecraftCoordinatorDeps["lore"]> => ({
+  facts: () => restingTexts(memory, memory.getFacts()).map((fact) => fact.text),
+  roster: () => (port.view.getStory()?.roster ?? []).map(rosterMemberName),
+  eligibility: () => loreEligibility(),
+  nearDups: (subjects, entries) => createNearDups(port.view.hosts.vectors, subjects, entries),
+  quiet: () => getGlobalSettings().sidePass.cadence && curatorQuiet(port.extras().stagecraft, port.extras().ui.authorView === true),
+});
 
 export function wireCoordinators(port: ManagerPort) {
   const { view, lifecycle, engine } = port;
@@ -340,12 +349,7 @@ export function wireCoordinators(port: ManagerPort) {
         return (story?.roster ?? []).filter((member) => enabled.has(member.id)).map(rosterMemberName);
       },
     }),
-    lore: {
-      facts: () => restingTexts(memory, memory.getFacts()).map((fact) => fact.text),
-      roster: () => (view.getStory()?.roster ?? []).map(rosterMemberName),
-      eligibility: () => loreEligibility(),
-      nearDups: (subjects, entries) => createNearDups(view.hosts.vectors, subjects, entries),
-    },
+    lore: stagecraftLore(port, memory),
     journal: (summary, note) => port.journal("stagecraft", summary, note),
     chatOwner: () => {
       const owner = currentChatOwner();
