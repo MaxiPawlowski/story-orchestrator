@@ -1443,3 +1443,21 @@ existing Sol verdicts). Counts only here; every pair and verdict is private (so-
   sub-agents"), 4 packs of 40, `openai/gpt-6.2-sol`. Floors as in step 2 for both candidates: Jev v2 (threshold from dev) and the
   prefix + cross-row matcher (no parameter). Same truth rules (facts-tier truth = a cited line is a facts-tier row). If both pass, the
   **cross-row matcher is the verdict scorer** (deterministic, no calls); else whichever passes; else the shipped matcher stays.
+
+### Resume note (checkpoint 2026-11-29 ~00:00 UTC, PC restart)
+
+- Done: code `b2541a6ae` (window-start context, finish per pass, scorers, `window-context`); selftest all checks true (incl.
+  `windowEndLeaks`, `windowStartClean`); parity `T2/T2-2-p61e4` 10/10, wire 9/9; `window-context`: end 78 labels (68 durable) stated by
+  an in-window context line = the audit's count, **start 0** (15 labels still in context from rows sourced before the window).
+  Full gates green on `b2541a6ae`: vast-gates run `20261128T232334-dbtqjq` (box + local half; run before the 2026-11-29 no-local-gates rule).
+  Matcher/cross-row rescore of stage 2 written (`instr-fix/rescore/*.json`); the matcher reproduces the record exactly.
+- Mid-way: fresh Sol truth packs built (`instr-fix/fresh/pack-1..4.prompt.txt`, 160 pairs), not answered: opencode quota hit
+  (resets ~00:30 UTC 2026-11-29). Jev v2 is already cached on the 213 dev pairs.
+- Next (SO_SESSIONS_ROOT=C:/dev/story-orchestrator/test/sessions, in C:/dev/so-66-instr-fix):
+  1. `node --experimental-transform-types scripts/debug/so-memory-eval.mts semantic-fresh --ask`
+  2. `... semantic-truth --from "<E>/instr-fix/fresh" --name truth-fresh` (E = evidence/memory-eval)
+  3. `... semantic-validate --held <E>/instr-fix/truth-fresh.json --name validate-v2`; also score the cross-row matcher on the fresh truth
+     (in the same output: `crossRow.held`); apply the v2 floors and the preference rule above.
+  4. If Jev v2 passes: `semantic-score <run> [--perm]` for the 11 stage 2 runs, then `SCORERS=semantic EXTRA="--threshold <t>"` rescore.
+  5. Write results + gate record here, update INVENTORY rows; any code change -> gates only via
+     `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-66-instr-fix --remote-only -- --skip=test:debug,test:plugin`.
