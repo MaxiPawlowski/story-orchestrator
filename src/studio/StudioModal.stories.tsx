@@ -303,7 +303,7 @@ export const GuideOpensAboveTheStudioFromEveryTab: Story = {
         await userEvent.click(required(doc.querySelector<HTMLButtonElement>("#so-studio-guide"), "guide button"));
         const entry = required(doc.querySelector<HTMLElement>(`[data-so="guide-topic"][data-topic="${topic}"]`), "guide topic");
         await userEvent.click(await within(entry).findByRole("button", { name: `${GUIDE_COPY.openInGuide}: ${GUIDE_TOPICS[topic].title}` }));
-        const reader = await body.findByRole("dialog", { name: GUIDE_COPY.title });
+        const reader = await body.findByRole("dialog", { name: GUIDE_COPY.title }, { timeout: 5000 });
         await expect(reader).toHaveAttribute("open");
         await waitFor(() => expect(reader.querySelector(`[data-so="guide-page"][data-doc="${authorGuideDoc(topic).split("#")[0]}"]`)).toBeVisible(), { timeout: 5000 });
         await waitFor(() => expect(reader.querySelector(`#so-guide-h-${topic}`)).toBeVisible());

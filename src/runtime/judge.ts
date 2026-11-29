@@ -280,11 +280,13 @@ export class JudgeRuntime {
     }
     this.settleUnbilled(token?.chatId);
     this.deps.record({ ...record, ...(options.summarize ? { p: options.summarize(result.answers) } : {}) });
-    if (this.deps.drift && result.answers && result.model && !result.cached && !result.fallback) {
-      const { boundary, messageId } = asked;
-      this.deps.drift({ chatId: token?.chatId ?? null, at: record.at, boundary, messageId, use, ...routed, model: result.model, latencyMs: result.latencyMs, request, answers: result.answers });
-    }
+    this.offerDrift({ chatId: token?.chatId ?? null, at: record.at, boundary: asked.boundary, messageId: asked.messageId, use, routed, request, result });
     return result;
+  }
+
+  private offerDrift({ routed, result, ...call }: { chatId: string | null; at: string; boundary: number; messageId: number; use: string; routed: object; request: JudgeRequest; result: JudgeResult }) {
+    if (!this.deps.drift || !result.answers || !result.model || result.cached || result.fallback) return;
+    this.deps.drift({ ...call, ...routed, model: result.model, latencyMs: result.latencyMs, answers: result.answers });
   }
 
   private charge(record: JudgeCallRecord, askedIn: string | null) {
