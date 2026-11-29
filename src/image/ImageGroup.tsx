@@ -17,6 +17,8 @@ import { comfyDiscover } from "@services/stHost/media";
 import { FAMILIES } from "./catalog";
 import GpuBrokerLine from "./GpuBrokerLine";
 import ModelSources from "./ModelSources";
+import { installAutomation } from "./installAutomation";
+import { getGlobalSettings } from "@runtime/settingsStore";
 
 const PURPOSES: Purpose[] = ["scene", "character", "portrait", "user", "background", "free"];
 const PLACEMENTS: Placement[] = ["inline", "message", "background"];
@@ -45,6 +47,8 @@ export default function ImageGroup({ manager, view = "main", onOpenView }: { man
   const [testing, setTesting] = useState(false);
   const [installed, setInstalled] = useState<string[]>([]);
   const settings = image.settings();
+  const installed = installAutomation(getGlobalSettings().image, manager.getSnapshot().features?.illustrations);
+  const hereNote = installed.here ? <> {installed.here.text}</> : null;
   const profiles = listConnectionProfiles();
   const change = (patch: Partial<ImageSettings>) => image.updateSettings(patch);
   const route = (purpose: Purpose, patch: Partial<ImageRoute>) => change({ purposes: { ...settings.purposes, [purpose]: { ...settings.purposes[purpose], ...patch } } });
@@ -103,7 +107,7 @@ export default function ImageGroup({ manager, view = "main", onOpenView }: { man
   return (
     <Section id="so-image-settings" title="Illustrations" level={3}
       description="Uses your image service. Story authors choose scenes and style; players can pause pictures for their chat. Pictures are drawn after the text is done.">
-      <CheckRow id="so-image-enabled" setting="image.enabled" checked={settings.enabled} onChange={(on) => change({ enabled: on })} />
+      <CheckRow id="so-image-enabled" setting="image.enabled" checked={installed.enabled} onChange={(on) => change({ enabled: on })} />
       <SettingRow {...copyRow("image.backend")} htmlFor="so-image-backend"
         control={<>
           <Select id="so-image-backend" size="lg" value={settings.backend} onChange={(event) => change({ backend: event.target.value as ImageSettings["backend"] })}>
@@ -118,16 +122,17 @@ export default function ImageGroup({ manager, view = "main", onOpenView }: { man
           }}>Test render</Button>
         </>} />
       {testResult && <p role="status">{testResult}</p>}
-      <SettingRow {...copyRow("image.automation.mode")} htmlFor="so-image-mode"
-        control={<Select id="so-image-mode" size="lg" value={settings.automation.mode} onChange={(event) => change({
-          automation: { ...settings.automation, mode: event.target.value as ImageSettings["automation"]["mode"] },
+      <SettingRow label={settingCopy("image.automation.mode").label} htmlFor="so-image-mode" scope={installed.here?.scope}
+        description={<><HelpText text={settingCopy("image.automation.mode").help} />{hereNote && <span data-so="image-mode-here">{hereNote}</span>}</>}
+        control={<Select id="so-image-mode" size="lg" value={installed.mode} onChange={(event) => change({
+          automation: { mode: event.target.value as ImageSettings["automation"]["mode"], everyN: installed.everyN },
         })}>
           <option value="manual">Only when asked</option><option value="story">Story moments</option>
           <option value="everyN">Every few replies, and story moments</option><option value="tool">When the model asks</option>
         </Select>} />
-      {settings.automation.mode === "everyN" && <SettingRow {...copyRow("image.automation.everyN")} htmlFor="so-image-every-n"
-        control={<TextInput id="so-image-every-n" size="xs" type="number" min={1} max={100} value={settings.automation.everyN} onChange={(event) => change({
-          automation: { ...settings.automation, everyN: Math.max(1, Number(event.target.value)) },
+      {installed.mode === "everyN" && <SettingRow {...copyRow("image.automation.everyN")} htmlFor="so-image-every-n"
+        control={<TextInput id="so-image-every-n" size="xs" type="number" min={1} max={100} value={installed.everyN} onChange={(event) => change({
+          automation: { mode: installed.mode, everyN: Math.max(1, Number(event.target.value)) },
         })} />} />}
       <SettingRow {...copyRow("image.automaticRoute")} htmlFor="so-image-automatic-route"
         control={<Select id="so-image-automatic-route" size="lg" value={settings.automaticRoute}
