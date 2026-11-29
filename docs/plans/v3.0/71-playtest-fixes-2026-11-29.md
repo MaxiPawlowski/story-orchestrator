@@ -53,4 +53,7 @@ Several agents append sections; each section is one branch.
   drafted member in the lead's direction; both need a rating row.
 
 ### Gate record
-- (appended below after the remote gate run)
+- 2026-11-29, tree 3d3cbd55d, remote only on Vast (`node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-pt-reply --remote-only -- --skip=test:debug,test:plugin`); `test:debug`/`test:plugin` skipped per owner rule (no gates on the PC).
+- Run 20261129T042346-vw7u0b: build, typecheck, typecheck:test, lint, test (12452 passed, 30 skipped), test:replay, debug:typecheck, test:release green; test-storybook:ci RED, 1 of 1215: `Settings/HelpPanel › AuthorViewAddsTheRestAndTheGuide` play-test 15 s timeout (suite took 163 s on the loaded box; surface untouched by this change).
+- Run 20261129T043113-opny8j (`--resume`, same tree, flake rerun): test-storybook:ci green, all green. A merge must cite a run without `--resume`.
+- Live real-model gate: NOT run (no lane or model use on the owner's PC while the owner's session runs); owed, see C10 fix.
