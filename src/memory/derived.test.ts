@@ -149,12 +149,12 @@ describe("a memory rollback through the real composition", () => {
       ...state(),
       entries: [entry("s1", 118, "summary of 1-118")],
       shortTermSummaryEnd: 118,
-      derived: recordDerived([], { kind: "short_term", outputId: "s1", range: { from: 1, to: 118 }, removed: [], boundary: 61, messageId: 118 } as DerivedInput),
+      derived: recordDerived([], { kind: "short_term", inputs: [], outputId: "s1", range: { from: 1, to: 118 }, removed: [], boundary: 61, messageId: 118 }),
     };
     const kept = reverseMemoryState(start as Partial<MemoryRollbackState> as MemoryRollbackState, 121, 60);
     expect(kept.entries?.map((row) => row.id)).toEqual(["s1"]);
     expect(kept.shortTermSummaryEnd).toBe(118);
-    const reaching = { ...start, derived: recordDerived([], { kind: "short_term", outputId: "s1", range: { from: 1, to: 122 }, removed: [], boundary: 61, messageId: 122 } as DerivedInput) };
+    const reaching = { ...start, derived: recordDerived([], { kind: "short_term", inputs: [], outputId: "s1", range: { from: 1, to: 122 }, removed: [], boundary: 61, messageId: 122 }) };
     const dropped = reverseMemoryState(reaching as Partial<MemoryRollbackState> as MemoryRollbackState, 121, 60);
     expect(dropped.entries?.map((row) => row.id)).toEqual([]);
     expect(dropped.shortTermSummaryEnd).toBe(0);
