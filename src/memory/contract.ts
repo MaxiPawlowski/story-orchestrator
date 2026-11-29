@@ -126,20 +126,9 @@ const ENTITY_RULE = "Optionally tag involved named entities (proper nouns only) 
 const SCENE_LINES = ["Then report whether a scene break occurred in this window:", "SCENE_BREAK at=<message index> reason=<time_skip|location|divider|cast>",
   "If no scene break occurred, output SCENE_NONE.", ""];
 
-const cleanMemoryRules = (tags: MemoryTagRules) => [
-  MEMORY_TASK,
-  ...(tags.permanent ? cleanText().CLEAN_EXPIRATION_RULES : cleanText().CLEAN_TYPE_RULES),
-  cleanText().cleanImportanceLine(tags.permanent === true),
-  ENTITY_RULE,
-  PRIVATE_MEMORY_RULE,
-  cleanText().CLAIM_LINE_RULE,
-  "Output additional lines in this exact format:",
-  ...cleanText().cleanMemoryFormat(tags.permanent === true, tags.keys ? KEYS_FIELD : ""),
-  ...(tags.keys ? [KEYS_RULE] : []),
-  ...SCENE_LINES,
-];
-
-const memoryRules = (tags: MemoryTagRules = {}) => (tags.clean ? cleanMemoryRules(tags) : [
+const memoryRules = (tags: MemoryTagRules = {}) => (tags.clean
+  ? cleanText().cleanMemoryRules(tags.permanent === true, tags.keys === true, [MEMORY_TASK, ENTITY_RULE, PRIVATE_MEMORY_RULE, KEYS_FIELD, KEYS_RULE], SCENE_LINES)
+  : [
   MEMORY_TASK,
   ...(tags.durable ? DURABLE_RULES : TIER_TYPE_RULES),
   `Rate importance 1-3 (1=atmospheric/minor, 2=useful context, 3=critical/defining) and classify expiration as one of ${MEMORY_EXPIRATIONS.join("|")}.`,

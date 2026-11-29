@@ -68,3 +68,16 @@ export const cleanMemoryFormat = (expiration: boolean, keysField: string): strin
     `MEMORY type=claim speaker="<name as in the transcript>" importance=<1|2|3>${tail} text="<Speaker> says ..." evidence="exact quote from transcript"`,
   ];
 };
+
+export const cleanMemoryRules = (permanent: boolean, keys: boolean, [task, entity, privacy, keysField, keysRule]: readonly string[], scene: readonly string[]): string[] => [
+  task,
+  ...(permanent ? CLEAN_EXPIRATION_RULES : CLEAN_TYPE_RULES),
+  cleanImportanceLine(permanent),
+  entity,
+  privacy,
+  CLAIM_LINE_RULE,
+  "Output additional lines in this exact format:",
+  ...cleanMemoryFormat(permanent, keys ? keysField : ""),
+  ...(keys ? [keysRule] : []),
+  ...scene,
+];
