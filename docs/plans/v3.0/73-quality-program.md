@@ -498,8 +498,8 @@ Owner (2026-11-29): "seguí con G2-B y el lote nocturno". Built by Claude; scrip
   `payloads.jsonl.gz`, `nightly.log`), `<so-lanes>/nightly/trend.json` (per night: commit, green/red, per-row verdict, KPI rates,
   live-suite shares; cap 120), `latest.json`, `latest-digest.md`. `<id>` = local date (time suffix when taken), dry runs `-dry`.
 - Archive: `so-evidence.mts archive --label nightly-<id> --lanes 96 --since <start> --records-only --allow-incomplete --with <night dir>`.
-  New flags: `--records-only` copies only runner logs, record/evidence/batch/bundle/replay/pod json and run headers (no page.jsonl,
-  server.log, tunnel/pod captures, journals; pods only when `--pods` names them); `--with <dir>` adds its .json/.md under `with/`;
+  New flags: `--records-only` copies only row runner logs, record/failure/evidence/batch/bundle/replay json and run headers (no page.jsonl,
+  server.log, tunnel/pod samples, journals, debug-root duplicates; pods only when `--pods` names them); `--with <dir>` adds its .json/.md under `with/`;
   `--since` now also limits the evidence check to batches written since. Commit stays manual (`npm run sessions:archive`).
 - Cleanup: lane 96 stopped (re-seeded next night); GPU-1 server and pod 7 tunnel left running; owner ST settings.json hashed before
   and after (a change is noted, the nightly never writes it).
@@ -511,3 +511,34 @@ Owner (2026-11-29): "seguí con G2-B y el lote nocturno". Built by Claude; scrip
   `C:\dev\so-nightly`, runs its `so-nightly.mts run`; until this branch merges it drives from `C:\dev\so-73-j`), log
   `C:\dev\tools\so-nightly\nightly.log` (rotated at 5 MB). Remove: `Unregister-ScheduledTask -TaskName 'SO nightly batch'`.
 - Tray: Story Orchestrator > Development > "Nightly batch: last digest" opens `C:\dev\so-lanes\nightly\latest-digest.md` (read-only).
+
+### Proof runs (2026-11-29, Claude)
+- Dry run (`run --dry-run`) 18:00Z: not run, owner rule fired (an owner ST chat saved 252 s before; the owner was playing on the
+  box's GPU 0). `--dry-run --skip-owner-check`: box ok (GPU 0 21.4 GB, GPU 1 22.3 GB used), tunnel 18087 ok, pod 7 had lanes 45,
+  72, 78 up (3 > SO_MAX_LLM_LANES 2) -> "would wait 60 min". With `--allow-load`: preflight ok, 10 scenario rows x2 + 1 script row
+  planned, 60 GiB free.
+- Real run, reduced list: `run --list nightly:proof --skip-owner-check --allow-load` 18:01:48-18:38:25Z (owner playing on GPU 0,
+  so the owner rule was skipped by hand; pod 7 also served lanes 45, 72, 78, so `--allow-load`). Build master fa73edebd (webpack
+  only, 73 s), bundle 0f6d87d5 frozen on lane 96; seed ~13 min (fresh copy, pod 7, 13 URLs on 18087, none on 18888/18889/18890,
+  adolion-fresh --resume: installer + 201 sprite folders, 9 stories). Rows: talk retry GREEN x2 (156 s, 178 s); c37 lead owed
+  GREEN then RED (530 s, 302 s; RED = "the lead did not speak after the addressee and the chain did not end on a yield", the
+  shape 71 §C37 already names); live suite time set RED (deltas 4/5, rejected 4/5 below its 0.9 floor: timewindow05 read night
+  for flashback). so-kpi: 13 replies, 23 loud generations, cross-voice trims 7.69 per 100, every other guardrail 0. No previous
+  night, so no regressions. Archive `nightly-2026-11-29`: 30 files (row runner logs, records, evidence, batch json, digest, kpi,
+  results), sha-verified. Lane 96 stopped after; pod 7 and the GPU-1 server left up; owner settings.json unchanged.
+- Found and fixed by the proof (re-derived for this night from the row runner.log, no rerun): `st-lanes run` prefixes every line
+  with a timestamp, so the live-suite JSON and FAIL lines were missed (`withoutStamps`); batch rows' `failures` come back empty for
+  the same reason, so so-nightly reads FAIL lines from each red row's runner.log; results/digest are written before the archive
+  so `with/` holds them; debug-root scenario result/failure duplicates (12.5 MB) and row pod samples left out of `--records-only`.
+
+### Gate record
+- Scripts only, no `src/` change: no remote gate (task rule). `npx tsc -p scripts/debug/tsconfig.json --noEmit` clean.
+  `node --test scripts/debug/lib/nightly.test.mts scripts/debug/lib/evidenceArchive.test.mts scripts/lib/laneWriters.guard.test.mjs
+  scripts/debug/servedDebugDir.test.mts`: all pass (nightly 13, evidenceArchive, lane-writer guard, served debug dir).
+- Owed: the first scheduled night (2026-11-30 03:30) and its comparison with this proof night (different row ids, so all rows
+  "new"); the second night is the first real regression check.
+
+### Unresolved questions
+- Owner: should the owner rule also skip when you play on the box's GPU 0 (today it does: any owner ST chat save in 10 min)?
+- Owner: once W-I moves side passes to GPU 1, nightly and play share that GPU only if you play at 03:30; keep as is?
+- Owner: commit the nightly archives to so-sessions automatically (`npm run sessions:archive` pushes), or keep that manual?

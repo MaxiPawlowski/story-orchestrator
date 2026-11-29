@@ -99,6 +99,8 @@ test('live suite summary parses the final JSON block', () => {
   assert.equal(parsed.ok, true);
   assert.deepEqual(parsed.tiers.facts, { passed: 4, scored: 5, ok: true });
   assert.equal(liveSuiteFromOutput('crashed', 1, null).ok, null);
+  const stamped = output.split('\n').map((line) => (line ? `2026-11-29T18:38:15.822Z ${line}` : line)).join('\r\n');
+  assert.deepEqual(liveSuiteFromOutput(stamped, 1, null).tiers.facts, { passed: 4, scored: 5, ok: true });
 });
 
 test('digest names regressions first and says not run with the reason', () => {
@@ -120,5 +122,5 @@ test('the nightly batch list is valid and every scenario row needs a model lane'
 
 test('records-only archives keep records, never page or server captures', () => {
   for (const name of ['record.json', 'evidence.json', 'runner.log', 'batch.json', 'bundle.json', 'batch-2026-11-29T03-30-00-000Z.json']) assert.ok(RECORD_FILE.test(name), name);
-  for (const name of ['page.jsonl', 'page-summary.json', 'server.log', 'tunnel.json', 'journal.jsonl', 'payloads.jsonl.gz', 'llama-server.0.log']) assert.ok(!RECORD_FILE.test(name), name);
+  for (const name of ['page.jsonl', 'page-summary.json', 'server.log', 'tunnel.json', 'journal.jsonl', 'payloads.jsonl.gz', 'llama-server.0.log', 'pod.json', '2026-11-29T18-36-01-700Z_so-scenario-failure.json']) assert.ok(!RECORD_FILE.test(name), name);
 });

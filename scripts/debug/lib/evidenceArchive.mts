@@ -9,7 +9,7 @@ export const LANE_DEBUG_FILE = /^(?:run-header-.*\.json|journey-.*\.(?:json|md)|
 export const LANE_ROOT_FILES = ['server.log', 'pod.json', 'lease.json'];
 export const NEVER = /(?:^|[\\/])(?:chromium-profile|data|node_modules)(?:[\\/]|$)|secrets|\.env$|session\.json$/i;
 
-export const RECORD_FILE = /^(?:(?:record|evidence|batch|bundle|replay|failure|pod)\.json|runner\.log|batch-.*\.json|.*so-scenario-(?:result|failure)\.json|run-header-.*\.json)$/;
+export const RECORD_FILE = /^(?:(?:record|evidence|batch|bundle|replay|failure)\.json|runner\.log|batch-.*\.json|run-header-.*\.json)$/;
 export const EXTRA_FILE = /\.(?:json|md)$/;
 
 export interface ArchiveItem { from: string; to: string; bytes: number }

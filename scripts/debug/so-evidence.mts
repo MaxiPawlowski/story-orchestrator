@@ -26,8 +26,8 @@ commits and pushes the private repo. Nothing here is ever written into the publi
                  (path, bytes, sha256 per file). Never copies data/, chromium-profile, secrets or session.json.
                  Refuses when the check fails (unless --allow-incomplete) or the destination is not both inside the
                  so-sessions work tree and ignored by the public repo. --since also limits the check to batches written since.
-                 --records-only (v3.0 73 W-J): only runner logs, records, evidence/batch/bundle json and run headers; no page
-                 captures, journals, server logs or pod files (pods only when --pods names them). --with <dir> adds that
+                 --records-only (v3.0 73 W-J): only row runner logs and record/failure/evidence/batch/bundle json, run headers; no page
+                 captures, journals, server logs, pod samples or debug-root duplicates (pods only when --pods names them). --with <dir> adds that
                  dir's .json/.md files under with/ (the nightly digest and results)
   verify <dir>   re-hash an archive against its ARCHIVE.json`;
 

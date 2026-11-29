@@ -143,7 +143,10 @@ export function newestMtime(dirs: string[], depth = 2): number | null {
   return newest;
 }
 
-export function liveSuiteFromOutput(output: string, code: number, dir: string | null): LiveSuiteResult {
+export const withoutStamps = (output: string) => output.replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z /gm, '');
+
+export function liveSuiteFromOutput(raw: string, code: number, dir: string | null): LiveSuiteResult {
+  const output = `\n${withoutStamps(raw).replace(/\r\n/g, '\n')}`;
   const start = output.lastIndexOf('\n{\n');
   let parsed: Record<string, any> | null = null;
   if (start >= 0) {

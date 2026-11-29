@@ -12,7 +12,7 @@ import { killTree } from './lib/childTree.mts';
 import { laneIssue, lanePorts } from './lib/laneRange.mts';
 import { podTunnelPort, retargetPodUrls, retargetProfiles } from './lib/lanePods.mts';
 import { kpiJumps, type KpiReport } from './lib/guardrailKpi.mts';
-import { appendTrend, compareNights, foldRows, liveSuiteFromOutput, newestMtime, NIGHTLY_SCHEMA, nightId, ownerPlaying, previousNight, renderDigest, type NightlyListRow, type NightlyResults, type RunRow, type Trend } from './lib/nightly.mts';
+import { appendTrend, compareNights, foldRows, liveSuiteFromOutput, newestMtime, withoutStamps, NIGHTLY_SCHEMA, nightId, ownerPlaying, previousNight, renderDigest, type NightlyListRow, type NightlyResults, type RunRow, type Trend } from './lib/nightly.mts';
 import { ackPaths, readAck } from './lib/sessionTails.mts';
 
 const { appendFile, mkdir, rm, writeFile, createWriteStream } = laneFs;
@@ -175,6 +175,12 @@ async function stopTails(dir: string, pids: Record<string, number>) {
     await sleep(1000);
   }
   for (const pid of Object.values(pids)) if (pid) await killTree(pid);
+  for (const file of ['journal.jsonl', 'payloads.jsonl']) for (const ack of Object.values(ackPaths(resolve(dir, file)))) await rm(ack, { force: true });
+}
+
+function runnerFailures(status: string, dir: string | null): string[] {
+  if (status === 'GREEN' || !dir || !existsSync(resolve(dir, 'runner.log'))) return [];
+  return withoutStamps(readFileSync(resolve(dir, 'runner.log'), 'utf-8')).split(/\r?\n/).filter((line) => /\bFAIL\b/.test(line) && !/"failed"/.test(line)).slice(0, 3).map((line) => line.trim().slice(0, 200));
 }
 
 async function gzipFile(path: string) {
@@ -343,7 +349,7 @@ async function run() {
         for (const summary of summaries) {
           for (const row of summary.results ?? []) {
             const match = scenarioRows.find((candidate) => resolve(scenarioPath(candidate)) === resolve(row.item));
-            runs.push({ id: match?.id ?? String(row.item), run: Number(row.run), status: String(row.status), ms: Number(row.ms ?? 0), failures: row.failures ?? [], dir: row.evidence?.dir ?? null });
+            runs.push({ id: match?.id ?? String(row.item), run: Number(row.run), status: String(row.status), ms: Number(row.ms ?? 0), failures: row.failures?.length ? row.failures : runnerFailures(row.status, row.evidence?.dir ?? null), dir: row.evidence?.dir ?? null });
           }
         }
       }
@@ -353,7 +359,7 @@ async function run() {
         const began = Date.now();
         const out = await lanes(['run', String(lane), '--', ...script], { timeoutMs: 90 * 60_000 });
         const rowDir = out.output.match(/^evidence: (\S+)/m)?.[1] ?? null;
-        runs.push({ id: row.id, run: 1, status: out.code === 0 ? 'GREEN' : 'RED', ms: Date.now() - began, failures: out.output.split(/\r?\n/).filter((line) => /^(?:FAIL|NOT GREEN|ERROR)/.test(line)).slice(0, 6), dir: rowDir });
+        runs.push({ id: row.id, run: 1, status: out.code === 0 ? 'GREEN' : 'RED', ms: Date.now() - began, failures: withoutStamps(out.output).split(/\r?\n/).filter((line) => /^(?:FAIL|NOT GREEN|ERROR)/.test(line)).slice(0, 6), dir: rowDir });
         if (/so-live-suite/.test(row.target)) results.liveSuite = liveSuiteFromOutput(out.output, out.code, rowDir);
       }
     } finally {
@@ -380,6 +386,8 @@ async function run() {
     results.comparison = compareNights(results, previous, kpiFlags);
 
     if (!args.includes('--no-archive')) {
+      await writeFile(resolve(dir, 'results.json'), JSON.stringify(results, null, 2), 'utf-8');
+      await writeFile(resolve(dir, 'digest.md'), renderDigest(results), 'utf-8');
       const label = `nightly-${id}`;
       const archive = await node([resolve(SELF, 'scripts/debug/so-evidence.mts'), 'archive', '--label', label, '--lanes', String(lane), '--since', results.startedAt, '--records-only', '--allow-incomplete', '--with', dir], { log: logPath });
       results.archive = archive.code === 0 ? `${label} (so-sessions evidence/phase-c/${label}; commit with npm run sessions:archive)` : `archive failed (exit ${archive.code}): ${archive.output.trim().split(/\r?\n/).at(-1)}`;
