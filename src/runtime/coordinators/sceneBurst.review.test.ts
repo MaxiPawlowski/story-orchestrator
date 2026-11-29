@@ -55,6 +55,7 @@ function harness() {
     status: async () => ({ configured: true }),
     record: (record) => ring.push(record),
     context: () => ({ boundary: 1, messageId: lastMessageId }),
+    lanes: () => false,
   });
   let lastMessageId = 61;
   let text = "We keep to the ridge road, eyes on the tower.";
