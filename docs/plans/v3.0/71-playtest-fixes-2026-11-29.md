@@ -232,3 +232,35 @@ Asked by: owner/Claude playtest report 2026-11-29. Built by: Claude.
   test:replay, typecheck, typecheck:test, lint, test:release, debug:typecheck, test 12479 passed / 30 skipped, test-storybook:ci
   1215 passed). SKIPPED: test:debug, test:plugin (owner rule: no gates on the PC; no files of theirs changed).
 - Live real-model gate: not run (no lane or GPU use while the owner plays). C19 is a default only; C20 changed no code.
+
+## C6/C20 offset-0 header trim (branch `v3.0-pt-xvoice`, Claude 2026-11-29; owner authorised despite the freeze)
+
+### Change
+- `talk/crossVoice.ts` `trimCrossVoice`: when the first foreign header line is at the start of the reply (nothing visible
+  before it), only that block is removed: the header line plus any following lines that are blank or start with a quote
+  (the member's spoken lines). The block ends at the first narration line or the speaker's own header. The rest is kept,
+  cut again at a later foreign header (the old tail rule); if fewer than 40 visible characters remain, the reply is kept as
+  written and journaled, as before. A header after visible text keeps the old tail cut. Result carries `cut: "lead"|"tail"`.
+- `runtime/crossVoicePass.ts`: journal summary for a lead cut `A reply opened with another character's lines; only that part
+  was removed` (`CROSS_VOICE_LEAD_TRIMMED`). Same switch `talk.crossVoiceTrim`, same write path, thinking untouched.
+- Copy: `settingsCopy.ts`, `mechanicsFeatures.ts`; `npm run docs:settings` regenerated the settings reference and guide bundle.
+- Tests (synthetic names): `talk/crossVoice.test.ts` (lead block dropped with 1 newline, blank line, bold header plus a quoted
+  continuation line; own header kept; later foreign header cut; too little left, all-dialogue rest and a second foreign
+  header left alone); `runtime/crossVoicePass.test.ts` C20 shape now trimmed to the narration (was pinned as kept).
+- Prose attribution (`"...," Name said`, the C6 round-1 shape) stays readout only (plan 42 G1); not changed.
+
+### Speaker direction finding (report only)
+- The narrator is not told who speaks next this round, and cannot be cheaply: talk control decides one voice at a time, after
+  each reply (`runtime/talkControl.ts`; in C6 the next member was drafted by `mention` of the narrator's own reply). The only
+  forward guess is `talk/nextSpeakers.ts` `likelyNextSpeakers` (used for inner-beat prefetch), not a decision.
+- The existing directive is `NARRATOR_SELF_VOICED` (`memory/innerRender.ts`), listing every enabled member as self-voiced; it
+  was in the C6 and C20 requests and the model ignored it. A one-line "X speaks next" addition has no decided value to name, so
+  nothing added. Candidate after the freeze (owner's call, rating row): name the likely-next members in the lead's block.
+
+### Gate record
+- Local (owner-allowed, quick): `npx tsc --noEmit` clean, `npx tsc -p tsconfig.test.json` clean, eslint on the 4 changed src
+  files clean. No jest on the PC.
+- Vast: NOT RUN. `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-pt-xvoice --remote-only
+  -- --skip=test:debug,test:plugin` failed before sending: `ssh: connect to host ssh5.vast.ai port 27628: Connection refused`,
+  still refused after ~10 min of retries (2026-11-29). Gates NOT green; rerun the same command when the box is back, before merge.
+- Live real-model gate: not run (owner's session; no lane or GPU use).
