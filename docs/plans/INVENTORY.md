@@ -1179,6 +1179,8 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 73/W-J G10 nightly real-model batch (`so-nightly.mts` + `test/batches/nightly.json`, scheduled task "SO nightly batch" 03:30, lane 96 on pod 7, digest/trend in `<so-lanes>/nightly/`, `so-evidence archive --records-only --with`, tray entry): BUILT — branch v3.0-73-j, unmerged; proof run 2026-11-29 (talk retry 2/2, c37 1/2, live suite time RED below floor; 73 §W-J); first scheduled night 2026-11-30 owed
 - 73-quality-program: PARTIAL — W-F on branch v3.0-73-f, unmerged
   - 73/W-F G4 prompt composition telemetry (st-payload `composition` + `reply` rows, served token counts, `so-kpi` composition section with block share, growth, term-overlap precision estimate v1) + context recall suite `so-needles.mts` (so-needles/1, floors NF1-NF4 predeclared): BUILT — branch v3.0-73-f, scripts only; judge-based attribution not built (candidate); distractor arm not run
+- 73-quality-program: PARTIAL — W-G on branch v3.0-73-g, unmerged
+  - 73/W-G G5 ablation harness `so-ablate.mts` (feature on vs off from the same chat point and seed, kpi deltas, blind Sol pack, predeclared rule wins/N >= 0.55 over >= 20 pairs): BUILT — branch v3.0-73-g; first run (inner, living, scene x 20 cells) 50/80 runs at handover, rating + verdict owed; `--lead` runs for boundary-time features owed; transcript `materialize` not exercised live
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56

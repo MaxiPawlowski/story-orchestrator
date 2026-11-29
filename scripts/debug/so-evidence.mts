@@ -21,6 +21,8 @@ commits and pushes the private repo. Nothing here is ever written into the publi
                  every pod: the teardown check. Exit 1 on any INCOMPLETE row or unreleased pod
   archive --label <name> [--lanes 1,2] [--pods 0] [--since <iso>] [--dry-run] [--allow-incomplete] [--records-only] [--with <dir>]
                  copy lanes' debug/{batch,runs,b1,payload,screenshots}, run headers, journey records, journals,
+  archive --label <name> [--lanes 1,2] [--pods 0] [--since <iso>] [--dry-run] [--allow-incomplete]
+                 copy lanes' debug/{batch,runs,b1,payload,screenshots,ablate}, run headers, journey records, journals,
                  tails (*.jsonl), scenario results, server.log, pod.json, adolion-fresh reports, the batch
                  summaries and every pods/<k>/ file into <so-sessions>/evidence/phase-c/<label>/ with ARCHIVE.json
                  (path, bytes, sha256 per file). Never copies data/, chromium-profile, secrets or session.json.

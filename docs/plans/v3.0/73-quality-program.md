@@ -617,3 +617,54 @@ Branch `v3.0-73-f` (worktree `C:\dev\so-73-f`), 2026-11-29, Claude. Scripts only
 - Live: nomodel-1 complete (above); model-1 running; resume or re-probe with
   `st-lanes.mts run 78 -- scripts/debug/so-needles.mts probe --run <dir> --corpus <lab dir>` (skips probes already recorded),
   then `so-needles.mts score`, then `so-evidence.mts archive --label w-f-needles`.
+## W-G ablation harness
+Branch `v3.0-73-g` (worktree `C:\dev\so-73-g`), 2026-11-29, Claude. Scripts only, nothing under `src/`.
+- `node scripts/debug/so-ablate.mts plan|run|restore|materialize|kpi|pack|rate|score --out <dir>` (pure parts in
+  `scripts/debug/lib/ablation.mts`). Out dir holds chat text: `<lane>/debug/ablate/<label>` (`so-evidence archive` now copies
+  `debug/ablate`).
+- Input: a recorded chat on a lane (the lane copy's `group chats/<id>.jsonl`) or a fixture transcript (`materialize` posts it into
+  a new chat of the open group, no generation; not exercised live yet).
+- Points: the newest N player lines answered by a member. A cell = point x seed. Each cell runs arm `on` (every switch as
+  found, shared by all features) and one `off:<feature>` arm per feature; arm order rotates cell by cell (interleaved).
+- Each run: cut the chat back to the point's player line (`deleteMessage` tail cut, the product's rollback path), wait for the
+  scheduler, write the arm's switches (settings delta + runtime refreshers + `saveSettingsNow`, read back), set ST's text
+  completion seed (llama.cpp honours it), `/trigger await=true` the member who answered in the recording, wait for the
+  scheduler to drain again (background cost attributed to the run), then keep the reply, the session-journal rows since the
+  run started and every captured request (`st-payload` capture; prompt tokens via the server's `/tokenize`, `/apply-template`
+  for chat bodies). `--lead k` replays k earlier recorded player lines (compact send + trigger) so boundary-time features get turns.
+- Before the first run: chat rows (`/api/chats/group/get`), the stored settings object and the seed go to `backup.json`;
+  images and sprites are switched off. At the end (also on failure) the chat is saved back whole (`/api/chats/group/save`,
+  `reloadCurrentChat`), the stored settings object is put back and the seed restored: `cleanup.json`.
+- `kpi`: per arm reply ms, settle ms, judge calls/fallbacks/p50, side model calls and their ms per run, prompt tokens (loud,
+  side), guardrail rates through `guardrailKpis` (W-B); per feature the paired median (on - off) over cells and how many pairs
+  had a different final prompt.
+- `pack`/`rate`/`score`: blind A/B pairs (on vs off of one feature, same cell; features mixed, A/B by seeded draw, key sealed
+  apart; byte-identical continuations are ties and never sent), Sol `openai/gpt-6.2-sol` through opencode with tools off
+  (`refuseModel` refuses `-fast` and DeepSeek; prompt and system say "do not spawn sub-agents"), score unseals and applies the rule.
+- Known limits: the switch flips right before the reply, so state the feature made before the cut stays (a one-reply window
+  measures its request-time effect; boundary-time features need `--lead`); the model server is shared with lane 72, so latency
+  carries its load (arm rotation spreads it evenly, it does not remove it); seeds fix sampling, not batching noise.
+### Decision rule (predeclared 2026-11-29, committed in 872ce5475 before the first run; `DECISION_RULE`, sha in plan.json)
+Per feature, over N rated pairs (byte-identical replies count as ties): SHOWS VALUE when N >= 20 and wins/N >= 0.55 (win = Sol
+prefers the feature-on reply); SHOWS A LOSS when N >= 20 and losses/N >= 0.55; otherwise NO MEASURED VALUE (N >= 20) or
+INSUFFICIENT (N < 20). Latency/cost deltas are reported and decide nothing. A feature whose effect lands after the measured
+reply is reported as cost only unless the run gave it lead turns. `score` refuses when the rule differs from the plan's.
+### First run (in progress at handover, 2026-11-29)
+- Lane 45 (adolion-fresh copy, retargeted to pod 7 = GPU-1 Artemis at 127.0.0.1:18087, bundle frozen 94fbc26f, judge lanes 2,
+  images/sprites off), its recorded group chat (30 player lines, 42 replies). Plan `w-g-1`: features inner, living, scene;
+  10 points x seeds 1,2 = 20 cells, 80 runs (one shared `on` per cell), lead 0. ~3.3 min per run (settle dominates).
+  Evidence `C:\dev\so-lanes\45\debug\ablate\w-g-1` (private).
+- Interim kpi at 50/80 runs, 0 failed (counts only; paired median on - off over 12-13 cells; not a verdict):
+  - inner: reply -2.9 s, settle +2.5 s, side prompt tokens +1801, judge calls +1; final prompt differed in 11/13 pairs.
+  - living: reply -11.0 s, settle -9.3 s, side tokens -5513; prompt differed 12/12 (reply latency here is noise from the
+    shared server, lane 72 ran beside it).
+  - scene: reply ~0, settle +29.7 s, side tokens +5271, judge +2, model calls +1; prompt differed 9/12.
+- Owed: the remaining 30 runs (resume: `st-lanes.mts run 45 -- <worktree>/scripts/debug/so-ablate.mts run --out <dir>
+  --tokenize-url http://127.0.0.1:18087`; cleanup restores chat + settings at the end, `cleanup.json`), then `kpi`, `pack`,
+  `rate` (Sol), `score`; results and decisions go here. Rating pipeline verified on a 1-pair scratch pack (Sol answered, parsed).
+  Then `so-evidence.mts archive --label w-g-ablate --lanes 45 --pods 7`. Scene/curator value needs `--lead` runs.
+- Scripts only, no `src/` change, so no remote `npm run gates`.
+- `npx tsc -p scripts/debug/tsconfig.json --noEmit`: clean.
+- `node --test scripts/debug/lib/ablation.test.mts` 9 pass 0 fail; `node --test scripts/debug/lib/evidenceArchive.test.mts` 5 pass 0 fail.
+- Live: 1-run smoke on lane 45 green (reply, journal, payload tokens, chat + settings restore verified `cleanup.json ok`);
+  full run 50/80 ok so far.
