@@ -308,6 +308,25 @@ the lore-name scan live in lazy chunks).
 - j5-group-direction x2 (R2), the TTFT 10-turn model-lane row on the plain server with `/slots` on (R4, also R1 path wait),
   replayed decisions on a fresh session of the T2 charter with `so-sidepass-cost.mts` before/after (R1-R5).
 
+### GPU rows resume note 2026-11-29 ~00:20Z (interrupted by the owner's PC restart)
+
+- Branch rebased on master 1ec77c14a (clean; guide pages regenerated, bfef05b67); bundle df91f07b frozen on the lanes.
+- Box 62882574 (up since 23:51Z for this work): tmux `p38a` = GPU 0, 1 slot, port 18280, `--no-slots`, log /tmp/p38a.log;
+  `p38b` = GPU 1, `--parallel 2 --kv-unified`, slots endpoint on (owner OK), port 18281, log /tmp/p38b.log. **Left running.**
+  VRAM measured at load: 1 slot 21,393 MiB, 2 slots 22,014 MiB: **R4 costs +621 MiB**.
+- Lanes (SO_LANES_ROOT=D:/so-vast-lanes): 93 = control (sidePass all off) on pod 5 (18085 -> 18280), 94 = arm (all on) on pod 6
+  (18086 -> 18281); offline seeds with the firewall (server plugins on, so the judge plugin answers; 8188 and 18888 blocked, seen in
+  server.log), judge enabled, `--judge-lanes 2`, images/sprites off. Drivers `D:/so-vast-lanes/p38/laneA.sh|laneB.sh`, log rows.log.
+- Interrupted mid-row `v30-38-ttft` (new scenario, 10 turns; partial, not a verdict): control firstTokenMs 4901, 4342, 4583, 7719,
+  6330 (5 turns); arm 4565, 4840, 4532, 5398 (4 turns). Not counted; rerun whole.
+- Stopped cleanly: drivers killed (taskkill /T), lanes 93/94 stopped, pods 5/6 released (exit 0). Not yet run: forced-pick x2 arms
+  (R1 forced-lost), j5-group-direction x2 (R2), R3 presence/unused from the ttft journals, payload goldens (owner rule 2026-11-29: no
+  lane batches on the PC unless unavoidable; goldens dropped for now, owed), so-evidence archive.
+- Resume: `export SO_LANES_ROOT=D:/so-vast-lanes MSYS_NO_PATHCONV=1 SO_DETACHED_RUN=1`; `node scripts/debug/so-pod.mts up 5` and
+  `up 6` (background); `node scripts/debug/st-lanes.mts start 93 94 --judge-lanes 2`; check PONG + judge status; then
+  `nohup bash D:/so-vast-lanes/p38/laneA.sh` and `laneB.sh` (they re-freeze the bundle per row). After: pull/release pods 5/6,
+  `so-evidence.mts archive --label p38-gpu`, keep the instance running.
+
 ## Unresolved questions
 
 - H6 `generation-body-rewriter`: detect TavernOS by folder only, or also probe `window.fetch !== nativeFetch`? Default
