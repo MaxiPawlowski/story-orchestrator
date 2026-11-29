@@ -615,6 +615,26 @@ Branch `v3.0-73-f` (worktree `C:\dev\so-73-f`), 2026-11-29, Claude. Scripts only
   (ledger 0/39, scene history 0/39, story so far 0/37, short term 0/18, epistemic 0/26). Reading: while the planted lines are still
   in the visible history, almost nothing a memory block adds is named by the reply in terms the history does not already hold; the
   memory arm of the suite is the test of the blocks' value. Retrieval/answer recall for the model lane: OWED.
+  replay 60/60 turns 16:38-19:55 UTC (real narrator replies, real reads; ~2.5-3.8 min a turn on the shared GPU-1 server); the
+  first `run` hit its 3.9 h timeout after 7 window probes, `so-needles.mts probe` resumed 20:32-21:54 (skipped the 7 recorded).
+  - window arm: retrieval 12/12 (1.0; 9 through the visible planted line, 3 also in a memory block), answer 12/12 (1.0).
+  - memory arm (all but the last 16 messages hidden): retrieval 5/12 (0.417), answer 6/12 (0.5); where = blocks 5, none 7;
+    stale blocks 0. Needle-holding blocks: scene history 3, session details 3, story so far 1 (a needle can sit in two).
+    **Memory - established facts held none of the 12 needles** in either arm. One memory-arm answer named its needle with
+    no block holding it (a guess or a paraphrase outside the term list; counted as answer, not retrieval).
+  - floors: NF1 pass (1.0), **NF2 MISS (0.417 < 0.67)**, NF3 pass (0.5 >= 0.5, at the floor), NF4 pass (1.0). Recorded, not retuned.
+  - composition over all 84 loud generations (served llama.cpp tokenizer, 0 estimates): mean prompt 13,091 tokens, first third
+    6,527 -> last third 15,817; rest (history, cards, system, instruct) 90.8% of tokens (+8,488 first -> last third); guidance 280
+    (2.1%), facts 295 (2.0%, 104 -> 392), scene history 175 (1.3%, 96 -> 261), story so far 177 (1.3%, 87 -> 277), ledger 147
+    (1.1%), short term 136 (0.7%), session details 156 (in 18), epistemic 46. Precision estimate v1: guidance 7/84 (0.083), facts
+    2/74 (0.027), every other story block 0 (scene history 0/82, story so far 0/80, ledger 0/81, short term 0/57).
+  - Reading: the story's memory blocks together are ~8% of the prompt and grow ~3x over 60 turns, but with the planted lines
+    hidden they bring back 5 of 12 planted facts, and the facts tier none; the replies name block-only terms almost never.
+    The retrieval gap (NF2) is the lead for G4 follow-up: why the read did not file these needles as facts (the needle
+    facts are player-stated details: a sum, a password, a sign, a name).
+  - One run, n = 12 needles (steps of 0.083), one route; a second run is owed before treating NF2 as settled.
+
+### Gate record
 - Scripts only, no `src/` change, so no remote `npm run gates` (`test:debug` is skipped on the box anyway).
 - `npx tsc -p scripts/debug/tsconfig.json --noEmit` (the `debug:typecheck` step): clean.
 - `node --test`: `lib/promptComposition.test.mts` 6 pass, `lib/needles.test.mts` 6 pass, `st-payload.test.mts` 22 pass (new
@@ -713,3 +733,6 @@ reply is reported as cost only unless the run gave it lead turns. `score` refuse
   errors arrive as a stdout `error` event that `opencodeText` drops (seen as "no JSON object (exit 1)").
 ### Gate record
 - Live: lane 45, 80/80 runs ok, `cleanup.json` ok; Sol 60/60 rated; `score` run against the plan's rule sha 6b524f4d.
+- Live: nomodel-1 and model-1 complete (above). Evidence: run dirs in so-sessions `evidence/needles/{nomodel-1,model-1}`,
+  lane evidence `so-evidence.mts archive --label w-f-needles --lanes 77,78` -> `evidence/phase-c/w-f-needles` (140 files, 0
+  problems; `npm run sessions:archive` not run here). Lanes 77 and 78 stopped.
