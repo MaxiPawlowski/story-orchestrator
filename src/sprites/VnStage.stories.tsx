@@ -77,8 +77,10 @@ export const FiveActorsFitBesideTheRightPanel: Story = {
   decorators: [(Render) => <><div id="right-nav-panel" data-so="fake-right-panel"
     style={{ position: "fixed", top: 0, right: 0, width: "30%", height: "100%", background: "var(--SmartThemeBlurTintColor, #222)", zIndex: 5 }} /><Render /></>],
   play: async ({ canvasElement }) => {
-    const panel = canvasElement.ownerDocument.getElementById("right-nav-panel")!.getBoundingClientRect();
-    const root = canvasElement.querySelector<HTMLElement>("#so-vn-stage")!;
+    const fake = canvasElement.ownerDocument.getElementById("right-nav-panel");
+    const root = canvasElement.querySelector<HTMLElement>("#so-vn-stage");
+    if (!fake || !root) throw new Error("The stage or the fake panel did not render.");
+    const panel = fake.getBoundingClientRect();
     await waitFor(() => expect(root.getBoundingClientRect().right).toBeLessThanOrEqual(panel.left + 1));
     const sprites = [...canvasElement.querySelectorAll<HTMLElement>(".so-sprite")];
     await expect(sprites).toHaveLength(5);
@@ -87,7 +89,8 @@ export const FiveActorsFitBesideTheRightPanel: Story = {
       await expect(box.left).toBeGreaterThanOrEqual(0);
       await expect(box.right).toBeLessThanOrEqual(panel.left + 1);
     }
-    const speaking = sprites.find((sprite) => sprite.dataset.name === "Warden")!;
+    const speaking = sprites.find((sprite) => sprite.dataset.name === "Warden");
+    if (!speaking) throw new Error("The speaking actor did not render.");
     await expect(speaking).toHaveClass("so-speaking");
     await expect(speaking.style.zIndex).toBe("3");
     const others = sprites.filter((sprite) => sprite !== speaking).map((sprite) => parseFloat(sprite.style.width));
