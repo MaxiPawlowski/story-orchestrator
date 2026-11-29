@@ -81,6 +81,14 @@ describe("narrowByMention", () => {
     expect(narrowByMention(candidates, "Finn and Mara, both of you!")).toHaveLength(2);
   });
 
+  it("playtest C43: a member spoken of ('X's right', 'X is', 'X was') is not addressed; the one spoken to still is", () => {
+    expect(narrowByMention(candidates, "Finn's right, we can't stay. Is there a way down?")).toEqual([]);
+    expect(narrowByMention(candidates, "Mara is hurt. Finn, help her!")).toEqual([candidate("sage", "Elder Finn")]);
+    expect(narrowByMention(candidates, "Mara was right about the wall.")).toEqual([]);
+    expect(narrowByMention(candidates, "Thanks, Finn's help saved us, Mara.")).toEqual([candidate("guard", "Captain Mara")]);
+    expect(narrowByMention(candidates, "Finn, is the bridge safe?")).toEqual([candidate("sage", "Elder Finn")]);
+  });
+
   it("returns empty when nobody is mentioned", () => {
     expect(narrowByMention(candidates, "The wind howls outside.")).toEqual([]);
   });

@@ -65,8 +65,12 @@ const escapeWord = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 export const excluded = (clause: string, at: number, length: number): boolean =>
   EXCLUDED_BEFORE.test(clause.slice(0, at)) || EXCLUDED_AFTER.test(clause.slice(at + length));
 
+const SPOKEN_OF = /^(?:'s(?![\p{L}])|\s+(?:is|was)(?![\p{L}]))/u;
+
+const spokenOf = (clause: string, at: number, length: number): boolean => SPOKEN_OF.test(clause.slice(at + length));
+
 const addressedIn = (clause: string, word: string): boolean =>
-  [...clause.matchAll(new RegExp(`\\b${escapeWord(word)}\\b`, "g"))].some((match) => !excluded(clause, match.index ?? 0, word.length));
+  [...clause.matchAll(new RegExp(`\\b${escapeWord(word)}\\b`, "g"))].some((match) => !excluded(clause, match.index ?? 0, word.length) && !spokenOf(clause, match.index ?? 0, word.length));
 
 const clausesOf = (text: string): string[] => text.toLowerCase().replace(/\u2019/g, "'").split(/[.!?;:\n]+/);
 
