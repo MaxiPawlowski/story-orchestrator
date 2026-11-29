@@ -71,7 +71,7 @@ export async function replayRecordedCmd(ctx: ModesContext) {
   const sessionOf = sessionCache(ctx);
   const template = ctx.template([...new Set(set.windows.map((window) => window.session))].map(sessionOf));
   if (!template) throw new Error('no wire template');
-  const meta = { mode: 'recorded-windows', arm: arm.id, parse: arm.parse, endpoint, head: ctx.treeId(), ...plan, items: windows.map((window) => window.item), reads, startedAt: new Date().toISOString(), done: 0, skipped: 0, errors: [] as Array<{ read: string; error: string }> };
+  const meta = { mode: 'recorded-windows', arm: arm.id, parse: arm.parse, endpoint, head: ctx.treeId(), ...plan, items: windows.map((window) => window.item), reads, startedAt: new Date().toISOString(), done: 0, skipped: 0, lengthCut: 0, finishes: {} as Record<string, Record<string, string>>, errors: [] as Array<{ read: string; error: string }> };
   for (const read of reads) {
     const key = readKey(read);
     const answer = join(runDir, `${key}.response.txt`);
@@ -88,6 +88,8 @@ export async function replayRecordedCmd(ctx: ModesContext) {
       result.passes.forEach((pass) => { writeFileSync(join(runDir, `${key}.${pass.pass}.prompt.txt`), pass.prompt); writeFileSync(join(runDir, `${key}.${pass.pass}.response.txt`), pass.response); });
       writeFileSync(answer, result.answer);
       meta.done += 1;
+      meta.finishes[key] = Object.fromEntries(result.passes.map((pass) => [pass.pass, pass.finish]));
+      if (result.passes.some((pass) => pass.finish === 'length')) meta.lengthCut += 1;
     } catch (error) {
       meta.errors.push({ read: key, error: error instanceof Error ? error.message : String(error) });
     }

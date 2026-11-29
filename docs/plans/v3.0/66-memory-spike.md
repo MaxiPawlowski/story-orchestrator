@@ -1413,3 +1413,143 @@ labels violated by majority of 3 (K3a: single run). "Unresolved" = a `character=
   on a real miss (no plan 24 matrix row for the new feature `row-audience`; row added in `713806e87`).
 - Live gate: not run (no ST lane or model in this task); `memory.rowAudience` changes what reaches each member's prompt, so a lane
   run with a group and a tagged row is owed before merge.
+## Instrument fix (2026-11-28, branch `v3.0-66-instr-fix` from master `5adbe809e`, CPU and TypeSafe only)
+
+Owed by the instrument audit (fixes 1-3 of "Fix before the next GPU stage"). No GPU, no ST, no Sol call (the truth is the audit's
+existing Sol verdicts). Counts only here; every pair and verdict is private (so-sessions `evidence/memory-eval/instr-fix/`).
+
+### Procedure and floors (written 2026-11-28 before any validation or rescore output)
+
+1. **Window-start context** (`memoryReplayProduct.mts` `windowInputsFor`, default `context: 'start'`; `'end'` keeps the stage 0-2
+   inputs for comparison). Store, arcs, canon facts, held knowledge, promises, ledger names and engine state are taken at
+   `windowStartAt` = just before the first recorded read whose window reached `window.from` (never later than the old end time),
+   and every row, arc, knowledge row and promise sourced at or after `window.from` is dropped as well (`rebuildInputs` option
+   `sourcedBefore`; default Infinity, so `readInputsFor` and parity are unchanged). Check: `window-context` counts labels a context
+   line states (canon `Fact(n)`, STORED MEMORIES `[m]`, open arcs) and those whose matching line is a row sourced inside the window.
+   **Pass: 0 labels stated by an in-window context line under `start`** (the audit counted 78 under `end`; the tool must reproduce a
+   comparable count under `end`, else the check itself is wrong). `selftest` gets `windowEndLeaks` (old inputs carry an in-window row
+   and a later write) and `windowStartClean` (new inputs carry neither). `parity` must stay 10/10 prompts, wire byte-exact.
+2. **Semantic scorer** (`lib/memoryEvalSemantic*.mts`, TypeSafe `jev-latest`). Per answer and tier one request: the answer's notes
+   (facts tier = facts-tier rows; any tier = every asserted, non-rejected row) as state, one noul per labelled fact of that window
+   asking the audit's Sol question ("does any note state this fact; any wording; topical, partial, negated or reversed = no").
+   - Truth: the audit's Sol verdicts, check 1 (60 label x run pairs) and item 7 (160), deduplicated by label x run. any-tier truth =
+     Sol "states"; facts-tier truth = Sol "states" and a cited line is a facts-tier row. Split by label (sha256 of `66-instr-fix|label`,
+     parity): dev / held-out, so both arms of a label fall on one side.
+   - Threshold (dev only): from {0.3, 0.4, 0.5, 0.6, 0.7, 0.8}, among thresholds with false accept <= 0.10 on both tiers, the one with
+     the highest summed recall (any + facts); ties to the higher threshold. None qualifies = the scorer is not used. Fixed, then held-out
+     is scored once; no rewording after the dev run (a rewording needs a new split).
+   - **Floor (held-out, both tiers): recall vs Sol >= 0.85, false accept <= 0.10, recall >= the needle matcher's held-out recall +
+     0.10, per-arm recall gap (control vs K4a) <= 0.20; under 20 Sol positives in a tier = no verdict.**
+   - Pass: the semantic scorer is the verdict scorer for the recall lines (headline, any tier, sessionPromoted); the needle matcher
+     stays as the lower bound beside it. Negatives (claim, secret, mood, transient) stay on the matcher: the audit measured the matcher
+     only on facts, so the scorer is not validated for them. Fail: the matcher stays the verdict scorer and the scorer is reported only.
+   - Reported, no verdict: a lenient needle matcher (every needle a prefix; and a cross-row variant where needle groups may sit in
+     different rows of one answer) against the same truth.
+3. **Finish reason**: `replay` and `replay-recorded` write `finishes` (item -> pass -> `stop`|`length`) and `lengthCut` to `run.json`.
+   Not built: re-asking a length-cut read as the product does (reported per run instead; a run with lengthCut > 2% of items is flagged).
+4. **Rescore of stage 2 (offline, no GPU).** The window-start fix changes prompts, so existing answers cannot be re-run; the rescore
+   applies what can be applied offline: (a) the matcher as run (reproduces the record), (b) the matcher without the audit's 78 leaked
+   labels, (c) the semantic scorer (if it passes) as run, (d) semantic without the 78. Comparisons: K4a vs control g1, K3a vs control g0,
+   R-perm (control `--perm` vs control) g0 and g1; per-label majority of 3 (K3a: 2), paired window bootstrap, sign test (`pairedDiff`).
+   A recall line *flips* when a corrected point estimate (and, for the headline, the CI lower bound) crosses its §8.3 floor on the
+   other side from the record; a verdict flips only if every failing line of that arm then passes (negative-label lines are matcher
+   lines and do not change here).
+
+### Semantic scorer v1: FAIL (held-out), and the v2 procedure (written before any v2 or fresh-truth output)
+
+- v1 (question as in step 2; truth 213 label x run pairs, 122 labels, dev 108 / held 105; 230 TypeSafe calls, 36 s): dev rule picked
+  0.3 (false accept 0.02 / 0). **Held-out: recall any tier 0.377, facts tier 0.343** (floor 0.85), false accept 0 / 0, arm recall gap
+  0.22 / 0.27 (> 0.20); needle matcher on the same held pairs 0.739 / 0.686. FAIL on every recall line. Cause found on reading the
+  prompts after the run: v1 told Jev that a note stating *part* of the fact does not count, while the audit's Sol question accepts a
+  partial paraphrase that asserts the core; Jev's p is near 0 for most Sol positives (43 of 125 under 0.1).
+- Lenient needle matcher on the same truth (reported only, as declared): prefix needles held recall 0.797 / 0.800, false accept
+  0.028 / 0.029; prefix + cross-row 0.870 / 0.857, false accept 0.056 / 0.029. Its held numbers have now been seen, so it cannot be
+  judged on this truth either.
+- **v2 procedure.** Jev question v2 = the audit's Sol question wording (core of the fact, partial paraphrase counts; mention-only,
+  negated, reversed, wrong person, guess = no), otherwise as v1. Dev = the 213 audit pairs (spent for v1 only); threshold rule as in
+  step 2. **Held-out = a fresh Sol set**: 80 durable labels not among the 122, seeded order (`66-instr-fix-fresh`), x {control
+  `s2-1-control-g1-r2`, K4a `s2-2-K4a-g1-r2`} = 160 pairs, shuffled by key, arm hidden, the audit's Sol prompt (plus "do not spawn
+  sub-agents"), 4 packs of 40, `openai/gpt-6.2-sol`. Floors as in step 2 for both candidates: Jev v2 (threshold from dev) and the
+  prefix + cross-row matcher (no parameter). Same truth rules (facts-tier truth = a cited line is a facts-tier row). If both pass, the
+  **cross-row matcher is the verdict scorer** (deterministic, no calls); else whichever passes; else the shipped matcher stays.
+
+### Resume note (checkpoint 2026-11-29 ~00:00 UTC, PC restart)
+
+- Done: code `b2541a6ae` (window-start context, finish per pass, scorers, `window-context`); selftest all checks true (incl.
+  `windowEndLeaks`, `windowStartClean`); parity `T2/T2-2-p61e4` 10/10, wire 9/9; `window-context`: end 78 labels (68 durable) stated by
+  an in-window context line = the audit's count, **start 0** (15 labels still in context from rows sourced before the window).
+  Full gates green on `b2541a6ae`: vast-gates run `20261128T232334-dbtqjq` (box + local half; run before the 2026-11-29 no-local-gates rule).
+  Matcher/cross-row rescore of stage 2 written (`instr-fix/rescore/*.json`); the matcher reproduces the record exactly.
+- Mid-way: fresh Sol truth packs built (`instr-fix/fresh/pack-1..4.prompt.txt`, 160 pairs), not answered: opencode quota hit
+  (resets ~00:30 UTC 2026-11-29). Jev v2 is already cached on the 213 dev pairs.
+- Next (SO_SESSIONS_ROOT=C:/dev/story-orchestrator/test/sessions, in C:/dev/so-66-instr-fix):
+  1. `node --experimental-transform-types scripts/debug/so-memory-eval.mts semantic-fresh --ask`
+  2. `... semantic-truth --from "<E>/instr-fix/fresh" --name truth-fresh` (E = evidence/memory-eval)
+  3. `... semantic-validate --held <E>/instr-fix/truth-fresh.json --name validate-v2`; also score the cross-row matcher on the fresh truth
+     (in the same output: `crossRow.held`); apply the v2 floors and the preference rule above.
+  4. If Jev v2 passes: `semantic-score <run> [--perm]` for the 11 stage 2 runs, then `SCORERS=semantic EXTRA="--threshold <t>"` rescore.
+  5. Write results + gate record here, update INVENTORY rows; any code change -> gates only via
+     `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-66-instr-fix --remote-only -- --skip=test:debug,test:plugin`.
+
+### Results (2026-11-29, resumed after the PC restart)
+
+- **Fix 1, window-start context: PASS.** `window-context`: the stage 0-2 (`end`) inputs give 78 labels (68 durable) stated by a context
+  line sourced inside the window, the audit's count exactly; the `start` inputs give **0**. 15 labels (13 durable) are still stated by
+  context rows sourced before the window (legitimate context). Context lines over the 58 windows: 1392 -> 1075. `selftest`: every check
+  true, including `windowEndLeaks` and `windowStartClean`. `parity --sessions T2/T2-2-p61e4` on this tree: 10/10 prompts, wire 9/9,
+  proven. Scores from runs before the fix are not comparable with runs after it, so control has to be rerun.
+- **Fix 3, finish reason: BUILT.** `replay` and `replay-recorded` write `finishes` and `lengthCut` to `run.json`. Not built: re-asking a
+  length-cut read (counted per run instead).
+- **Fix 2, semantic scorer: FAIL, no scorer replaces the matcher.**
+  - Fresh Sol truth: 4 calls, `openai/gpt-6.2-sol`, 160 pairs (80 durable labels x control g1 r2 / K4a g1 r2), 0 conflicts; Sol
+    positives any tier 88, facts tier 38.
+  - Jev v2 (dev = the 213 audit pairs, 362 calls): the dev rule picked 0.3. Dev recall 0.744 / 0.712, false accept 0.011 / 0.013.
+    **Held-out (fresh): recall 0.614 any tier / 0.632 facts tier** (floor 0.85); false accept 0 / 0.008; arm recall gap 0.06 / 0.23
+    (facts over 0.20); the needle matcher on the same pairs reached 0.625 / 0.658. **FAIL**: under the recall floor, no better than the
+    matcher, and facts-tier arm bias.
+  - Prefix + cross-row matcher (held-out, fresh): recall 0.648 / 0.737, false accept **0.111** / 0.033. **FAIL** on recall, and on false
+    accept for the any tier. Its 0.87 / 0.86 on the audit pairs did not hold on fresh pairs.
+  - Consequence (rule declared above): the shipped needle matcher stays the verdict scorer. On fresh random durable pairs its recall
+    against Sol is 0.625 (any tier) and 0.658 (facts tier), the audit's FN of about 0.30-0.35 again. A labelled-pair Sol check stays the
+    only correction.
+  - Arm gap on the fresh pairs (single run each, 80 labels, paired bootstrap): Sol facts-tier K4a - control **+0.075 [-0.025, +0.175]**,
+    matcher +0.037, cross-row +0.025. Any tier: Sol **+0.150 [+0.050, +0.263]**, matcher +0.013, cross-row +0.063. As in audit item 7,
+    the matcher understates K4a's gain rather than inflating it, but on these labels the facts-tier gain itself is smaller than on the
+    audit's 80 (+0.263).
+- **Rescore of stage 2 (offline; matcher verdict scorer, cross-row reported).** Per-label majority, paired window bootstrap
+  (`instr-fix/rescore/*.json`):
+  - The matcher as run reproduces the record exactly: K4a vs control g1 headline +0.161 [+0.109, +0.217], any tier +0.169,
+    sessionPromoted +0.108; K3a vs control g0 headline +0.125, any tier -0.016; R-perm headline g1 +0.065 / g0 +0.060.
+  - Matcher without the 78 leaked labels: K4a headline **+0.133** [+0.081, +0.191], any tier +0.145, sessionPromoted **+0.073**
+    [+0.019, +0.132]; K3a headline +0.111, any tier -0.013; R-perm headline +0.050 [+0.017, +0.087] (g1) and +0.044 [+0.016, +0.079] (g0).
+  - Cross-row (reported only): K4a headline +0.194 as run and +0.167 without the leaked labels; K3a any tier -0.019 / -0.026; R-perm
+    +0.069 / +0.065 as run and +0.056 / +0.050 without them.
+  - **Verdict flips: none.**
+    - K4a: one recall line changes side. sessionPromoted clears its +0.10 floor without the leaked labels (+0.073), as the audit found.
+      K4a still FAILs on secret labels (+6, a matcher negative line this fix does not touch).
+    - K3a still FAILs on any tier (below control in every reading), claims and precision.
+    - R-perm: headline >= +0.03 with CI > 0 in every reading; it stays split on claims (+3 on GPU 1, a negative line).
+    - The leak hits every arm alike (each arm's prompt carried the same leaked context). So the stage 2 gaps survive the fix, while the
+      absolute levels drop (control headline 0.125 -> 0.083 without the leaked labels).
+
+### Gate record
+
+- 2026-11-28 23:23 UTC, before the no-gates-on-the-PC rule (owner 2026-11-29) arrived:
+  - `npm run gates:quick`: green, typecheck 47.5 s, defect replay 32/32 killed.
+  - `npm run test:debug`: 1921/1921.
+  - `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-66-instr-fix`, run
+    `20261128T232334-dbtqjq` on `b2541a6ae`: box all green in 259.3 s (build, typecheck, test:replay, typecheck:test, lint, test:release,
+    debug:typecheck, test, test-storybook:ci); local half green (build, test:debug, test:plugin). No `--resume`.
+- Later commits are docs only (no gate needed). TypeSafe calls 230 (v1) + 362 (v2); Sol calls 4 (fresh truth).
+
+### Next GPU rows (Vast, not run; 68 step 3 + plan 69's arms on the fixed instrument)
+
+Same setup as stage 2. The batch tree's parity must be proven first (10/10).
+- GPU 1: control x3 (~1.0 h) + K4a x3 (~1.65 h) + 69 C+K4a x3 (~1.65 h).
+- GPU 0: control x3 (~1.0 h) + 69 C x3 (~1.0 h) + 69 C+P x3 (~1.0 h), then live suite x3 for control / C / C+P / C+K4a (~1.4 h).
+- Bootstrap + parity ~0.5 h. **~4.9 h wall, ~5-6 box hours with retries, ~$2.0-2.5 at $0.405/h** (69 §10 estimates 6.2 box hours for
+  the same batch).
+- Scoring: matcher as the verdict scorer; no leak-free label set needed any more (start inputs); `finishes` / `lengthCut` per run.
+  Supplementary per comparison: a paired Sol re-match (80 durable labels x arm, 4 Sol calls), since the matcher's FN (~0.35)
+  understates gains.
+- Plan 69's branch rebases on this one (its `replay` hunk and `memoryReplayClean.mts` do not overlap these edits).

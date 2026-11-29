@@ -78,6 +78,12 @@ export async function selfTest() {
     return { ok: true, status: 200, json: async () => ({ content: 'FACT importance=2 text="Max holds the brass key." evidence="I lift the brass key from the hook and show it to Mara."\nSCENE_NONE', stop_type: 'eos' }), text: async () => '' };
   };
   const windowInputs = product.windowInputsFor(session, { from: 4, to: 5 });
+  const inWindow = entry('m-inwin', 'facts', 'Max lifts the brass key from its hook.', 1, { messageId: 4 });
+  const covered: RecordedSession = { ...session, memory: { ...session.memory, entries: [...session.memory.entries, inWindow] },
+    reads: [...session.reads, { index: 1, at: 2600, startedAt: 2500, messageId: 5, reason: 'cadence', window: { from: 3, to: 5 }, scope: expected.scopeKeys, judged: [], prompt: '', rawResponse: null }] };
+  const atStart = product.windowInputsFor(covered, { from: 4, to: 5 });
+  const atEnd = product.windowInputsFor(covered, { from: 4, to: 5 }, { context: 'end' });
+  const factTexts = (built: ReadInputs) => built.facts.map((fact) => fact.text);
   const control = await ARMS.control.run({ inputs: windowInputs, build: async (inputs) => (await product.buildRead(inputs)).prompt, call: (_pass, prompt) => complete('http://fake:1', template as never, prompt, fake) });
   const context = { inputs: windowInputs, build: async (built: typeof windowInputs) => (await product.buildRead(built)).prompt, call: (_pass: string, prompt: string) => complete('http://fake:1', template as never, prompt, fake), clean: product.clean };
   const k1 = await armOf('K1').run(context);
@@ -112,6 +118,9 @@ export async function selfTest() {
       && productK4.answer === k4a.answer && productK4.passes.map((pass) => pass.pass).join(',') === 'deltas,knowledge,memory',
     k4aAttribution: k4a.passes.map((pass) => pass.prompt.includes(K4A_ATTRIBUTION)).join(',') === 'true,false,true' && !k4.passes.some((pass) => pass.prompt.includes(K4A_ATTRIBUTION)),
     k3aVerifyPass: k3a.passes.length === 2 && k3a.passes[1].prompt.includes(K3A_ADD) && k3a.answer.includes('brass key'),
+    windowEndLeaks: factTexts(atEnd).includes(inWindow.text) && factTexts(atEnd).includes('Max now holds the brass key.') && atEnd.state.boundary === 2,
+    windowStartClean: !factTexts(atStart).includes(inWindow.text) && !factTexts(atStart).includes('Max now holds the brass key.')
+      && factTexts(atStart).includes('Mara keeps the cellar key on a hook by the door.') && atStart.state.boundary === 1 && atStart.window.from === 4,
     k2cPrivacyHeld: items.length === 1 && privacyHeld.length === 1 && product.keptFrom('Mara hides the cellar key on the hook behind the barrel.', privacyHeld as never[], null)
       && !product.keptFrom('Max walks to the door.', privacyHeld as never[], null),
   };
