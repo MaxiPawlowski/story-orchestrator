@@ -1,6 +1,6 @@
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export async function stopIdleComfy({ child: getChild, busy, queue, kill, timeoutMs = 15000, settleMs = 0, log = () => {} }, { shortMiB = 0 } = {}) {
+export async function stopIdleComfy({ child: getChild, busy, queue, kill, timeoutMs = 15000, settleMs = 0, log = () => {} }, { shortMiB = 0, of = 'the GPU reserve' } = {}) {
     const child = getChild();
     if (!child || busy()) return { stopped: false, reason: child ? 'busy' : 'not-owned' };
     let pending;
@@ -19,7 +19,7 @@ export async function stopIdleComfy({ child: getChild, busy, queue, kill, timeou
     const exited = await Promise.race([ended, new Promise((resolve) => { timer = setTimeout(() => resolve(false), timeoutMs); })]);
     clearTimeout(timer);
     if (!exited) { log(`text reclaim: ComfyUI (pid ${child.pid}) did not exit within ${Math.round(timeoutMs / 1000)}s; not counted as freed.`); return { stopped: false, reason: 'no-exit', pid: child.pid }; }
-    log(`text reclaim: stopped the idle owned ComfyUI (pid ${child.pid}) because text was ${Math.round(shortMiB)} MiB short of the GPU reserve; the next image starts it again.`);
+    log(`text reclaim: stopped the idle owned ComfyUI (pid ${child.pid}) because text was ${Math.round(shortMiB)} MiB short of ${of}; the next image starts it again.`);
     return { stopped: true, pid: child.pid };
 }
 

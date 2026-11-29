@@ -243,6 +243,23 @@ floor, so the owner's preset and groups stay as they were.
 
 - `reserves.gpuMiB` / `ramMiB`: fixed desktop headroom (2048/4096 on this install). Admission checks fresh GPU,
   physical RAM and commit, never installed capacity or pagefile capacity alone.
+- `commitGuard` (plan v3.0 71; default on under Windows, set by `controller.mjs`, `false` turns it off): Windows charges
+  every CUDA allocation to system commit, so llama-server holds ~19.7 GB of commit for ~2.7 GB of resident RAM (measured
+  2026-11-29, pagefile use 27 MiB). With the guard on, commit admission counts GPU memory as well as RAM: a text load needs
+  commit for its RAM + GPU + member cache + `reserves.ramMiB`, a wake from a full sleep needs commit for its GPU part, an image
+  needs commit for its RAM + GPU, plus the member cache growth still to come while text stays awake beside it
+  (`backend.cacheGrowthMiB()`: the effective cache budget while text is awake with a RAM store). A text load or wake short of
+  commit first frees the idle owned ComfyUI's models, then stops it (ignoring `reclaimImageGraceMs`: a picture never takes the
+  text server's memory), then shrinks `--cache-ram` in 256 MiB steps down to 1024 (`text.lastCommitFit`), and otherwise refuses
+  with a plain reason (`commitShort`). Starting the owned ComfyUI needs `comfyStartCommitMiB` (4096; an idle ComfyUI
+  measured 4.2 GB of commit) + cache growth + reserve; short beside awake text, the image puts text to sleep first
+  (`image start:` log line), and an image-cache release that would have to start ComfyUI skips it (`mode: not-running`).
+  `comfy.lastCommitRefusal` on `/status`.
+- Crash recovery (plan v3.0 71): an unexpected text-server exit is restarted automatically, at most `crashRestarts` (3)
+  times per `crashRestartWindowMs` (600000), after `crashRestartBackoffMs` (5000) doubling up to `crashRestartMaxBackoffMs`
+  (60000), each logged as `text crash:`. Text requests and image leases that arrive meanwhile wait for the restart instead of
+  failing; after the limit (or while text is held by hand) they fail with the reason and Load text / Automatic in the tray
+  resets the count. `/status` → `crashRecovery` (`pending`, `attempts`, `restartsInWindow`, `gaveUp`, `last`).
 - `residencyObjective`: `total-wait` (default) or `switch` (comparison arm). Total wait swaps when the reduced profile
   is unmeasured; otherwise it compares reduced-profile loading/prefill/decode against a full reload and reply. A
   reduced resident request can restore when its bounded output budget makes a full reload cheaper.

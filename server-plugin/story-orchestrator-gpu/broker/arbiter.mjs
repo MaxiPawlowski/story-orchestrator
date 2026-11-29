@@ -9,7 +9,7 @@ import { memorySnapshot as memorySnapshotDefault, probeReserves } from './teleme
 import { ImageCache } from './imageCache.mjs';
 import { FastTelemetry } from './fastTelemetry.mjs';
 import { runtimeMemoryProfile } from './runtimeIdentity.mjs';
-import { withinReserve } from './policy.mjs';
+import { commitGuardOn, withinReserve } from './policy.mjs';
 import { comfyPort } from './controllerStatus.mjs';
 
 export const BROKER_SOURCE_FILES = Object.freeze(['arbiter', 'backend', 'controllerStatus', 'estimate', 'fastTelemetry', 'footprints', 'gateway', 'gguf', 'imageResidency',
@@ -106,10 +106,25 @@ export function createArbiter(config, deps = {}) {
         const raw = await response.text();
         return raw ? JSON.parse(raw) : {};
     };
+    const comfyStartCommit = async () => {
+        if (!commitGuardOn(config) || comfyChild) return;
+        let reading = null;
+        try { reading = await snapshot({ fresh: true }); } catch { return; }
+        const free = reading?.host?.commitFreeMiB;
+        const text = backend.status();
+        const growthMiB = text.pid ? backend.cacheGrowthMiB?.() ?? 0 : 0;
+        const needMiB = (config.comfyStartCommitMiB ?? 4096) + growthMiB + (config.reserves?.ramMiB ?? 0);
+        if (!Number.isFinite(free) || free >= needMiB) return;
+        const error = new Error(`Not enough memory to start the image server: ${Math.round(free)} MiB of commit free, ${Math.round(needMiB)} MiB needed (ComfyUI ${config.comfyStartCommitMiB ?? 4096}${growthMiB ? ` + text cache growth ${Math.round(growthMiB)}` : ''} + reserve ${config.reserves?.ramMiB ?? 0} MiB).`);
+        error.commitShort = true;
+        lastComfyCommitRefusal = { at: new Date().toISOString(), freeMiB: Math.round(free), needMiB: Math.round(needMiB), textAwake: Boolean(text.pid) };
+        throw error;
+    };
     const startComfy = async () => {
         if (imagesOff) throw new Error('Images are off on this controller (images: false).');
         try { await jsonFetch('/system_stats'); return; } catch {}
         if (!config.comfySupervise) throw new Error('ComfyUI is not reachable, and this broker only observes it.');
+        await comfyStartCommit();
         if (!comfyChild) {
             await fsImpl.mkdir(stateDir, { recursive: true });
             const log = await fsImpl.open(path.join(stateDir, `comfy-${Date.now()}.log`), 'a');
@@ -139,12 +154,13 @@ export function createArbiter(config, deps = {}) {
         return child;
     };
     let lastReclaim = null;
+    let lastComfyCommitRefusal = null;
     const reclaimStats = { freed: 0, stopped: 0 };
-    const reclaimComfy = async ({ shortMiB = 0 } = {}) => {
+    const reclaimComfy = async ({ shortMiB = 0, commit = false, stop = false } = {}) => {
         if (imagesOff) return false;
         const imageBusy = () => Boolean(scheduler?.lease || scheduler?.imagePending || scheduler?.imageQueued || scheduler?.burstOpen?.());
         let freeAttempt = null;
-        if (config.reclaimFreeFirst !== false) {
+        if (config.reclaimFreeFirst !== false && !stop) {
             freeAttempt = await freeIdleComfy({ child: () => comfyChild, busy: imageBusy, queue: () => jsonFetch('/queue'),
                 free: () => jsonFetch('/free', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ unload_models: true, free_memory: true }) }),
                 emptyHostCache: () => releaseHostCache(), measure: () => snapshot({ fresh: true }), reserveMiB: config.reserves?.gpuMiB ?? 0, waitMs: config.reclaimFreeWaitMs ?? 5000,
@@ -152,13 +168,13 @@ export function createArbiter(config, deps = {}) {
             telemetryAt = 0;
             if (freeAttempt.freed) { reclaimStats.freed += 1; lastReclaim = { at: new Date().toISOString(), shortMiB: Math.round(shortMiB), stopped: false, ...freeAttempt }; return true; }
         }
-        const recentImage = scheduler?.lastLeaseAt && Date.now() - scheduler.lastLeaseAt < (config.reclaimImageGraceMs ?? 180000);
+        const recentImage = !commit && scheduler?.lastLeaseAt && Date.now() - scheduler.lastLeaseAt < (config.reclaimImageGraceMs ?? 180000);
         if (recentImage) { lastReclaim = { at: new Date().toISOString(), shortMiB: Math.round(shortMiB), stopped: false, reason: 'recent-image', freeAttempt }; return false; }
         const result = await stopIdleComfy({ child: () => comfyChild, busy: imageBusy, queue: () => jsonFetch('/queue'), settleMs: config.reclaimSettleMs ?? 1500,
             kill: async (child) => { if (killTree && child.pid) await killTree(child.pid); else child.kill(); }, timeoutMs: config.comfyStopTimeoutMs ?? 15000,
-            log: deps.log ?? stampedLog }, { shortMiB });
+            log: deps.log ?? stampedLog }, { shortMiB, of: commit ? 'its commit memory' : 'the GPU reserve' });
         telemetryAt = 0;
-        lastReclaim = { at: new Date().toISOString(), shortMiB: Math.round(shortMiB), ...result, freeAttempt };
+        lastReclaim = { at: new Date().toISOString(), shortMiB: Math.round(shortMiB), commit, ...result, freeAttempt };
         if (result.stopped) reclaimStats.stopped += 1;
         return result.stopped;
     };
@@ -174,7 +190,8 @@ export function createArbiter(config, deps = {}) {
     const imageCache = deps.imageCache ?? new ImageCache({ config, jsonFetch, snapshot, emptyHostCache: releaseHostCache });
     const freeImages = async (options = {}) => {
         if (imagesOff) return { mode: 'images-off' };
-        await startComfy();
+        try { await startComfy(); }
+        catch (error) { if (error.commitShort === true) return { mode: 'not-running' }; throw error; }
         const result = await imageCache.free({ ...options, clear: options.clear ?? config.imageCacheMode === 'evict' });
         telemetryAt = 0;
         return result;
@@ -190,6 +207,39 @@ export function createArbiter(config, deps = {}) {
     });
     let timer = null;
     let unsubscribe = null;
+    const recovery = { restarts: [], pending: null, gaveUp: null, last: null, attempts: 0 };
+    const crashText = (crash) => `The local text server exited (code ${crash?.code ?? 'unknown'})`;
+    const recoverCrash = () => {
+        const crash = backend.crashed;
+        if (!crash) return null;
+        if (recovery.pending) return recovery.pending;
+        if (recovery.gaveUp === crash || recovery.stopped) return null;
+        const now = Date.now();
+        const windowMs = config.crashRestartWindowMs ?? 600000;
+        const limit = config.crashRestarts ?? 3;
+        recovery.restarts = recovery.restarts.filter((at) => now - at < windowMs);
+        const log = deps.log ?? stampedLog;
+        if (scheduler?.manualHold || limit <= 0 || recovery.restarts.length >= limit) {
+            recovery.gaveUp = crash;
+            recovery.last = { at: new Date().toISOString(), code: crash.code ?? null, outcome: 'gave-up', restartsInWindow: recovery.restarts.length };
+            log(`text crash: ${crashText(crash)}; ${scheduler?.manualHold ? 'text is held by hand, so it is not restarted' : `${recovery.restarts.length} automatic restarts in the last ${Math.round(windowMs / 60000)} min, so it is not restarted again`}. Load text in the tray restarts it.`);
+            return null;
+        }
+        const delayMs = Math.min(config.crashRestartMaxBackoffMs ?? 60000, (config.crashRestartBackoffMs ?? 5000) * 2 ** recovery.restarts.length);
+        log(`text crash: ${crashText(crash)}; automatic restart ${recovery.restarts.length + 1} of ${limit} in ${Math.round(delayMs / 1000)} s.`);
+        recovery.pending = new Promise((resolve) => { recovery.timer = setTimeout(resolve, delayMs); recovery.wake = resolve; }).then(() => {
+            if (recovery.stopped || backend.crashed !== crash) return;
+            recovery.restarts.push(Date.now());
+            recovery.attempts += 1;
+            recovery.last = { at: new Date().toISOString(), code: crash.code ?? null, outcome: 'restarting', restartsInWindow: recovery.restarts.length };
+            backend.crashed = null;
+            if (scheduler) { scheduler.reloadFailures = 0; scheduler.reloadRetryAt = null; }
+            void scheduler?.keepResident();
+        }).finally(() => { recovery.pending = null; recovery.timer = null; recovery.wake = null; });
+        return recovery.pending;
+    };
+    const gaveUpError = (crash) => new Error(`${crashText(crash)} and was not restarted automatically (${recovery.restarts.length} restarts in the last ${Math.round((config.crashRestartWindowMs ?? 600000) / 60000)} min). An admin can restart it with Load text.`);
+    backend.onCrash = () => { void recoverCrash(); };
 
     const arbiter = {
         backend,
@@ -216,17 +266,23 @@ export function createArbiter(config, deps = {}) {
                     void scheduler.sampleLease();
                     fast?.setGpuProcesses?.([backend.status().pid ?? backend.status().sleeping?.pid, comfyChild?.pid].filter(Boolean));
                     void scheduler.restoreIfIdle();
-                    if (!backend.crashed) void scheduler.keepResident();
+                    if (backend.crashed) void recoverCrash();
+                    else void scheduler.keepResident();
                 }, 2500);
                 timer.unref?.();
             }
             return arbiter;
         },
         crashed() { return backend.crashed ?? null; },
+        crashRecovery() {
+            return { pending: Boolean(recovery.pending), attempts: recovery.attempts, restartsInWindow: recovery.restarts.length,
+                gaveUp: Boolean(recovery.gaveUp && recovery.gaveUp === backend.crashed), last: recovery.last };
+        },
         holdsVram() { const state = backend.status(); return Boolean(state.pid || state.loading || comfyChild); },
         async reserve(body = {}) {
             const request = leaseRequest(body, { experiments: config.experiments === true });
             if (imagesOff) return { lease: null, brokered: false, warning: 'Images are off on this controller; the image passes through unbrokered.' };
+            if (backend.crashed) { const waiting = recoverCrash(); if (waiting) await waiting; }
             if (backend.crashed && !arbiter.holdsVram()) return { lease: null, brokered: false, warning: 'The local text server stopped; nothing of the broker holds GPU memory, so the image passes through.' };
             const state = backend.status();
             const resident = Boolean(state.pid || state.loading);
@@ -244,16 +300,23 @@ export function createArbiter(config, deps = {}) {
             return scheduler.openBurst({ count: body.count, ttlMs: body.ttlMs, kind: body.kind });
         },
         text(run, signal, budget, lane, options) {
-            if (backend.crashed) return Promise.reject(new Error(`The local text server exited (code ${backend.crashed.code ?? 'unknown'}). An admin can restart it with Load text.`));
+            if (backend.crashed) {
+                const crash = backend.crashed;
+                const waiting = recoverCrash();
+                if (!waiting) return Promise.reject(gaveUpError(crash));
+                return waiting.then(() => (backend.crashed ? Promise.reject(gaveUpError(backend.crashed)) : scheduler.text(run, signal, budget, lane, options)));
+            }
             return scheduler.text(run, signal, budget, lane, options);
         },
         async control(action, body = {}) {
             const input = controlRequest(action, body, config);
             if (action === 'load') {
                 backend.crashed = null;
+                recovery.gaveUp = null;
+                recovery.restarts = [];
                 await scheduler.load(input.profile ?? config.defaultProfile, { fitTarget: input.fitTarget });
             } else if (action === 'unload') return { ...(await arbiter.status()), unload: await scheduler.unload({ force: input.force === true }) };
-            else if (action === 'automatic') { backend.crashed = null; scheduler.resume(); }
+            else if (action === 'automatic') { backend.crashed = null; recovery.gaveUp = null; recovery.restarts = []; scheduler.resume(); }
             else if (action === 'restore') await scheduler.restoreNow();
             else if (action === 'start-comfy') await scheduler.exclusive(startComfy);
             else if (action === 'free-images') await scheduler.exclusive(() => scheduler.freeImages({ clear: input.clear }));
@@ -271,12 +334,15 @@ export function createArbiter(config, deps = {}) {
             return { ...sched, adapter: 'supervise', guarding: true, state, mayRetain, reserves: config.reserves ?? null, reservesFrom,
                 telemetry: reading, telemetryError, imageCache: imageCache.last, imageCacheFailure: imageCache.lastFailure, imageCacheHostTrim: imageCache.lastHostTrim ?? null,
                 imageCacheMode: config.imageCacheMode ?? 'warm', maxContext: config.maxContext, profiles: Object.keys(config.profiles ?? {}),
-                comfy: { supervised: config.comfySupervise === true, ownedPid: comfyChild?.pid ?? null, lastReclaim, reclaims: { ...reclaimStats } } };
+                comfy: { supervised: config.comfySupervise === true, ownedPid: comfyChild?.pid ?? null, lastReclaim, reclaims: { ...reclaimStats }, lastCommitRefusal: lastComfyCommitRefusal },
+                crashRecovery: arbiter.crashRecovery(), commitGuard: commitGuardOn(config) };
         },
         ownedChildren() { return [...owned]; },
         async stop() {
             if (timer) clearInterval(timer);
             timer = null;
+            recovery.stopped = true;
+            if (recovery.timer) { clearTimeout(recovery.timer); recovery.wake?.(); }
             unsubscribe?.();
             if (scheduler) scheduler.manualHold = true;
             await backend.unload().catch(() => {});

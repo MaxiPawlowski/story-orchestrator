@@ -1,6 +1,6 @@
 import { SpillGuard, spillGuardOptions } from './spillGuard.mjs';
 import { randomUUID } from 'node:crypto';
-import { admission, residencyChoice, textLatencyDecision } from './policy.mjs';
+import { admission, commitNeedMiB, residencyChoice, textLatencyDecision } from './policy.mjs';
 import { measuredRamMiB } from './ramEstimates.mjs';
 import { speculativeTag, sleepsLight } from './backend.mjs';
 import { memberCacheOptions } from './memberCache.mjs';
@@ -324,7 +324,7 @@ export class ResidencyScheduler {
                 if (Date.now() > deadline) throw new Error('The text generation did not finish before the image deadline.');
                 await new Promise((resolve) => setTimeout(resolve, 100));
             }
-            await this.startComfy();
+            await this.startComfyFor();
             const queue = await this.queue();
             if (queue.queue_running?.length || queue.queue_pending?.length) throw new Error('ComfyUI has an existing job; the controller will not interrupt it.');
             const key = typeof body.workflowKey === 'string' && body.workflowKey.length < 20000 ? body.workflowKey : null;
@@ -358,13 +358,14 @@ export class ResidencyScheduler {
             const room = needGpuMiB + this.config.reserves.gpuMiB;
             const textState = this.backend.status();
             const textResident = Boolean(textState.pid);
-            const choice = residencyChoice({ snapshot: creditedSnapshot(snapshot, memory.credit), needGpuMiB, needRamMiB, reserves: this.config.reserves, textResident });
+            const needCommitMiB = () => commitNeedMiB(this.config, { gpuMiB: needGpuMiB, ramMiB: needRamMiB, growthMiB: this.backend.status().pid ? this.textGrowthMiB() : 0 });
+            const choice = residencyChoice({ snapshot: creditedSnapshot(snapshot, memory.credit), needGpuMiB, needRamMiB, needCommitMiB: needCommitMiB(), reserves: this.config.reserves, textResident });
             let reason = choice.reason;
             if (memory.credit) reason += ` Reusing ${Math.round(memory.credit.gpuMiB)} MiB of resident image GPU allocations.`;
             this.lastResidency = { decision: 'deciding', kind: leaseKind(body), reason, textResident, textProfile: textState.profile ?? null, needGpuMiB, needRamMiB, ramSource,
                 reserves: { ...this.config.reserves }, readings: { ...choice.readings, gpuFreeMiB: snapshot?.gpus?.[0]?.freeMiB ?? null, ramAvailableMiB: snapshot?.host?.availableMiB ?? null },
                 residentCredit: memory.credit, shortBy: choice.shortBy, at: new Date().toISOString() };
-            const fits = () => admission(creditedSnapshot(snapshot, this.residentImages ? memory.credit : null), { gpuMiB: needGpuMiB, ramMiB: needRamMiB }, this.config.reserves);
+            const fits = () => admission(creditedSnapshot(snapshot, this.residentImages ? memory.credit : null), { gpuMiB: needGpuMiB, ramMiB: needRamMiB, commitMiB: needCommitMiB() }, this.config.reserves);
             const ramMemory = this.ramShort && Date.now() - this.ramShort.at < (this.config.ramShortMemoryMs ?? 600000) ? this.ramShort : null;
             const ramBefore = choice.readings?.ramAvailableMiB ?? null;
             const freeFor = async (ramRequiredMiB) => {
@@ -607,7 +608,20 @@ export class ResidencyScheduler {
     streams({ snapshot, runtime, models, needRamMiB }) {
         const text = this.backend.status();
         if (!text.pid || text.fitTargetMiB != null || !this.streamEligible({ runtime, models })) return false;
-        return admission(snapshot, { gpuMiB: this.config.streamImages.minFreeGpuMiB ?? 2400, ramMiB: needRamMiB }, this.config.reserves).allowed;
+        const streamGpuMiB = this.config.streamImages.minFreeGpuMiB ?? 2400;
+        return admission(snapshot, { gpuMiB: streamGpuMiB, ramMiB: needRamMiB, commitMiB: commitNeedMiB(this.config, { gpuMiB: streamGpuMiB, ramMiB: needRamMiB, growthMiB: this.textGrowthMiB() }) }, this.config.reserves).allowed;
+    }
+
+    textGrowthMiB() { return this.backend.cacheGrowthMiB?.() ?? 0; }
+
+    async startComfyFor() {
+        try { await this.startComfy(); }
+        catch (error) {
+            if (error.commitShort !== true || !this.backend.status().pid) throw error;
+            this.log(`image start: ${error.message} The text server sleeps for the image first, so the picture cannot take memory the text needs.`);
+            await this.backend.unload({ keepCache: true });
+            await this.startComfy();
+        }
     }
 
     lightStreamStatus() {
