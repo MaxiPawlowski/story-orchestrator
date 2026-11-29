@@ -821,9 +821,9 @@
       "status": "checked",
       "note": "2026-11-29 failed reply: mints a run at entry and re-checks it after the idle wait, before each removal of the trailing blank message and before the failure line and journal; a chat switch drops it with no removal or journal (failedReply.test.ts 'removes nothing once the chat moved on'). Only the claimed blank rows are removed, only while each is still the last message."
     },
-    "src/runtime/emptyReply.ts#EmptyReplyRecovery.observe": {
+    "src/runtime/emptyReply.ts#EmptyReplyRecovery.outcomeOf": {
       "status": "local",
-      "note": "2026-10-08 empty reply: the only write after its await is the in-memory pending counter in finally; every chat write is in recover. 2026-11-29 C29: showing the drafted reply of a second empty reply (promote) happens before any await, inside the render event that reported it."
+      "note": "2026-10-08 empty reply: the only write after its await is the in-memory pending counter in finally; every chat write is in recover. 2026-11-29 C29: showing the drafted reply of a second empty reply (promote) happens before any await, inside the render event that reported it. 2026-11-29 C38: the body moved from observe to outcomeOf so observe can hand the outcome to the talk chain; the retrying set is in-memory like the counter."
     },
     "src/runtime/emptyReply.ts#EmptyReplyRecovery.recover": {
       "status": "checked",

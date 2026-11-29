@@ -894,3 +894,53 @@ Constraints kept: thinking and inner voice on, no feature switched off.
 - Owner: "dejalo así": keep arm A as merged (depth-0 narrator directive), no extra "less atmosphere" line, despite Sol's lower
   standalone writing score (3.4 vs 3.9) with the pairwise preference 10/0. Live in the playtest after install (#158-#161):
   companions spoke on their own turns, the narrator wrote only the world.
+
+## C38 chain after empty-reply recovery, C39 automatic swipes in feedback (branch `v3.0-pt-c38`, Claude 2026-11-29)
+
+Owner playtest chat 2026-11-29 (private evidence; counts and message numbers only).
+
+### C38 cause
+- Player line #176 addressed two members with an action. The judge picked the first; its reply came back thought-only.
+- `TalkController.advanceChain` saw `replyEmpty` and ended the chain `empty` at once (chain end row on #177, revision = FNV of
+  the empty string, voices 1). That end was plan 19 C2's way of letting the empty-reply recovery swipe the last message.
+- The recovery swiped once and got a 513-character reply (#177 swipe 2), but the chain was already gone: the second addressee
+  and the owed lead (C37) never spoke.
+
+### C38 fix
+- A thought-only chain voice now parks the chain (`ChainState.recovering = {messageId, lastSpeaker}`) instead of ending it,
+  when the recovery is retrying that message (`EmptyReplyRecovery.retrying`, host `retriesEmpty`). The voice is counted once
+  at that point (spoke count, speakers), exactly as before.
+- The parked chain keeps through the recovery's own swipe wrapper (a `swipe` wrapper while parked does not end it); when that
+  wrapper finishes (`finishWrapper` -> `resume`) the chain continues from the recovered reply with the same pending addressees,
+  owed lead and caps (`advanceChain(control, parked)` skips the counting). The swipe is never counted as a voice.
+- The recovery hands every outcome to the chain (`EmptyReplyDeps.outcome` -> `TalkController.onEmptyReplyOutcome`):
+  `left`, `not-asked`, `could-not`, `lapsed` end the chain `empty`; `asked-again` resumes it if the wrapper did not;
+  `promoted` resumes at the wrapper end. A second empty at resume ends `empty` (no second park).
+- Unchanged: a thought-only reply is not a turn (TurnBridge commits no boundary for it), the recovery's `RunGuard`, a player
+  message / STOP / any other quiet wrapper ends a parked chain, chat change at resume ends it `interrupted`, the new launch
+  still mints its run. Without a retry (no recovery, or it is not retrying) the old `empty` end stands.
+- Code health: chain state types moved to `runtime/talkChainState.ts` (talkControl back under the 600-line file budget);
+  `EmptyReplyRecovery.observe` body moved to `outcomeOf` (ownership census row renamed).
+
+### C39 cause and fix
+- The W-E ledger recorded the recovery's swipe as a player `swipe` row ("swiped for a new reply"), inflating the player swipe rate.
+- `FeedbackPort.expectAutomatic(kind, messageId)` marks a mutation our own repair is about to make (10 s window, taken once):
+  the empty-reply recovery before its swipe, the failed-reply recovery before it removes the blank reply. The matching row
+  gets `by: "auto"` (`FeedbackBy` = player | author | auto) and reads "an empty reply was asked for again automatically".
+- `so-kpi` (`scripts/debug/lib/feedbackKpi.mts`): `by: "auto"` rows are out of every player rate and counted as
+  `recoveries` per scope; the report line says "automatic recoveries N (not in the rates)".
+
+### Tests (synthetic names)
+- `src/runtime/talkEmptyRecovery.review.test.ts`: the chain waits for the swipe, then the second addressee speaks; the
+  recovered voice counts once (voices 2 at the next end); a second empty kept for the player ends `empty` once; a recovery
+  that will not ask again ends `empty`; a quiet wrapper or the player writing still ends a waiting chain.
+- `src/runtime/feedbackPort.test.ts` C39: automatic swipe/delete tagged once, a later player swipe untagged, expired mark untagged.
+- `scripts/debug/lib/feedbackKpi.test.mts` C39: automatic rows out of the rates, counted as recoveries.
+- Existing `talkVoiceSettle.review.test.ts` C2 rows (hosts without `retriesEmpty`) keep the old `empty` end.
+
+### Gate record
+- Local (PC, no jest per owner rule): `npx tsc --noEmit` 0, `npx tsc -p tsconfig.test.json` 0, `npx tsc -p scripts/debug/tsconfig.json` 0,
+  eslint on changed src files clean, `node --test scripts/debug/lib/feedbackKpi.test.mts` 3/3; ownership census and code-health
+  S2-S5 measured locally with no unexpected or stale rows.
+- Full gates on Vast (`vast-gates.mjs --remote-only -- --skip=test:debug,test:plugin`, no `--resume`): run 20261129T192407-ngz41s all green (build, test:replay, typecheck, typecheck:test, debug:typecheck, test:release, lint, test, test-storybook:ci); test:debug and test:plugin skipped (owner rule: no gates on the PC; the touched script test ran locally with node --test). First run 20261129T191759-lhsxcp RED at `test`: two new C38 rows read the parked chain after the recovery had already finished in microtasks (test timing, product behaviour as designed); fixed by holding the recovery's idle wait until the read (c1ad12693).
+- Live real-model check owed (a chain voice coming back thought-only is not reproducible on demand).

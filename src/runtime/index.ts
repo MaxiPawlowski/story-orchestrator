@@ -130,7 +130,10 @@ const startWatches = () => {
   bridge.setStopSeam(isUserStoppedReply);
   bridge.start();
   runtimeDisposers.push(startFeedback(runtimeManager, bridge));
-  runtimeDisposers.push(startEmptyReplyRecovery(bridge, () => live.talk?.chainPending() ?? false));
+  runtimeDisposers.push(startEmptyReplyRecovery(bridge, {
+    chainPending: () => live.talk?.chainPending() ?? false,
+    outcome: (messageId, outcome) => live.talk?.onEmptyReplyOutcome(messageId, outcome),
+  }));
   void import("./failedReplyHost").then(({ startFailedReplyRecovery }) => {
     if (started && bridge) runtimeDisposers.push(startFailedReplyRecovery(bridge, () => live.talk?.chainPending() ?? false));
   });

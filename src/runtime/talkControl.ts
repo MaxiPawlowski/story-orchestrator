@@ -10,18 +10,21 @@ import type { Decision } from "./talkDirector";
 import { decideChain, decideFirst } from "./talkDecide";
 import type { PlanContext, TalkPacingHost, VoicePlan } from "./talkPacing";
 import { IDLE_PACING, type TalkPacingApi } from "./talkPacingIdle";
-import type { SpeechReservation } from "./speechLedger";
 import type { ChainEnd, ChainEndReason } from "./chainEnds";
 import { handedTo, recordEnd, recordYield, voiceAsksPlayer, voiceMessage } from "./talkChainReads";
-import { beginRun, type MessageWindow, type RunGuard, type RunOwnership } from "./runToken";
+import { beginRun, type MessageWindow, type RunOwnership } from "./runToken";
 import type { TalkDecisionAudit } from "./types";
 import type { TalkDecisionKind } from "./talkStagecraftTypes";
 import type { SourceRevision } from "@memory/audience";
 import { WITHHOLDING_TYPES } from "./generationLifecycle";
 import { log } from "@utils/log";
 import type { WriteResult } from "@utils/writeResult";
+import type { ChainState, PassState, CachedDecision, PendingDecision, Reconciled, SpokenVoice } from "./talkChainState";
+import type { EmptyReplyOutcome } from "./emptyReply";
 
 const revisionKey = (revision: SourceRevision | null): string => (revision ? `${revision.swipeId ?? ""}/${revision.hash}` : "");
+
+const RECOVERED: ReadonlySet<EmptyReplyOutcome> = new Set(["asked-again", "promoted"]);
 
 const endedBy = (source: TalkDecisionSource): ChainEndReason => (source === "judge" || source === "director" ? source : "rules");
 
@@ -61,6 +64,7 @@ export interface TalkControlHost extends TalkPacingHost {
   recordChainEnd?(end: ChainEnd): void;
   getLastMessageRevision?(): SourceRevision | null;
   replyEmpty?(messageId: number): boolean;
+  retriesEmpty?(messageId: number): boolean;
   random?(): (() => number) | null;
   /** Install-wide chain defaults, read at each turn. */
   getChainConfig?(): { enabled: boolean; max: number; stopOnTransition: boolean; holdExtraction: boolean };
@@ -69,55 +73,7 @@ export interface TalkControlHost extends TalkPacingHost {
   ownership: RunOwnership;
 }
 
-interface PassState {
-  loud: boolean;
-  forced: boolean;
-  spoke: boolean;
-  key: string | null;
-}
-
 const PASS: Decision = { kind: "pass" };
-
-interface CachedDecision {
-  key: string;
-  decision: Decision;
-  run: RunGuard;
-  messageId: number;
-  checkpointId: string;
-}
-
-interface Reconciled {
-  key: string;
-  run: RunGuard | null;
-}
-
-interface PendingDecision {
-  key: string;
-  promise: Promise<Decision>;
-  run: RunGuard;
-}
-
-// One player turn's chain: how many voices have answered, which checkpoint it began in, and
-// whether it should stop. `aborted` is set by a player STOP; `hold` remembers whether extraction
-// was parked so it is lifted exactly once.
-interface ChainState {
-  key: string;
-  chatId: string;
-  checkpointId: string;
-  spokeCount: number;
-  aborted: boolean;
-  hold: boolean;
-  speakers: string[];
-  offScript: number;
-  expected: string | null;
-  reservation: SpeechReservation | null;
-  plan: VoicePlan | null;
-  first: VoicePlan | null;
-  release: (() => void) | null;
-  endAfter: boolean;
-  why: ChainEndReason | null;
-  voice: { messageId: number; rosterId: string | null } | null;
-}
 
 export class TalkController {
   private cached: CachedDecision | null = null;
@@ -193,10 +149,11 @@ export class TalkController {
   onWrapperStarted(payload: Record<string, unknown> | undefined) {
     const type = typeof payload?.type === "string" ? payload.type : "";
     const loud = !QUIET_WRAPPER_TYPES.has(type);
-    this.pass = { loud, forced: false, spoke: false, key: null };
+    const resume = type === "swipe" && this.chain?.recovering != null;
+    this.pass = { loud, forced: false, spoke: false, key: null, resume };
     // A quiet/swipe/continue wrapper ends any chain: only a loud user turn opens one, and it does
     // so in `intercept` (a forced wrapper, i.e. a lone `/trigger`, must never start a chain).
-    if (!loud) this.endChain("interrupted");
+    if (!loud && !resume) this.endChain("interrupted");
   }
 
   // The player pressed STOP: no further voice this turn.
@@ -215,7 +172,7 @@ export class TalkController {
     if (!this.chain) {
       this.chain = {
         key: this.passKey(), chatId: this.host.getChatId() ?? "", checkpointId: this.host.getCheckpointInfo()?.id ?? "", spokeCount: 0, aborted: false, hold: false, speakers: [],
-        offScript: 0, expected: null, reservation: null, plan: null, first: null, release: null, endAfter: false, why: null, voice: null,
+        offScript: 0, expected: null, reservation: null, plan: null, first: null, release: null, endAfter: false, why: null, voice: null, recovering: null,
       };
     }
     const chain = this.chain;
@@ -271,6 +228,7 @@ export class TalkController {
   private async finishWrapper(): Promise<void> {
     const pass = this.pass;
     this.pass = null;
+    if (pass?.resume) { await this.resume(); return; }
     if (!pass || !pass.loud) return;
     if (!this.host.isGroupChat()) return;
     const control = this.host.getActiveTalkControl();
@@ -294,6 +252,36 @@ export class TalkController {
     const first = chain && chain.spokeCount === 0 && !chain.plan && !chain.aborted ? this.startFirst(chain) : null;
     if (first) this.trigger(first.name, chain, mark);
     else this.trigger(decision.name, null, mark);
+  }
+
+  onEmptyReplyOutcome(messageId: number, outcome: EmptyReplyOutcome): void {
+    if (this.chain?.recovering?.messageId !== messageId) return;
+    if (outcome === "asked-again") void this.track(this.resume());
+    else if (!RECOVERED.has(outcome)) this.endChain("empty");
+  }
+
+  private resume(): Promise<void> {
+    const chain = this.chain;
+    const parked = chain?.recovering ?? null;
+    if (!chain || !parked) return Promise.resolve();
+    chain.recovering = null;
+    const control = this.host.getActiveTalkControl();
+    if (!control || (this.host.getChatId() ?? "") !== chain.chatId) { this.endChain("interrupted"); return Promise.resolve(); }
+    return this.advanceChain(control, parked);
+  }
+
+  private settleSpoken(chain: ChainState): SpokenVoice {
+    const lastSpeaker = chain.voice?.rosterId ?? this.host.getLastSpeakerRosterId() ?? chain.expected;
+    const silent = !chain.voice && (this.rendersReported || this.host.getWindow().at(-1)?.isUser === true);
+    const rendered = silent ? null : voiceMessage(chain, lastSpeaker, this.host.getLastMessageId());
+    const messageId = chain.voice?.messageId ?? this.host.getLastMessageId();
+    this.settleVoice(chain, rendered);
+    return { messageId, lastSpeaker };
+  }
+
+  private parkOrEnd(chain: ChainState, spoken: SpokenVoice, resumed: boolean): void {
+    if (!resumed && this.host.retriesEmpty?.(spoken.messageId)) chain.recovering = spoken;
+    else this.endChain("empty");
   }
 
   private endChain(reason: ChainEndReason | null = null): void {
@@ -347,20 +335,19 @@ export class TalkController {
   }
 
   // A loud wrapper just produced a voice (or a forced trigger did). Decide who answers next, or end.
-  private async advanceChain(control: TalkControl): Promise<void> {
+  private async advanceChain(control: TalkControl, parked: SpokenVoice | null = null): Promise<void> {
     const chain = this.chain;
     if (!chain || chain.aborted) { this.endChain(); return; }
-    const lastSpeaker = chain.voice?.rosterId ?? this.host.getLastSpeakerRosterId() ?? chain.expected;
-    const silent = !chain.voice && (this.rendersReported || this.host.getWindow().at(-1)?.isUser === true);
-    const rendered = silent ? null : voiceMessage(chain, lastSpeaker, this.host.getLastMessageId());
-    const spokenAt = chain.voice?.messageId ?? this.host.getLastMessageId();
-    this.settleVoice(chain, rendered);
+    const spoken = parked ?? this.settleSpoken(chain);
+    const lastSpeaker = spoken.lastSpeaker;
     const config = this.chainConfig(control);
     if (!config || !config.enabled) { this.endChain("off"); return; }
-    chain.spokeCount += 1;
-    if (lastSpeaker) chain.speakers.push(lastSpeaker);
-    chain.expected = null;
-    if (this.host.replyEmpty?.(spokenAt)) { this.endChain("empty"); return; }
+    if (!parked) {
+      chain.spokeCount += 1;
+      if (lastSpeaker) chain.speakers.push(lastSpeaker);
+      chain.expected = null;
+    }
+    if (this.host.replyEmpty?.(spoken.messageId)) { this.parkOrEnd(chain, spoken, parked !== null); return; }
     const owed = config.mode === "director" && this.pacing.owed() > 0;
     const leadDue = config.mode !== "scripted" && this.leadDue(control, chain, lastSpeaker);
     if (!owed && !leadDue && (chain.endAfter || this.pacing.yielded() || (config.yieldOnQuestion && voiceAsksPlayer(this.host)))) { recordYield(this.host, chain); this.endChain("yield"); return; }

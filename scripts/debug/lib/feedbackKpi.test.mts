@@ -25,6 +25,20 @@ test('rates per 100 replies overall, per checkpoint and per route', () => {
   assert.match(renderFeedback(null), /No feedback rows/);
 });
 
+test('C39: automatic recovery rows stay out of the player rates and are counted as recoveries', () => {
+  const rows = [
+    fb({ kind: 'reply' }), fb({ kind: 'reply' }), fb({ kind: 'swipe', generated: true, by: 'auto' }), fb({ kind: 'delete', count: 1, by: 'auto' }), fb({ kind: 'swipe', generated: true }),
+  ];
+  const report = feedbackKpis(rows);
+  assert.ok(report);
+  assert.equal(report.totals.counts.swipes, 1);
+  assert.equal(report.totals.counts.deletes, 0);
+  assert.equal(report.totals.rates.swipes, 50);
+  assert.equal(report.totals.recoveries, 2);
+  assert.equal(report.checkpoints['cp-one'].recoveries, 2);
+  assert.match(renderFeedback(report), /automatic recoveries 2 \(not in the rates\)/);
+});
+
 test('by feature: switch off vs on and pass ran vs not, only with enough replies on each side', () => {
   const rows: Record<string, unknown>[] = [];
   for (let index = 0; index < 4; index += 1) {

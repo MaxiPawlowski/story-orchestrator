@@ -21,7 +21,10 @@ export function startFailedReplyRecovery(bridge: TurnBridge, chainPending: () =>
     chatLength: () => (getContext().chat as unknown[] | undefined)?.length ?? 0,
     busy: () => isHostGenerating() || chainPending(),
     errored: (messageId) => host?.isFailedStreamReply(messageId) ?? false,
-    removeLast: (row) => host?.removeLastReply(row) ?? Promise.resolve(couldNot("the host helpers have not loaded")),
+    removeLast: (row) => {
+      runtimeManager.feedback?.expectAutomatic("delete", ((getContext().chat as unknown[] | undefined)?.length ?? 0) - 1);
+      return host?.removeLastReply(row) ?? Promise.resolve(couldNot("the host helpers have not loaded"));
+    },
     retry: (member) => startGroupVoice(member),
     ownership: () => runtimeManager.getOwnership(),
     journal: (summary, note) => runtimeManager.noteRecap(summary, note),

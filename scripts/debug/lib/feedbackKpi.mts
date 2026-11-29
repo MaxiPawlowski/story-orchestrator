@@ -7,6 +7,7 @@ export interface FeedbackTally {
   replies: number;
   counts: Record<FeedbackRate, number>;
   editShares: number[];
+  recoveries: number;
 }
 
 export interface FeedbackGroup {
@@ -14,6 +15,7 @@ export interface FeedbackGroup {
   counts: Record<FeedbackRate, number>;
   rates: Record<FeedbackRate, number | null>;
   meanEditShare: number | null;
+  recoveries: number;
 }
 
 export interface FeedbackSplit {
@@ -32,7 +34,7 @@ export interface FeedbackReport {
 
 type Row = Record<string, any>;
 
-const empty = (): FeedbackTally => ({ replies: 0, counts: Object.fromEntries(FEEDBACK_RATES.map((rate) => [rate, 0])) as Record<FeedbackRate, number>, editShares: [] });
+const empty = (): FeedbackTally => ({ replies: 0, counts: Object.fromEntries(FEEDBACK_RATES.map((rate) => [rate, 0])) as Record<FeedbackRate, number>, editShares: [], recoveries: 0 });
 
 const per100 = (count: number, replies: number) => (replies ? Math.round((count / replies) * 10000) / 100 : null);
 
@@ -41,9 +43,11 @@ const group = (tally: FeedbackTally): FeedbackGroup => ({
   counts: tally.counts,
   rates: Object.fromEntries(FEEDBACK_RATES.map((rate) => [rate, per100(tally.counts[rate], tally.replies)])) as Record<FeedbackRate, number | null>,
   meanEditShare: tally.editShares.length ? Math.round((tally.editShares.reduce((sum, share) => sum + share, 0) / tally.editShares.length) * 1000) / 1000 : null,
+  recoveries: tally.recoveries,
 });
 
-export const feedbackRateOf = (detail: Row): FeedbackRate | 'reply' | null => {
+export const feedbackRateOf = (detail: Row): FeedbackRate | 'reply' | 'recovery' | null => {
+  if (detail.by === 'auto') return 'recovery';
   if (detail.kind === 'reply') return 'reply';
   if (detail.kind === 'swipe') return detail.generated === false ? null : 'swipes';
   if (detail.kind === 'edit') return detail.line === 'player' ? null : 'edits';
@@ -57,6 +61,7 @@ export const feedbackRateOf = (detail: Row): FeedbackRate | 'reply' | null => {
 const count = (tally: FeedbackTally, detail: Row) => {
   const rate = feedbackRateOf(detail);
   if (rate === 'reply') tally.replies += 1;
+  else if (rate === 'recovery') tally.recoveries += 1;
   else if (rate) {
     tally.counts[rate] += 1;
     if (rate === 'edits' && typeof detail.share === 'number') tally.editShares.push(detail.share);
@@ -132,7 +137,7 @@ const fmt = (value: number | null) => (value === null ? '—' : String(value));
 
 export function renderFeedback(report: FeedbackReport | null | undefined): string {
   if (!report) return '## Play feedback\n\nNo feedback rows (diagnostics.feedback off, or a journal from before W-E).\n';
-  const lines = ['## Play feedback', '', `- ${report.rows} feedback rows; replies ${report.totals.replies}; mean edited share ${fmt(report.totals.meanEditShare)}`, ''];
+  const lines = ['## Play feedback', '', `- ${report.rows} feedback rows; replies ${report.totals.replies}; mean edited share ${fmt(report.totals.meanEditShare)}; automatic recoveries ${report.totals.recoveries ?? 0} (not in the rates)`, ''];
   lines.push('| scope | replies | ' + FEEDBACK_RATES.join(' | ') + ' |', '|---|---|' + FEEDBACK_RATES.map(() => '---').join('|') + '|');
   const row = (label: string, entry: FeedbackGroup) => lines.push(`| ${label} | ${entry.replies} | ${FEEDBACK_RATES.map((rate) => fmt(entry.rates[rate])).join(' | ')} |`);
   row('all', report.totals);

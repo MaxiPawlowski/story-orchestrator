@@ -61,6 +61,7 @@ export interface EmptyReplyDeps {
   promote?: (messageId: number, row: unknown, reply: string, type: string) => WriteResult;
   ownership: () => RunOwnership;
   journal: (summary: string, note: string) => void;
+  outcome?: (messageId: number, outcome: EmptyReplyOutcome) => void;
   tags?: () => readonly string[];
   wait?: (ms: number) => Promise<void>;
   now?: () => number;
@@ -78,11 +79,16 @@ export class EmptyReplyRecovery {
   private readonly settled = new WeakSet<object>();
   private readonly ring: EmptyReplyRecord[] = [];
   private running = 0;
+  private readonly retries = new Set<number>();
 
   constructor(private readonly deps: EmptyReplyDeps) {}
 
   pending(): boolean {
     return this.running > 0;
+  }
+
+  retrying(messageId: number): boolean {
+    return this.retries.has(messageId);
   }
 
   records(): EmptyReplyRecord[] {
@@ -98,6 +104,12 @@ export class EmptyReplyRecovery {
   }
 
   async observe(messageId: number, type: unknown): Promise<EmptyReplyOutcome | null> {
+    const outcome = await this.outcomeOf(messageId, type);
+    if (outcome) this.deps.outcome?.(messageId, outcome);
+    return outcome;
+  }
+
+  private async outcomeOf(messageId: number, type: unknown): Promise<EmptyReplyOutcome | null> {
     if (typeof type !== "string" || !RECOVERABLE_REPLY_TYPES.has(type)) return null;
     const chatId = this.deps.openChat();
     if (!chatId || this.deps.storyChat() !== chatId) return null;
@@ -112,10 +124,12 @@ export class EmptyReplyRecovery {
     }
     this.tried.set(row, swipe);
     this.running += 1;
+    this.retries.add(messageId);
     try {
       return await this.recover(row, base);
     } finally {
       this.running -= 1;
+      this.retries.delete(messageId);
     }
   }
 
