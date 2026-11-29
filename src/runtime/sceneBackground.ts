@@ -21,7 +21,7 @@ export interface SceneBackgroundInput {
 
 export const applySceneBackground = async (input: SceneBackgroundInput): Promise<void> => {
   const name = sceneBackground(input.story, input.checkpoint, input.values, input.entry)?.name;
-  const before = input.read();
+  const before = name ? input.read() : null;
   if (!name || holdsBackground(before, name)) return;
   await input.ledger({ before, after: { name } }, async () => (input.run?.stillOwns() === false ? couldNot(SCENE_MOVED) : applyBackground(name)));
 };
