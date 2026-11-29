@@ -203,12 +203,19 @@ const leadsWith = (line: string, entry: CompiledParty): boolean => {
   return lead ? entry.lead.test(line.slice(lead.index + lead[0].length - lead[1].length)) : false;
 };
 
-const lastMentioned = (line: string, compiled: readonly CompiledParty[]): string | null => {
+const SENTENCE_END = /[.!?…]["”*_]*\s+(?=["“*_]*\p{Lu})/gu;
+
+const nearFrom = (line: string, at: number): number => {
+  const ends = [...line.slice(0, at).matchAll(SENTENCE_END)].map((match) => match.index + match[0].length);
+  return ends.length >= 2 ? ends[ends.length - 2] : 0;
+};
+
+const lastMentioned = (line: string, compiled: readonly CompiledParty[], from = 0): string | null => {
   const quoteAt = line.search(QUOTE);
   const before = quoteAt > 0 ? line.slice(0, quoteAt) : line;
   let best: { id: string; at: number } | null = null;
   for (const entry of compiled) {
-    for (const match of before.matchAll(entry.mention)) if (!best || match.index > best.at) best = { id: entry.party.id, at: match.index };
+    for (const match of before.matchAll(entry.mention)) if (match.index >= from && (!best || match.index > best.at)) best = { id: entry.party.id, at: match.index };
   }
   return best?.id ?? null;
 };
@@ -246,7 +253,9 @@ export const replyVoicing = (text: string, self: readonly string[], others: read
     const quoteFirst = QUOTE_FIRST.test(line);
     const mentioned = quoteFirst ? null : lastMentioned(line, compiled);
     const who = mentioned ?? subject;
-    if (quote && who && pronoun) found.push({ line: index, party: who, shape: "pronoun", quote });
+    const near = quote ? nearFrom(line, line.search(QUOTE)) : 0;
+    const speaker = near ? lastMentioned(line, compiled, near) : who;
+    if (quote && speaker && pronoun) found.push({ line: index, party: speaker, shape: "pronoun", quote });
     else if (!quote && who && PRONOUN_LEAD.test(line)) found.push({ line: index, party: who, shape: "action", quote });
     else if (quote && subject && quoteFirst) found.push({ line: index, party: subject, shape: "carried", quote });
     subject = mentioned ?? (pronoun || quoteFirst ? subject : null);

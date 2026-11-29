@@ -894,3 +894,9 @@ Constraints kept: thinking and inner voice on, no feature switched off.
 - Owner: "dejalo así": keep arm A as merged (depth-0 narrator directive), no extra "less atmosphere" line, despite Sol's lower
   standalone writing score (3.4 vs 3.9) with the pairwise preference 10/0. Live in the playtest after install (#158-#161):
   companions spoke on their own turns, the narrator wrote only the world.
+
+## C41 narrator trim cut a stranger's words (playtest #193, Claude 2026-11-29)
+- Seen: a narrator reply lost 158 characters (journal "A reply wrote lines for a character who speaks on their own turn"); the visible reply kept "She speaks in a voice like dry parchment…" with the stranger's line gone.
+- Cause: C6 v2's narrator trim uses `QUOTE_SHAPES`, which include `pronoun`. `replyVoicing` gave a pronoun-led quote ("she speaks … \"…\"") to the last party named anywhere earlier on the line; a companion was named three sentences before, in unrelated narration ("the crack of X's arrows"), so the stranger's line was attributed to the companion and cut.
+- Fix (`src/talk/crossVoice.ts`): a pronoun-led quote goes to a party named in the quote's sentence or the one before it (`nearFrom`, sentence ends before the quote); a mention further back, or a carried subject past two sentences, gives no speaker. Line-led, named, carried and action shapes unchanged.
+- Test: `crossVoice.test.ts` "does not give a pronoun-led quote to a member named more than a sentence before it" (fails on master, synthetic names), plus a positive control in the same test.

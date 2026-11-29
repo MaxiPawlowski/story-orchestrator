@@ -114,6 +114,13 @@ describe("reply voicing detector", () => {
     expect(shapes("*The waterskin reaches Ilse. She takes a sip.* \"Ready enough,\" she says.")).toEqual([["pronoun", "ilse"]]);
   });
 
+  it("does not give a pronoun-led quote to a member named more than a sentence before it", () => {
+    const text = "*The stranger flinches at the crack of Bram's arrows, then pulls the latch. The window swings open on a cramped attic. The figure is an old woman, her eyes milky.* She speaks in a voice like dry parchment. \"You came at last.\"";
+    expect(shapes(text)).toEqual([]);
+    expect(trimSaidLines(text, ["Narrator"], cast, QUOTE_SHAPES)).toBeNull();
+    expect(shapes("*The rain eases. Bram lowers his bow. He speaks low.* \"Not yet.\"")).toEqual([["pronoun", "bram"]]);
+  });
+
   it("does not carry a member past narration led by something else, or onto a stranger's words", () => {
     expect(shapes("Bram nods.\n*The fire pops.*\n\"Halt!\"")).toEqual([["action", "bram"]]);
     expect(shapes("Bram nods.\n\"Halt!\" a guard shouts from the trees.")).toEqual([["action", "bram"]]);
