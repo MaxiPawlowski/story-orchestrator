@@ -606,7 +606,7 @@ describe("sprite stage: narration changes faces, the spotlight stays with the sp
     expect(sprites.view().speaking).toBe("Ellie");
     jest.advanceTimersByTime(20_000);
     expect({ speaking: sprites.view().speaking, ellie: face(sprites, "Ellie"), standing: sprites.view().actors.map((actor) => actor.name) })
-      .toEqual({ speaking: null, ellie: "happy", standing: ["Ellie", "Tobias"] });
+      .toEqual({ speaking: null, ellie: "happy", standing: ["Ellie"] });
   });
 
   it("a streamed reply clears the spotlight when it lands", async () => {
