@@ -410,3 +410,40 @@ Deviations: the C+P recap reads "expiration=permanent only for what a character 
 for now" (types only describe the item under C+P, so the C recap's type clause is not repeated). `dropped` per K4a pass counts every line a pass
 filter left out, not only off-contract kinds. `type=claim` with the switch off is refused (`unknown memory type`, as today). Prompt size went up,
 not down (above).
+
+## Measurement record 2026-11-29 (Vast, fixed instrument)
+
+Full numbers: 66 §Re-measure 2026-11-29. Branch rebased on master `5dfacd9dc` (instrument fix and S3-2 merged); the three S3-2 holder
+cases are now tests (`secretClaim.review.test.ts`: tagged, wrong and unknown holder through `memory.rowAudience`). Not merged, staged
+or installed.
+
+Code after the rebase (the main bundle was 3,088 B over its 1,300,000 B budget; master grew under the branch):
+- `de28c1ad7` S3-2 holder cases on, guide bundle regenerated. `eb681af0e`, `621bc6976`, `0bd968b3a`, `5bb472278`, `f73241ce4`: clean-contract
+  text, claim attribution, claim text and the derived expiration table moved to lazy chunks (`memory/cleanContractText.ts` behind
+  `loadCleanText`, preloaded in `index.tsx` like the talk and repair kits; `claimLines` imported on demand in the clean read), shorter
+  feature/setting copy; the replay driver and scorers load the kit before parsing. Main bundle 1,299,732 B. Off unchanged (golden),
+  on prompts byte-identical to the recorded runs (fake-endpoint replay, 40 prompts).
+- Gates: `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-69-build --remote-only --
+  --skip=test:debug,test:plugin` on `f73241ce4`, run `20261129T065814-zo8bwt`: **all green in 268.3 s** (build, test:replay, typecheck,
+  typecheck:test, lint, test:release, debug:typecheck, test, test-storybook:ci). **test:debug and test:plugin skipped** (no gates on the
+  owner's PC, owner 2026-11-29). Earlier runs `20261129T062402-gassne`, `...T063204-fc3eii`, `...T063844-2qw381`, `...T064439-rpc85n` red
+  on build only (bundle budget). The live gate for the clean path is the live suite below (owed).
+- `parity --sessions T2/T2-2-p61e4` 10/10, wire 9/9 on every tree; `selftest` all true.
+
+Verdicts vs §8 (matcher verdict scorer, as the instrument fix decided; semantic scorer not used)
+- **C: FAIL.** Headline +0.032 (non-inferiority met), but secrets 28 vs 24 (> +2), any tier -0.048 / admissible -0.058 (CI lower
+  -0.10, under -0.04), neither claims < control nor any tier +0.03, false demotion 0.069 (> 0.05), claim precision 5/10. Stopped
+  after x2 (secrets +6 on run 1).
+- **C+P: FAIL.** Headline +0.028 [-0.027, +0.082] (floor +0.03, CI > 0); claims 5 vs 3 (met), secrets 23 vs 24, sessionPromoted
+  0 vs 2, false demotion 1/29, wall 0.98x. Filing: 0 promotions, 54-67 facts-type rows demoted a run; the same answers under R-perm's
+  promote-only rule: +0.101 [+0.045, +0.158] at claims 8 vs 3.
+- **C+K4a: FAIL.** Headline +0.093 [+0.042, +0.151] (floor +0.10), claims 6 vs 1 (> +2), secrets 28 vs 27 (met), any tier +0.121,
+  wall 1.47x; vs K4a headline -0.081 [-0.137, -0.024] (floor >= -0.02).
+- All arms: claim kind precision 21/30 = 0.70 (floor 0.8); false [knows] for claim labels 0 everywhere; claim routing not measurable
+  with the matcher; parse: no off-contract FACT/revelation/development lines in C+P (filing-counts).
+- Sol paired re-match (12 calls): facts tier C +0.113 [+0.025, +0.200], C+P +0.025, C+K4a +0.075, C+K4a vs K4a -0.200.
+- Live suite x3 per arm and the 3 format ratings: **owed** (box unreachable from 07:12 UTC; ratings skipped because every arm already
+  failed a declared line). Owed too: K5 store replay for C+P / C+K4a (no candidate left).
+
+Recommendation: keep `memory.cleanContract` off; no arm is adopted. The claim line kind is the useful part (speaker right 28/30, false
+[knows] 0), but the model writes claims for narrated facts too (words right 21/30) and the clean text costs secret labels; a later round would need its own floors. The adoption commit of §7 does not happen.

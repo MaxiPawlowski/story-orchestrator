@@ -1553,3 +1553,68 @@ Same setup as stage 2. The batch tree's parity must be proven first (10/10).
   Supplementary per comparison: a paired Sol re-match (80 durable labels x arm, 4 Sol calls), since the matcher's FN (~0.35)
   understates gains.
 - Plan 69's branch rebases on this one (its `replay` hunk and `memoryReplayClean.mts` do not overlap these edits).
+
+## Re-measure 2026-11-29 (fixed instrument; Vast 62882574; branch `v3.0-69-build`)
+
+68 step 3 + plan 69's arms on the window-start instrument. Counts only; every run, pair and verdict is private (so-sessions
+`evidence/memory-eval/`: `runs/m69-*`, `m69-compare/`, `m69-tools/`, `instr-fix/m69-fresh-g{0,1}/`).
+
+Setup
+- Tree: `v3.0-69-build` rebased on master `5dfacd9dc` (instrument fix and S3-2 included). Replays ran on `de28c1ad7` (control, K4a, C,
+  C+P, C+K4a r1-r2) and `0bd968b3a` (C+K4a r3); later commits moved clean-contract text into a lazy chunk (main bundle budget) and
+  were checked byte-identical on the recorded prompts (8 C, 8 C+P, 24 C+K4a prompts, fake endpoint, 0 differ). `parity --sessions
+  T2/T2-2-p61e4` 10/10, wire 9/9, proven on every tree a run started on; `selftest` all true (shipped checks + the 69 clean checks).
+- Box: same server line as stages 1-2 (patched b11888, Artemis 31B v1.1 Q4_K_M + MTP, 32768 ctx, 1 slot, q8_0 KV), tmux
+  `m69g0`/`m69g1` from `run-mem0.sh`/`run-mem1.sh` (the plan 38 servers `p38a`/`p38b` stopped first), drivers on the PC through
+  tunnels, resumable. Serving 03:55-07:12 UTC (~3.3 box hours, ~$1.35). **The box became unreachable at 07:12:49 UTC** (ssh
+  `Connection refused` on the Vast proxy, checked for over an hour); not restarted from here (no Vast API by rule).
+- Scoring: needle matcher (verdict), per-label majority (x2 arms: both runs), paired window bootstrap 95% CI, exact sign test,
+  `m69-tools/cmp.mts` (= stage 2's `s2cmp.mts` + admissible view + lengthCut). Every run lengthCut 0 (C+K4a r3: first attempt's
+  finish record overwritten by the resume; 2 of 58 windows unanswered when the box went away).
+
+Rows (arm vs same-GPU control x3; headline = durable facts-tier recall of 248, any tier of 313)
+- Control x3 per GPU: headline 28/32/24 (GPU 0), 28/29/25 (GPU 1); any tier 102-109; GPU 0 vs GPU 1 +0.016 [-0.007, +0.043]. Stop rule
+  not triggered. 18.2-19.1 s a window. Levels sit below stage 2's (31-33) as the leak fix predicted.
+- **K4a x2** (stop rule: claims 8 vs control 1 on r1, over +5): headline **+0.173** [+0.124, +0.235], 47/4; any tier +0.128
+  [+0.082, +0.174]; claims +5 (6 vs 1); **secrets +4** (31 vs 27); sessionPromoted 4 vs 1 of 65 (+0.046); wall 1.66x. Verified (memoryVerify):
+  headline +0.157, secrets +3, claims +5. **FAIL** (claims, secrets over +2).
+- **C x2** (stop rule: secrets 30 vs 24 on r1, over +5): headline +0.032 [-0.021, +0.084]; any tier **-0.048** [-0.096, 0]; admissible
+  any tier -0.058 [-0.100, -0.007]; claims 4 vs 3; **secrets 28 vs 24 (+4)**; against control r1-r2 only (same n): headline +0.048, any
+  tier 0, secrets 28 vs 19. Wall 1.03x. **FAIL** (secrets; any tier non-inferiority; neither claims < control nor any tier +0.03).
+- **C+P x3**: headline +0.028 [-0.027, +0.082] (floor +0.03, CI > 0); any tier -0.010; claims 5 vs 3; secrets 23 vs 24;
+  sessionPromoted 0 vs 2. Wall 0.98x. **FAIL** (headline). `filing-counts`: 0 promoted, 54-67 facts-type rows a run demoted (the model
+  writes non-permanent expiration on fact-type rows); scored with R-perm's promote-only rule instead, the same answers give **+0.101**
+  [+0.045, +0.158] at claims 8 vs 3.
+- **C+K4a x3**: headline **+0.093** [+0.042, +0.151], 30/7 (floor +0.10); any tier +0.121; claims **6 vs 1**; secrets 28 vs 27 (met);
+  sessionPromoted 4 vs 1; wall 1.47x; vs K4a x2 headline **-0.081** [-0.137, -0.024] (floor >= K4a - 0.02), secrets 28 vs 31.
+  **FAIL** (headline, claims, vs K4a).
+- R-perm (control answers rescored): +0.056 [+0.033, +0.084] GPU 0, +0.044 [+0.019, +0.070] GPU 1, claims +3 / +4 (over +2), as in stage 2.
+
+Sol re-match (fresh 80 durable labels, the instrument fix's truth set and prompt, arm hidden, single run r2 each; 12 calls `openai/gpt-6.2-sol`)
+- GPU 0: facts tier C - control **+0.113** [+0.025, +0.200], 13/4; C+P - control +0.025 [-0.075, +0.125]. Any tier C +0.087, C+P +0.100.
+- GPU 1: facts tier K4a - control **+0.275** [+0.175, +0.375], 23/1; C+K4a - control +0.075 [-0.037, +0.175]; C+K4a - K4a **-0.200**
+  [-0.325, -0.063]. Any tier K4a +0.250, C+K4a +0.200.
+- Agrees with the matcher on direction for every arm; the matcher understates gains again (C +0.032 matcher vs +0.113 Sol). No
+  verdict changes: every failing arm fails a negative-label line the re-match does not touch.
+
+Plan 69 extra floors
+- Claim kind precision (Sol, 30 claim rows, 10 per clean arm, 1 call): **21/30 = 0.70** (floor 0.8): C 5/10, C+P 8/10, C+K4a 8/10;
+  speaker right 28/30. FAIL.
+- False demotion (durable labels the control holds in the facts tier that the arm states only in a claim row): C 2/29 = 0.069 (floor
+  0.05, over), C+P 1/29, C+K4a 1/25. False [knows] for claim labels: 0 in every arm and control. Claim routing: not measurable with the
+  matcher (attributed rows are exempt from claim violations by design).
+- Format ratings (3 Sol calls): not run, every arm already failed a declared line.
+- Live suite x3 per arm: **owed**. Lane 57, bundle frozen from this branch (`e8ec848b`, gates run `20261129T065814-zo8bwt`): control r1
+  complete (intents precision 0.78, recall 0.58, facts 18/20, deltas 43/43, rejected 36/36); r2 cut at 27/43 and every later run
+  incomplete when the box went away.
+
+Recommendation (Claude, 2026-11-29)
+- **K4a: keep off.** Largest and most robust recall gain on both scorers (matcher +0.17, Sol +0.28), but claims +5 and secrets +4 on the
+  fixed instrument (stage 2: secrets +6). Its next step is unchanged: a claim/secret rule on the passes, not adoption.
+- **C (clean contract, type decides): keep off.** Sol sees a facts-tier gain (+0.11) the matcher misses, but secrets +4 (+9 against the
+  same number of control runs), any tier below control, claim precision 0.5 for this arm.
+- **C+P (expiration decides): keep off.** The model does not use `expiration=permanent` the way the rule needs (54-67 fact rows a run
+  demoted); headline +0.028 misses +0.03.
+- **C+K4a: keep off.** Loses most of K4a's gain (-0.08 matcher, -0.20 Sol) and keeps K4a's claim excess.
+- **R-perm: keep off**, unchanged: +0.04-0.06 headline, claims +3/+4.
+- Owed if any arm is reopened: live suites x3 (box), C+K4a r3's 2 windows, format ratings.
