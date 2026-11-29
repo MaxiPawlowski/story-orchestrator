@@ -889,3 +889,8 @@ Constraints kept: thinking and inner voice on, no feature switched off.
 - Re-check on the owner's next playtest (talk control drafting, not forced turns) whether the narrator still pads when companions
   are addressed.
 - `npm run sessions:archive` for the private evidence copy (not run).
+
+## C6 v2 decision (owner 2026-11-29)
+- Owner: "dejalo así": keep arm A as merged (depth-0 narrator directive), no extra "less atmosphere" line, despite Sol's lower
+  standalone writing score (3.4 vs 3.9) with the pairwise preference 10/0. Live in the playtest after install (#158-#161):
+  companions spoke on their own turns, the narrator wrote only the world.
