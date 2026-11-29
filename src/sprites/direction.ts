@@ -85,6 +85,7 @@ export interface Standing {
   keys: readonly string[];
   muted: boolean;
   speaking: boolean;
+  present?: boolean;
 }
 
 export const directsCast = (direction: StageDirection | null): boolean =>
@@ -95,7 +96,7 @@ export function standsOnStage(actor: Standing, direction: StageDirection | null)
   if (directed.hidden) return false;
   const named = Object.keys(directed).length > 0 || isSpotlit(direction, actor.keys);
   if (actor.muted) return named;
-  return !directsCast(direction) || named || actor.speaking;
+  return named || actor.speaking || (!directsCast(direction) && actor.present !== false);
 }
 
 export function frameSlice(framing: Framing, box: FigureBox | null): Slice {

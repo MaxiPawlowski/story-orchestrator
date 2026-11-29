@@ -27,6 +27,17 @@ test("missing or modified accepted artwork refuses reloaded stage assets instead
   expect(loaded.actors).toEqual([]); expect(loaded.gaps[0].reason).toBe("stale-source"); expect(list).not.toHaveBeenCalled();
 });
 
+test("a stale accepted source falls back to the card's own sprite folder and still reports the review", async () => {
+  const source = visualFixture();
+  const loaded = await loadCast([{ name: "Synthetic", avatar: "Synthetic.png", folder: "Synthetic", muted: false, profile: { labels: { neutral: { what: "calm" } } } }], {
+    builders: {}, sources: { Synthetic: source }, keysFor: () => ["synthetic"],
+    list: async (folder) => folder === "Synthetic" ? [{ label: "neutral", path: "/characters/Synthetic/neutral.png" }] : [],
+    verifySource: async () => { throw new Error("card replaced"); },
+  });
+  expect(loaded.actors.map((actor) => [actor.path, actor.staleSource])).toEqual([["/characters/Synthetic/neutral.png", true]]);
+  expect(loaded.gaps.map((gap) => gap.reason)).toEqual(["stale-source"]);
+});
+
 test("same pose and same pixels from another accepted root do not reuse the stage body stamp", () => {
   const pose = { id: "lie_side" }, layers = { base: {} }, config = { baseSet: "base" };
   expect(bodyStamp(pose, layers, config, "root:1")).not.toBe(bodyStamp(pose, layers, config, "root:2"));

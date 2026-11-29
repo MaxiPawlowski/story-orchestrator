@@ -29,6 +29,7 @@ export interface Actor {
   bodies?: import("./poses/layers").CachedBody[];
   renderedStamp?: string;
   identity?: { pack: string; looks: Record<string, { set: string }> };
+  staleSource?: boolean;
 }
 
 export type MemberGap = { name: string; folder: string; muted: boolean; reason: "no-profile" | "no-default" | "no-face" | "stale-source"; face?: string };
@@ -79,7 +80,11 @@ async function loadMember(member: SpriteCastMember, deps: CastLoadDeps): Promise
   const accepted = deps.sources?.[member.folder];
   if (accepted && deps.verifySource) {
     try { await deps.verifySource(accepted); }
-    catch (error) { log.warn("prepared cast source is stale", error); return { name: member.name, folder: member.folder, muted: member.muted, reason: "stale-source" }; }
+    catch (error) {
+      log.warn("prepared cast source is stale; the stage uses the card folder", error);
+      const fallback = await loadMember(member, { ...deps, sources: undefined });
+      return "avatar" in fallback ? { ...fallback, staleSource: true } : { name: member.name, folder: member.folder, muted: member.muted, reason: "stale-source" };
+    }
   }
   const identity = deps.identity ? await deps.identity(member).catch((error: unknown) => { log.warn("visual pack for the stage is unavailable", error); return null; }) : null;
   const profile = readSpriteProfile(member.profile, member.folder) ?? (accepted || identity ? {
@@ -135,7 +140,8 @@ if (!body || body.story !== deps.storyId || !deps.keysFor(member.name).includes(
 export async function loadCast(members: SpriteCastMember[], deps: CastLoadDeps): Promise<CastLoad> {
   const loaded = await Promise.all(members.map((member) => loadMember(member, deps)));
   const actors = loaded.filter((entry): entry is Actor => "avatar" in entry);
-  const gaps = loaded.filter((entry): entry is MemberGap => !("avatar" in entry));
+  const stale = actors.filter((actor) => actor.staleSource).map((actor): MemberGap => ({ name: actor.name, folder: actor.profile.folder, muted: actor.muted, reason: "stale-source" }));
+  const gaps = [...loaded.filter((entry): entry is MemberGap => !("avatar" in entry)), ...stale];
   return { actors, gaps };
 }
 
