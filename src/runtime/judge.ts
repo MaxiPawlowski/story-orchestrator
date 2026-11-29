@@ -4,6 +4,7 @@ import { directorJudgeEligible, directorOptionCount } from "@judge/directorEligi
 import { createJudgeGate, type JudgeGate } from "@judge/gate";
 import { judgeLaneOf, type JudgeLane } from "@judge/lanes";
 import { modelVerdict, DIRECTOR_TIMEOUT_MS } from "@judge/policy";
+import type { JudgeDriftOffer } from "@judge/drift";
 import { DEFAULT_JUDGE_PROVIDER, type JudgeProviderId } from "@judge/providers";
 import { judgeRoute, providerCleared, type JudgeServedModels } from "@judge/readiness";
 import { judgeUseActive, routedProvider, type JudgeSettings, type JudgeUseKey } from "@judge/settings";
@@ -30,6 +31,7 @@ export interface JudgeRuntimeDeps {
   now?: () => number;
   gate?: JudgeGate;
   lanes?: () => boolean;
+  drift?: (offer: JudgeDriftOffer) => void;
 }
 
 export interface JudgeAskOptions {
@@ -278,6 +280,10 @@ export class JudgeRuntime {
     }
     this.settleUnbilled(token?.chatId);
     this.deps.record({ ...record, ...(options.summarize ? { p: options.summarize(result.answers) } : {}) });
+    if (this.deps.drift && result.answers && result.model && !result.cached && !result.fallback) {
+      const { boundary, messageId } = asked;
+      this.deps.drift({ chatId: token?.chatId ?? null, at: record.at, boundary, messageId, use, ...routed, model: result.model, latencyMs: result.latencyMs, request, answers: result.answers });
+    }
     return result;
   }
 

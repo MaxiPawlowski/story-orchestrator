@@ -339,7 +339,7 @@ const CORE_FEATURES: readonly Feature[] = [
     what: "The judge answers small questions for the story: who speaks next, whether a memory is right, which lore matters. Each use can be "
       + "switched off and says what it sends; without a key every use falls back to its usual path.",
     where: settingsAt("#so-judge-enabled", "Judge"),
-    settings: ["judge.enabled", "judge.model", "judge.timeoutMs", "judge.noticesSeen"], doc: "setup/judge.md", status: "shipped", needs: ["judge-plugin"],
+    settings: ["judge.enabled", "judge.model", "judge.timeoutMs", "judge.noticesSeen", "judge.driftSample"], doc: "setup/judge.md", status: "shipped", needs: ["judge-plugin"],
     isOn: (settings) => settings.judge.enabled,
   },
   {

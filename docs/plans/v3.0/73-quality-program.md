@@ -26,6 +26,7 @@ Every feature added is on by default (owner rule) and gets its guide/settings co
 ## Status
 - W-A, W-B, W-C, W-D: started 2026-11-29.
 - W-B: built on branch v3.0-73-b (scripts only), see its section.
+- W-H: built on branch v3.0-73-h, see its section; first live sample owed.
 
 ## Unresolved questions
 - Owner (from 72): "on by default" vs "on unless an ablation shows a loss" once W-G exists.
@@ -327,3 +328,53 @@ Owed
 - Not traced: lore select's own budget wait, warden note, talk director decision as its own span (its judge/model calls are traced),
   TTS/sprites. Reply tokens. Persisting the ring (in memory only; a reload starts empty).
 - Guide copy: author-only diagnostic, no setting; no guide topic added.
+## W-H judge drift sampling
+Branch `v3.0-73-h` (worktree `C:\dev\so-73-h`), 2026-11-29, Claude. Finding 72 G8: calibration rows exist per provider x model x
+use, but nothing compared live calls with a reference after calibration.
+### Design (decided 2026-11-29, Claude)
+- Sample: after an answered, uncached, non-fallback judge call is recorded (`JudgeRuntime.askOnce`, owned by the asking chat),
+  the runtime hands an offer to `deps.drift`. The sink (`runtime/judgeDriftHost.ts`) returns at once and defers the work with
+  `setTimeout(0)`: nothing runs on the player path and the call's result is already returned. The sampler (`judge/driftSample.ts`,
+  lazy chunk) picks by FNV-1a hash of chat + use + boundary + messageId + hash(request): seeded, so the same call is always
+  picked or always skipped. Defaults (`judge/drift.ts`): rate 3%, at most 24 a page session and 4 per use (expressions alone
+  was 22% of playtest calls), request (state + questions, model field dropped) at most 32,000 chars (scene states run ~22-24k;
+  a picked bigger call only counts `tooLarge`), queue ring 24 per chat. `probe` and calls with no chat are never sampled.
+- Store: `extras.judge.drift {samples[], tooLarge}` of the chat that asked, written only after a token check (mint before the
+  lazy import, `ownership.check` before the store; census row `judgeDriftHost.ts#sampleJudgeDrift` checked). Each sample:
+  use, families, provider, model, latency, boundary, messageId, the exact request and the answers. Rollback drops samples at or
+  after the message, like the call ring (`dropJudgeCallsAfter`), so a deleted or swiped message's text does not stay behind.
+  Author-side data: no snapshot, prompt, shared tier, journal or player surface reads it. The text in it was already sent to the
+  judge; the queue adds no new audience.
+- Switch `judge.driftSample` (Judge page, Author view, on by default; `npm run docs:settings`). Off = no offer is deferred.
+- Offline: `scripts/debug/so-judge-drift.mts`
+  - `export <chat.jsonl|blob.json> --out q.jsonl` or `export --live` (open chat's blob from the page); a session journal is read
+    for counts only (journal judge rows carry use, latency and summarized answers, never the request).
+  - `export --goldens <use> --limit n`: rater items from a use's recorded golden calls (fixture inputs + jev answers).
+  - `relabel q.jsonl [--sol] --out report.json`: reference per item = the recorded golden answer when a golden call has the
+    identical request (pure model drift), else Sol (`openai/gpt-6.2-sol` via opencode, `lib/solCall.mts`; `-fast` and DeepSeek
+    refused; prompt says "do not spawn sub-agents", blind to the judge's answer). Agreement per question: noul at 0.5, choice by
+    key, score within one level; an unreadable reference answer is not counted. Per use: agreement vs the floor of its
+    calibration golden (`summary.min`, with the calibrated rate beside it); verdicts ok / below-floor / too-few (< 10 questions) /
+    no-floor / no-reference; below-floor uses are listed for the owner. Routing is never changed: `uncalibrated` stays the only
+    automatic gate.
+- Caveat: agreement with a reference rater is not accuracy against gold labels; the floor comparison is a tripwire, and the
+  golden-item baseline below says how much of the gap is the rater.
+### First numbers
+- Owner playtest journal (2026-11-29, private, counts only; deduped through `journalLoad`): 1804 judge rows, 1187 with summarized
+  answers, 0 with the request. Nothing to re-label: the first real sample needs a play stretch with `judge.driftSample` on
+  (owed row in INVENTORY). At 3% that stretch would have picked about 54 calls, capped to 24; with the 32k limit every use fits
+  except 6 typed, 7 memoryVerify and some stall states (max 35-36k).
+- Reference rater baseline (Sol 6.2 vs the recorded jev-1.13.0 golden answers, 4 seeded items per use, synthetic fixtures):
+  lore 192/196 = 0.980 (floor 0.85, calibrated 0.897) ok; memoryVerify 15/16 = 0.938 ok; scene 40/40 = 1.000 ok; memoryPairs 8/8
+  and warden (continuity) 7/8 too few questions for a verdict. No use below floor. The director golden holds rows, not calls, so
+  it has no golden items.
+### Gate record
+- local: `npx tsc --noEmit` (main + `tsconfig.test.json` + `scripts/debug/tsconfig.json`) clean; eslint on changed src files clean;
+  `node --test scripts/debug/lib/judgeDrift.test.mts` 6 pass, 0 fail; `npm run docs:settings` regenerated. No jest on the PC.
+- Vast run 20261129T163128-38hjp2 (e0621d327): red, `test` only: `codeHealth.guard` S8 (a second FNV copy in `judge/drift.ts`; now
+  `utils/fnv`) and `errorCopy.guard` (the sink's `.catch(() => undefined)` needed an inventory row; added, silentCatch probe).
+- Vast run 20261129T164223-dqvbb4 (e7412e63f): GREEN, no --resume (build, test:replay, typecheck, typecheck:test, debug:typecheck,
+  test:release incl. main entry budget, lint, test, test-storybook:ci); test:debug and test:plugin skipped per owner rule
+  (the new script test run locally above).
+- Not run live: a play stretch with the switch on (no ST or GPU touched); the sampler, sink and store are covered by
+  `src/judge/drift.test.ts` and `src/runtime/judgeDrift.test.ts`.

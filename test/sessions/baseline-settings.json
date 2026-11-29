@@ -188,6 +188,7 @@
       "enabled": true,
       "model": "jev-1.13.0",
       "timeoutMs": 1500,
+      "driftSample": true,
       "uses": {
         "director": true,
         "memoryVerify": true,

@@ -1,5 +1,6 @@
 import { boundaryContextAt, readableEndBefore } from "./playerTurn";
 import { appendJudgeCall } from "@judge/settings";
+import { appendJudgeDrift, type JudgeDriftSample } from "@judge/drift";
 import type { JudgeCallRecord, SceneReadRecord } from "@judge/index";
 import type { JudgeRuntime } from "./judge";
 import { acceptModelCall, type ModelCallRecord } from "./modelCallLog";
@@ -398,6 +399,7 @@ export class RuntimeManager extends SettingsDelegates {
   recordLoreFired(record: LoreFiredRecord) { if (!this.loaded) return; this.extras.lore = recordLoreFired(this.extras.lore, record); void this.persist(); this.notify(); }
   setInlineSettings(patch: Partial<InlineSettings>) { this.setUiSettings({ inline: { ...this.extras.ui.inline, ...patch } }); }
   recordJudgeCall(call: JudgeCallRecord) { this.extras.judge = appendJudgeCall(this.extras.judge, call); this.touch(); }
+  recordJudgeDrift(sample: JudgeDriftSample | "too-large") { this.extras.judge = { ...this.extras.judge, drift: appendJudgeDrift(this.extras.judge.drift, sample) }; }
   recordModelCall(record: ModelCallRecord) { this.extras.modelCalls = acceptModelCall(this.extras.modelCalls, record, this.loadedChatId); this.touch(); }
   getSceneRead(): SceneReadRecord | null { return this.extras.judge.scene; }
   recordSceneRead(scene: SceneReadRecord | null) { this.extras.judge = { ...this.extras.judge, scene }; this.notify(); }

@@ -26,6 +26,7 @@ export interface JudgeSettingsPatch {
   expansion?: Partial<JudgeSettings["expansion"]>;
   provider?: Partial<JudgeProviderRoutes>;
   noticesSeen?: JudgeProviderId[];
+  driftSample?: boolean;
 }
 
 export interface JudgeSettingsGroupProps {
@@ -246,6 +247,7 @@ export function JudgeSettingsGroup({
       </div>
       <CheckRow id="so-judge-enabled" setting="judge.enabled" checked={settings.enabled} onChange={(on) => onChange({ enabled: on })} />
       <div className="text-xs opacity-70">When a use is on, the text it lists is sent to the provider it is routed to. Nothing is sent while this is off.</div>
+      {authorView && <CheckRow id="so-judge-drift-sample" setting="judge.driftSample" checked={settings.driftSample} disabled={!settings.enabled} onChange={(on) => onChange({ driftSample: on })} />}
       <Section id="so-judge-uses" data-so="judge-uses" level={3} title={`What the judge is used for (${String(builtUses.filter((use) => settings.uses[use]).length)} on)`}>
         <div className="text-xs opacity-70">{settingHelp("judge.uses")}</div>
         <JudgeUseRows settings={settings} builtUses={builtUses} authorView={authorView} wardenEnabled={wardenEnabled} onChange={onChange} />
