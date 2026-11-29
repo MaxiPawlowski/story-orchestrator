@@ -1152,6 +1152,10 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 71/SB HelpPanel stories 15 s timeout (sampled feature list instead of all 203 rows): BUILT — branch v3.0-help-story, fe56e76d2; gate 20261129T113238-tcdzwo
 - 71-playtest-fixes-2026-11-29: PARTIAL — branch v3.0-bundle-room, unmerged
   - 71/bundle room: lore wiring behind preloaded kit `runtime/lorePort.ts`, main bundle 1,299,702 -> 1,244,735 B, budget unchanged: BUILT — branch v3.0-bundle-room
+- 71-playtest-fixes-2026-11-29: PARTIAL — branch v3.0-pt-empty, unmerged
+  - 71/C29 second thought-only reply shows the reply drafted at the end of its thought (`thoughtDraft.ts`, `EmptyReplyRecovery.promote`): BUILT — branch v3.0-pt-empty; live owed
+  - 71/C29 reply thinking budget ignored on llama.cpp b11888 raw TC (no `generation_prompt` request field): NOT BUILT — patch commit + rebuild owed, owner's call; 71 §C29
+  - 71/C30 cast-muted: path history of `cast_changes` counts as the story's own mutes; severity blocks -> degrades: BUILT — branch v3.0-pt-empty; live owed
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56

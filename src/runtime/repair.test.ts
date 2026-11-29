@@ -243,7 +243,7 @@ describe("CR-U: Repair per viewer", () => {
     const step = nextRepairStep(snapshotWith({ requirements: muted } as Partial<RuntimeSnapshot>));
     const consequence = "Belle is muted in this group, so the story cannot give them a turn.";
     expect(step).toEqual(expected({
-      check: "cast-muted", area: "cast", severity: "blocks", consequence,
+      check: "cast-muted", area: "cast", severity: "degrades", consequence,
       detail: "Muted in the group: Belle. Unmute this member in the group's member list.",
       target: { kind: "group-members" }, opensGroup: true, player: consequence,
       action: { kind: "unmute-members", members: ["Belle"], label: "Unmute Belle" },

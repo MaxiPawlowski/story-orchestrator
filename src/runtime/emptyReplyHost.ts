@@ -1,4 +1,4 @@
-import { getContext, isHostGenerating, readReasoningTags, swipeForNewReply } from "@services/STAPI";
+import { getContext, isHostGenerating, readReasoningTags, rewriteReplyText, swipeForNewReply } from "@services/STAPI";
 import { EmptyReplyRecovery, residueTags } from "./emptyReply";
 import { runtimeManager } from "./runtimeManager";
 import { publishSpikeDebug } from "./spikeDebug";
@@ -14,6 +14,14 @@ export function startEmptyReplyRecovery(bridge: TurnBridge, chainPending: () => 
     chatLength: () => (getContext().chat as unknown[] | undefined)?.length ?? 0,
     busy: () => isHostGenerating() || chainPending(),
     askAgain: (messageId, row) => swipeForNewReply(messageId, row),
+    promote: (messageId, row, reply, type) => {
+      if ((getContext().chat as unknown[] | undefined)?.[messageId] !== row) return { ok: false, reason: "the reply is no longer in the open chat" };
+      const reasoning = (row as { extra?: { reasoning?: unknown } }).extra?.reasoning;
+      const shown = rewriteReplyText(messageId, { mes: reply, reasoning: typeof reasoning === "string" ? reasoning : "" });
+      if (!shown.ok) return shown;
+      void bridge.commitRecovered(messageId, type);
+      return shown;
+    },
     ownership: () => runtimeManager.getOwnership(),
     journal: (summary, note) => runtimeManager.noteRecap(summary, note),
     tags: liveTags,

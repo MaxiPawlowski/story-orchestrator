@@ -369,3 +369,75 @@ Six branches each add a few hundred bytes to a KB on top of master at 1,299,683 
   C:/dev/so-pt-mention --remote-only -- --skip=test:debug,test:plugin` exited 2, "could not reach the box ...
   Connection refused" (3 more ssh attempts refused). Gates NOT green; owed before merge.
 - Live real-model gate: not run (owner playing; no lane/GPU use).
+## C29 narrator reply thought-only twice, C30 muted-cast banner mid-scene (branch `v3.0-pt-empty`, Claude 2026-11-29; fixes authorised by the owner despite the freeze)
+### C29 finding
+- Symptom: message 55 (narrator, round 19) came back with an empty visible reply twice: `emptyReply.ts` swiped once
+  (journal 07:59:50Z "asked again"), the swipe was empty too (08:00:34Z "left for the player"). Both swipes' thoughts
+  (2030 and 2546 chars) end with the whole reply drafted (prose paragraphs after a `Draft:` header in one, bulleted
+  narration and dialogue lines in the other). The owner's manual third swipe gave a good reply.
+- Payloads 101/103 (`payloads.jsonl`): Text Completion, prompt ends `Narrator:<|channel>thought\n`, `n_predict` 1400, reply
+  thinking `medium` = all five budget keys (`reasoning_budget_tokens` 400, start tag `<|channel>thought`, end tag
+  `<channel|>`, message `\nTime to write the reply.\n`, `generation_prompt` `<|channel>thought\n`).
+- llama-server log (`so-lanes/0/debug/local-residency/native-1795928679259-fast.log`, minute offsets from 05:04:39Z):
+  task 11666 = swipe 1, 511 tokens decoded, ended on its own (not `n_predict`); task 11933 = swipe 2, 675 tokens, ended on its
+  own. So the model ended the turn (`<turn|>`/EOS) without ever writing `<channel|>`: the reply stayed inside the thought.
+- The budget was NOT cut, it never ran (V): no thought in the chat (35 of 35 swipes, up to 3722 chars, ~900 tokens) holds the
+  budget message, and both empty swipes ran past 400 tokens. Cause (V, source read): llama.cpp b11888 (the controller binary,
+  `tools/server/server-schema.cpp`) has no `generation_prompt` request field; it is only set from the chat-template path. On
+  raw `/completion` the opener sits in the prompt, so the budget sampler never sees its start tag and stays idle (exactly the
+  b11046 measurement in v2.6 15 §1, row "the same without `generation_prompt`"). The risk was listed in
+  `research/feature-impact-controller.md` item 7 ("binary swap b11388 -> b11888: reasoning-budget keys, `generation_prompt`").
+  Effect: reply thinking `low`/`medium` are unlimited on the local backend since the b11888 swap; long thoughts that draft
+  the reply in full are common (the system line "Do not draft the reply inside your thinking" is ignored), and sometimes the
+  model ends the turn there (v2.6 15 §2 measured 3/20 such empties with unlimited thinking and a one-line brief).
+- Thinking stays on (owner rule); nothing here switches it off.
+### C29 fix (Claude 2026-11-29)
+- Recovery, extension side: when the reply asked for again is thought-only too, and the thought ENDS with a drafted reply,
+  that draft is shown as the reply (`runtime/thoughtDraft.ts` `draftFromThought`, `EmptyReplyRecovery.promote`).
+  Draft = the last run of lines of the thought (blank lines skipped, list markers `*   `/`-`/`1.` removed) that are each at
+  least 60 chars or carry a quoted span, stopping at the first short note or a label line (`Draft:`, `*Name:*`, `Final
+  check:`, up to 4 words before the colon); the run needs 150+ chars and at least one quoted or `*italic*` span, else
+  nothing is shown and the old "left for the player" path runs. The first empty is still swiped once (never promoted).
+- Write: `rewriteReplyText` (shown swipe only; the thought is kept as it was), synchronously inside the render event that
+  reported the empty swipe (so ST's own save after `MESSAGE_RECEIVED` carries it and the next group voice reads it), then
+  `TurnBridge.commitRecovered` commits the boundary the empty reply had skipped. Journal: "A reply came back empty again,
+  its drafted reply was shown" with the char count. Unchanged when the thought has no draft or the write is refused.
+- Checked against the two playtest thoughts in the page (read only): both give the drafted reply (613 and 754 chars);
+  of the 35 thoughts in that chat about a third end with a draft; all but these two came from replies that also closed the channel normally.
+- Tests: `runtime/thoughtDraft.test.ts` (header prose, bulleted draft, mid-sentence colon kept, plan only, trailing check
+  notes, speaker labels, plan prose without speech), `runtime/emptyReply.test.ts` C29 block (shown once, thought kept,
+  journal; shown at once while the round goes on; first empty still swiped; no draft / no writer / refused write -> left).
+  Guide: `docs/guide/how/turn.md` TurnBridge line.
+- Root fix, NOT done (owner's call: controller binary change, regression list in
+  `research/feature-impact-controller.md`): add a `generation_prompt` field to `server-schema.cpp` (`field_str`, handler
+  sets `params.sampling.generation_prompt`) as an eleventh commit on `so-cache-b11888.patch`, rebuild, re-run the v2.6 15 §1
+  check (budget 64 -> 64 reasoning tokens) and the reply-effort rows. Until then, the budget keys are sent and ignored.
+### C30 finding
+- Symptom: at boundary ~35, right after the transition guild-hall -> road-to-wendhope, Play showed the blocks row "Domas,
+  Dixton, Zariah are muted in this group, so the story cannot give them a turn" ("Stops the story"); Unmute cleared it
+  (journal 08:02:13Z). The story kept playing.
+- Check: `cast-muted` (`runtime/checksSetup.ts` `castMuted`, `requirementsRead.ts` `mutedMembers`): a member the story requires
+  (the saga lists all 125 group members) who is muted in the group and not in `storyMuted`. `storyMuted` = this chat's cast
+  mirror (`extras.effects.cast`, members this chat itself flipped) + the ACTIVE checkpoint's `cast_changes`.
+- Live state (read only): guild-hall's `cast_changes` disables 119 members, the three included; road-to-wendhope changes none
+  of them. The cast mirror holds 119 entries, none of the three: `applyCastChanges` records only members whose flag it
+  actually flips, and those three were already muted in the shared group when this chat entered guild-hall (group mutes
+  outlive chats). While guild-hall was active its own `cast_changes` covered them; one transition later nothing did, so the
+  story's own authored mute read as someone else's.
+- Verdict: defect (the mute was the story's), and the severity was wrong: `mutedMembers` never enters `requirements.ready`,
+  nothing stops, so "Stops the story" is false.
+### C30 fix (Claude 2026-11-29)
+- `storyMuted` also replays the `cast_changes` of every checkpoint entered before the active one, in path order
+  (`castEffect.ts` `castHistory` + `expectedCastMutes(..., history)`; order: path history, then this chat's own writes, then the
+  active checkpoint, so a later enable still makes a lingering mute a repair). `RuntimeManager.refreshRequirements` passes
+  `engine.checkpointPath`.
+- `cast-muted` severity `blocks` -> `degrades` (Weakens the story; Hide allowed; Repair order moves after the model rows).
+- Tests: `runtime/requirements.test.ts` C30 block (history read, playtest shape with control, later enable, own write),
+  `repair.test.ts` and `checksRegistry.test.ts` order/severity.
+- Local (light, owner rule): `npx tsc --noEmit`, `npx tsc --noEmit -p tsconfig.test.json`, eslint on the changed src files:
+  clean. Ownership census (`test/findings/ownershipCensus.ts`, run as a script) unchanged for the touched files; jest not run.
+- Vast: OWED. 2026-11-29 08:26Z `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-pt-empty
+  --remote-only -- --skip=test:debug,test:plugin` -> "could not reach the box ... Connection refused" (down since 07:12Z). No full
+  `npm run gates` has run on this branch; merge waits for one green run without `--resume`.
+- Live real-model gate: NOT run (no lane or model use while the owner plays). Owed: a thought-only second reply in a lane
+  (rare; next owner playtest shows it, journal line counts it) and a cast-muted read on the saga after a transition.
