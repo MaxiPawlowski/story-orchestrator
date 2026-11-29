@@ -178,3 +178,14 @@
     .so-console-tabs { position: static; }
   }
 }
+
+:is(#drawer-manager, #so-panels-root, #so-workspace-modal) {
+  .so-waterfall { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: var(--so-text-xs); }
+  .so-waterfall-row { display: grid; grid-template-columns: minmax(0, calc(var(--so-base) * 13)) minmax(0, 1fr) auto; align-items: center; gap: var(--so-space-2); }
+  .so-waterfall-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .so-waterfall-track { position: relative; height: calc(var(--so-base) * 0.7); border-radius: var(--so-radius-sm); background: var(--so-surface-3); }
+  .so-waterfall-bar { position: absolute; top: 0; bottom: 0; border-radius: var(--so-radius-sm); background: var(--so-fg-subtle); }
+  .so-waterfall-row[data-critical="true"] .so-waterfall-bar { background: var(--so-accent); }
+  .so-waterfall-row[data-critical="true"] .so-waterfall-label { font-weight: 600; }
+  .so-waterfall-ms { color: var(--so-fg-muted); white-space: nowrap; }
+}

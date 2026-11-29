@@ -11,6 +11,7 @@ import { droppedReadEnd } from "@extraction/readCursor";
 import { readWaitClock } from "@extraction/yieldGate";
 import type { Disposers, LiveParts } from "./types";
 import { curatorQuiet } from "../sidePassCadence";
+import { traceLog } from "../traceLog";
 
 const schedulerHost = (live: LiveParts): SchedulerHost => {
   const publish = () => { if (live.scheduler) runtimeManager.setSchedulerSnapshot(readWait(live.scheduler.getSnapshot())); };
@@ -53,6 +54,20 @@ const schedulerHost = (live: LiveParts): SchedulerHost => {
     holdCadence: () => runtimeManager.isExtractionHeld(),
     readCursorSeed: () => runtimeManager.getReadCursorSeed(),
     yieldTo: () => runtimeManager.innerBeatPending(),
+    traceJob: () => {
+      const chatId = traceLog.openChat();
+      const parent = traceLog.parentNow();
+      return { queuedAt: Date.now(), chatId, ...traceLog.turnFor(chatId), ...(parent ? { parent } : {}) };
+    },
+    noteJob: (job, run) => {
+      const trace = job.trace;
+      traceLog.span({
+        kind: job.run ? "boundary-work" : "read", name: job.run ? `job:${job.reason}` : `read:${job.reason}`, route: run.heavy ? "heavy lane" : "read lane",
+        startedAt: run.startedAt, endedAt: Date.now(), outcome: run.ok ? "ok" : "error",
+        ...(trace ? { chatId: trace.chatId, turnId: trace.turnId, queueMs: Math.max(0, run.startedAt - trace.queuedAt) } : {}),
+        ...(trace?.cause ? { cause: trace.cause } : {}), ...(trace?.parent ? { parent: trace.parent } : {}),
+      });
+    },
   };
 };
 

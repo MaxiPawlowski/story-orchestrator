@@ -19,6 +19,9 @@ export interface ModelCallRecord {
   samplers: "applied" | "not-applied";
   chatId?: string | null;
   messageId?: number;
+  turnId?: string | null;
+  cause?: string;
+  spanId?: string;
 }
 
 const REQUIRED = ["at", "role", "pass", "route", "result"] as const;

@@ -28,6 +28,7 @@ const PatternsPanel = lazyRetry(() => import("./PatternsPanel").then((module) =>
 const SecretGridPanel = lazyRetry(() => import("./SecretGridPanel"));
 const RailroadPanel = lazyRetry(() => import("./RailroadPanel"));
 const LoreBudgetPanel = lazyRetry(() => import("./LoreBudgetPanel"));
+const TurnWaterfall = lazyRetry(() => import("./TurnWaterfall"));
 
 export interface DrawerDriver {
   context: ReturnType<RuntimeManager["getDriverContext"]>;
@@ -186,7 +187,12 @@ export const DrawerTabs = ({
                 </SectionBody>
               )}
               {active === "record" && <SectionBody id="record"><RecordSection view={snapshot.consoleAuthor?.record} onJump={onJumpToMessage} /></SectionBody>}
-              {active === "pipeline" && <SectionBody id="pipeline"><PipelineSection snapshot={snapshot} manager={manager} /></SectionBody>}
+              {active === "pipeline" && (
+                <SectionBody id="pipeline">
+                  <PipelineSection snapshot={snapshot} manager={manager} />
+                  {authorView && snapshot.consoleAuthor?.trace && <Lazy fallback={null}><TurnWaterfall view={snapshot.consoleAuthor.trace} /></Lazy>}
+                </SectionBody>
+              )}
             </TabPanel>
           </Tabs>
         </div>

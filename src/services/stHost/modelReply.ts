@@ -1,6 +1,7 @@
 import { abortReasonName } from "@utils/signals";
 import type { HostModelRequestCustom } from "./hostTypes";
 import { isRecord } from "@utils/guards";
+import { readTokenUsage } from "@utils/tokenUsage";
 import { isReasoningExhausted, reasoningExhaustedMessage, type ReasoningEffort } from "@utils/reasoningEffort";
 import { readReasoning, reasoningPayload, type ReasoningRoute } from "./reasoningPayload";
 
@@ -140,16 +141,7 @@ export function cleanTextCompletionReply(text: string, instruct: InstructSequenc
   return message;
 }
 
-const count = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null);
-
-export function readUsage(json: unknown): ModelUsage {
-  const usage = isRecord(json) && isRecord(json.usage) ? json.usage : {};
-  return {
-    input: count(usage.prompt_tokens) ?? count(usage.input_tokens),
-    output: count(usage.completion_tokens) ?? count(usage.output_tokens),
-    costUsd: count(usage.cost),
-  };
-}
+export const readUsage = (json: unknown): ModelUsage => readTokenUsage(json);
 
 export const readModel = (json: unknown): string | null => (isRecord(json) && typeof json.model === "string" && json.model.trim() ? json.model.trim() : null);
 

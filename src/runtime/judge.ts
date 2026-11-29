@@ -8,6 +8,8 @@ import { judgeRoute, providerCleared, type JudgeServedModels } from "@judge/read
 import { judgeUseActive, routedProvider, type JudgeSettings, type JudgeUseKey } from "@judge/settings";
 import type { JudgeAnswer, JudgeCallRecord, JudgeFallback, JudgeRequest, JudgeResponse, JudgeResult, JudgeTransport } from "@judge/types";
 import type { RunOwnership } from "./runToken";
+import { traceLog } from "./traceLog";
+import type { TurnStamp } from "./turnTrace";
 
 export interface JudgeStatusLike {
   configured: boolean;
@@ -33,6 +35,8 @@ export interface JudgeAskOptions {
   summarize?: (answers: Record<string, JudgeAnswer> | null) => Record<string, number | string>;
   families?: string[];
 }
+
+type AskedIn = { boundary: number; messageId: number } & Partial<TurnStamp>;
 
 export const JUDGE_STATUS_TTL_MS = 60_000;
 export const JUDGE_PROBE_TIMEOUT_MS = 5000;
@@ -157,8 +161,10 @@ export class JudgeRuntime {
     return { ...this.served };
   }
 
-  private fallbackRecord(use: string, fallback: JudgeFallback, request: JudgeRequest | undefined, context: { boundary: number; messageId: number }): JudgeCallRecord {
+  private fallbackRecord(use: string, fallback: JudgeFallback, request: JudgeRequest | undefined, context: AskedIn): JudgeCallRecord {
     return {
+      ...(context.turnId === undefined ? {} : { turnId: context.turnId }),
+      ...(context.cause ? { cause: context.cause } : {}),
       at: new Date((this.deps.now ?? Date.now)()).toISOString(),
       boundary: context.boundary,
       messageId: context.messageId,
@@ -171,7 +177,7 @@ export class JudgeRuntime {
     };
   }
 
-  recordFallback(use: string, fallback: JudgeFallback, request?: JudgeRequest, context = this.deps.context()) {
+  recordFallback(use: string, fallback: JudgeFallback, request?: JudgeRequest, context: AskedIn = { ...this.deps.context(), ...traceLog.turnFor() }) {
     this.deps.record(this.fallbackRecord(use, fallback, request, context));
   }
 
@@ -185,7 +191,8 @@ export class JudgeRuntime {
     // the ring it lands in used to be read after the await, so a call started in one chat could be
     // recorded, with the other chat's boundary, in the other chat's ring — and builds its
     // cost and latency report out of these rings.
-    const asked = this.deps.context();
+    const asked = { ...this.deps.context(), ...traceLog.turnFor() };
+    const askedAt = (this.deps.now ?? Date.now)();
     const route = judgeRoute(settings, use, this.served);
     const provider = route.provider;
     const routed = { ...(provider === DEFAULT_JUDGE_PROVIDER ? {} : { provider }), ...(options.families?.length ? { families: options.families } : {}) };
@@ -229,8 +236,15 @@ export class JudgeRuntime {
         return { ...refuse("model-mismatch"), model: result.model, latencyMs: result.latencyMs };
       }
     }
+    const endedAt = (this.deps.now ?? Date.now)();
+    const span = traceLog.span({
+      turnId: asked.turnId, ...(asked.cause ? { cause: asked.cause } : {}), kind: "judge", name: use, route: provider, startedAt: askedAt, endedAt, ...(token ? { chatId: token.chatId } : {}),
+      queueMs: Math.max(0, endedAt - askedAt - result.latencyMs), outcome: result.fallback ?? (result.cached ? "cached" : "ok"),
+      tokens: { input: result.usage?.input_tokens ?? null, output: result.usage?.output_tokens ?? null },
+    });
     const record: JudgeCallRecord = {
-      at: new Date((this.deps.now ?? Date.now)()).toISOString(),
+      at: new Date(endedAt).toISOString(),
+      turnId: asked.turnId, ...(asked.cause ? { cause: asked.cause } : {}), spanId: span.spanId, queueMs: span.queueMs,
       boundary: asked.boundary,
       messageId: asked.messageId,
       use,

@@ -6,6 +6,7 @@ import type { RuntimeManager } from "./runtimeManager";
 import type { RecapOutcome } from "./recapPort";
 import { RECONCILIATION_MULTIPLIER } from "./settingsModel";
 import { log } from "@utils/log";
+import { traceLog } from "./traceLog";
 
 export const CONSOLIDATION_CADENCE = 10;
 
@@ -283,12 +284,18 @@ export const BOUNDARY_WORK = [...WORK_ITEMS].sort((left, right) => left.order - 
 
 export function runBoundaryWork(context: BoundaryWorkContext) {
   const ended = storyEnded(context.manager.chapters?.records());
+  const boundary = traceLog.begin({ kind: "boundary-work", name: `boundary ${context.result.boundary}`, startedAt: Date.now() });
   for (const item of BOUNDARY_WORK) {
     if ((ended && !item.afterEnd) || (item.when && !item.when(context))) continue;
+    const work = traceLog.begin({ kind: "boundary-work", name: item.id, parent: boundary.spanId, startedAt: Date.now() });
+    let outcome = "ok";
     try {
-      item.run(context);
+      traceLog.within(work.spanId, () => item.run(context));
     } catch (error) {
+      outcome = "error";
       log.warn(`boundary work '${item.id}' failed`, error);
     }
+    work.end({ outcome });
   }
+  boundary.end({ outcome: context.result.fired ? "transition" : "ok" });
 }

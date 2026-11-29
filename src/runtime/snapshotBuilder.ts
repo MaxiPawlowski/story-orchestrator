@@ -83,6 +83,7 @@ import type { CopilotCoordinator } from "./coordinators/copilotCoordinator";
 import type { MemoryCoordinator } from "./coordinators/memoryCoordinator";
 import type { PacingCoordinator } from "./coordinators/pacingCoordinator";
 import type { LastFiredTransition, LoadedStory, PayloadCapture, RuntimeExtras, RuntimeSnapshot } from "./types";
+import { traceLog } from "./traceLog";
 
 // The single composed model the UI subscribes to. Everything a rendering component needs lives
 // here — read-models the coordinators own (ledger, driver, nudge) are handed in rather than
@@ -142,6 +143,7 @@ export interface SnapshotSources {
   cuesAuthor?: import("./cuePort").CuesAuthorView | null;
   echoesAuthor?: import("@engine/life/echoView").EchoAuthorView | null;
   secretGrid?: import("./whoKnows").SecretGridInputs | null;
+  trace?: import("./turnTrace").TraceProjection | null;
   skip?: import("./skipGate").SkipView | null;
 }
 
@@ -203,6 +205,7 @@ export const snapshotSources = (port: SnapshotPort): SnapshotSources => ({
   cuesAuthor: port.cues?.authorView(port.extras.ui.authorView),
   echoesAuthor: port.echoes?.authorView(port.extras.ui.authorView),
   secretGrid: port.extras.ui.authorView ? port.memory.injector.secretGridInputs() : null,
+  trace: port.extras.ui.authorView ? traceLog.project(port.chatId ?? null) : null,
   skip: port.loaded ? port.skip?.view(port.generating) ?? null : null,
 });
 

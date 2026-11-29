@@ -33,6 +33,9 @@ export interface JournalEvent {
   summary: string;
   detail?: Record<string, unknown>;
   inheritedFrom?: string;
+  turnId?: string | null;
+  spanId?: string;
+  parent?: string;
 }
 
 export interface JournalContext {
@@ -102,6 +105,10 @@ const boundaryEvents = (log: BoundaryLogEntry[]): JournalEvent[] => log.flatMap(
   const revealed = Object.keys(after).filter((key) => isRevealKey(key) && entry.before?.blackboard?.values?.[key] === undefined);
   if (revealed.length) events.push({ ...base, kind: "reveal", summary: `revealed ${revealed.join(", ")}`, detail: { keys: revealed } });
   return events;
+});
+
+const traceOf = (row: { turnId?: string | null; spanId?: string }) => ({
+  ...(row.turnId === undefined ? {} : { turnId: row.turnId }), ...(row.spanId ? { spanId: row.spanId } : {}),
 });
 
 const extractionEvents = (audits: SharedReadAudit[]): JournalEvent[] => audits.flatMap((audit) => {
@@ -199,6 +206,7 @@ export function buildSessionJournal(sources: JournalSources): JournalEvent[] {
       boundary: call.boundary,
       messageId: call.messageId,
       kind: "judge" as const,
+      ...traceOf(call),
       summary: `judge ${judgeCallUse(call)}${call.fallback ? ` fell back (${call.fallback})` : ""} in ${call.latencyMs} ms`,
       detail: {
         use: call.use, ...(call.families ? { families: call.families } : {}), model: call.model, route: judgeRoute(call.model),
@@ -213,6 +221,7 @@ export function buildSessionJournal(sources: JournalSources): JournalEvent[] {
       boundary: -1,
       messageId: -1,
       kind: "model-call" as const,
+      ...traceOf(call),
       summary: `${call.pass} via ${call.route}: ${call.result}`,
       detail: { ...call },
     })),

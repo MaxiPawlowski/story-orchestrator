@@ -28,6 +28,7 @@ import { authoredPlace, backgroundPlace, beatIllustrated, beatLabel, castForImag
 import { fnv1a } from "@runtime/hash";
 import { beginRun, type RunGuard } from "@runtime/runToken";
 import { busyWork } from "@runtime/busy";
+import { traceLog } from "@runtime/traceLog";
 import { bindsPacks, visualRecord, type VisualScene } from "../sprites/packs/scene";
 import { pinnedTags, visualMembers, withVisualScene } from "./visualPlan";
 import { brokerSettled, withDirectorRetry } from "./directorRetry";
@@ -429,7 +430,9 @@ export class StoryImageDirector {
   async direct(request: ImageRequest, args: ImageArgs = {}, cueKey?: string): Promise<string> {
     const run = beginRun(this.manager.getOwnership());
     const busy = busyWork.begin("image", imageChat()?.id ?? null);
+    const span = traceLog.begin({ kind: "image", name: cueKey ? "picture cue" : "picture", startedAt: Date.now(), chatId: imageChat()?.id ?? null });
     let notice: string | undefined;
+    let outcome = "discarded";
     try {
       const plan = await this.plan(request, args, run.signal, busy.waiting);
       if (!run.stillOwns()) throw new Error("The story changed while the image was being planned.");
@@ -492,12 +495,14 @@ export class StoryImageDirector {
       }
       this.lastError = null;
       this.notify();
+      outcome = "ok";
       return candidate.path;
     } catch (error) {
+      outcome = "error";
       this.lastError = error instanceof ImageUnavailable ? `${error.message} (${error.detail})` : error instanceof Error ? error.message : String(error);
       if (error instanceof ImageUnavailable) { notice = error.message; log.warn(error.detail); }
       this.notify();
       throw error;
-    } finally { busy.end(notice); run.release(); }
+    } finally { busy.end(notice); span.end({ outcome }); run.release(); }
   }
 }
