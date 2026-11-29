@@ -105,7 +105,9 @@ Asked by: owner/Claude playtest report 2026-11-29. Built by: Claude.
 - Full gates: Vast remote-only run `20261129T043025-db0oa9` RED: main bundle over 1,300,000 B (the failed-reply class and stHost
   helpers sat in the main entry) and the errorCopy inventory (a `cause` template, a bare catch). Fixed: the class, its copy and
   the host helpers moved to the lazy `failedReplyHost` chunk (`stHost/failedReply.ts`, imported only there); main holds only the
-  status reader and retry hook (`failedReplyState.ts`). Rerun below.
+  status reader and retry hook (`failedReplyState.ts`). Rerun `20261129T044146-m7akb8` RED: typecheck (a spike-debug key the handle type does not declare) and six runtime-start suites
+  (the lazy host statically imported an unmocked stHost module with top-level await). Fixed: debug handle dropped, the host loads
+  `stHost/failedReply` with a caught dynamic import. Rerun below.
 - Controller regression list (`research/feature-impact-controller.md`): every row needs a model lane or the GPU; none ran (owner
   and Claude playtesting on the 3090). Owed, listed under Owed runs.
 
