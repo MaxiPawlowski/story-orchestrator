@@ -329,6 +329,21 @@ test('control: an unlisted node is refused, by the check and by the jobs route, 
     assert.deepEqual(fetched, []);
 });
 
+test('discover answers an unreachable ComfyUI as a typed 200 body, not a 400 the page logs as an error', async (t) => {
+    const root = await testTempDir('so-media-discover-');
+    t.after(() => fs.rm(root, { recursive: true, force: true }));
+    const routes = {};
+    await init({ get: (name, run) => { routes[`get ${name}`] = run; }, post: (name, run) => { routes[`post ${name}`] = run; } });
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async () => { throw new Error('fetch failed'); };
+    t.after(() => { globalThis.fetch = realFetch; });
+    const out = {};
+    const res = { status: (code) => { out.status = code; return res; }, json: (body) => { out.body = body; return res; } };
+    await routes['get /discover']({ user: { directories: { characters: root, root } } }, res);
+    assert.equal(out.status, undefined);
+    assert.deepEqual(out.body, { unavailable: 'comfy-unreachable', error: 'ComfyUI is not reachable (fetch failed).' });
+});
+
 test('a render ComfyUI no longer knows (restarted) fails after a minute instead of waiting fifteen', async () => {
     let now = 1000;
     let known = true;

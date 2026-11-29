@@ -6,7 +6,7 @@ export type MemoryTier = typeof MEMORY_TIERS[number];
 
 export const FACT_ENTRY_TYPES = ["fact", "relationship", "preference", "event"] as const;
 export const SESSION_ENTRY_TYPES = ["scene", "revelation", "development", "detail"] as const;
-export const MEMORY_ENTRY_TYPES = [...FACT_ENTRY_TYPES, ...SESSION_ENTRY_TYPES] as const;
+export const MEMORY_ENTRY_TYPES = [...FACT_ENTRY_TYPES, ...SESSION_ENTRY_TYPES, "claim"] as const;
 export type MemoryEntryType = typeof MEMORY_ENTRY_TYPES[number];
 
 export const TIER_FOR_ENTRY_TYPE: Record<MemoryEntryType, Extract<MemoryTier, "facts" | "session_details">> = {
@@ -18,6 +18,7 @@ export const TIER_FOR_ENTRY_TYPE: Record<MemoryEntryType, Extract<MemoryTier, "f
   revelation: "session_details",
   development: "session_details",
   detail: "session_details",
+  claim: "session_details",
 };
 
 export const MEMORY_EXPIRATIONS = ["scene", "session", "permanent"] as const;
@@ -210,6 +211,7 @@ export interface ParsedMemoryLine {
   messageId?: number;
   keys?: string[];
   neighbour?: NeighbourTag;
+  speaker?: string;
 }
 
 export interface MemoryEntry {

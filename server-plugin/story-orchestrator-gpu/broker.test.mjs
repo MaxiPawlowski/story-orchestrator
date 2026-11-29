@@ -286,6 +286,31 @@ test('a start-only lease (ComfyUI discovery) starts ComfyUI without a lease and 
     await arbiter.stop();
 });
 
+test('a start-only lease the commit guard refuses beside loaded text says memory, so the page can tell it from a server that is down', async () => {
+    const procs = fakeProcesses();
+    const { fetchImpl } = fakeFetch({ procs });
+    let comfyUp = true;
+    const fetch = (url, options) => (!comfyUp && /:8188\//.test(String(url)) ? Promise.reject(new Error('fetch failed')) : fetchImpl(url, options));
+    let commitFreeMiB = 30000;
+    const lines = [];
+    const validated = validateConfig(await superviseConfig({ reserves: { gpuMiB: 1024, ramMiB: 2048 } })).arbiter;
+    const config = { ...validated, comfySupervise: true, comfyStartTimeoutMs: 1500 };
+    const arbiter = createArbiter(config, { spawn: procs.spawn, killTree: procs.killTree, fetch, log: (line) => lines.push(line),
+        memorySnapshot: async () => ({ ...reading(), host: { totalMiB: 65536, availableMiB: 30000, commitFreeMiB } }), fastTelemetry: null, timers: false });
+    await arbiter.start();
+    await arbiter.control('load', {});
+    const pid = arbiter.backend.status().pid;
+    comfyUp = false;
+    config.commitGuard = true;
+    commitFreeMiB = 1000;
+    const answer = await arbiter.reserve({ workflowKey: 'comfy-discovery', startOnly: true });
+    assert.deepEqual([answer.lease, answer.brokered, answer.refused], [null, false, 'memory'], JSON.stringify(answer));
+    assert.match(answer.warning, /Not enough memory to start the image server/);
+    assert.ok(lines.some((line) => line.includes('ComfyUI was not started, text kept loaded')), lines.join('\n'));
+    assert.equal(arbiter.backend.status().pid, pid);
+    await arbiter.stop();
+});
+
 test('mayRetain stays true for the batch holding the image lease and turns false once text waits', async () => {
     const procs = fakeProcesses();
     const { fetchImpl } = fakeFetch({ procs });

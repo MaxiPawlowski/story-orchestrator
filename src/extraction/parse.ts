@@ -2,7 +2,7 @@ import { qualityAccepts, readsByStep, resolveStep, stepWord, TENSION_CURRENT_KEY
 import { parseArcLine, parseEpistemicLine, parseFactFields, parseLedgerLine, parseMemoryLine, parseRelationLine, parseSceneBreakLine, type MemoryLineOptions } from "@memory/parse";
 import { readTagsOf, rowTags, socialAct, splitReadTags } from "@memory/readTags";
 import { isTensionLevel, levelToNumeric } from "@pacing/index";
-import type { ParsedDelta, ParsedSharedRead } from "./types";
+import type { ParsedDelta, ParsedFact, ParsedSharedRead } from "./types";
 
 const deltaPattern = /^DELTA\s+(?:q=)?([^\s=]+)\s+value=(.+?)\s+evidence="([\s\S]*)"\s*$/;
 const bareDeltaPattern = /^([A-Za-z0-9_]+)=(?:value=)?(.+?)\s+evidence="([\s\S]*)"\s*$/;
@@ -112,6 +112,15 @@ const restatedValue = (raw: string): string => {
 };
 
 const taggable = /^(?:DELTA|FACT|MEMORY)\s|^[A-Za-z0-9_]+=/i;
+export const CLAIM_AS_FACT = "claim written as FACT";
+
+const factLine = (line: string, tags: ReadonlyMap<string, string>, clean: boolean): ParsedFact | string | null => {
+  const fact = line.match(factPattern) ?? line.match(openFactPattern);
+  if (!fact) return null;
+  if (clean && /(?:^|\s)type=claim\b/i.test(fact[1])) return CLAIM_AS_FACT;
+  const fields = parseFactFields(fact[1]);
+  return fields ? { ...fields, ...rowTags(readTagsOf(tags, fields.entities ?? [])), text: fact[2], evidence: fact[3] } : null;
+};
 const NO_TAGS: ReadonlyMap<string, string> = new Map();
 
 export function parseSharedReadResponse(raw: string, story: Pick<NormalizedStory, "qualityByKey">, values: Readonly<Record<string, PrimitiveValue>> = {},
@@ -167,10 +176,10 @@ export function parseSharedReadResponse(raw: string, story: Pick<NormalizedStory
       continue;
     }
 
-    const fact = line.match(factPattern) ?? line.match(openFactPattern);
-    const fields = fact ? parseFactFields(fact[1]) : null;
-    if (fact && fields) {
-      result.facts.push({ ...fields, ...rowTags(readTagsOf(tags, fields.entities ?? [])), text: fact[2], evidence: fact[3] });
+    const fact = factLine(line, tags, options.clean === true);
+    if (fact) {
+      if (typeof fact === "string") result.rejected.push({ line, reason: fact });
+      else result.facts.push(fact);
       continue;
     }
 

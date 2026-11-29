@@ -1,6 +1,7 @@
 import { anySignal, timeoutAbortReason } from "@utils/signals";
 
 export const IMAGE_UNAVAILABLE = "Pictures are unavailable: the image server is not running.";
+export const IMAGE_NO_MEMORY = "Pictures are paused: there is not enough memory to start the image server while the story model is loaded.";
 export const IMAGE_TIMED_OUT = "Pictures are unavailable: the image server did not answer in time.";
 export const WAKE_DEADLINE_MS = 180_000;
 export const LEASE_DEADLINE_MS = 600_000;

@@ -1,6 +1,7 @@
 import { isRecord } from "@utils/guards";
 import type { WriteResult } from "@utils/writeResult";
 import { beginRun, type RunOwnership } from "./runToken";
+import { draftFromThought } from "./thoughtDraft";
 
 export const REASONING_RESIDUE_TAGS: readonly string[] = ["<|channel>thought", "<|channel>", "<channel|>", "<thinking>", "</thinking>", "<think>", "</think>"];
 
@@ -11,6 +12,7 @@ export const EMPTY_REPLY_PLAYER_TEXT = "This reply came back empty. Swipe it to 
 export const EMPTY_REPLY_ASKED = "A reply came back empty, asked again";
 export const EMPTY_REPLY_LEFT = "A reply came back empty again, left for the player";
 export const EMPTY_REPLY_NOT_ASKED = "A reply came back empty, not asked again";
+export const EMPTY_REPLY_PROMOTED = "A reply came back empty again, its drafted reply was shown";
 
 export const EMPTY_REPLY_WAIT_MS = 60000;
 export const EMPTY_REPLY_POLL_MS = 300;
@@ -36,7 +38,7 @@ export const thoughtOnlyMessageIds = (chat: readonly unknown[], tags: readonly s
 export const settledOnReply = (rendered: boolean, messageId: number | undefined, chat: readonly unknown[] | undefined, tags: readonly string[] = REASONING_RESIDUE_TAGS): boolean =>
   rendered && !(messageId !== undefined && isThoughtOnlyReply(chat?.[messageId], tags));
 
-export type EmptyReplyOutcome = "asked-again" | "left" | "not-asked" | "could-not" | "lapsed";
+export type EmptyReplyOutcome = "asked-again" | "left" | "promoted" | "not-asked" | "could-not" | "lapsed";
 
 export interface EmptyReplyRecord {
   at: number;
@@ -56,6 +58,7 @@ export interface EmptyReplyDeps {
   chatLength: () => number;
   busy: () => boolean;
   askAgain: (messageId: number, row: unknown) => Promise<WriteResult>;
+  promote?: (messageId: number, row: unknown, reply: string, type: string) => WriteResult;
   ownership: () => RunOwnership;
   journal: (summary: string, note: string) => void;
   tags?: () => readonly string[];
@@ -105,7 +108,7 @@ export class EmptyReplyRecovery {
     if (this.tried.has(row)) {
       if (this.tried.get(row) === swipe || this.settled.has(row)) return null;
       this.settled.add(row);
-      return this.finish(base, "left", "the reply asked for again came back empty too; it stays as it is and the player can swipe it");
+      return this.promote(row, base);
     }
     this.tried.set(row, swipe);
     this.running += 1;
@@ -114,6 +117,15 @@ export class EmptyReplyRecovery {
     } finally {
       this.running -= 1;
     }
+  }
+
+  private promote(row: Record<string, unknown>, base: Omit<EmptyReplyRecord, "at" | "outcome" | "detail">): EmptyReplyOutcome {
+    const left = "the reply asked for again came back empty too";
+    const draft = this.deps.promote ? draftFromThought(reasoningOf(row)) : null;
+    if (!draft || !this.deps.promote) return this.finish(base, "left", `${left}; it stays as it is and the player can swipe it`);
+    const shown = this.deps.promote(base.messageId, row, draft, base.type);
+    if (!shown.ok) return this.finish(base, "left", `${left}; its drafted reply could not be shown (${shown.reason}), so it stays as it is and the player can swipe it`);
+    return this.finish(base, "promoted", `${left}; the thought ended with the reply drafted in full, so those ${draft.length} characters are shown as the reply, list markers removed`);
   }
 
   private async recover(row: Record<string, unknown>, base: Omit<EmptyReplyRecord, "at" | "outcome" | "detail">): Promise<EmptyReplyOutcome> {
@@ -141,7 +153,7 @@ export class EmptyReplyRecovery {
 
   private finish(base: Omit<EmptyReplyRecord, "at" | "outcome" | "detail">, outcome: EmptyReplyOutcome, detail: string): EmptyReplyOutcome {
     this.record(base, outcome, detail);
-    const summary = outcome === "asked-again" ? EMPTY_REPLY_ASKED : outcome === "left" ? EMPTY_REPLY_LEFT : EMPTY_REPLY_NOT_ASKED;
+    const summary = outcome === "asked-again" ? EMPTY_REPLY_ASKED : outcome === "left" ? EMPTY_REPLY_LEFT : outcome === "promoted" ? EMPTY_REPLY_PROMOTED : EMPTY_REPLY_NOT_ASKED;
     this.deps.journal(summary, `message ${base.messageId}${base.member ? ` (${base.member})` : ""}: ${detail}`);
     return outcome;
   }

@@ -25,7 +25,8 @@ flowchart TD
   a loud pass. `TalkController.intercept` opens one chain per turn and decides who speaks, cached by chat, checkpoint,
   last message and its revision. A member who was not chosen has its pass aborted. See [Talk pacing](talk.md).
 - **TurnBridge.** It listens to SillyTavern's render events. Greetings, extension messages and thought-only replies are
-  not turns. Each accepted reply becomes one pending boundary with its own run guard, and the queue drains one at a time
+  not turns. A thought-only reply is swiped once; when the new one is empty too and its thought ends with the reply
+  drafted in full, that draft is shown as the reply (list markers removed, the thought kept) and becomes the turn. Each accepted reply becomes one pending boundary with its own run guard, and the queue drains one at a time
   once SillyTavern is no longer generating.
 - **Boundary commit.** `RuntimeManager.commitBoundary` first checks the last chat save landed and this run still owns
   the chat. Then the engine runs one fixed order (`BOUNDARY_STEPS`): drain the queued reads, refresh the counters,

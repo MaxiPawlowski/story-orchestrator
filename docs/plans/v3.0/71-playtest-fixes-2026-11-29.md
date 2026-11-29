@@ -232,3 +232,337 @@ Asked by: owner/Claude playtest report 2026-11-29. Built by: Claude.
   test:replay, typecheck, typecheck:test, lint, test:release, debug:typecheck, test 12479 passed / 30 skipped, test-storybook:ci
   1215 passed). SKIPPED: test:debug, test:plugin (owner rule: no gates on the PC; no files of theirs changed).
 - Live real-model gate: not run (no lane or GPU use while the owner plays). C19 is a default only; C20 changed no code.
+
+## Storybook HelpPanel timeout (branch `v3.0-help-story`, Claude 2026-11-29)
+
+- Symptom: `test-storybook:ci` red on master `b0f39b911` (run `20261129T111035-k8e8i8`): `Settings/HelpPanel ›
+  AuthorViewAddsTheRestAndTheGuide` past the 15 s test timeout; other runs also `AskBoxForAnAuthor`, `AskPhone`,
+  `EffectiveStateInThisChat`. No src change since the green `f8aa63500` (diff = campaign pin, charters, 14-cards).
+- Cause (Claude, measured): the stories rendered the whole registry, `FEATURES` = 203 rows (2,325 elements; player list
+  1,079). The test-runner's postVisit runs axe over `#storybook-root` inside the 15 s budget; axe on that DOM is ~1.5 s
+  locally (color-contrast ~0.9 s), the story 3.7 s locally against ~0.35 s for small stories. HelpPanel was already the
+  slowest file (82-92 s per run); on the loaded box every step ran ~2x slower in the red run (typecheck 117 s vs 58 s,
+  test 279 s vs 162 s), so the full-list stories crossed 15 s. Registry growth, not a hang; the panel itself renders fine.
+- Fix (Claude): stories render a sampled list, `sampled()` in `HelpPanel.stories.tsx`: the first 3 rows of each audience
+  plus every row a play asserts (`memory`, `stories`, `sprites`, `pacing`, `meanwhile-proposals`, `inner-voice`,
+  `npc-commitments`, `models-per-task`). Same assertions, timeout unchanged. Local single file, 1 worker:
+  AuthorViewAddsTheRestAndTheGuide 3,714 ms -> 501 ms, file 58 s -> 11.6 s, 21/21.
+- Gate: Vast remote `20261129T113238-tcdzwo` on `fe56e76d2` (`--remote-only -- --skip=test:debug,test:plugin`, no `--resume`): all green in 253 s (test 12479 passed / 30 skipped, test-storybook:ci 1215 passed; HelpPanel file 26.6 s, was 82-170 s).
+  SKIPPED: test:debug, test:plugin (owner rule: no gates on the PC; no files of theirs changed). Live gate: none (story only).
+## Bundle room (branch `v3.0-bundle-room`, Claude 2026-11-29)
+Decision (Claude 2026-11-29): free main-bundle room for the pending fix branches without raising the 1,300,000 B budget.
+Six branches each add a few hundred bytes to a KB on top of master at 1,299,683 B (1,299,702 B in a local build of the same tree).
+- Moved: `runtime/wiring/lore.ts` (`startLore`) behind a preloaded kit, the `talkPort` idiom: `runtime/lorePort.ts`
+  (`loreKit`/`loadLoreKit`), loaded in `index.tsx` beside the repair/talk kits and awaited before `startRuntime()`.
+  Everything only it reaches leaves the entry with it: `loreSelect`, `worldInfoScanHost`, the scan gating, lore evidence host,
+  sampler overlay host, story lore host and the extension-conflict/TunnelVision/TavernOS readers it starts.
+- `startRuntime` reads `loreKit()`; `wiring/generation.ts` takes `LoreWiring | null`. The kit is always loaded before the
+  runtime starts, so nothing changes in play; a failed chunk load logs "lore selection did not load" and the runtime runs
+  without lore selection instead of not starting.
+- Bytes: `dist/index.js` 1,299,702 -> 1,244,735 B (-54,967 B, room 55,265 B).
+- Guard: `lazyHarness.guard.test.ts` `LAZY_LORE_WIRING` (wiring/lore, loreSelect, worldInfoScanHost never statically reachable
+  from the entry). Tests driving the real `startRuntime` preload the kit (generationWiring, loreForceWiring, lifecycleDispose,
+  startupWiring, stopRuntime, shippedSurface).
+### Gate record
+- Local: `npm run typecheck` ok, `npm run typecheck:test` ok, `npm run lint` 0 errors (2 old warnings), `npm run build` ok
+  (index.js 1,244,735 B), `npx jest --findRelatedTests` on the touched files 9 suites / 83 passed, plus architecture,
+  codeHealth, oneBuild, stylesheet, promptCost, wiring suites 67 passed.
+- Vast remote only on `18bcb8a44` (`node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree
+  C:/dev/so-bundle-room --remote-only -- --skip=test:debug,test:plugin`), two full runs, no `--resume`:
+  `20261129T105623-f79w99` and `20261129T111023-6nexce`. Both: build, test:replay, typecheck, typecheck:test, lint,
+  test:release, debug:typecheck, test (12480 passed / 30 skipped) green; test-storybook:ci RED, 1213 passed / 2 failed,
+  both times the same two stories timing out at 15000 ms: Settings/HelpPanel AskBoxForAnAuthor and
+  AuthorViewAddsTheRestAndTheGuide (the HelpPanel load flake seen on every branch 2026-11-29; the stories do not touch the
+  runtime start or lore wiring). Gate NOT green until that flake passes. SKIPPED: test:debug, test:plugin (owner rule).
+- Live real-model gate: not run (no lane or GPU use while the owner plays).
+## C6/C20 offset-0 header trim (branch `v3.0-pt-xvoice`, Claude 2026-11-29; owner authorised despite the freeze)
+### Change
+- `talk/crossVoice.ts` `trimCrossVoice`: when the first foreign header line is at the start of the reply (nothing visible
+  before it), only that block is removed: the header line plus any following lines that are blank or start with a quote
+  (the member's spoken lines). The block ends at the first narration line or the speaker's own header. The rest is kept,
+  cut again at a later foreign header (the old tail rule); if fewer than 40 visible characters remain, the reply is kept as
+  written and journaled, as before. A header after visible text keeps the old tail cut. Result carries `cut: "lead"|"tail"`.
+- `runtime/crossVoicePass.ts`: journal summary for a lead cut `A reply opened with another character's lines; only that part
+  was removed` (`CROSS_VOICE_LEAD_TRIMMED`). Same switch `talk.crossVoiceTrim`, same write path, thinking untouched.
+- Copy: `settingsCopy.ts`, `mechanicsFeatures.ts`; `npm run docs:settings` regenerated the settings reference and guide bundle.
+- Tests (synthetic names): `talk/crossVoice.test.ts` (lead block dropped with 1 newline, blank line, bold header plus a quoted
+  continuation line; own header kept; later foreign header cut; too little left, all-dialogue rest and a second foreign
+  header left alone); `runtime/crossVoicePass.test.ts` C20 shape now trimmed to the narration (was pinned as kept).
+- Prose attribution (`"...," Name said`, the C6 round-1 shape) stays readout only (plan 42 G1); not changed.
+### Speaker direction finding (report only)
+- The narrator is not told who speaks next this round, and cannot be cheaply: talk control decides one voice at a time, after
+  each reply (`runtime/talkControl.ts`; in C6 the next member was drafted by `mention` of the narrator's own reply). The only
+  forward guess is `talk/nextSpeakers.ts` `likelyNextSpeakers` (used for inner-beat prefetch), not a decision.
+- The existing directive is `NARRATOR_SELF_VOICED` (`memory/innerRender.ts`), listing every enabled member as self-voiced; it
+  was in the C6 and C20 requests and the model ignored it. A one-line "X speaks next" addition has no decided value to name, so
+  nothing added. Candidate after the freeze (owner's call, rating row): name the likely-next members in the lead's block.
+- Local (owner-allowed, quick): `npx tsc --noEmit` clean, `npx tsc -p tsconfig.test.json` clean, eslint on the 4 changed src
+  files clean. No jest on the PC.
+- Vast: NOT RUN. `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-pt-xvoice --remote-only
+  -- --skip=test:debug,test:plugin` failed before sending: `ssh: connect to host ssh5.vast.ai port 27628: Connection refused`,
+  still refused after ~10 min of retries (2026-11-29). Gates NOT green; rerun the same command when the box is back, before merge.
+- Live real-model gate: not run (owner's session; no lane or GPU use).
+## C21 picture notice names a memory refusal, discover 400, C13 early road transition (branch `v3.0-pt-notice`, Claude 2026-11-29)
+### C21 finding
+- The page wakes ComfyUI with a start-only lease (`comfyWake.ts` `leaseWake`). When the controller's commit guard refuses the start
+  (`arbiter.mjs` `comfyStartCommit`, log `start-only lease [...]: ComfyUI was not started, text kept loaded: Not enough memory ...`), the
+  broker answered `{lease: null, brokered: false, warning}`; `gpuBroker.ts` logged the warning and dropped it, `discoverAwake` threw the
+  generic "let the request through" error and `imageServerWait(..., unreachable=true)` mapped it to `IMAGE_UNAVAILABLE` ("the image
+  server is not running").
+- Discover 400: `story-orchestrator-media` `/discover` let `ComfyUnreachable` reach the shared route catch (400), which the browser logs
+  as a console error on every picture attempt while ComfyUI is down or refused.
+### C21 fix (Claude 2026-11-29)
+- Controller: a start refused with `error.commitShort` answers `refused: 'memory'` beside the warning (start-only lease and the
+  no-text start path). The managed plugin passes the body through unchanged.
+- Page: `GpuReservation.refusal?: "memory"`; `leaseWake` carries it; `discoverAwake` throws `ImageUnavailable(IMAGE_NO_MEMORY)` when
+  ComfyUI still does not answer after a memory refusal. Player line: "Pictures are paused: there is not enough memory to start the image
+  server while the story model is loaded." A server that is down without a refusal keeps "the image server is not running".
+- Media plugin: `/discover` answers an unreachable ComfyUI with 200 `{unavailable: 'comfy-unreachable', error}`; `comfyDiscover`
+  turns it into the same thrown error as before (so the wake and the notice above follow), with no failed request in the console.
+  Other `/discover` failures (ComfyUI answering non-OK, bad JSON) stay 400.
+- Tests: jest `sprites/builder/comfyWake.test.ts` (memory refusal -> `IMAGE_NO_MEMORY`; plain pass-through -> `IMAGE_UNAVAILABLE`;
+  ComfyUI answering after a refusal is used); node:test `broker.test.mjs` (commit-guard refused start-only lease -> `refused:
+  'memory'`, text kept loaded, log line), `media.test.mjs` (discover unreachable -> 200 typed body).
+### C13 finding (evidence: private `test/sessions/evidence/owner-playtest-2026-11-29/journal.jsonl`, counts only)
+- The transition is authored on the decision, not on the departure. Gate of the hub -> road transition: `all [path == <posting>,
+  party_name != ""]`. The player's own line at message 8 committed to the posting and named the party; the cue read (`cue:<hub>-><road>`,
+  window 1-8) accepted the path, the party name and `location = <hub hall>` from that line; the delta queued and applied at boundary 8
+  (message 10, after both replies), where the gate held and the transition fired (background, stage, cast changes).
+- The engine did what the story says: one transition per boundary, gate evaluated after the drain, nothing read ahead. Every read from
+  boundary 8 to 11 still put `location` at the hall; `location` first read the road at boundary 12 (message 17). So the stage showed
+  the road for four boundaries while the scene was still the hall.
+- Verdict: authoring issue in the campaign gate, not an engine defect. No engine change.
+- Proposed campaign change (not committed; campaign repo is private, `scripts/build_adventurer.py` `TRANSITIONS`, the three rows into
+  the road checkpoint from the hub, the tavern and the steward): add a departure leaf to each gate, e.g.
+  `{"q": "location", "op": "in", "v": [<road>, <village gate>, <village wall>, <village>]}`, so commitment alone stays in the hub and
+  the road scene starts when a read puts the party outside the city. The cue trigger already includes departure phrases ("set out",
+  "head north", "leave the city"), so a cue read lands on the departure turn. `tests/routes-*.json` that walk this edge would need a
+  seeded location; `tests/trigger-cases.json` is unaffected (cue regex). Alternative: a latching `departed_city` flag with its own
+  rubric. Owner/Sol to pick; then rebuild, pin bump, reinstall.
+- Vast remote-only (`node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-pt-notice --remote-only
+  -- --skip=test:debug,test:plugin`) on `23d68e819`: NOT RUN. The box refused ssh (`ssh5.vast.ai port 27628: Connection refused`,
+  exit 2), retried every 30 s for 5 min, still down. Full gates owed before merge; no green claimed.
+- Local (light, the plugin files test:plugin would cover, skipped on the box anyway): `node --test` on
+  `story-orchestrator-gpu/broker.test.mjs` + `story-orchestrator-media/media.test.mjs`: 44/44. jest not run (owner rule).
+- Live real-model gate: not run (no lane or GPU while the owner plays). Owed: a picture attempt with the commit guard refusing
+  ComfyUI beside loaded text shows the memory line in the HUD; no `/discover` 400 in the console.
+## C28 a cast name's function words count as a mention (branch `v3.0-pt-mention`, Claude 2026-11-29; fix authorised by the owner despite the freeze)
+### Finding
+- Symptom: the away notice injected "<member> is not here: the player spoke to <member>" for a member the player never
+  named. The member's name has the form "The X of the Y".
+- Cause: `talk/rules.ts` `narrowByMention` matched a candidate when ANY word of its name appeared in a clause
+  (`extractWords(name)` kept "the", "of"). Any line with "the" addressed that member.
+- Callers of the same matcher: `addressedAmong` (away notice, `runtime/awayNotice.ts`), `addressedMembers`
+  (`runtime/talkControl.ts`, `runtime/talkPacing.ts`: talk-control mention narrowing and pacing), `narrowByMention`
+  (`runtime/talkDecide.ts`). `directAddress.ts`, `ownNameLead`, `crossVoice` and `aliases.ts` `nameMatcher` already use
+  `isGivenName` (capitalised, not "the"/"and"/titles), so they were not affected.
+### Fix (Claude 2026-11-29)
+- `nameKeys(name)` in `talk/rules.ts`: the name's words minus a function-word list (articles, prepositions, conjunctions,
+  name particles like de/van/von, possessives); a name made only of function words falls back to its full phrase.
+  `narrowByMention` matches on those keys. Single-word names, short given names ("Al", "Bo") and aliases (unchanged path,
+  `aliasKey` already strips a leading article) keep working; titles ("Captain", "Lady") still count, as before.
+- Tests (generic names): `talk/talk.test.ts` "playtest C28: function words in a cast name never mention it ...";
+  `runtime/awayNotice.test.ts` "playtest C28: an away member whose name holds articles is not addressed ...".
+  Existing narrowByMention/away-notice cases unchanged.
+- No local gates or jest (owner rule: no gates on the PC).
+- Vast remote run NOT done: `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree
+  C:/dev/so-pt-mention --remote-only -- --skip=test:debug,test:plugin` exited 2, "could not reach the box ...
+  Connection refused" (3 more ssh attempts refused). Gates NOT green; owed before merge.
+- Live real-model gate: not run (owner playing; no lane/GPU use).
+## C29 narrator reply thought-only twice, C30 muted-cast banner mid-scene (branch `v3.0-pt-empty`, Claude 2026-11-29; fixes authorised by the owner despite the freeze)
+### C29 finding
+- Symptom: message 55 (narrator, round 19) came back with an empty visible reply twice: `emptyReply.ts` swiped once
+  (journal 07:59:50Z "asked again"), the swipe was empty too (08:00:34Z "left for the player"). Both swipes' thoughts
+  (2030 and 2546 chars) end with the whole reply drafted (prose paragraphs after a `Draft:` header in one, bulleted
+  narration and dialogue lines in the other). The owner's manual third swipe gave a good reply.
+- Payloads 101/103 (`payloads.jsonl`): Text Completion, prompt ends `Narrator:<|channel>thought\n`, `n_predict` 1400, reply
+  thinking `medium` = all five budget keys (`reasoning_budget_tokens` 400, start tag `<|channel>thought`, end tag
+  `<channel|>`, message `\nTime to write the reply.\n`, `generation_prompt` `<|channel>thought\n`).
+- llama-server log (`so-lanes/0/debug/local-residency/native-1795928679259-fast.log`, minute offsets from 05:04:39Z):
+  task 11666 = swipe 1, 511 tokens decoded, ended on its own (not `n_predict`); task 11933 = swipe 2, 675 tokens, ended on its
+  own. So the model ended the turn (`<turn|>`/EOS) without ever writing `<channel|>`: the reply stayed inside the thought.
+- The budget was NOT cut, it never ran (V): no thought in the chat (35 of 35 swipes, up to 3722 chars, ~900 tokens) holds the
+  budget message, and both empty swipes ran past 400 tokens. Cause (V, source read): llama.cpp b11888 (the controller binary,
+  `tools/server/server-schema.cpp`) has no `generation_prompt` request field; it is only set from the chat-template path. On
+  raw `/completion` the opener sits in the prompt, so the budget sampler never sees its start tag and stays idle (exactly the
+  b11046 measurement in v2.6 15 §1, row "the same without `generation_prompt`"). The risk was listed in
+  `research/feature-impact-controller.md` item 7 ("binary swap b11388 -> b11888: reasoning-budget keys, `generation_prompt`").
+  Effect: reply thinking `low`/`medium` are unlimited on the local backend since the b11888 swap; long thoughts that draft
+  the reply in full are common (the system line "Do not draft the reply inside your thinking" is ignored), and sometimes the
+  model ends the turn there (v2.6 15 §2 measured 3/20 such empties with unlimited thinking and a one-line brief).
+- Thinking stays on (owner rule); nothing here switches it off.
+### C29 fix (Claude 2026-11-29)
+- Recovery, extension side: when the reply asked for again is thought-only too, and the thought ENDS with a drafted reply,
+  that draft is shown as the reply (`runtime/thoughtDraft.ts` `draftFromThought`, `EmptyReplyRecovery.promote`).
+  Draft = the last run of lines of the thought (blank lines skipped, list markers `*   `/`-`/`1.` removed) that are each at
+  least 60 chars or carry a quoted span, stopping at the first short note or a label line (`Draft:`, `*Name:*`, `Final
+  check:`, up to 4 words before the colon); the run needs 150+ chars and at least one quoted or `*italic*` span, else
+  nothing is shown and the old "left for the player" path runs. The first empty is still swiped once (never promoted).
+- Write: `rewriteReplyText` (shown swipe only; the thought is kept as it was), synchronously inside the render event that
+  reported the empty swipe (so ST's own save after `MESSAGE_RECEIVED` carries it and the next group voice reads it), then
+  `TurnBridge.commitRecovered` commits the boundary the empty reply had skipped. Journal: "A reply came back empty again,
+  its drafted reply was shown" with the char count. Unchanged when the thought has no draft or the write is refused.
+- Checked against the two playtest thoughts in the page (read only): both give the drafted reply (613 and 754 chars);
+  of the 35 thoughts in that chat about a third end with a draft; all but these two came from replies that also closed the channel normally.
+- Tests: `runtime/thoughtDraft.test.ts` (header prose, bulleted draft, mid-sentence colon kept, plan only, trailing check
+  notes, speaker labels, plan prose without speech), `runtime/emptyReply.test.ts` C29 block (shown once, thought kept,
+  journal; shown at once while the round goes on; first empty still swiped; no draft / no writer / refused write -> left).
+  Guide: `docs/guide/how/turn.md` TurnBridge line.
+- Root fix, NOT done (owner's call: controller binary change, regression list in
+  `research/feature-impact-controller.md`): add a `generation_prompt` field to `server-schema.cpp` (`field_str`, handler
+  sets `params.sampling.generation_prompt`) as an eleventh commit on `so-cache-b11888.patch`, rebuild, re-run the v2.6 15 §1
+  check (budget 64 -> 64 reasoning tokens) and the reply-effort rows. Until then, the budget keys are sent and ignored.
+### C30 finding
+- Symptom: at boundary ~35, right after the transition guild-hall -> road-to-wendhope, Play showed the blocks row "Domas,
+  Dixton, Zariah are muted in this group, so the story cannot give them a turn" ("Stops the story"); Unmute cleared it
+  (journal 08:02:13Z). The story kept playing.
+- Check: `cast-muted` (`runtime/checksSetup.ts` `castMuted`, `requirementsRead.ts` `mutedMembers`): a member the story requires
+  (the saga lists all 125 group members) who is muted in the group and not in `storyMuted`. `storyMuted` = this chat's cast
+  mirror (`extras.effects.cast`, members this chat itself flipped) + the ACTIVE checkpoint's `cast_changes`.
+- Live state (read only): guild-hall's `cast_changes` disables 119 members, the three included; road-to-wendhope changes none
+  of them. The cast mirror holds 119 entries, none of the three: `applyCastChanges` records only members whose flag it
+  actually flips, and those three were already muted in the shared group when this chat entered guild-hall (group mutes
+  outlive chats). While guild-hall was active its own `cast_changes` covered them; one transition later nothing did, so the
+  story's own authored mute read as someone else's.
+- Verdict: defect (the mute was the story's), and the severity was wrong: `mutedMembers` never enters `requirements.ready`,
+  nothing stops, so "Stops the story" is false.
+### C30 fix (Claude 2026-11-29)
+- `storyMuted` also replays the `cast_changes` of every checkpoint entered before the active one, in path order
+  (`castEffect.ts` `castHistory` + `expectedCastMutes(..., history)`; order: path history, then this chat's own writes, then the
+  active checkpoint, so a later enable still makes a lingering mute a repair). `RuntimeManager.refreshRequirements` passes
+  `engine.checkpointPath`.
+- `cast-muted` severity `blocks` -> `degrades` (Weakens the story; Hide allowed; Repair order moves after the model rows).
+- Tests: `runtime/requirements.test.ts` C30 block (history read, playtest shape with control, later enable, own write),
+  `repair.test.ts` and `checksRegistry.test.ts` order/severity.
+- Local (light, owner rule): `npx tsc --noEmit`, `npx tsc --noEmit -p tsconfig.test.json`, eslint on the changed src files:
+  clean. Ownership census (`test/findings/ownershipCensus.ts`, run as a script) unchanged for the touched files; jest not run.
+- Vast: OWED. 2026-11-29 08:26Z `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-pt-empty
+  --remote-only -- --skip=test:debug,test:plugin` -> "could not reach the box ... Connection refused" (down since 07:12Z). No full
+  `npm run gates` has run on this branch; merge waits for one green run without `--resume`.
+- Live real-model gate: NOT run (no lane or model use while the owner plays). Owed: a thought-only second reply in a lane
+  (rare; next owner playtest shows it, journal line counts it) and a cast-muted read on the saga after a transition.
+## C32 text model lost at a checkpoint transition, C31 repeated depth-map 404s (branch `v3.0-pt-residency`, Claude 2026-11-29)
+Asked by: owner playtest 2026-11-29; fixes authorised by the owner despite the freeze (plan 70 D2). Built by: Claude.
+Worktree `C:\dev\so-pt-residency`. Evidence read only: `<so-lanes>/0/debug/local-residency/controller.log` lines ~4026-4045,
+`native-1795928679259-fast.log` (tail). No controller, ST, lane or GPU was touched.
+### C32 what happened (V = read in the logs, I = inferred)
+- V: 08:29:18Z and 08:29:42Z two `start-only lease [comfy-discovery]` refusals kept text loaded (3,623-4,766 MiB of commit
+  free, 8,448 needed). 08:29:45Z `image start: ... 3840 MiB of commit free, 8448 MiB needed ... The text server sleeps for the
+  image first`: `scheduler.startComfyFor` put llama-server to sleep (native log `entering sleeping state` 08:29:46Z, cache kept)
+  and started ComfyUI (pid 4120 alive at 08:30:38Z).
+- V: 08:30:37Z `lease retain-text [no-model backdrop-depth-dav2-vitl 1024x580]: No text model is loaded`, held 0 s. So the
+  request that slept the text was the backdrop depth render (background, no model), not a picture the player asked for (I: no
+  other lease line sits between the sleep and this lease).
+- V: 08:30:38-08:30:40Z text reclaim: ComfyUI freed, then stopped "because text was 6114 MiB short of its commit memory";
+  later loads still refused: the reply got 409 `Not enough memory to load fast: 22004 MiB of commit free, 30544 MiB needed`.
+  From 08:31 the depth lease looped `ram-short` (8,192 MiB default RAM; I: the footprint key changed with text gone) and each retry
+  restarted ComfyUI, which text reclaim stopped again (08:32:08, 08:32:38).
+- Cause 1 (V, code): `startComfyFor` slept text on any commit refusal while text was awake, with no check that the sleep
+  frees enough, that the text can come back, or that the request is background work; a second start failure left text asleep.
+- Cause 2 (V, arithmetic): the load/wake commit admission uses the profile estimate (`estimatedRamMiB` + `profileGpuMiB`,
+  ~26 GB plus cache and reserve = 30.5 GB) while the running text was charged ~18 GB (3,840 MiB free awake, ~22,000 asleep;
+  F1 measured 19,660 MiB private commit). Once the text left, the estimate exceeded all commit available, so it could never
+  return. Other programs taking commit meanwhile (owner's report) narrowed it further.
+- Cause 3 (V, page): ST's Text Completion streaming checks `response.ok` before creating the reply row
+  (`textgen-settings.js:1301-1304`), so a 409 leaves no placeholder; F1's failed-reply recovery only claims blank rows, so the
+  player saw their line, no reply and the HUD's "catching up…" (stalled read on the same dead server).
+### C32 fix: controller (decision Claude 2026-11-29: text residency wins over image starts)
+- `broker/backend.mjs` commit reservation: each load, full sleep and wake records its measured commit change
+  (`commitCharge` `<profile>:load|sleep|wake`, the largest seen, from commit-free readings before/after; a load that reclaimed
+  ComfyUI mid-start is not learned). Load and wake admission use `min(estimate, learned + commitLearnedMarginMiB (1024))`, so a
+  model that ran is admitted again at what it really costs. `/status` `text.commitChargeMiB`. `textCommitPlan(snapshot)`:
+  what a sleep (or stop) frees (learned, else the text process's GPU memory) and what the way back costs.
+- `broker/scheduler.mjs` `startComfyFor(body)`: on a commit refusal with text awake:
+  background work (`body.background`, the depth render) never sleeps text and is refused with the reason; otherwise
+  `comfySleepPlan` admits the sleep only when commit free + what the sleep frees covers the ComfyUI start AND the text's way back
+  (+ reserve), checked BEFORE sleeping; unknown charge = no sleep. Refusal keeps text loaded (`image start: ... Text stays
+  loaded: <why>`). If ComfyUI still does not start after text slept, text is woken at once (`wakeTextAfterImage`).
+- `broker/arbiter.mjs`: the ComfyUI commit refusal carries `freeMiB`, `needMiB`, `growthMiB`.
+- Not changed: the generic image paths after ComfyUI is up (swap-text then refused) still rely on `keepResident`, which now
+  succeeds because the wake/load use the learned charge; a reserve-side immediate wake was not added because ram-short retries
+  every 20 s would churn the text (I).
+- Controller regression list (`research/feature-impact-controller.md`) rows this change affects: the base set 1-8 (every
+  change); the 409 fix / ComfyUI reclaim set (p41 image journey ×2, sprite-builder batch with interleaved replies,
+  `sagaBatchPriority.mjs` + `retainBatchLi.mjs`, the Image Director/`/sd` during a text reload row, kill ComfyUI mid-job); the
+  RAM member cache set (image↔reply cycle bench with the cache on, sleep/wake keeps the cache); the max profile / headroom set
+  (commit admission changed). Not affected: MTP/binary swap, median timing, idle prefill, concurrent side passes, request
+  checkpoints. None ran (owner playing on the 3090); owed below.
+### C32 fix: page (player line when the reply request is refused)
+- `stHost/generateRefusals.ts` (lazy, loaded only by `failedReplyHost`): a fetch watch on ST's two generate routes. A loud
+  generation is armed at `GENERATE_AFTER_DATA` (not dry, `GENERATION_STARTED` type not quiet) with the drafted member
+  (`GROUP_MEMBER_DRAFTED`) and the prompt; the request whose body carries that prompt (Chat Completion: the next one, by order)
+  that answers >= 400 reports `{status, message, type}`. Side passes never match; arming expires after 5 s.
+- `runtime/failedReply.ts` `FailedReplyRecovery.refused`: the same failed-reply state F1 built (no row needed), cause
+  `memory` when the reason says "not enough memory"/commit, else `refused`. Player line: "<Name>'s reply did not arrive: the
+  local text model could not load because the computer is short of memory. Try again asks for it." (HUD chip "a reply did not
+  arrive", retry starts the member's voice again, which retries the load). It wins over "catching up…" (`withFailedReply`).
+  The controller's text goes only to the author-grade `detail`. One journal line per cause.
+- errorCopy inventory: 4 rows (3 probe catches, the author-only detail template). `typedResults`: `generateRoute` is a read.
+### C31 finding and fix
+- Cause (V, code): `backdrop/depth/index.ts` asks `DepthCache.lookup` on every asset lookup and `want` re-asks `request`, and
+  `lookup` sent `HEAD user/images/so-backdrop-depth/<key>.png` each time with no memory of a miss; while the depth render
+  could not run (C32: refused, ComfyUI stopped) every refresh cost one or two 404s (~40 seen).
+- Fix: `DepthCache` remembers a miss per key for `MISS_MS` (= `RETRY_MS`, 10 min) and shares one in-flight existence check; a
+  map produced here is a hit at once (the miss is cleared). A map written by someone else is found after the window.
+- Should depth be asked for with moving backgrounds off? Depth maps feed parallax and depth fog on still images
+  (`display.backdrop.parallax`, default on), not the loops C19 switched off, so loops off does not remove the need. Whether
+  parallax should default off under "less motion" (68 decisions) is the owner's call; not changed here (freeze). With C32
+  the depth render no longer costs the text its residency either way.
+### Tests
+- node:test `broker/commitGuard.test.mjs` (14, 8 new/rewritten): sleep only when start and way back fit; no sleep when the
+  way back does not fit, the charge is unknown or the start is short; background never sleeps; failed second start wakes text;
+  learned load charge readmits a load the estimate refuses (incident numbers shape); full sleep learns the freed commit and
+  sizes the wake; `textCommitPlan`.
+- jest (written, not run here: owner rule, no jest on the PC): `runtime/failedReply.test.ts` (3 new: refusal line + retry,
+  other refusal copy and non-story chat, cause kept when a blank row follows), `services/stHost/generateRefusals.test.ts` (4),
+  `backdrop/depth/depth.test.ts` (2 new, 1 adjusted for the miss window).
+- Local (light): `node --test` gpu broker suite (`broker/*.test.mjs`, `broker.test.mjs`, `managed.test.mjs`,
+  `gate.test.mjs`) 299/299; `scripts/local` controllerStop, lightSleepAdmission, maxFollowups, cacheSpillDrop, modes 39/39;
+  eslint on the changed `src` files clean.
+- Typecheck of the changed `src` files and their tests (scoped `tsc -p` over them plus `global.d.ts`, not the full gate): 0 errors.
+- Vast: `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-pt-residency --remote-only --
+  --skip=test:debug,test:plugin` -> "could not reach the box ... Connection refused" (box down since 07:12Z). Full `npm run
+  gates` OWED; the branch must not merge before it is green.
+- Live real-model gate: not run (owner's session on the 3090; no lane, no GPU).
+### Owed runs
+- GPU (lane controller, never the owner's): commit-tight layout (ComfyUI idle + desktop load) and a depth render with text
+  awake: no sleep, `image start: ... Background work never puts the loaded text to sleep`; a foreground picture: sleep only
+  with `admitted` reason, text wakes after release; `text.commitChargeMiB` filled after one load/sleep/wake.
+- GPU: reproduce C32 on a lane: unload text, take commit with another process, reload admitted at the learned charge.
+- GPU: failed reply live gate with a refused load (manual hold or commit squeeze): player line names memory, Try again
+  replies once, no boundary.
+- The controller regression rows listed above.
+### Unresolved questions
+- Parallax default on or off given "less motion" (owner)?
+- `commitLearnedMarginMiB` 1024: enough against cache/compute growth after load? (measure on the owed GPU run)
+## Thinking budget patch prototype (2026-11-29, decided by Claude)
+Why: the reply-effort overlay sends `TEXTGEN_BUDGET_KEYS` on llama.cpp Text Completion requests, but on b11888 + so-cache the
+budget did nothing. Cause (source read, `server-schema.cpp`, `common/sampling.cpp`): `/completion` has no `generation_prompt`
+field; only the chat template sets it, so the reasoning budget sampler never got the prompt's opened `<|channel>thought\n` as
+prefill, stayed idle, and never counted or forced.
+Patch: `scripts/local/llama-patches/so-reasoning-budget-b11888.patch`, one commit on top of `so-cache-b11888.patch`, one file,
++6 lines: a `generation_prompt` string field that sets `params.sampling.generation_prompt`. Everything else is b11888's existing
+machinery (prefill accepted by the budget sampler, `reasoning_budget_forced` = message + first end tag). README section added.
+Test (Vast box, GPU 1 only, ComfyUI stopped and restarted after; GPU 0 / owner's controller untouched): built from a worktree of
+the box's 10-commit so6 source in `/root/so-llama-gp` (`nice -n 15`, `-j 8`), llama-server on 127.0.0.1:18895 with the box
+profile's flags (Artemis 31B v1.1 Q4_K_M + MTP drafter `draft-mtp` n-max 2, ctx 32768, q8_0 KV, flash attention, 1 slot).
+Control = unpatched `b11888-so6` binary, same flags. Raw `/completion`, Gemma 4 prompt built like ST's (`<|turn>system\n<|think|>\n…`,
+3 history turns, ending `<|turn>model\n<|channel>thought\n`), n_predict 1200, temperature 0.8, top_p 0.95, min_p 0.05, seeds
+11/22/33, the product's key values (message `\nTime to write the reply.\n`, empty at budget 1). Thought tokens = generated
+tokens before `<channel|>` (message included). Probe script not committed (scratch).
+Results (thought tokens per seed 11/22/33; every row ended `eos` with a reply after `<channel|>`):
+- control, no budget: 477 / 798 / 585 (a first prompt without `<|think|>` gave 0 thought: the model closes the channel at once).
+- control, budget 1, 128, 400: 613 / 798 / 585 each, identical to no budget: ignored.
+- patched, no budget: 613 / 798 / 585 (same as control).
+- patched, budget 1: 0 / 0 / 0, channel closed at token 0, replies 788-1074 chars.
+- patched, budget 128: 135 / 135 / 135 (127 thought + 8 forced message tokens), message present, replies 831-1103 chars.
+- patched, budget 400: 407 / 407 / 407, message present, replies 977-1112 chars.
+- patched, `/v1/chat/completions` with `thinking_budget_tokens` 64: reasoning cut, reply followed (chat path unchanged).
+- Wall time (MTP on, accept ~0.45): budget 128 7.0-8.8 s, 400 13.9-14.9 s, none 17-25 s.
+Notes:
+- The `\n` after `thought` in `generation_prompt` is counted as one budget token, so the model writes budget-1 thought tokens,
+  then the message; the cut lands mid-thought (no sentence boundary). Reply quality after a cut is not rated.
+- MTP drafting works with the forced tokens (no stalls, draft acceptance in line with uncut runs).
+- PC rebuild risk: low in code (one schema field, no change when the key is absent), but it means a full rebuild of the
+  controller binary with the CUDA 12.8 conda env and a swap of `llama-b11888-so6-cu128` while nobody plays. Not adopted: the
+  owner decides whether to rebuild (feature freeze, plan 70 D2), and a rating row should check reply quality at 128/400.

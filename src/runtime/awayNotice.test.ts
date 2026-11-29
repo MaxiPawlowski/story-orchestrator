@@ -46,6 +46,13 @@ describe("owner decision 2026-10-07 (plan 37 Q3): the narrator is told an addres
     expect(addressedAmong(STORY.roster, ["arin"], "I wave to the guide.").map((member) => member.rosterId)).toEqual(["arin"]);
   });
 
+  it("playtest C28: an away member whose name holds articles is not addressed by a line with only those words", () => {
+    const roster = [{ id: "lady", name: "The Lady of the Lake", aliases: ["the lake keeper"] }, { id: "guard", name: "Guard" }];
+    expect(addressedAmong(roster, ["lady"], "I ask the guard for the time of day.")).toEqual([]);
+    expect(addressedAmong(roster, ["lady"], "Lady, are you there?").map((member) => member.rosterId)).toEqual(["lady"]);
+    expect(addressedAmong(roster, ["lady"], "I call out to the lake keeper.").map((member) => member.rosterId)).toEqual(["lady"]);
+  });
+
   it("only looks among the ids it is given: a present member addressed by name adds nothing", () => {
     expect(addressedAmong(STORY.roster, ["arin"], "DM Narrator, describe the street.")).toEqual([]);
   });

@@ -45,9 +45,9 @@ const previously = notice(() => runtimeManager.getCachedSnapshot().carry?.block 
 
 type IntentOf<K extends GenerationIntent["kind"]> = Extract<GenerationIntent, { kind: K }>;
 
-const intentHandlers = (live: LiveParts, lore: LoreWiring) => ({
+const intentHandlers = (live: LiveParts, lore: LoreWiring | null) => ({
   opened: (intent: IntentOf<"opened">) => {
-    lore.loreWatch.opened(intent.type);
+    lore?.loreWatch.opened(intent.type);
     runtimeManager.onGenerationStarted(intent.type);
     runtimeManager.setGenerationOpen(!withholds(intent.type));
     awayNotice.opened(intent.type);
@@ -82,7 +82,7 @@ const intentHandlers = (live: LiveParts, lore: LoreWiring) => ({
   settled: (intent: IntentOf<"settled">) => {
     if (intent.rendered) runtimeManager.clearCopilotNudge();
     runtimeManager.commitContinuityNote(settledOnReply(intent.rendered, intent.messageId, getContext().chat as unknown[] | undefined, residueTags(readReasoningTags())), intent.messageId);
-    lore.loreWatch.settled(intent.rendered);
+    lore?.loreWatch.settled(intent.rendered);
   },
 });
 
@@ -121,7 +121,7 @@ export const attachGenerationObservers = (live: LiveParts, disposers: Disposers,
   }));
 };
 
-export const subscribeGenerationEvents = (live: LiveParts, generation: GenerationLifecycle, lore: LoreWiring, chatLastId: () => number, startupLoad: () => void) => {
+export const subscribeGenerationEvents = (live: LiveParts, generation: GenerationLifecycle, lore: LoreWiring | null, chatLastId: () => number, startupLoad: () => void) => {
   const handlers = intentHandlers(live, lore);
   let capTimer: ReturnType<typeof setTimeout> | null = null;
   const apply = (intents: GenerationIntent[]) => intents.forEach((intent) => {
@@ -133,14 +133,14 @@ export const subscribeGenerationEvents = (live: LiveParts, generation: Generatio
   });
   live.interceptEntry = (type) => apply(generation.intercepted(type));
   const onStarted = async (...args: unknown[]) => {
-    lore.loreWatch.reassert();
-    lore.scanGating.reassert();
-    lore.storyLore.reassert();
+    lore?.loreWatch.reassert();
+    lore?.scanGating.reassert();
+    lore?.storyLore.reassert();
     const rearmed = rearmHostMacros();
     if (rearmed) log.warn(`SillyTavern's macro engine changed; ${rearmed} story macros were registered with the engine now in use`);
     await runtimeManager.postNotes(args[0], args[2]);
     apply(generation.started(args, chatLastId() + 1));
-    await lore.onGenerationStarted(typeof args[0] === "string" ? args[0] : undefined, args[1] as Record<string, unknown> | undefined, args[2] === true);
+    await lore?.onGenerationStarted(typeof args[0] === "string" ? args[0] : undefined, args[1] as Record<string, unknown> | undefined, args[2] === true);
   };
   const wrapper = { type: null as unknown };
   const entries: HostSubscriptionEntry[] = [
@@ -155,7 +155,7 @@ export const subscribeGenerationEvents = (live: LiveParts, generation: Generatio
     { eventName: "MESSAGE_SENT", handler: (messageId) => {
       if (!isPlayerSend(hostMessageId(messageId), getContext().chat as unknown[] | undefined)) return;
       live.talk?.onPlayerMessage();
-      return lore.onMessageSent();
+      return lore?.onMessageSent();
     } },
     { eventName: "GENERATION_ENDED", handler: (...args: unknown[]) => { live.loudGate.release(); apply(generation.ended(args)); } },
     { eventName: "GENERATION_STOPPED", handler: (...args: unknown[]) => { live.loudGate.release(); live.talk?.onGenerationStopped(); apply(generation.stopped(args)); } },

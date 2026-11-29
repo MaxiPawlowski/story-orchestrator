@@ -1,5 +1,5 @@
 import { couldNot, wrote } from "@utils/writeResult";
-import { FAILED_REPLY_CHIP, FAILED_REPLY_KEPT, FAILED_REPLY_REMOVED, FailedReplyRecovery, failedPipelineStatus, failedReplyText, isBlankReply, type FailedReplyDeps } from "./failedReply";
+import { FAILED_REPLY_CHIP, FAILED_REPLY_KEPT, FAILED_REPLY_REFUSED, FAILED_REPLY_REMOVED, FailedReplyRecovery, failedPipelineStatus, failedReplyText, isBlankReply, refusalCause, type FailedReplyDeps } from "./failedReply";
 import { failedReplyStatus, readFailedReplyWith, retryFailedReplyWith, retryPipeline } from "./failedReplyState";
 import { derivePipelineStatus, statusSentence, withFailedReply } from "./pipeline";
 import { mintToken, tokenMatches, type RunContext, type RunOwnership } from "./runToken";
@@ -178,5 +178,47 @@ describe("failed reply status", () => {
     unretry();
     expect(reads).toEqual(["read", "read"]);
     expect(retries).toEqual(["reply"]);
+  });
+});
+
+describe("a reply request refused before any text (playtest C32)", () => {
+  const memory = { status: 409, message: "Not enough memory to load fast: 22004 MiB of commit free, 30544 MiB needed (Windows charges the model's GPU memory to commit too).", kind: "local_residency" };
+
+  it("tells the player the text model could not load, with a retry, though no reply row exists", async () => {
+    const h = harness([{ is_user: true, mes: "hello" }]);
+    const recovery = new FailedReplyRecovery(h.deps);
+    expect(recovery.refused("Kayla", memory)).toBe(true);
+    expect(recovery.refused("Bo", memory)).toBe(true);
+    const failed = recovery.current();
+    if (!failed) throw new Error("the refusal was not kept");
+    expect(failed).toMatchObject({ members: ["Kayla", "Bo"], messageIds: [], errored: true, cause: "memory" });
+    const status = failedPipelineStatus(failed);
+    expect(status).toMatchObject({ state: "error", retryable: true, chip: FAILED_REPLY_CHIP });
+    expect(statusSentence(withFailedReply(derivePipelineStatus(idleExtraction()), status)))
+      .toBe("Replies from Kayla and Bo did not arrive: the local text model could not load because the computer is short of memory. Try again asks for them.");
+    expect(status.detail).toContain("409: Not enough memory to load fast");
+    expect(h.journal).toEqual([[FAILED_REPLY_REFUSED, "Kayla: the local text model could not load because the computer is short of memory; no story turn counted"]]);
+    await expect(recovery.retry()).resolves.toEqual(wrote());
+    expect(h.retried).toEqual(["Kayla", "Bo"]);
+    expect(recovery.current()).toBeNull();
+  });
+
+  it("names any other refusal plainly, and ignores a chat that plays no story", () => {
+    const h = harness([]);
+    const recovery = new FailedReplyRecovery(h.deps);
+    expect(refusalCause({ status: 409, message: "The local text server exited.", kind: "local_residency" })).toBe("refused");
+    expect(refusalCause(memory)).toBe("memory");
+    recovery.refused(null, { status: 500, message: null, kind: null });
+    const failed = recovery.current();
+    expect(failed && failedReplyText(failed.members, true, failed.cause)).toBe("A reply did not arrive: the text model could not take the request. Try again asks for it.");
+    expect(new FailedReplyRecovery({ ...h.deps, storyChat: () => "chat-b" }).refused("Kayla", memory)).toBe(false);
+  });
+
+  it("keeps the refusal's cause when a blank row of the same round is claimed after it", () => {
+    const h = harness([{ is_user: true, mes: "hello" }, blank("Bo")]);
+    const recovery = new FailedReplyRecovery(h.deps);
+    recovery.refused("Kayla", memory);
+    recovery.claims(1, "normal");
+    expect(recovery.current()).toMatchObject({ members: ["Kayla", "Bo"], messageIds: [1], cause: "memory" });
   });
 });

@@ -1,12 +1,15 @@
-import { getContext, isHostGenerating, readReasoningTags, startGroupVoice } from "@services/STAPI";
+import { getContext, isHostGenerating, readReasoningTags, startGroupVoice, subscribeToHostEvents } from "@services/STAPI";
+import { isRecord } from "@utils/guards";
 import { couldNot } from "@utils/writeResult";
 import { residueTags } from "./emptyReply";
 import { FailedReplyRecovery, failedPipelineStatus } from "./failedReply";
+import { withholds } from "./generationLifecycle";
 import { readFailedReplyWith, retryFailedReplyWith } from "./failedReplyState";
 import { runtimeManager } from "./runtimeManager";
 import type { TurnBridge } from "./turnBridge";
 
 type FailedReplyHost = typeof import("@services/stHost/failedReply");
+type RefusalHost = typeof import("@services/stHost/generateRefusals");
 
 export function startFailedReplyRecovery(bridge: TurnBridge, chainPending: () => boolean): () => void {
   let host: FailedReplyHost | null = null;
@@ -26,9 +29,38 @@ export function startFailedReplyRecovery(bridge: TurnBridge, chainPending: () =>
     tags: () => residueTags(readReasoningTags()),
   });
   bridge.setFailedReplySeam({ claims: (messageId, type) => recovery.claims(messageId, type), playerSent: () => recovery.clear() });
+  let refusals: { watch: InstanceType<RefusalHost["GenerateRefusalWatch"]>; uninstall: () => void } | null = null;
+  let stopped = false;
+  void import("@services/stHost/generateRefusals").then((loaded) => {
+    if (stopped || refusals) return;
+    const watch = new loaded.GenerateRefusalWatch();
+    const installed = loaded.installGenerateRefusalWatch(watch, (member, refusal) => { recovery.refused(member, refusal); });
+    if (installed.ok) refusals = { watch, uninstall: installed.uninstall };
+  }, () => undefined);
+  let loud = false;
+  const draftedName = (): string | null => {
+    const ctx = getContext();
+    const chid = typeof ctx.characterId === "number" || (typeof ctx.characterId === "string" && ctx.characterId !== "") ? Number(ctx.characterId) : NaN;
+    const name = Number.isInteger(chid) ? (ctx.characters ?? [])[chid]?.name : undefined;
+    return typeof name === "string" && name ? name : null;
+  };
+  const offArm = subscribeToHostEvents([
+    { eventName: "GENERATION_STARTED", handler: (type: unknown, _params: unknown, dryRun: unknown) => { loud = dryRun !== true && typeof type === "string" && !withholds(type); } },
+    {
+      eventName: "GENERATE_AFTER_DATA",
+      handler: (payload: unknown, dryRun: unknown) => {
+        if (dryRun === true || !loud || !refusals || !isRecord(payload)) return;
+        refusals.watch.arm(draftedName(), typeof payload.prompt === "string" ? payload.prompt : null);
+      },
+    },
+  ]);
   const unread = readFailedReplyWith(() => { const failed = recovery.current(); return failed ? failedPipelineStatus(failed) : null; });
   const unretry = retryFailedReplyWith(() => recovery.retry());
   return () => {
+    stopped = true;
+    offArm();
+    refusals?.uninstall();
+    refusals = null;
     bridge.setFailedReplySeam(null);
     unread();
     unretry();

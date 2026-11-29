@@ -22,6 +22,8 @@ export interface CrossVoiceDeps {
 
 export const CROSS_VOICE_TRIMMED = "A reply went on to write another character's lines; it was cut where they began";
 
+export const CROSS_VOICE_LEAD_TRIMMED = "A reply opened with another character's lines; only that part was removed";
+
 export const CROSS_VOICE_KEPT = "A reply was written under another character's name; it was kept as written";
 
 const fold = (text: string) => text.trim().toLowerCase();
@@ -50,5 +52,6 @@ export const crossVoicePass = (deps: CrossVoiceDeps) => (messageId: number): voi
     return;
   }
   if (!deps.write(messageId, { mes: trim.text, reasoning: reply.reasoning }).ok) return;
-  deps.journal(CROSS_VOICE_TRIMMED, `message ${messageId}: ${trim.removed} characters written as ${trim.hit.player ? "you" : "another member"} removed`);
+  const summary = trim.cut === "lead" ? CROSS_VOICE_LEAD_TRIMMED : CROSS_VOICE_TRIMMED;
+  deps.journal(summary, `message ${messageId}: ${trim.removed} characters written as ${trim.hit.player ? "you" : "another member"} removed`);
 };

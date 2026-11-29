@@ -1,5 +1,6 @@
 import { FACT_ENTRY_TYPES, MEMORY_EXPIRATIONS, SESSION_ENTRY_TYPES } from "./types";
 import { retryLine, type SummaryRetry } from "./summaryRetry";
+import { cleanText } from "./cleanContract";
 
 export const PROMISE_ARC_RULE = "Promises the player makes to a cast member are tracked separately as [promised] lines: never write them as arcs.";
 
@@ -46,7 +47,7 @@ export const HEARSAY_RULE = "A rumor a character repeats (\"I heard ...\", \"the
 
 const INTENDS_LINE ="[intends] Character | what they are trying to achieve — only when that character says or shows it in their own words or actions; never the player's";
 
-export function renderEpistemicContractSection(): string {
+export function renderEpistemicContractSection(clean = false): string {
   return [
     "On a high-signal knowledge shift (a secret revealed, a lie told, a character learns or is deliberately kept from a fact), also emit per-character knowledge lines:",
     "[knows] Character | fact they now have direct knowledge of",
@@ -57,7 +58,7 @@ export function renderEpistemicContractSection(): string {
     INTENDS_LINE,
     "Use each name exactly as it appears in the transcript. Emit these only when the transcript establishes the knowledge — never infer.",
     PRIVATE_TELLING_RULE,
-    CLAIM_RULE,
+    clean ? cleanText().CLAIM_KNOWLEDGE_LINE : CLAIM_RULE,
   ].join("\n");
 }
 
@@ -67,6 +68,8 @@ export interface MemoryTagRules {
   keys?: boolean;
   relations?: boolean;
   durable?: boolean;
+  clean?: boolean;
+  permanent?: boolean;
 }
 
 export const RELATION_RULES = [
@@ -116,23 +119,28 @@ export const DURABLE_RULES = [
   "Decide durable for each line on its own; a scene, revelation, development or detail can be durable=yes, an event can be durable=no.",
 ];
 
-const memoryRules = (tags: MemoryTagRules = {}) => [
-  "Also extract memory notes worth keeping across turns, report scene breaks, and track story arcs.",
+const MEMORY_TASK = "Also extract memory notes worth keeping across turns, report scene breaks, and track story arcs.";
+const ENTITY_RULE = "Optionally tag involved named entities (proper nouns only) as entity=\"Name1,Name2\". Add character=\"<roster id from the Cast line>\" only "
+  + "when the memory is private to that one cast member (only they saw, know or feel it); a tagged memory is shown to that member alone, so shared "
+  + "knowledge carries no character tag.";
+const SCENE_LINES = ["Then report whether a scene break occurred in this window:", "SCENE_BREAK at=<message index> reason=<time_skip|location|divider|cast>",
+  "If no scene break occurred, output SCENE_NONE.", ""];
+
+const memoryRules = (tags: MemoryTagRules = {}) => (tags.clean
+  ? cleanText().cleanMemoryRules(tags.permanent === true, tags.keys === true, [MEMORY_TASK, ENTITY_RULE, PRIVATE_MEMORY_RULE, KEYS_FIELD, KEYS_RULE], SCENE_LINES)
+  : [
+  MEMORY_TASK,
   ...(tags.durable ? DURABLE_RULES : TIER_TYPE_RULES),
   `Rate importance 1-3 (1=atmospheric/minor, 2=useful context, 3=critical/defining) and classify expiration as one of ${MEMORY_EXPIRATIONS.join("|")}.`,
-  "Optionally tag involved named entities (proper nouns only) as entity=\"Name1,Name2\". Add character=\"<roster id from the Cast line>\" only when the memory is private " +
-    "to that one cast member (only they saw, know or feel it); a tagged memory is shown to that member alone, so shared knowledge carries no character tag.",
+  ENTITY_RULE,
   PRIVATE_MEMORY_RULE,
   CLAIM_RULE,
   "Output additional lines in this exact format:",
   `MEMORY type=<type>${tags.durable ? DURABLE_FIELD : ""} importance=<1|2|3> expiration=<scene|session|permanent> [entity="Name1,Name2"] [character="<roster id>"]${tags.keys ? KEYS_FIELD : ""} `
     + 'text="memory text" evidence="exact quote from transcript"',
   ...(tags.keys ? [KEYS_RULE] : []),
-  "Then report whether a scene break occurred in this window:",
-  "SCENE_BREAK at=<message index> reason=<time_skip|location|divider|cast>",
-  "If no scene break occurred, output SCENE_NONE.",
-  "",
-];
+  ...SCENE_LINES,
+]);
 
 export function renderMemoryContractAddendum(openArcs: string[] = [], capable = false, entities: string[] = [], promises: string | null = null,
   tags: MemoryTagRules = {}): string {
@@ -140,7 +148,7 @@ export function renderMemoryContractAddendum(openArcs: string[] = [], capable = 
     ...memoryRules(tags),
     renderArcContractSection(openArcs, promises !== null),
     ...(promises ? ["", promises] : []),
-    ...(capable ? ["", renderEpistemicContractSection(), "", renderLedgerContractSection(entities, tags.relations)] : []),
+    ...(capable ? ["", renderEpistemicContractSection(tags.clean), "", renderLedgerContractSection(entities, tags.relations)] : []),
   ].join("\n");
 }
 
@@ -161,7 +169,7 @@ export function renderMemoryContractParts(openArcs: string[] = [], capable = fal
       ...memoryRules(tags),
       renderArcContractSection([], promises !== null, true, openArcs.length > 0),
       ...(promises?.rules ? ["", promises.rules] : []),
-      ...(capable ? ["", renderEpistemicContractSection(), "", renderLedgerContractSection([], tags.relations)] : []),
+      ...(capable ? ["", renderEpistemicContractSection(tags.clean), "", renderLedgerContractSection([], tags.relations)] : []),
     ].join("\n"),
     context: [
       ...(openArcs.length ? [renderExistingArcs(openArcs).join("\n")] : []),

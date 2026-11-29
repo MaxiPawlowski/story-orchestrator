@@ -54,6 +54,7 @@ jest.mock("@services/stHost/context", () => ({ getContext: () => ({ chatId: "cha
 jest.mock("@services/stHost/events", () => ({ subscribeToHostEvent: () => () => undefined }));
 
 import { RUNTIME_GLOBALS, startRuntime, stopRuntime } from "./index";
+import { loadLoreKit } from "./lorePort";
 import { runtimeManager } from "./runtimeManager";
 import { debugResponseFor } from "./modelCallCore";
 import { callTimeoutMs } from "@extraction/callBudget";
@@ -62,6 +63,8 @@ const soGlobals = () => Object.keys(globalThis).filter((name) => name.startsWith
 const flush = async () => { for (let i = 0; i < 10; i += 1) await Promise.resolve(); };
 
 describe("the one build ships the harness surface (owner decision 2026-10-07, was v2.5 plan 12 D1/D2)", () => {
+  beforeAll(async () => { await loadLoreKit(); });
+
   afterEach(() => {
     stopRuntime();
     globalThis.storyOrchestratorDebugExtractionResponse = undefined;

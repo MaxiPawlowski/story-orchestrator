@@ -1,0 +1,31 @@
+From 361dc2430989d540e06d7d51363d4b1d04d16b4a Mon Sep 17 00:00:00 2001
+From: MaxiPawlowski <maxipawlowski@gmail.com>
+Date: Sun, 29 Nov 2026 11:08:58 +0000
+Subject: [PATCH] server: generation_prompt request field for raw completions,
+ so the reasoning budget and grammar samplers take the prompt's opened thought
+ as prefill
+
+---
+ tools/server/server-schema.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/tools/server/server-schema.cpp b/tools/server/server-schema.cpp
+index 0270cb2..5a2d167 100644
+--- a/tools/server/server-schema.cpp
++++ b/tools/server/server-schema.cpp
+@@ -430,6 +430,12 @@ std::vector<std::unique_ptr<field>> make_llama_cmpl_schema(const common_params &
+             }
+         }));
+ 
++    add((new field_str("generation_prompt"))
++        ->set_desc("Text the prompt already ends with (e.g. an opened thought); fed to the reasoning budget and grammar samplers as prefill. Chat requests set it from the template")
++        ->set_handler([&](field_eval_context & ctx, const json & data) {
++            ctx.params.sampling.generation_prompt = data.at("generation_prompt").get<std::string>();
++        }));
++
+     add((new field_json("logit_bias"))
+         ->set_desc("Modify the likelihood of specific tokens. Accepts an array of [token, bias] pairs or an object mapping token to bias. Use false as bias to ban a token")
+         ->set_handler([&](field_eval_context & ctx, const json & data) {
+-- 
+2.34.1
+

@@ -116,7 +116,7 @@ export function createArbiter(config, deps = {}) {
         const needMiB = (config.comfyStartCommitMiB ?? 4096) + growthMiB + (config.reserves?.ramMiB ?? 0);
         if (!Number.isFinite(free) || free >= needMiB) return;
         const error = new Error(`Not enough memory to start the image server: ${Math.round(free)} MiB of commit free, ${Math.round(needMiB)} MiB needed (ComfyUI ${config.comfyStartCommitMiB ?? 4096}${growthMiB ? ` + text cache growth ${Math.round(growthMiB)}` : ''} + reserve ${config.reserves?.ramMiB ?? 0} MiB).`);
-        error.commitShort = true;
+        Object.assign(error, { commitShort: true, freeMiB: Math.round(free), needMiB: Math.round(needMiB), growthMiB: Math.round(growthMiB) });
         lastComfyCommitRefusal = { at: new Date().toISOString(), freeMiB: Math.round(free), needMiB: Math.round(needMiB), textAwake: Boolean(text.pid) };
         throw error;
     };
@@ -286,7 +286,7 @@ export function createArbiter(config, deps = {}) {
                 try { await startComfy(); }
                 catch (error) {
                     (deps.log ?? stampedLog)(`start-only lease [${request.workflowKey ?? 'no-model'}]: ComfyUI was not started, text kept loaded: ${error.message}`);
-                    return { lease: null, brokered: false, warning: error.message };
+                    return { lease: null, brokered: false, warning: error.message, ...(error.commitShort === true ? { refused: 'memory' } : {}) };
                 }
                 return { lease: null, brokered: false, started: true, warning: 'ComfyUI is running; a start-only request holds no GPU memory and leaves text loaded.' };
             }
@@ -295,7 +295,7 @@ export function createArbiter(config, deps = {}) {
             const state = backend.status();
             const resident = Boolean(state.pid || state.loading);
             if (!resident && scheduler.pending.length === 0) {
-                try { await startComfy(); } catch (error) { return { lease: null, brokered: false, warning: error.message }; }
+                try { await startComfy(); } catch (error) { return { lease: null, brokered: false, warning: error.message, ...(error.commitShort === true ? { refused: 'memory' } : {}) }; }
                 try { await ensureReserves(); await snapshot({ fresh: true }); }
                 catch (error) { return { lease: null, brokered: false, warning: `No text model is loaded and memory could not be read (${error.message}); the image passes through.` }; }
             } else await ensureReserves();

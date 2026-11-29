@@ -155,6 +155,7 @@ control("a disposed listener stops receiving boundaries", () => {
 // is where the defect lived: they were the caller that threw the unsubscribers away.
 
 control("startRuntime / stopRuntime / startRuntime leaves one listener of each kind", async () => {
+  await (await import("./lorePort")).loadLoreKit();
   const { startRuntime, stopRuntime } = await import("./index");
   const manager = probe(runtimeManagerSingleton());
 

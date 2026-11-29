@@ -132,7 +132,8 @@ export interface RunSharedReadOptions {
 
 const createId = (parts: unknown) => fnv1a(stableStringify(parts));
 
-const lineOptionsOf = (tags: SharedReadContract["readTags"]) => ({ durableField: tags?.durable === true, permanentFacts: tags?.permanent === true });
+const lineOptionsOf = (tags: SharedReadContract["readTags"]) => ({ durableField: tags?.durable === true, permanentFacts: tags?.permanent === true,
+  ...(tags?.clean ? { clean: true } : {}) });
 
 type PromiseKit = typeof import("@memory/promises/contract");
 
@@ -278,8 +279,9 @@ export async function runSharedRead(options: RunSharedReadOptions): Promise<Shar
   const contract = { ...readContract(options, window, residual), ...promises, ...memoryParts.contract };
   const prompt = renderSharedReadPrompt(contract);
   const focused = memoryParts.contract.readTags?.focused === true;
+  const clean = memoryParts.contract.readTags?.clean === true;
   const ask = (maxTokens: number): Promise<ExtractionReply | FocusedReply> => (scope.length && !silent
-    ? (focused ? askFocused(options.model, prompt, { ...options.ask, maxTokens }) : options.model(prompt, { ...options.ask, maxTokens }))
+    ? (focused ? askFocused(options.model, prompt, { ...options.ask, maxTokens }, clean) : options.model(prompt, { ...options.ask, maxTokens }))
     : Promise.resolve({ text: "NO_DELTA", finish: "stop" }));
   let responseTokens = options.ask.maxTokens ?? DEFAULT_RESPONSE_TOKENS;
   let reply = await ask(responseTokens);
@@ -303,8 +305,9 @@ export async function runSharedRead(options: RunSharedReadOptions): Promise<Shar
   const joined = reask ? { accepted: [...first.accepted, ...reask.accepted], rejected: [...first.rejected, ...reask.rejected] } : first;
   const acted = screenActs(joined.accepted, options.story, window);
   const screened = { accepted: acted.accepted, rejected: [...joined.rejected, ...acted.notes] };
+  const claims = lineOptions.clean ? (await import("./claimLines")).attributeClaims(parsed.memory, window, options.story.roster) : { lines: parsed.memory, rejected: [] };
   const lines = resolveReadLines(parsed.facts.map((fact) => attributed(fact, window)),
-    parsed.memory.map((line) => attributed(castMemory(line, options.story.roster), window)), memoryParts.rows);
+    claims.lines.map((line) => attributed(castMemory(line, options.story.roster), window)), memoryParts.rows);
   const audit: SharedReadAudit = {
     id: createId({ prompt, rawResponse, at: Date.now() }),
     createdAt: new Date().toISOString(),
@@ -316,7 +319,7 @@ export async function runSharedRead(options: RunSharedReadOptions): Promise<Shar
     prompt,
     rawResponse,
     acceptedDeltas: [...(judged?.deltas ?? []), ...screened.accepted],
-    rejected: [...parsed.rejected, ...screened.rejected, ...(refused ? [] : lines.rejected)],
+    rejected: [...parsed.rejected, ...screened.rejected, ...(refused ? [] : [...claims.rejected, ...lines.rejected])],
     ...(parsed.sceneBreak ? { sceneBreak: parsed.sceneBreak } : {}),
     ...(judged ? { judged: { keys: judged.answered, model: judged.model, confidences: judged.confidences, ...(judged.fallback ? { fallback: judged.fallback } : {}) } } : {}),
     ...(failure.message !== undefined ? { judged: { keys: [], model: null, confidences: {}, fallback: "error", error: failure.message } } : {}),
