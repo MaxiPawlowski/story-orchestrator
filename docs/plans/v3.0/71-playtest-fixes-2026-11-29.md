@@ -920,3 +920,8 @@ Constraints kept: thinking and inner voice on, no feature switched off.
   summary; a real model answering like that would overwrite the live summary the same way.
 
 ### Gate record
+- 2026-11-29 Claude: `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-pt-c40 --remote-only -- --skip=test:debug,test:plugin`
+  - run 20261129T192315-740fmb on 82d1b6ebe: RED at typecheck:test (new test cast to `DerivedInput` without `inputs`); fixed a3662ed55.
+  - run 20261129T193022-x6d1fc on a3662ed55: all green in 352.7 s (build, typecheck, typecheck:test, lint, test, test:replay,
+    test:release, debug:typecheck, test-storybook:ci). test:debug and test:plugin skipped (owner rule: no gates on the PC).
+  - Live check: none (no product change; the evidence run already shows the compaction window ends at message 118).
