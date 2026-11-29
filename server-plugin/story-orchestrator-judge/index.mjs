@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export const PLUGIN_VERSION = '1.9.0';
+export const PLUGIN_VERSION = '1.10.0';
 export const SECRET_KEY = 'typesafe_api_key';
 export const LLAMA_SECRET_KEY = 'so_judge_llama_key';
 export const LOCAL_SECRET_KEY = 'so_judge_local_key';
@@ -38,6 +38,11 @@ export const MAX_BODY_BYTES = MAX_REQUEST_CHARS * 4;
 export const MAX_IN_FLIGHT_PER_USER = 2;
 export const MAX_QUEUED_PER_USER = 16;
 export const QUEUE_WAIT_MS = 2_000;
+export const LANES = Object.freeze(['path', 'background']);
+export const laneReserve = (maxInFlight) => (maxInFlight >= 2 ? 1 : 0);
+export const LANE_WAIT_RING = 200;
+export const PATH_WAIT_LOG_MS = 1_000;
+export const QUEUE_MS_HEADER = 'X-SO-Judge-Queue-Ms';
 export const ACCOUNT_RATE_PER_MIN = 1_200;
 export const ACCOUNT_TOKENS_PER_SECOND = 250_000;
 export const EXPECTED_USERS = 5;
@@ -474,6 +479,12 @@ export function createLimiter({
 } = {}) {
     const users = new Map();
     const account = { stamps: [], spent: [] };
+    const fits = (user, lane) => user.inFlight < maxInFlight - (lane === 'background' ? laneReserve(maxInFlight) : 0);
+    const nextIndex = (user) => {
+        const path = user.waiting.findIndex((waiter) => waiter.lane === 'path');
+        if (path >= 0) return fits(user, 'path') ? path : -1;
+        return user.waiting.length && fits(user, 'background') ? 0 : -1;
+    };
     const rateWait = (user, cost) => {
         const at = now();
         const factor = adaptive.factor();
@@ -487,10 +498,11 @@ export function createLimiter({
     };
     const free = (user) => {
         user.inFlight -= 1;
-        const next = user.waiting.shift();
-        if (!next) return;
-        user.inFlight += 1;
-        next();
+        for (let index = nextIndex(user); index >= 0; index = nextIndex(user)) {
+            const [next] = user.waiting.splice(index, 1);
+            user.inFlight += 1;
+            next.wake();
+        }
     };
     const commit = (user, cost) => {
         const at = now();
@@ -527,12 +539,13 @@ export function createLimiter({
             }
         }
     };
-    return async (handle, cost = 0, signal = undefined) => {
+    return async (handle, cost = 0, signal = undefined, lane = 'path') => {
         if (signal?.aborted) return null;
         const user = users.get(handle) ?? { inFlight: 0, stamps: [], spent: [], waiting: [] };
         users.set(handle, user);
         const deadline = now() + queueWaitMs;
-        if (user.inFlight < maxInFlight && !user.waiting.length) {
+        const ahead = lane === 'path' ? user.waiting.some((waiter) => waiter.lane === 'path') : user.waiting.length > 0;
+        if (fits(user, lane) && !ahead) {
             user.inFlight += 1;
             return paced(user, cost, deadline, signal);
         }
@@ -544,14 +557,14 @@ export function createLimiter({
             const leave = () => {
                 clearTimeout(timer);
                 signal?.removeEventListener('abort', leave);
-                const index = user.waiting.indexOf(wake);
+                const index = user.waiting.indexOf(waiter);
                 if (index >= 0) user.waiting.splice(index, 1);
                 resolve(false);
             };
-            const wake = () => { clearTimeout(timer); signal?.removeEventListener('abort', leave); resolve(true); };
+            const waiter = { lane, wake: () => { clearTimeout(timer); signal?.removeEventListener('abort', leave); resolve(true); } };
             const timer = setTimeout(leave, queueWaitMs);
             signal?.addEventListener('abort', leave, { once: true });
-            user.waiting.push(wake);
+            user.waiting.push(waiter);
         });
         if (!slot) {
             if (!signal?.aborted) onRefuse(1);
@@ -567,6 +580,33 @@ export const judgeUseOf = (request) => {
     const raw = request?.headers?.[JUDGE_USE_HEADER];
     return typeof raw === 'string' && /^[a-z][a-z0-9-]{0,39}$/i.test(raw) ? raw : 'unlabelled';
 };
+
+export const JUDGE_LANE_HEADER = 'x-so-judge-lane';
+
+export const judgeLaneOf = (request) => (request?.headers?.[JUDGE_LANE_HEADER] === 'background' ? 'background' : 'path');
+
+const percentile = (sorted, share) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] : null);
+
+export function createLaneStats() {
+    const lanes = Object.fromEntries(LANES.map((lane) => [lane, { served: 0, refused: 0, waits: [], maxMs: 0 }]));
+    return {
+        served(lane, waitMs) {
+            const row = lanes[lane];
+            row.served += 1;
+            row.maxMs = Math.max(row.maxMs, waitMs);
+            row.waits.push(waitMs);
+            if (row.waits.length > LANE_WAIT_RING) row.waits.shift();
+        },
+        refused(lane) {
+            lanes[lane].refused += 1;
+        },
+        state: () => Object.fromEntries(LANES.map((lane) => {
+            const row = lanes[lane];
+            const sorted = [...row.waits].sort((left, right) => left - right);
+            return [lane, { served: row.served, refused: row.refused, waitP50Ms: percentile(sorted, 0.5), waitP95Ms: percentile(sorted, 0.95), waitMaxMs: row.maxMs, sample: sorted.length }];
+        })),
+    };
+}
 
 const sendUpstream = (response, upstream) => {
     if (upstream.retryAfter) response.set?.('Retry-After', upstream.retryAfter);
@@ -585,6 +625,7 @@ export function createHandlers({ fetchImpl = globalThis.fetch, now = Date.now, a
         served.byUse[use] = (served.byUse[use] ?? 0) + 1;
     };
     const adaptive = Object.fromEntries(PROVIDER_IDS.map((id) => [id, createAdaptiveRate({ now })]));
+    const lanes = createLaneStats();
     const onRefuse = (seconds) => { retryAfter = seconds; };
     const localLimits = { ...limits, maxInFlight: positiveInteger(env?.[LOCAL_IN_FLIGHT_ENV], LOCAL_MAX_IN_FLIGHT), perMinute: Number.MAX_SAFE_INTEGER, accountPerMinute: Number.MAX_SAFE_INTEGER, tokensPerSecond: Number.MAX_SAFE_INTEGER, accountTokensPerSecond: Number.MAX_SAFE_INTEGER };
     const acquire = {
@@ -622,16 +663,23 @@ export function createHandlers({ fetchImpl = globalThis.fetch, now = Date.now, a
         try {
             const read = await readTextBody(request);
             if (read.error) return response.status(read.status).json({ error: read.error });
-            const release = await acquire[provider](request?.user?.profile?.handle ?? 'default-user', estimateInputTokens(read.body), gone.signal);
+            const lane = judgeLaneOf(request);
+            const asked = now();
+            const release = await acquire[provider](request?.user?.profile?.handle ?? 'default-user', estimateInputTokens(read.body), gone.signal, lane);
+            const waitedMs = Math.max(0, Math.round(now() - asked));
             if (!release && gone.signal.aborted) {
                 served.cancelled += 1;
                 return undefined;
             }
             if (!release) {
+                lanes.refused(lane);
                 refusals.local += 1;
                 response.set?.('Retry-After', String(retryAfter));
                 return response.status(429).json({ error: 'too many judge calls for this user; retry shortly', retryAfterSeconds: retryAfter });
             }
+            lanes.served(lane, waitedMs);
+            if (lane === 'path' && waitedMs >= PATH_WAIT_LOG_MS) log(`a ${judgeUseOf(request)} call on the path lane waited ${waitedMs} ms for a ${provider} slot`);
+            response.set?.(QUEUE_MS_HEADER, String(waitedMs));
             try {
                 return await run({ ...request, headers: request.headers, user: request.user, body: read.body, cancel: gone.signal }, response);
             } finally {
@@ -659,6 +707,7 @@ export function createHandlers({ fetchImpl = globalThis.fetch, now = Date.now, a
                 limits,
                 adaptive: Object.fromEntries(PROVIDER_IDS.map((id) => [id, adaptive[id].state()])),
                 refusals: { ...refusals },
+                lanes: lanes.state(),
                 served: { ...served, byProvider: { ...served.byProvider }, byUse: { ...served.byUse } },
                 providers: {
                     typesafe: { configured: Boolean(resolved), keySource: resolved?.source ?? null, contract: PROVIDERS.typesafe.contract, local: false, host: new URL(apiUrl()).host },

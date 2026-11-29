@@ -50,14 +50,16 @@ const setup = (options: {
   const settings: JudgeSettings = { ...defaultJudgeSettings(), enabled: true, uses: { ...defaultJudgeSettings().uses, loreSelect: true, ...options.uses } };
   let lastMessageId = 4;
   const requests: JudgeRequest[] = [];
+  const lanes: Array<string | undefined> = [];
   const records: Array<{ use: string; p?: Record<string, number | string> }> = [];
   let skew = 0;
   let answered = 0;
   const judge = new JudgeRuntime({ ownership: testOwnership(),
     gate: createJudgeGate({ now: () => Date.now() + skew }),
     getSettings: () => settings,
-    transport: async (request) => {
+    transport: async (request, call) => {
       requests.push(request);
+      lanes.push(call.lane);
       const delay = options.delay?.(requests.length) ?? 0;
       if (delay) await new Promise((resolve) => { setTimeout(resolve, delay); });
       answered += 1;
@@ -93,7 +95,7 @@ const setup = (options: {
     ...(options.budget !== undefined ? { pathBudget: () => options.budget ?? null } : {}),
   });
   return {
-    selector, requests, records, forced, context, answered: () => answered,
+    selector, requests, lanes, records, forced, context, answered: () => answered,
     setLastMessageId: (id: number) => { lastMessageId = id; },
     setStoryId: (id: string) => { storyId = id; context.storyId = id; context.sessionEpoch += 1; },
   };
@@ -453,6 +455,7 @@ describe("v3.0 38 R1: the reply path waits at most the turn's budget for the lor
     await flush();
     await flush();
     expect(env.requests.length - before).toBe(3);
+    expect(env.lanes.slice(before)).toEqual(["path", "path", "background"]);
   });
 
   it("control: budget off keeps the old retry on the path", async () => {

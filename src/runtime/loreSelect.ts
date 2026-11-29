@@ -5,6 +5,7 @@ import { buildLoreRequests, loreCandidates, loreKey, loreTopK, pickLore, readLor
 import { LORE_BUSY_MEMORY_MS, LORE_RETRY_FALLBACKS, LORE_RETRY_WAIT_MS, LORE_TIMEOUT_MS } from "@judge/policy";
 import type { HostScannableEntry } from "@services/STAPI";
 import type { WriteResult } from "@utils/writeResult";
+import type { JudgeLane } from "@judge/lanes";
 import type { JudgeRuntime } from "./judge";
 import { excludedByTrigger, leftToScan, type ScanBufferView } from "./loreKeyMatch";
 import { eligibleLoreMember, type LoreMember } from "@utils/wiCharacterFilter";
@@ -196,9 +197,10 @@ export class LoreSelector {
     plan.prefilter(known);
     const chunks = buildLoreRequests(rated.filter((candidate) => !known.has(loreKey(candidate))),
       { checkpointName: checkpoint.name, objective: checkpoint.objective, window, ...scene.fields });
-    const ask = async (chunk: (typeof chunks)[number]) => {
+    const ask = async (chunk: (typeof chunks)[number], lane: JudgeLane = "path") => {
       const result = await judge.ask("lore", chunk.request, {
         timeoutMs: LORE_TIMEOUT_MS,
+        lane,
         summarize: (answers): Record<string, number | string> => ({
           trigger,
           ...Object.fromEntries((answers ? pickLore(readLore(answers, chunk.entries), pickScope) : []).map((pick) => [pick.entry.comment || `${pick.entry.world}.${pick.entry.uid}`, pick.p]))
@@ -237,8 +239,8 @@ export class LoreSelector {
     return (this.deps.now ?? Date.now)();
   }
 
-  private async askAll<C extends Chunk>(chunks: C[], ask: (chunk: C) => Promise<Asked>, judge: JudgeRuntime, run: RunGuard): Promise<Scored[]> {
-    const first = await Promise.all(chunks.map(ask));
+  private async askAll<C extends Chunk>(chunks: C[], ask: (chunk: C, lane?: JudgeLane) => Promise<Asked>, judge: JudgeRuntime, run: RunGuard): Promise<Scored[]> {
+    const first = await Promise.all(chunks.map((chunk) => ask(chunk)));
     const missed = first.some((outcome) => outcome.retry);
     const cooling = missed ? judge.coolingFor() : 0;
     const retry = missed && cooling <= LORE_RETRY_WAIT_MS && run.stillOwns();
@@ -246,13 +248,13 @@ export class LoreSelector {
     return Promise.all(first.map(async (outcome, index) => (outcome.retry && retry && run.stillOwns() ? (await ask(chunks[index])).scored : outcome.scored)));
   }
 
-  private async askWithin<C extends Chunk>(chunks: C[], ask: (chunk: C) => Promise<Asked>, judge: JudgeRuntime, run: RunGuard,
+  private async askWithin<C extends Chunk>(chunks: C[], ask: (chunk: C, lane?: JudgeLane) => Promise<Asked>, judge: JudgeRuntime, run: RunGuard,
     turn: { budget: number; turnKey: string; scoreKey: string }): Promise<Scored[]> {
     const started = this.now();
     const quiet = started - this.busyAt >= LORE_BUSY_MEMORY_MS;
     if (this.turn?.key !== turn.turnKey) this.turn = { key: turn.turnKey, deadline: started + turn.budget };
     const deadline = this.turn.deadline;
-    const pending = chunks.map(ask);
+    const pending = chunks.map((chunk) => ask(chunk));
     const first = await within(pending, deadline - started);
     const later = (index: number, work: Promise<Asked>) => void work.then((outcome) => this.landLate(turn.scoreKey, chunks[index], outcome.scored, run))
       .catch((error: unknown) => log.warn("lore select: a late judge answer could not be kept", error));
@@ -261,7 +263,7 @@ export class LoreSelector {
     const cooling = missed.length ? judge.coolingFor() : 0;
     const onPath = quiet && missed.length > 0 && cooling <= LORE_RETRY_WAIT_MS && deadline - this.now() > cooling && run.stillOwns();
     if (!onPath) {
-      missed.forEach((index) => later(index, (this.deps.wait ?? sleep)(cooling).then(() => ask(chunks[index]))));
+      missed.forEach((index) => later(index, (this.deps.wait ?? sleep)(cooling).then(() => ask(chunks[index], "background"))));
       return first.map((outcome) => outcome?.scored ?? null);
     }
     if (cooling > 0) await (this.deps.wait ?? sleep)(cooling);

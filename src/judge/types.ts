@@ -1,3 +1,5 @@
+import type { JudgeLane } from "./lanes";
+
 export const JUDGE_MAX_CHOICE_OPTIONS = 255;
 // TypeSafe documents 32,000 tokens for `state` + the longest question and 64,000 for the whole request;
 // the live probe found the API refuses past its limit (400 max_tokens_exceeded), never truncates.
@@ -75,6 +77,7 @@ export interface JudgeResponse {
   model: string;
   answers: Record<string, JudgeAnswer>;
   usage?: JudgeUsage;
+  queueMs?: number;
 }
 
 /**
@@ -83,7 +86,7 @@ export interface JudgeResponse {
  * `custom.signal` (shared.js:423-424, pass-through :463/:483; 1.18.0 :420), so extraction is
  * abortable at the host but not wired. Corrected
  */
-export type JudgeTransport = (request: JudgeRequest, options: { timeoutMs: number; signal?: AbortSignal; use?: string }) => Promise<JudgeResponse>;
+export type JudgeTransport = (request: JudgeRequest, options: { timeoutMs: number; signal?: AbortSignal; use?: string; lane?: JudgeLane }) => Promise<JudgeResponse>;
 
 /**
  * `cancelled` is distinct from `timeout` on purpose. Both arrive as an AbortError,
@@ -112,6 +115,8 @@ export interface JudgeCallRecord {
   cached?: boolean;
   provider?: string;
   families?: string[];
+  lane?: JudgeLane;
+  queueMs?: number;
   /** Metered, never ringed — the call was paid for but belongs to a world that moved. */
   discarded?: JudgeDiscard;
 }
@@ -129,4 +134,5 @@ export interface JudgeResult {
   fallback?: JudgeFallback;
   cached: boolean;
   usage?: JudgeUsage;
+  queueMs?: number;
 }

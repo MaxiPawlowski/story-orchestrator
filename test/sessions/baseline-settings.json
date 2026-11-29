@@ -347,7 +347,8 @@
       "directorSkip": true,
       "innerWait": true,
       "sideSlot": true,
-      "cadence": true
+      "cadence": true,
+      "judgeLanes": true
     }
   }
 }
