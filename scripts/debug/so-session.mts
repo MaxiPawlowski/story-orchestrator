@@ -35,6 +35,8 @@ import { laneIssue, lanePorts } from './lib/laneRange.mts';
 import { readLaneBundle, servedBundleInPage, sessionBundleProblem } from './lib/laneBundle.mts';
 import { nextScriptLine, rowBoundary, turnsStop } from './lib/sessionTurns.mts';
 import { grepLog } from './lib/logScan.mts';
+import { parseJournal } from './lib/journalLoad.mts';
+import { guardrailKpis, renderKpi, replyRoutes } from './lib/guardrailKpi.mts';
 import { SETTLE_ENV, settleTimeoutMs } from './lib/sessionSettle.mts';
 
 const USAGE = `Usage: node scripts/debug/so-session.mts <command> [...]
@@ -937,7 +939,7 @@ export async function loadSessionFiles(dir: string, index: StoryIndex) {
   const missing = REQUIRED_CAPTURES.filter((name) => !existsSync(resolve(dir, name)));
   return {
     files: {
-      session, journal: parseJsonl(await text('journal.jsonl')), payloads: parseJsonl(await text('payloads.jsonl')), console: parseJsonl(await text('console.jsonl')), logs, chats, states, story, stories: index.stories,
+      session, journal: parseJournal(await text('journal.jsonl')).rows, payloads: parseJsonl(await text('payloads.jsonl')), console: parseJsonl(await text('console.jsonl')), logs, chats, states, story, stories: index.stories,
       turns: parseJsonl(await text(TURNS_FILE)), missing,
     },
     paths: { journal: 'journal.jsonl', payloads: 'payloads.jsonl', console: 'console.jsonl', logs: logPaths, turns: TURNS_FILE },
@@ -950,9 +952,10 @@ async function digest(arg: string | undefined) {
   const { files, paths } = await loadSessionFiles(dir, index);
   const result = digestSession(files, paths);
   const sessionDir = rel(dir);
-  await writeFile(resolve(dir, 'findings.json'), JSON.stringify({ ...result, sessionDir, register: registerRows(result, sessionDir) }, null, 2), 'utf-8');
-  await writeFile(resolve(dir, 'findings.md'), renderFindings(result, sessionDir), 'utf-8');
-  console.log(JSON.stringify({ dir: sessionDir, valid: result.valid, invalid: result.invalid, counts: result.counts, unverifiable: result.unverifiable, wrote: [`${sessionDir}/findings.md`, `${sessionDir}/findings.json`] }, null, 2));
+  const kpi = guardrailKpis(files.journal.filter((row) => row.value && !row.value.unparsed).map((row) => row.value), replyRoutes(files.payloads.map((row) => row.value)));
+  await writeFile(resolve(dir, 'findings.json'), JSON.stringify({ ...result, sessionDir, register: registerRows(result, sessionDir), kpi }, null, 2), 'utf-8');
+  await writeFile(resolve(dir, 'findings.md'), `${renderFindings(result, sessionDir)}\n${renderKpi(kpi)}`, 'utf-8');
+  console.log(JSON.stringify({ dir: sessionDir, valid: result.valid, invalid: result.invalid, counts: result.counts, unverifiable: result.unverifiable, kpi: { replies: kpi.totals.replies, rates: kpi.totals.rates }, wrote: [`${sessionDir}/findings.md`, `${sessionDir}/findings.json`] }, null, 2));
   if (!result.valid) process.exitCode = 1;
   return result;
 }

@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { dedupeJournalText } from './journalLoad.mts';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 
@@ -55,7 +56,7 @@ export async function readSessionDir(dir: string) {
   const chatFull = pick(names, /^chat-full-.+\.json$/);
   const text = (name: string) => readFile(join(dir, name), 'utf-8');
   return {
-    journal: await text('journal.jsonl'),
+    journal: dedupeJournalText(await text('journal.jsonl')),
     transcripts: names.includes('transcripts.jsonl') ? await text('transcripts.jsonl') : undefined,
     runtime: JSON.parse(await text(runtime[runtime.length - 1])),
     chatFull: chatFull.length ? JSON.parse(await text(chatFull[chatFull.length - 1])) : undefined,

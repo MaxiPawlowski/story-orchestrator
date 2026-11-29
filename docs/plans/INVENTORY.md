@@ -1161,6 +1161,9 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 71/C23 background follows the party's `location` inside a checkpoint (`place_backgrounds`, boundary work `place-background`): BUILT — merged master; campaign map + live check owed
 - 73-quality-program: PARTIAL — plan 72 G1-G10 build, one section per workstream
   - 73/W-A G2-A judge priority lanes (path/background, reserved slot, `sidePass.judgeLanes`, `lane`/`queueMs` on judge ring rows, plugin 1.10.0 status lanes): BUILT — branch v3.0-73-a, unmerged; live before/after owed
+- 73-quality-program: PARTIAL — W-B on branch v3.0-73-b, unmerged
+  - 73/W-B G9 journal tail dedupe (row key in `so-journal follow`, seeded from the --out file, `<out>.lock` refuses a second tail) + shared loader `scripts/debug/lib/journalLoad.mts` used by every journal reader: BUILT — branch v3.0-73-b
+  - 73/W-B G7 guardrail KPIs `so-kpi.mts` (+ `so-session digest` findings `kpi`), first baseline from the owner playtest 2026-11-29: BUILT — branch v3.0-73-b; reply route needs payloads.jsonl, preset name not recorded (sampler fingerprint only)
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56
