@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { askHost } from "@runtime/askEntry";
+import { traceLog } from "@runtime/traceLog";
 import { Lazy, LAZY_FAILED_TEXT } from "@components/Lazy";
 import { lazyRetry } from "@utils/lazyRetry";
 import {
@@ -90,6 +91,12 @@ const memoryModelLimit = (profileId: string | null) => {
 ui.global("storyOrchestratorRuntime", manager);
 ui.global("storyOrchestratorAsk", {
   ask: async (question: string, persona?: "player" | "author") => (await askHost()).askInChat(manager, question, persona),
+});
+ui.global("storyOrchestratorTrace", {
+  export: async (turnId?: string) => {
+    const chatId = traceLog.openChat();
+    return (await import("@runtime/turnTraceView")).exportTrace(traceLog.dump(chatId), chatId, turnId);
+  },
 });
 void loadDraft().then(({ useDraftStore }) => ui.global("storyOrchestratorStudioDraft", useDraftStore));
 void import("./studio/StudioModal").then(({ STUDIO_TAB_IDS, WIZARD_AGENT, WIZARD_CARDS, WIZARD_HARNESS }) => {

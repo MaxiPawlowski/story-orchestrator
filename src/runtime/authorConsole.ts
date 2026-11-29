@@ -8,6 +8,8 @@ import { buildStoryRecord, openItems, recordLabel, type StoryRecordRow } from ".
 import type { RuntimeExtras } from "./types";
 import { storyRecordOn } from "./recordSwitch";
 import { transitionAuditView, type TransitionAuditView } from "./transitionAuditView";
+import type { TraceProjection } from "./turnTrace";
+import { traceLog } from "./traceLog";
 
 export const AUTHOR_SECTIONS = ["health", "state", "memory", "prompt", "proposals", "activity", "record", "pipeline"] as const;
 export type AuthorSectionId = (typeof AUTHOR_SECTIONS)[number];
@@ -63,12 +65,14 @@ export interface ConsoleAuthorView {
   railroad: RailroadView | null;
   record: RecordView | null;
   transitions: TransitionAuditView | null;
+  trace: TraceProjection | null;
 }
 
 export interface ConsoleSources {
   boundaryLog: readonly BoundaryLogEntry[];
   extras: { ui: { authorView: boolean } } & Partial<Pick<RuntimeExtras, "recap" | "effects" | "echoes" | "rumors" | "overrides" | "extraction">>;
   secretGrid?: SecretGridInputs | null;
+  chatId?: string | null;
 }
 
 const recordOf = (story: NormalizedStory, sources: ConsoleSources): RecordView | null => {
@@ -95,7 +99,7 @@ export function consoleAuthorSlice(story: NormalizedStory | null, state: EngineS
   const railroad = railroadView(sources.boundaryLog);
   return {
     gates: outgoingGateRows(story, active, values), keys, secrets: grid(sources.secretGrid), railroad: railroad.living || railroad.quietRuns ? railroad : null,
-    record: recordOf(story, sources), transitions: transitionAuditView(story, sources.boundaryLog, sources.extras.extraction?.audits ?? []),
+    record: recordOf(story, sources), transitions: transitionAuditView(story, sources.boundaryLog, sources.extras.extraction?.audits ?? []), trace: traceLog.project(sources.chatId ?? null),
   };
 }
 

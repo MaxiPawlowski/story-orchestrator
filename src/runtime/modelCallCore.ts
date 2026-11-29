@@ -8,6 +8,7 @@ import { resolveRoute, type HarnessListed, type RouteSettings } from "./passProf
 import type { ModelCallRecord } from "./modelCallLog";
 import type { RunOwnership } from "./runToken";
 import { busyWork } from "./busy";
+import { traceLog } from "./traceLog";
 
 const DEBUG_RESPONSES: Record<ModelPass, () => string | null | undefined> = {
   read: () => globalThis.storyOrchestratorDebugExtractionResponse,
@@ -60,6 +61,7 @@ export type NoteCall = (route: ModelRoute, startedAt: number, result: ModelCallR
 const OBSERVED = ["reasoning-exhausted", "auth", "quota"];
 const FALLBACK_KINDS = ["auth", "quota", "transport", "timeout"];
 const FAILOVER_KINDS = ["transport", "timeout"];
+const UNTURNED_PASSES: Partial<Record<ModelPass, string>> = { copilot: "author", ask: "author", briefing: "briefing" };
 const LAPSED_BEFORE_FALLBACK = "the call's chat went away before the fallback could answer";
 
 const divert = (route: ModelRoute | null, fallback: ModelRoute | null, gate: FailoverGate | undefined): boolean =>
@@ -97,12 +99,20 @@ export const createModelCallVia = (reply: RouteReply, deps: ModelCallDeps): Mode
     };
     const token = deps.ownership ? deps.ownership.mint() : null;
     const stamp = deps.stamp?.();
+    const turn = traceLog.turnFor(stamp?.chatId, UNTURNED_PASSES[ask.pass]);
+    let firstSpan: string | undefined;
     const recordCall: NoteCall = (used, startedAt, result, answer, fallbackFrom) => {
       if (!deps.record || (token && deps.ownership && !deps.ownership.check(token).ok)) return;
+      const usage = answer ? answer.usage ?? UNKNOWN_USAGE : null;
+      const span = traceLog.span({
+        ...turn, kind: "model-call", name: `${ask.role}:${ask.pass}`, route: routeKey(used), startedAt, endedAt: Date.now(), outcome: fallbackFrom ? "fallback" : result,
+        ...(stamp ? { chatId: stamp.chatId } : {}), ...(firstSpan ? { parent: firstSpan } : {}), ...(usage ? { tokens: { input: usage.input, output: usage.output } } : {}),
+      });
+      firstSpan ??= span.spanId;
       deps.record({
-        at: new Date(startedAt).toISOString(), role: ask.role, pass: ask.pass, route: routeKey(used), result, ms: Date.now() - startedAt,
-        samplers: used.kind === "profile" ? "applied" : "not-applied", ...(answer ? { usage: answer.usage ?? UNKNOWN_USAGE, model: answer.model ?? null } : {}),
-        spawnMs: answer && answer.spawnMs, fallbackFrom, ...stamp,
+        at: new Date(startedAt).toISOString(), role: ask.role, pass: ask.pass, route: routeKey(used), result, ms: span.ms,
+        samplers: used.kind === "profile" ? "applied" : "not-applied", ...(answer ? { usage: usage ?? UNKNOWN_USAGE, model: answer.model ?? null } : {}),
+        spawnMs: answer && answer.spawnMs, fallbackFrom, ...stamp, ...turn, spanId: span.spanId,
       });
     };
     const fallBack = async (error: unknown, from: ModelRoute, fixed?: ModelRoute | null) => (await import("./harnessFallback")).answerFallback({

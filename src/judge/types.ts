@@ -116,6 +116,9 @@ export interface JudgeCallRecord {
   provider?: string;
   families?: string[];
   lane?: JudgeLane;
+  turnId?: string | null;
+  cause?: string;
+  spanId?: string;
   queueMs?: number;
   /** Metered, never ringed — the call was paid for but belongs to a world that moved. */
   discarded?: JudgeDiscard;

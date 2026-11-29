@@ -33,6 +33,7 @@ import { loreKit } from "./lorePort";
 import type { CopierFilter } from "./copierFilterHost";
 import { startKeepLastQuestion, startPromptTrials, startTalk } from "./wiring/talk";
 import { attachGenerationObservers, subscribeGenerationEvents } from "./wiring/generation";
+import { subscribeTraceEvents } from "./wiring/trace";
 import { publishSpikeDebug } from "./spikeDebug";
 import type { Disposers, LiveParts, WindowAccess } from "./wiring/types";
 import { log } from "@utils/log";
@@ -175,6 +176,7 @@ export const RUNTIME_GLOBALS = [
 export function startRuntime() {
   if (started) return runtimeManager;
   started = true;
+  runtimeDisposers.push(subscribeTraceEvents());
   runtimeDisposers.push(startSaveWatcherSurface());
   runtimeDisposers.push(watchPendingWorldSaves());
   void loadHostOverrides().then(({ installHostOverrides }) => {

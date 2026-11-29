@@ -1167,6 +1167,8 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
 - 73-quality-program: PARTIAL — branch v3.0-73-d, unmerged
   - 73/W-D G6 transition audit (`BoundaryLogEntry.audit`, `engine/earlyFire.ts` reasons, Record tab "Why the story moved", journal `transition-audit`, Author-view early-fire rate): BUILT — branch v3.0-73-d; offline playtest 2 of 5 flagged (C13, C36), 0 false positives; live owed
   - 73/W-D judge "was this transition earned?": NOT BUILT — candidate, no calibration set; with W-H (G8) — 73 §W-D
+- 73-quality-program: PARTIAL — W-C on branch v3.0-73-c, unmerged; other workstreams own their rows
+  - 73/W-C G1 per-turn trace + token accounting (turnId, span ring, Author Turns waterfall, `storyOrchestratorTrace.export`): BUILT — branch v3.0-73-c d5e70ddf4; gate Vast 20261129T163451-at3d60 green; real-model live check owed
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56
