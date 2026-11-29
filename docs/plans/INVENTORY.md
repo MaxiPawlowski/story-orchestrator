@@ -1142,26 +1142,23 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
 - 71-playtest-fixes-2026-11-29: PARTIAL — owner playtest 2026-11-29 findings, one section per branch
   - 71/C10 own name before the action (reply repair `own-name`, rides `talk.crossVoiceTrim`): BUILT — branch v3.0-pt-reply, unmerged; live real-model check owed
   - 71/C6 narrator voices drafted members: RESEARCH — intended rule `NARRATOR_SELF_VOICED` applied, model ignored it; nothing built (freeze); candidates in 71 §C6
-- 71-playtest-fixes-2026-11-29: PARTIAL — branch v3.0-pt-crash, unmerged; unit gates only, GPU rows owed
   - 71/F1 commit guard (`commitGuard`, Windows default on): BUILT — branch v3.0-pt-crash; commitGuard.test.mjs; live owed
   - 71/F2 automatic text-server restart after a crash (3 per 10 min): BUILT — branch v3.0-pt-crash; broker.test.mjs; live owed
   - 71/F3 failed reply is not a turn (blank row removed, player line, Try again): BUILT — branch v3.0-pt-crash; failedReply tests; live owed
   - 71/F4 start-only discovery lease + background lease deferral (no text eviction by probes/depth): BUILT — branch v3.0-pt-crash; leasePurpose.test.mjs; live owed
   - 71/F4 media `/discover` intermittent 400 (page side): NOT BUILT — reported only, 71 §Fix 4
-- 71-playtest-fixes-2026-11-29: PARTIAL — branch v3.0-pt-voice, unmerged
   - 71/C20 narrator reply opening under a member's `Name:` header not cut: RESEARCH — cross-voice pass ran and kept it by plan 42 G1's hard rule (offset-0 header leaves < 40 chars); pinned by a test; nothing built (freeze); candidate in 71 §C20
   - 71/C19 backdrop moving backgrounds default `off` (still images; owner 2026-11-27, 68 §decisions): BUILT — branch v3.0-pt-voice
 - 71-playtest-fixes-2026-11-29: PARTIAL — branch v3.0-help-story, unmerged
   - 71/SB HelpPanel stories 15 s timeout (sampled feature list instead of all 203 rows): BUILT — branch v3.0-help-story, fe56e76d2; gate 20261129T113238-tcdzwo
 - 71-playtest-fixes-2026-11-29: PARTIAL — branch v3.0-bundle-room, unmerged
   - 71/bundle room: lore wiring behind preloaded kit `runtime/lorePort.ts`, main bundle 1,299,702 -> 1,244,735 B, budget unchanged: BUILT — branch v3.0-bundle-room
-- 71-playtest-fixes-2026-11-29: PARTIAL — branch v3.0-pt-empty, unmerged
   - 71/C29 second thought-only reply shows the reply drafted at the end of its thought (`thoughtDraft.ts`, `EmptyReplyRecovery.promote`): BUILT — branch v3.0-pt-empty; live owed
   - 71/C29 reply thinking budget ignored on llama.cpp b11888 raw TC (no `generation_prompt` request field): NOT BUILT — patch commit + rebuild owed, owner's call; 71 §C29
   - 71/C30 cast-muted: path history of `cast_changes` counts as the story's own mutes; severity blocks -> degrades: BUILT — branch v3.0-pt-empty; live owed
-- 71-playtest-fixes-2026-11-29: PARTIAL — branch v3.0-pt-talk, unmerged
-  - 71/talk retry stall (cached pick vetoed every draft, reconcile guard never re-armed after a failed start): BUILT — branch v3.0-pt-talk; live owed
-  - 71/C34 same member twice in a row in a chain under `no_repeat: false`: BUILT — branch v3.0-pt-talk; live owed
+  - 71/talk retry stall (cached pick vetoed every draft, reconcile guard never re-armed after a failed start): BUILT — merged master d8dbc6d41; live owed
+  - 71/C34 same member twice in a row in a chain under `no_repeat: false`: BUILT — merged master d8dbc6d41; live owed
+  - 71/C23 background follows the party's `location` inside a checkpoint (`place_backgrounds`, boundary work `place-background`): BUILT — merged master; campaign map + live check owed
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56

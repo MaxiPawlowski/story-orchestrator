@@ -74,7 +74,7 @@ const readMotives = (value: unknown, path: string, errors: ValidationError[]): R
 
 // `background: "tavern day.jpg"` and `background: { name: "tavern day.jpg" }` are the same effect;
 // the shorthand collapses here so the applier only ever sees one shape.
-const readBackground = (value: unknown, path: string, errors: ValidationError[]): BackgroundEffect | undefined => {
+export const readBackground = (value: unknown, path: string, errors: ValidationError[]): BackgroundEffect | undefined => {
   const name = typeof value === "string" ? asString(value) : isRecord(value) ? asString(value.name) : null;
   if (!name) {
     addError(errors, path, "background must be a filename string or { name }");

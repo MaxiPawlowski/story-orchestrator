@@ -4,7 +4,7 @@ import type { JudgeCallRecord, SceneReadRecord } from "@judge/index";
 import type { JudgeRuntime } from "./judge";
 import { acceptModelCall, type ModelCallRecord } from "./modelCallLog";
 import {
-  StoryEngine, type RollbackOutcome, type ApplyQueueEntry, type BoundaryContext, type BoundaryLogEntry, type BoundaryResult, type EngineHistory, type EngineState,
+  StoryEngine, type RollbackOutcome, type ApplyQueueEntry, type BoundaryContext, type BoundaryLogEntry, type BoundaryResult, type EngineHistory, type EngineState, type EntryValue,
   type NormalizedStory, type NormalizedTransition, type TalkControl, type ValidationError,
 } from "@engine/index";
 import { type ExtractionScheduler, type ParsedDelta, type SchedulerJob, type SharedReadAudit } from "@extraction/index";
@@ -366,6 +366,12 @@ export class RuntimeManager extends SettingsDelegates {
   // What this chat is actually playing, authored form — the Studio edits this, not the library's copy.
   getPlayedStoryRaw(): unknown { return this.loaded?.record.raw ?? null; }
   getEngineState(): EngineState | null { return this.loaded ? this.engine.serialize() : null; }
+  checkpointEntryValue(key: string): EntryValue { return this.loaded ? this.engine.checkpointEntryValue(key) : { known: false }; }
+  syncSceneBackground(at: { boundary: number; messageId: number }) {
+    const run = beginRun(this.owner.ownership), checkpoint = this.loaded ? this.engine.activeCheckpoint : undefined;
+    if (!this.loaded?.story.place_backgrounds || !checkpoint || !run.stillOwns()) return Promise.resolve();
+    return this.effects.sceneBackground(this.loaded.story, checkpoint, this.extras, this.engine.serialize().blackboard.values, { checkpointId: checkpoint.id, ...at }, run);
+  }
   getPlayerTurns(): number { return this.loaded && this.engine.activeCheckpoint?.stretch ? playerTurnsInCheckpoint(this.engine.serialize(), coordinatorHosts.chat.chatRows()) : 0; }
   getReadCursorSeed(): number | null { return this.loaded ? readCursorSeed(this.engine.serializeHistory()) : null; }
   getMirrorBook(): MemoryMirrorBook | null { return this.extras.memory.wiBook; }

@@ -535,6 +535,64 @@ Worktree `C:\dev\so-pt-residency`. Evidence read only: `<so-lanes>/0/debug/local
 ### Unresolved questions
 - Parallax default on or off given "less motion" (owner)?
 - `commitLearnedMarginMiB` 1024: enough against cache/compute growth after load? (measure on the owed GPU run)
+## C23 backdrop stays on the road while the party fights in the forest (branch `v3.0-pt-backdrop`, Claude 2026-11-29)
+### Finding
+- The chat background is chosen per checkpoint only: `effects.background` is applied by `EffectsApplier.applyCheckpointNow` on
+  entry and on hydrate (reopen, rollback reapply). Nothing reads the `location` quality for the background, and no story field maps
+  a place to one (schema `Story`/`CheckpointEffects`, `validate/*`, `backdrop/`: the animated backdrop only layers weather/time over
+  whatever ST shows; `requirements.place_lore` binds lore, not pictures). A location read inside a checkpoint changed nothing on screen.
+- Campaign (private, counts only): all 9 stories declare `location` (enum, `evidence_from: world`, 7-83 values) and set
+  `effects.background` on 12/12, 25/27, 16/18, 20/21, 17/18, 13/14, 17/18, 144/157, 21/22 checkpoints with 8-74 distinct files,
+  about one file per location value. No story authors anything per place, because nothing could read it.
+### Change (decided by Claude 2026-11-29)
+- New authored field `place_backgrounds: { "<location value>": <file or {name}> }` (`schema.ts` `Story`, read by
+  `validate/placeBackgrounds.ts` with the checkpoint `readBackground`; keys checked against the `location` values, refused without a
+  `location` quality). storyDiff `place-backgrounds-changed` (compatible). Studio: `background-missing` also checks place files;
+  `diagnosticTarget` routes the field to Presentation.
+- Rule (`engine/placeBackground.ts` `sceneBackground`, pure): the checkpoint's own background holds while `location` equals the
+  value it had when the checkpoint was entered; once the read moves to a mapped place, that place's background shows; back at the
+  entry place the checkpoint's returns; an unmapped place leaves the choice as it is; a checkpoint with no background shows the
+  mapped place's from the start; entry unknown (snapshot window passed) = place wins. Entry value = the engine's retained
+  snapshot at `checkpointStartedBoundary` (`StoryEngine.checkpointEntryValue`), so it is a function of the engine state and
+  history: rollback and reopen give the answer replay gives.
+- Runtime: `applyCheckpointNow` asks `EffectsApplier.sceneBackground` (logic in `runtime/sceneBackground.ts`, keeps the applier
+  inside the 600-line file budget) instead of reading `effects.background`, so reopen and rollback reapply show the place;
+  boundary work `place-background` (order 4, not on a fired boundary, also after the end) calls `RuntimeManager.syncSceneBackground`:
+  only for a story with `place_backgrounds`; mints a RunGuard, needs the active checkpoint, and passes the guard down, so a chat that
+  moves during the
+  write-ahead save gets no background (row `failed`, `SCENE_MOVED`). At a boundary it writes only when the chosen file differs
+  from the last background row this chat wrote, so a background switched by hand (or a generated one) stays until the place
+  changes; reopen still applies the chosen file. Idempotent (`holdsBackground`); host write through
+  `withLedger` (no open chat = nothing; pending row persisted and verified first; the row carries boundary and message, so
+  `restoreFor({since})` on rollback puts the earlier background back like any other background row). Defect-replay mutant
+  `background-write-unowned` re-anchored to the new call (the check before the background in `applyCheckpointNow` is unchanged).
+- On by default: authored data, no switch (like `effects.background`); nothing happens for a story without the map.
+- Guide: topic `background` covers `place_backgrounds` (story-guide.md + `guideTopics.ts`, `guideCoverage` STORY row);
+  `npm run docs:guide`, `npm run docs:settings` rerun; feature copy `backgrounds` mentions places.
+- Tests (synthetic names): `engine/placeBackground.test.ts` (parse, refusals, follow/return, rollback, new beat entry, fallbacks,
+  storyDiff), `runtime/placeBackgroundEffect.test.ts` (one ledgered write, return to the beat's file, refusals, hand-switched
+  background kept, lapse during the save + control, hydrate).
+### What the campaign must author
+- Per story, a top-level `place_backgrounds` mapping each `location` enum value whose look differs to an installed ST background
+  file (the same names checkpoints already use; files the install lacks raise `background-missing` in the Studio and switch nothing).
+  Keys must be exact `location` values. A value whose checkpoints already show the right file can still be mapped: the
+  checkpoint's own file keeps priority while the party stays where the checkpoint began.
+- Prefer mapping every value that has a fitting file; a value left out keeps whatever background is up when the party arrives there.
+- Then bump `scripts/debug/adolion-fresh.pin.json` and reinstall (owner library takes it at reinstall).
+### Gate record
+- Local: `npx tsc --noEmit`, `npx tsc -p tsconfig.test.json --noEmit`, eslint on changed files: clean. No jest on the PC (owner rule).
+- Vast remote only (`node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-pt-backdrop --remote-only
+  -- --skip=test:debug,test:plugin`), no `--resume`:
+  - `20261129T144611-4qpi46` (a74569c93) RED: codeHealth S3 (schema.ts, effectsApplier.ts over 600 effective lines), S4
+    (`parseStory` branches), replay mutant `background-write-unowned` did not apply, Storybook StudioModal guide story timeout.
+  - `20261129T150523-a0ba5i` (cb910f950) RED: test only, every case `getCurrentBackground is not a function` (host background read
+    before knowing a background applies); fixed by reading only when one applies.
+  - `20261129T151300-w3y0m2` (b47a0eec4) ALL GREEN: build, test:replay (32 of 32 killed), typecheck, typecheck:test, lint,
+    test:release, debug:typecheck, test (12553 passed / 30 skipped), test-storybook:ci (1215 passed). SKIPPED: test:debug,
+    test:plugin (owner rule).
+- Live real-model gate: not run (no lane, GPU or owner ST while the owner plays); owed with the campaign map: a turn that moves the
+  party to a mapped place switches the background, a swipe of it restores the earlier one.
+
 ## Thinking budget patch prototype (2026-11-29, decided by Claude)
 Why: the reply-effort overlay sends `TEXTGEN_BUDGET_KEYS` on llama.cpp Text Completion requests, but on b11888 + so-cache the
 budget did nothing. Cause (source read, `server-schema.cpp`, `common/sampling.cpp`): `/completion` has no `generation_prompt`

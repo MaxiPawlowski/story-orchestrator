@@ -1,4 +1,4 @@
-import type { EngineState, NormalizedStory, TalkControl } from "@engine/index";
+import { PARTY_LOCATION_KEY, type EngineState, type EntryValue, type NormalizedStory, type TalkControl } from "@engine/index";
 import { getContext } from "@services/STAPI";
 import { lastReplyAsksPlayer, latestSend, speechRows } from "@talk/index";
 import { playerTurnIds } from "./agencyRecovery";
@@ -13,6 +13,7 @@ export interface EffectsApplierView {
   getStory(): NormalizedStory | null;
   getActiveTalkControl(): TalkControl | null;
   getEngineState(): EngineState | null;
+  checkpointEntryValue(key: string): EntryValue;
 }
 
 const chatRows = (): unknown[] => (Array.isArray(getContext().chat) ? getContext().chat : []);
@@ -28,6 +29,7 @@ export const hostEffectsApplier = (ownership: RunOwnership, { view, ...deps }: E
   reads: { read: readEffectTarget }, restore: restoreEffectTarget, restoreCast: restoreCastFlags, ...deps,
   speakerNames: (name) => speakerNames(view.getStory(), name),
   activeCheckpointId: () => view.getEngineState()?.activeCheckpointId ?? null,
+  placeEntry: () => view.checkpointEntryValue(PARTY_LOCATION_KEY),
   scope: () => {
     const state = view.getEngineState();
     return { entryStart: state?.checkpointStartedMessageId ?? -1, send: latestSend(speechRows(chatRows())), playerTurns: playerTurnIds(chatRows()), entry: entryKey(state) };

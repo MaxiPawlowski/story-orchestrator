@@ -1,6 +1,6 @@
 import { consequenceWorldInfo, type Checkpoint, type CheckpointEffects, type NormalizedStory, type NpcReplyEffect, type NpcReplyTrigger } from "@engine/index";
 import {
-  applyBackground, executeSlashCommands, postOwnComment, resolveGroupMemberId, samplerApi, setGroupMembersDisabled, setGroupMemberFlags, getActiveGroup, getContext,
+  executeSlashCommands, postOwnComment, resolveGroupMemberId, samplerApi, setGroupMembersDisabled, setGroupMemberFlags, getActiveGroup, getContext,
 } from "@services/STAPI";
 import { resolveSamplerOverlay, type SamplerApi } from "@utils/samplerKeys";
 import { couldNot, wrote } from "@utils/writeResult";
@@ -20,7 +20,8 @@ import {
 } from "./npcReplyRewind";
 import type { SpeechBudget } from "./speechBudget";
 import { castInPlayNote } from "./castInPlay";
-import { CAST_UNRESOLVED, CAST_UNRESOLVED_NOTE, holdsBackground, planCastChanges } from "./castEffect";
+import { CAST_UNRESOLVED, CAST_UNRESOLVED_NOTE, planCastChanges } from "./castEffect";
+import { applySceneBackground, type SceneEntry, type SceneValues } from "./sceneBackground";
 import { InFlight } from "./inFlight";
 import { chatSettle } from "./chatSettle";
 import { heldOpenerLine, holdOpener, openerRelease } from "./openerDeferral";
@@ -77,6 +78,7 @@ export interface EffectApplierDeps extends SpeakDeps {
   awaitsPlayer?: () => boolean;
   speech?: Pick<SpeechBudget, "reserve" | "settle" | "recordEntry">;
   scope?: () => ReplyScopeView & { entry: string };
+  placeEntry?: () => SceneEntry;
 }
 
 const NO_SCOPE: ReplyScopeView & { entry: string } = { entryStart: -1, send: -1, playerTurns: [], entry: "" };
@@ -243,15 +245,7 @@ export class EffectsApplier {
       );
     }
     if (!run.stillOwns()) return;
-    if (effects.background) {
-      const name = effects.background.name;
-      const before = this.reads().read({ kind: "background" });
-      if (!holdsBackground(before, name)) await this.withLedger(
-        extras,
-        { effect: "background", target: { kind: "background" }, before, after: { name }, ...scope },
-        () => applyBackground(name),
-      );
-    }
+    await this.sceneBackground(story, checkpoint, extras, snapshot.blackboard ?? {}, scope);
     if (!run.stillOwns()) return;
     if (ready && mode === "hydrate") await this.castWrites.track(this.applyCastMirror(extras, scope, run));
     if (!run.stillOwns()) return;
@@ -273,6 +267,11 @@ export class EffectsApplier {
     if (!run.stillOwns()) return;
     extras.lastAppliedCheckpointId = checkpoint.id;
     extras.updatedAt = new Date().toISOString();
+  }
+
+  sceneBackground(story: NormalizedStory, checkpoint: Checkpoint, extras: RuntimeExtras, values: SceneValues, scope: EffectScope, run?: Pick<RunGuard, "stillOwns">) {
+    return applySceneBackground({ story, checkpoint, values, run, entry: this.deps.placeEntry?.() ?? { known: false }, read: () => this.reads().read({ kind: "background" }),
+      rows: extras.effects.ledger, ledger: (change, apply) => this.withLedger(extras, { effect: "background", target: { kind: "background" }, ...change, ...scope }, apply) });
   }
 
   private async applyExtension(extension: EffectExtension, input: EffectExtensionInput, extras: RuntimeExtras, scope: EffectScope, run: RunGuard) {

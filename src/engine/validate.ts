@@ -12,6 +12,7 @@ import { resolveGuidanceMembers } from "./checkpointGuidance";
 import { addBuiltinTensionQuality, addProgressQualities, readQuality } from "./validate/qualities";
 import { readArcBridges, readStoryOptions } from "./validate/storyOptions";
 import { checkLoreBindings } from "./validate/loreBindings";
+import { checkPlaceBackgrounds } from "./validate/placeBackgrounds";
 import { indexChapters, readChapters, readMemoryOptions } from "./validate/chapters";
 import { indexCardFields, validateCardEffects } from "./cardFields";
 import { readPlayer } from "./validate/player";
@@ -187,6 +188,7 @@ export const parseStory = (json: unknown): NormalizedStory | ValidationError[] =
   const widgets = layer?.readWidgets(json.widgets, { qualityByKey, qualities, checkpointIds: new Set(Object.keys(checkpointById)), checkpoints, transitions, roster, factions, quests: game }, errors);
   layer?.codex.checkCodex(codex, { checkpointById, qualityByKey, roster }, errors);
   checkLoreBindings(options.requirements, { qualityByKey, codex }, errors);
+  const placeBackgrounds = checkPlaceBackgrounds(options.place_backgrounds, qualityByKey, errors);
   const loreWhile = layer?.loreWhile.checkLoreWhile(layer.loreWhile.readLoreWhile(json.lore_while, errors), qualityByKey, errors);
   layer?.observations.checkObservations(observations, { checkpointById, qualityByKey, roster, codex }, errors);
   const carried = layer?.carry.readCarry(json, { storyId, qualityByKey, qualities, roster, transitions, checkpoints, quests: game, milestones, factions }, errors);
@@ -220,6 +222,7 @@ export const parseStory = (json: unknown): NormalizedStory | ValidationError[] =
     ...(options.house_rules ? { house_rules: options.house_rules } : {}),
     ...(options.talk_defaults ? { talk_defaults: options.talk_defaults } : {}),
     ...(options.backdrop_defaults ? { backdrop_defaults: options.backdrop_defaults } : {}),
+    ...placeBackgrounds,
     ...(options.objective_block ? { objective_block: options.objective_block } : {}),
     ...(options.display ? { display: options.display } : {}),
     ...(chapters ? { chapters } : {}),

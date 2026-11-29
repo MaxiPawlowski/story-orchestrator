@@ -94,6 +94,11 @@ export const checkBackgrounds = ({ draft, context, push }: CastRun) => {
     if (!name || stems.has(stem(name))) return;
     push("background-missing", "warning", `checkpoints.${index}.effects.background`, `no background '${name}' on this install; pick one from its list, or leave the background out`);
   });
+  Object.entries(draft.place_backgrounds ?? {}).forEach(([place, value]) => {
+    const name = backgroundName(value);
+    if (!name || stems.has(stem(name))) return;
+    push("background-missing", "warning", `place_backgrounds.${place}`, `no background '${name}' on this install for the place '${place}'; pick one from its list, or leave the place out`);
+  });
   const pictures: Array<[string, string | undefined]> = [
     ["briefing.image", draft.briefing?.image],
     ...(draft.chapters ?? []).map((chapter, index): [string, string | undefined] => [`chapters.${index}.briefing.image`, chapter.briefing?.image]),

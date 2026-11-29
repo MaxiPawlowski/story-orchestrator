@@ -483,7 +483,7 @@ export interface Story {
   stagecraft?: StoryStagecraft;
   scene_read?: StorySceneRead;
   lore_select?: StoryLoreSelect;
-  house_rules?: string[];
+  house_rules?: string[]; place_backgrounds?: Record<string, BackgroundEffect>;
   scaffolding?: Record<string, Scaffolding>;
   objective_block?: "auto" | "off";
   display?: StoryDisplay;

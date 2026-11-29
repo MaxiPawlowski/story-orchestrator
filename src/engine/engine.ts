@@ -8,6 +8,7 @@ import { applyCardEntry } from "./cardFields";
 import { applyQuestResolutions } from "./quests";
 import { gameLayer } from "./validate/gameLayer";
 import { actPass } from "./socialActs";
+import type { EntryValue } from "./placeBackground";
 import { rollbackMoved } from "./rollbackDetectors";
 
 export type { DerivedQualityView, EntryView } from "./engineViews";
@@ -224,6 +225,11 @@ export class StoryEngine {
 
   getBoundary(): number {
     return this.boundary;
+  }
+
+  checkpointEntryValue(key: string): EntryValue {
+    const entry = this.snapshots.get(this.checkpointStartedBoundary);
+    return entry ? { known: true, value: entry.blackboard.values[key] } : { known: false };
   }
 
   serialize(): EngineState {
