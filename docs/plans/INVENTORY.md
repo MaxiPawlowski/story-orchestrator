@@ -1162,6 +1162,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 71/C6 said lines (`trimSaidLines`, quoted line attributed to another enabled member): BUILT — merged master 85159a4b2; live scenario GREEN x2 (15-40-41-425Z) but narrow: companions still voiced in 10 of 10 narrator replies, dangling context, single-newline joins, wrong journal messageId; C6 v2 in build; 71 §Live real-model checks
   - 71/C37 lead owed a voice after a player action (`TalkPacing.leadOwed`): BUILT — merged master 5b897dc6c; live GREEN 3 of 4 (15-40-41-425Z, 16-09-44-636Z), one round ended `yield` before the lead; owner question (owed lead vs yield) in 71 §Live real-model checks
   - 71/C23 background follows the party's `location` inside a checkpoint (`place_backgrounds`, boundary work `place-background`): BUILT — merged master; campaign map + live check owed
+  - 71/C40 short-term block kept a `/del`eted stub reply (W-F needles): NOT A DEFECT — harness stub answered the compaction call too; product rollback correct, regression test only (branch v3.0-pt-c40); harness fix owed on v3.0-73-f; 71 §C40
 - 73-quality-program: PARTIAL — plan 72 G1-G10 build, one section per workstream
   - 73/W-A G2-A judge priority lanes (path/background, reserved slot, `sidePass.judgeLanes`, `lane`/`queueMs` on judge ring rows, plugin 1.10.0 status lanes): BUILT — branch v3.0-73-a, unmerged; live before/after owed
 - 73-quality-program: PARTIAL — W-B on branch v3.0-73-b, unmerged

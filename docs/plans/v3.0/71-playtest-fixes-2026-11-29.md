@@ -894,3 +894,29 @@ Constraints kept: thinking and inner voice on, no feature switched off.
 - Owner: "dejalo así": keep arm A as merged (depth-0 narrator directive), no extra "less atmosphere" line, despite Sol's lower
   standalone writing score (3.4 vs 3.9) with the pairwise preference 10/0. Live in the playtest after install (#158-#161):
   companions spoke on their own turns, the narrator wrote only the world.
+
+## C40 short-term memory keeps a deleted reply (branch `v3.0-pt-c40`, Claude 2026-11-29)
+- Report: W-F needles run (lane 78, `so-needles`, no-model, `--answers stub`): after each probe pair was removed with `/del 2`,
+  23 of 24 later generations carried a short-term block equal, word for word, to the deleted stub answer.
+- Root cause: harness, not rollback. The evidence (payload ring, `C:/dev/so-73-f/test/sessions/evidence/needles/nomodel-1`)
+  holds exactly one short-term compaction request, sent during the first probe turn (boundary 61). Its NEW MESSAGES end at the
+  canned reply of replay turn 59 (message 118); the probe line (121) and its answer (122) are not in it. `so-needles` installs a
+  page `fetch` stub that answers EVERY `/api/backends/*/generate` request while a probe is armed, so the memory model's
+  compaction call got the stub text "I do not recall." back and stored it as the summary of messages 1-118. The derived
+  record is `short_term`, range to 118, messageId 118: `/del` of 121-122 rolls back from 121 and correctly keeps it (it read
+  nothing deleted; replay without the probe gives the same window). No later compaction ran (no model on the lane), so the
+  block stayed for every later probe. Probe N01 had no block because it ran before that compaction.
+- Product: no change. Rollback quarantine calls `memory.rollbackFromMessage` on every path, `rollbackDerived` drops a
+  short-term record whose messageId or span start reaches the cut and rewinds the watermark, and the injection is refreshed
+  after. Regression test pinning both halves with the run's numbers: `src/memory/derived.test.ts` "keeps a short-term entry
+  whose span ends before a deleted trailing pair, so rollback matches replay" (passes before and after: not failing-first,
+  because the product was right).
+- Harness fix owed on `v3.0-73-f` (not on master, so not in this branch): the stub must answer only the probe's own main
+  generation, e.g. capture the prompt at the non-dry `GENERATE_AFTER_DATA` and answer only the one request whose body
+  `prompt` equals it (one-shot); side passes then fail like they do during replay on a no-model lane. Until then a
+  `--answers stub` run's short-term (and any other side-pass) block can hold the stub text, and W-F's "deleted reply kept"
+  reading of it is void.
+- Side note, not built: `shortTermVerdict` accepted a 4-word non-summary ("I do not recall.") as a rolling 3-5 sentence
+  summary; a real model answering like that would overwrite the live summary the same way.
+
+### Gate record
