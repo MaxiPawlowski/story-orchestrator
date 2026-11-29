@@ -566,3 +566,8 @@ Notes:
 - PC rebuild risk: low in code (one schema field, no change when the key is absent), but it means a full rebuild of the
   controller binary with the CUDA 12.8 conda env and a swap of `llama-b11888-so6-cu128` while nobody plays. Not adopted: the
   owner decides whether to rebuild (feature freeze, plan 70 D2), and a rating row should check reply quality at 128/400.
+
+## Thinking budget patch adopted (2026-11-29, owner: "compilá el parche en el box, y si va bien en mi pc tambien")
+
+- Box (Vast 62882574): controller restarted 11:13Z on `/root/so-llama/build/b11888-so6gp/bin/llama-server` (so6 + `so-reasoning-budget-b11888.patch`). Live playtest turns on the owner ST through the tunnel: the narrator reply at budget 400 ended its thought with the forced "Time to write the reply." at ~1,586 chars; replies coherent over 8 turns (C30 also verified live after the install).
+- PC: source `C:\dev	ools\src\llama.cpp-b11888-so6` branch `so-r7` (so6 + the patch), incremental build into `C:\dev	oolsuild11888-so6` (log `b11888-so7.log`, EXIT 0), binary dir `C:\dev	ools\llama-b11888-so7-cu128` (CUDA DLLs hardlinked from so6). Controller `binary` moved from so3 to so7 (backup `config.before-so7-2026-11-29.json`). Not loaded yet on the PC: commit memory still refuses a local load until the pagefile change (registry, 30-38 GB) applies at the next reboot. so3 -> so7 also brings the so4-so6 changes (all off by default: light sleep, spill, timing switches). First local load = the live check; roll back by restoring the config backup.
