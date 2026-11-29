@@ -622,3 +622,41 @@ Notes:
 - Gates: Vast run 20261129T144336-1ke81u, all green 375 s; test:debug and test:plugin skipped on the box per owner rule.
 - Operational: local text held unloaded (`cli.mjs unload`, manual hold) while play runs on Vast; ComfyUI started. Tray
   "Automatic" undoes it when playing locally again.
+## Talk-decision retry stall, C34 same member twice in a row (branch `v3.0-pt-talk`, Claude 2026-11-29)
+### Finding 1: the narrator was chosen, every other draft vetoed, and the narrator never started
+- Evidence (private, counts only): journal `talk` rows, `payloads.jsonl`, the chat's `extras.chainEnds`. Player line #65 at
+  08:30Z: decision narrator (judge); its reply died with the text server (C32); chain end `refused`, 1 voice. 11:13-11:17Z,
+  after the controller fix, 4 empty-input sends on the same line: each drafted 2-4 members, all vetoed (chain ends `player`,
+  0 voices, x4), no reply. 11:18Z a manual `/trigger` of the narrator (forced, bypasses talk control) posted #66.
+- Cause (`runtime/talkControl.ts`): the decision is cached by `chat:checkpoint:lastMessageId:revision`, and the once-per-decision
+  reconcile guard `reconciled = {key, run}` held while the run owned its world. A retry on the same player line has the same key
+  and an unchanged world, so the cached pick vetoed every draft and `finishWrapper` skipped the reconcile ("already started").
+  The first start had failed, so nothing ever started the chosen member. Nothing else re-arms the guard: no new message lands.
+- Not the cause: `voiceStart` busy refusal (the retries reconciled nothing at all), a decision reused across drafts of one round
+  (pinned per pass by design, `passKey`).
+### Finding 2 (C34): one member answered its own reply (#71, #72)
+- Chain on #70 recorded `cap`, 3 voices: member A (#71), member A again (#72, judge pick at #71), narrator (#73). The checkpoint
+  authors `talk_control.no_repeat: false`, so `decideChainSpeaker` offered the voice that had just spoken back to the judge, and
+  the judge picked it. Not ST's draft and a chained voice both starting one member: #72's draft was our own chain trigger.
+### Fix (Claude 2026-11-29)
+- Retry: a refused or failed reconcile start clears the guard it set (`trigger(name, chain, mark)`), and a player's own new loud
+  round (non-forced `normal` GENERATION_STARTED outside a wrapper, the same signal that ends the old chain as `player`) clears it
+  too. A wrapper nobody asked for (ST auto mode) still reconciles once per decision.
+- C34: an unscripted chain never offers or accepts the member that just spoke (`fresh` in `decideChainSpeaker`, plus a guard on
+  the pick in `advanceChain` for the reaction path). `no_repeat: false` still allows A, B, A; a scripted `sequence` keeps its
+  authored order. Guide (`story-guide.md` talk-control "Chain repeats", `guideTopicsTalk.ts`) says so; `npm run docs:guide` run.
+- Tests (synthetic names, `runtime/talkControl.test.ts`): "playtest 2026-11-29: a refused trigger leaves the decision open ...",
+  "playtest 2026-11-29: the player's own retry on the same line starts the chosen member again ...", "playtest C34: with
+  no_repeat off a member may speak again later in the chain, never twice in a row". "stops at max ..." no longer relied on a
+  back-to-back repeat (its judge now names the last offered candidate). "reconciles at most once per decision" unchanged.
+### Gate record
+- Local (owner rule, no jest/gates on the PC): `npx tsc --noEmit -p tsconfig.json` 0, `npx tsc -p tsconfig.test.json --noEmit` 0,
+  `npx eslint src/runtime/talkControl.ts` 0.
+- Vast `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-pt-talk --remote-only --
+  --skip=test:debug,test:plugin`: run `20261129T144334-tagsr4` on `ad104f1e1` RED at `test`: `codeHealth.guard` S4 branches,
+  `TalkController.advanceChain` +1 (the repeat check). Moved to `TalkController.repeats` (`742698ac4`), no baseline raised.
+- Same command, run `20261129T145207-v57o59` on `742698ac4` (no `--resume`): all green in 317.1 s (build, test:replay,
+  typecheck, typecheck:test, lint, test:release, debug:typecheck, test 12542 passed / 30 skipped, test-storybook:ci 1215
+  passed). Skipped: test:debug, test:plugin (box rule, not run locally either: owner rule).
+- Live real-model gate: not run (owner's ST and GPU in use, no lanes). Owed: a retried send on a line whose chosen voice failed
+  to start gets that voice; a `no_repeat: false` checkpoint never drafts the same member twice in a row.

@@ -368,6 +368,39 @@ describe("TalkController reconcile", () => {
     expect(calls.decisions[0]).toMatchObject({ chosenRosterId: null, source: "director" });
   });
 
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const lineRound = async (controller: TalkController, player: boolean) => {
+    if (player) controller.onGenerationStarted({}, "normal");
+    controller.onWrapperStarted({ type: "normal" });
+    const veto = makeAbort();
+    await controller.intercept(veto.abort, "normal");
+    await controller.onWrapperFinished();
+    await settle();
+    return veto.state.aborted;
+  };
+
+  it("playtest 2026-11-29: a refused trigger leaves the decision open, so the next round on the same line starts the chosen member", async () => {
+    const answers = [{ ok: false as const, reason: "the backend refused the load" }, { ok: true as const }];
+    const triggered: string[] = [];
+    const { host } = makeHost({ getDraftedRosterId: () => "sage", triggerMember: async (name) => { triggered.push(name); return answers[Math.min(triggered.length - 1, 1)]; } });
+    const controller = new TalkController(host);
+    expect(await lineRound(controller, true)).toBe(true);
+    expect(triggered).toEqual(["Mara"]);
+    expect(await lineRound(controller, false)).toBe(true);
+    expect(triggered).toEqual(["Mara", "Mara"]);
+  });
+
+  it("playtest 2026-11-29: the player's own retry on the same line starts the chosen member again; a pass nobody asked for does not", async () => {
+    const { host, calls } = makeHost({ getDraftedRosterId: () => "sage" });
+    const controller = new TalkController(host);
+    expect(await lineRound(controller, true)).toBe(true);
+    expect(await lineRound(controller, false)).toBe(true);
+    expect(calls.triggered).toEqual(["Mara"]);
+    expect(await lineRound(controller, true)).toBe(true);
+    expect(calls.triggered).toEqual(["Mara", "Mara"]);
+    expect(calls.director).toHaveLength(1);
+  });
+
   it("computes a fresh decision when a new message lands", async () => {
     let messageId = 5;
     const { host, calls } = makeHost({ getLastMessageId: () => messageId });
@@ -520,7 +553,10 @@ describe("chained multi-speaker turns", () => {
   });
 
   it("stops at max without asking the judge for one more", async () => {
-    const judge = jest.fn(async (): Promise<{ kind: "member"; rosterId: string; name: string; confidence: number; via: "choice" }> => ({ kind: "member", rosterId: "sage", name: "Finn", confidence: 0.9, via: "choice" }));
+    const judge = jest.fn(async (input: { candidates: Array<{ rosterId: string; name: string }> }) => {
+      const pick = input.candidates[input.candidates.length - 1];
+      return { kind: "member" as const, rosterId: pick.rosterId, name: pick.name, confidence: 0.9, via: "choice" as const };
+    });
     const { host, calls } = makeChainHost([], {
       getChainConfig: () => ({ ...SYSTEM, max: 2 }),
       getActiveTalkControl: () => ({ director: true, no_repeat: false }),
@@ -531,14 +567,43 @@ describe("chained multi-speaker turns", () => {
     controller.onWrapperStarted({ type: "normal" });
     await controller.intercept(makeAbort().abort, "normal");
     await controller.onWrapperFinished();
-    expect(calls.triggered).toEqual(["Finn"]);
+    expect(calls.triggered).toEqual(["Mara"]);
 
     controller.onWrapperStarted({ type: "normal" });
     controller.onGenerationStarted({ force_chid: 1 });
     await controller.onWrapperFinished();
     // spokeCount reached max (2): no further trigger, and the judge was asked twice, not three times.
-    expect(calls.triggered).toEqual(["Finn"]);
+    expect(calls.triggered).toEqual(["Mara"]);
     expect(judge).toHaveBeenCalledTimes(2);
+  });
+
+  it("playtest C34: with no_repeat off a member may speak again later in the chain, never twice in a row", async () => {
+    const offered: string[][] = [];
+    const judge = jest.fn(async (input: { candidates: Array<{ rosterId: string; name: string }> }) => {
+      offered.push(input.candidates.map((candidate) => candidate.rosterId));
+      const pick = input.candidates.find((candidate) => candidate.rosterId === "sage") ?? input.candidates[0];
+      return { kind: "member" as const, rosterId: pick.rosterId, name: pick.name, confidence: 0.9, via: "choice" as const };
+    });
+    let last = "sage";
+    const { host, calls } = makeChainHost([], {
+      getActiveTalkControl: () => ({ director: true, no_repeat: false }),
+      judgeDirector: judge,
+      getDraftedRosterId: () => "sage",
+      getLastSpeakerRosterId: () => last,
+    });
+    const controller = new TalkController(host);
+    controller.onWrapperStarted({ type: "normal" });
+    await controller.intercept(makeAbort().abort, "normal");
+    await controller.onWrapperFinished();
+    expect(offered[1]).toEqual(["guard"]);
+    expect(calls.triggered).toEqual(["Mara"]);
+
+    last = "guard";
+    controller.onWrapperStarted({ type: "normal" });
+    controller.onGenerationStarted({ force_chid: 1 });
+    await controller.onWrapperFinished();
+    expect(offered[2]).toEqual(["sage"]);
+    expect(calls.triggered).toEqual(["Mara", "Finn"]);
   });
 
   it("a STOP ends the chain and no further voice is triggered", async () => {
