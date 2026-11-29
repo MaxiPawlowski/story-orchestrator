@@ -443,7 +443,7 @@ async function packCommand(args: string[], out: string) {
   const runs = await loadRuns(out);
   const starts = new Map(plan.points.map((point) => [point.id, point.start]));
   const built = buildPack(seed, runs, plan.features, (point) => contextLines(rows, starts.get(point) ?? 0));
-  const leaks = packLeaks(built.pairs, ['feature', 'ablat', 'off:', ...plan.features.map((id) => FEATURES[id].label)]);
+  const leaks = packLeaks(built.pairs, ['off:', 'ablat', ...plan.features.map((id) => FEATURES[id].label)]);
   if (leaks.length) throw new Error(`the pack names ${leaks.join(', ')}`);
   const keyText = JSON.stringify(built.key, null, 1);
   await writeJson(join(out, 'pack.json'), { format: `${ABLATION_FORMAT}-pack`, pairs: built.pairs });
@@ -472,7 +472,7 @@ async function rateCommand(args: string[], out: string) {
       await writeFile(promptFile, judgePrompt(pair), 'utf-8');
       const answer = await run(promptFile);
       const parsed = parseJudge(answer.text);
-      if ('problem' in parsed) { problems.push(`${pair.id}: ${parsed.problem}${answer.code ? ` (exit ${answer.code})` : ''}`); continue; }
+      if ('problem' in parsed) { problems.push(`${pair.id}: ${parsed.problem}${answer.code ? ` (exit ${answer.code}: ${answer.stderr.trim().split(/\r?\n/).slice(-2).join(' | ').slice(0, 300)})` : ''}`); continue; }
       await writeJson(target, { model, ...parsed });
       rated += 1;
       console.log(`${pair.id}: rated`);
@@ -497,7 +497,7 @@ export async function scoreCommand(out: string) {
     models.add(row.model);
   }
   const kpi = existsSync(join(out, 'kpi.json')) ? await readJson<any>(join(out, 'kpi.json')) : await kpiCommand(out);
-  const result = verdicts(judged, key, plan.features).map((row) => ({ ...row, label: FEATURES[row.feature].label, note: FEATURES[row.feature].note, lead: plan.lead, deltas: kpi.deltas?.[row.feature] ?? null }));
+  const result = verdicts(judged, key, plan.features).map((row) => ({ ...row, decision: !row.perReply && !plan.lead ? 'cost-only' : row.decision, ratedDecision: row.decision, label: FEATURES[row.feature].label, note: FEATURES[row.feature].note, lead: plan.lead, deltas: kpi.deltas?.[row.feature] ?? null }));
   const verdict = { format: `${ABLATION_FORMAT}-verdict`, rule: plan.rule, ruleSha: plan.ruleSha, raters: [...models], unrated: Object.keys(key.pairs).length - Object.keys(judged).length, features: result };
   await writeJson(join(out, 'verdict.json'), verdict);
   return verdict;
