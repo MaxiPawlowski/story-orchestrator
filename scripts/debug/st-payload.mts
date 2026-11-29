@@ -76,6 +76,25 @@ export async function armPayloadCapture(page) {
       if (!clone || typeof clone.text !== 'function') { done(null); return; }
       clone.text().then(done, () => done(null));
     };
+    const textOfBody = (body) => {
+      if (!body || typeof body !== 'object') return '';
+      if (typeof body.prompt === 'string') return body.prompt;
+      if (Array.isArray(body.messages)) return body.messages.map((m) => (typeof m?.content === 'string' ? m.content : JSON.stringify(m?.content ?? ''))).join('\n');
+      return '';
+    };
+    const parseBody = (raw) => {
+      if (typeof raw !== 'string') return null;
+      try { return JSON.parse(raw); } catch { return null; }
+    };
+    const compositionFor = (url, raw) => {
+      const pending = state.pendingComposition;
+      if (!pending || !/\/generate/.test(String(url)) || typeof raw !== 'string' || raw.includes('"so_pass"')) return null;
+      const sent = textOfBody(parseBody(raw));
+      if (!sent || (pending.sig && !sent.startsWith(pending.sig))) return null;
+      state.pendingComposition = null;
+      const { sig, ...composition } = pending;
+      return composition;
+    };
     const includeRule = new RegExp(include);
     const skipRule = new RegExp(skip);
     const shouldCapture = (url) => includeRule.test(String(url)) && !skipRule.test(String(url));
@@ -83,7 +102,9 @@ export async function armPayloadCapture(page) {
     globalThis.fetch = async function soDebugFetch(input: any, init: any = {}) {
       const url = typeof input === 'string' ? input : input?.url;
       if (!shouldCapture(url)) return originalFetch.apply(this, arguments as any);
-      const requestIndex = push({ transport: 'fetch', url: String(url), method: init?.method || 'GET', body: init?.body ?? null });
+      const composition = compositionFor(url, init?.body);
+      const requestIndex = push({ transport: 'fetch', url: String(url), method: init?.method || 'GET', body: init?.body ?? null, ...(composition ? { composition } : {}) });
+      if (composition) state.awaitingReply = requestIndex;
       const pending = originalFetch.apply(this, arguments as any);
       Promise.resolve(pending).then((response) => pushResponse(requestIndex, response), () => undefined);
       return pending;
@@ -103,7 +124,11 @@ export async function armPayloadCapture(page) {
       };
       xhr.send = function patchedSend(nextBody: any) {
         body = nextBody ?? null;
-        if (shouldCapture(url)) push({ transport: 'xhr', url, method, body });
+        if (shouldCapture(url)) {
+          const composition = compositionFor(url, body);
+          const requestIndex = push({ transport: 'xhr', url, method, body, ...(composition ? { composition } : {}) });
+          if (composition) state.awaitingReply = requestIndex;
+        }
         return (send as any).apply(xhr, arguments);
       };
       return xhr;
@@ -120,6 +145,37 @@ export async function armPayloadCapture(page) {
       state.currentDraftMember = null;
       state.currentDraftMemberName = null;
     });
+    const types = ctx.eventTypes ?? {};
+    const listen = (name, handler) => { if (types[name]) ctx.eventSource.on(types[name], handler); };
+    listen('GENERATION_STARTED', (_type, _options, dryRun) => { if (!dryRun) state.wiSeen = []; });
+    listen('WORLD_INFO_ACTIVATED', (entries) => {
+      const rows = Array.isArray(entries) ? entries.map((entry) => ({ world: String(entry?.world ?? ''), uid: entry?.uid ?? null, comment: String(entry?.comment ?? ''), content: String(entry?.content ?? ''), position: entry?.position ?? null, depth: entry?.depth ?? null })) : [];
+      state.wiSeen = [...(state.wiSeen ?? []), ...rows].slice(-300);
+    });
+    listen('GENERATE_AFTER_DATA', (data, dryRun) => {
+      if (dryRun) return;
+      try {
+        const now = SillyTavern.getContext();
+        const prompts = now.extensionPrompts ?? {};
+        const ext = Object.entries(prompts).map(([key, entry]: [string, any]) => ({ key, value: typeof entry?.value === 'string' ? entry.value : '', position: entry?.position ?? null, depth: entry?.depth ?? null, role: entry?.role ?? null })).filter((entry) => entry.value.trim());
+        const snap = (globalThis as any).storyOrchestratorRuntime?.getSnapshot?.() ?? null;
+        const storyBooks = Array.isArray(snap?.requirements?.lorebooks) ? snap.requirements.lorebooks.map((book) => String(typeof book === 'string' ? book : book?.name ?? '')) : [];
+        state.pendingComposition = { sig: textOfBody(data).slice(0, 300), ext, wi: [...(state.wiSeen ?? [])], storyBooks, mirrorBook: snap?.memory?.wiBook ?? null, chatLength: Array.isArray(now.chat) ? now.chat.length : null, checkpoint: snap?.activeCheckpointId ?? null, tokens: null };
+        state.wiSeen = [];
+      } catch {
+        state.pendingComposition = null;
+      }
+    });
+    listen('MESSAGE_RECEIVED', (messageId) => {
+      if (typeof state.awaitingReply !== 'number') return;
+      try {
+        const message = SillyTavern.getContext().chat?.[Number(messageId)];
+        if (!message || message.is_user) return;
+        const forIndex = state.awaitingReply;
+        state.awaitingReply = null;
+        push({ kind: 'reply', forIndex, messageId: Number(messageId), name: String(message.name ?? ''), text: String(message.mes ?? '') });
+      } catch {}
+    });
     state.armed = true;
     return { armed: true, alreadyArmed: false, count: state.entries.length, epoch: state.epoch, nextIndex: state.nextIndex };
   }, { include: PAYLOAD_URL.source, skip: PAYLOAD_POLL.source });
@@ -128,9 +184,42 @@ export async function armPayloadCapture(page) {
 // Everything captured since `sinceIndex`, plus the arming epoch so a caller can tell a fresh page
 // (reload → new epoch, index restarts at 0) from more captures in the same one.
 export async function drainPayloads(page, sinceIndex = 0) {
-  return evaluateInST(page, (since) => {
+  return evaluateInST(page, async (since) => {
     const state = globalThis.__soDebugPayloads;
     if (!state?.armed) return { armed: false, epoch: null, entries: [], nextIndex: 0, dropped: 0 };
+    const textOfBody = (raw) => {
+      let body = null;
+      try { body = typeof raw === 'string' ? JSON.parse(raw) : null; } catch {}
+      if (!body) return '';
+      if (typeof body.prompt === 'string') return body.prompt;
+      if (Array.isArray(body.messages)) return body.messages.map((m) => (typeof m?.content === 'string' ? m.content : JSON.stringify(m?.content ?? ''))).join('\n');
+      return '';
+    };
+    for (const entry of state.entries ?? []) {
+      if (entry.index < since || !entry.composition || entry.composition.tokens) continue;
+      let ctx = null;
+      try { ctx = SillyTavern.getContext(); } catch {}
+      const count = ctx?.getTokenCountAsync;
+      const identity = { mainApi: ctx?.mainApi ?? null, onlineStatus: ctx?.onlineStatus ?? null, tokenizer: ctx?.powerUserSettings?.tokenizer ?? null };
+      if (typeof count !== 'function') {
+        entry.composition.tokens = { ext: [], wi: [], total: null, method: 'chars/4', estimate: true, identity };
+        continue;
+      }
+      const safe = async (text) => {
+        if (!String(text ?? '').trim()) return 0;
+        try { return await count(String(text)); } catch { return null; }
+      };
+      const ext = [];
+      for (const row of entry.composition.ext) ext.push(await safe(row.value));
+      const wi = [];
+      for (const row of entry.composition.wi) wi.push(await safe(row.content));
+      const total = await safe(textOfBody(entry.body));
+      let failed = false;
+      try { failed = Boolean(globalThis.sessionStorage?.getItem('tokenizationWarningShown')); } catch {}
+      const missing = total === null || ext.includes(null) || wi.includes(null);
+      const served = identity.mainApi === 'textgenerationwebui' && Boolean(identity.onlineStatus) && identity.onlineStatus !== 'no_connection';
+      entry.composition.tokens = { ext, wi, total, method: `st-getTokenCountAsync ${served ? 'served' : 'local'}`, estimate: failed || missing, identity };
+    }
     const entries = (state.entries ?? []).filter((entry) => entry.index >= since);
     const oldest = state.entries?.length ? state.entries[0].index : since;
     return {

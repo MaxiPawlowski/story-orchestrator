@@ -180,3 +180,47 @@ Branch `v3.0-73-b` (worktree `C:\dev\so-73-b`), 2026-11-29, Claude. Scripts only
   `memoryEval.test.mts`, `lib/memoryReplayModes.test.mts` and the `lib/session*.test.mts` set.
 - `so-kpi.mts` run on the owner playtest journal (numbers above); `--baseline` against its own report: no jump, exit 0.
 - Not run live: a fresh `so-journal follow` against a page (the owner's two tails are still running; the fix applies to the next start).
+
+## W-F retrieval metrics (G4)
+Branch `v3.0-73-f` (worktree `C:\dev\so-73-f`), 2026-11-29, Claude. Scripts only, nothing under `src/`.
+
+### Design
+- **Prompt composition telemetry** (live): `st-payload.mts arm` (every `--persist` tail, so `so-session` payloads too) now listens to
+  `GENERATION_STARTED`, `WORLD_INFO_ACTIVATED`, `GENERATE_AFTER_DATA` (non-dry) and `MESSAGE_RECEIVED`. At `GENERATE_AFTER_DATA` it
+  snapshots ST's `extensionPrompts` (every `INJECTION_REGISTRY` key, ST Summarize, Vector Storage, Author's Note, depth prompts,
+  `/inject`), the World Info activated since the generation started (content per entry) and the playing story's lorebooks + memory
+  mirror book, and attaches it as `composition` to the generation request whose prompt starts with that data (a `so_pass` side
+  request never takes it). The reply that follows is a `kind: "reply"` row (`forIndex`). Token counts are made at drain time in the
+  page with ST's `getTokenCountAsync` (on llama.cpp best-match this is the served `/tokenize`); a failed tokenizer (ST's
+  `tokenizationWarningShown`) or a missing count marks the row `estimate`, and the offline side then uses chars/4.
+  `lib/promptComposition.mts` (pure) turns a row into blocks: one per non-empty extension prompt (labels parsed from
+  `src/constants/injectionRegistry.ts`, ST keys named; `customDepthWI*`/`customWIOutlet*` skipped because their entries are counted
+  from the WI activation), `wi:story` / `wi:mirror` / `wi:other`, and `rest` = total minus the blocks found in the prompt (history,
+  cards, system, instruct). A block whose text is not in the prompt (withheld, macro-expanded differently) is `inPrompt: false` and
+  not counted in the prompt. `so-kpi.mts` adds a "Prompt composition" section: per block present-in, mean tokens, share of all
+  prompt tokens, mean tokens over the first vs last third of generations (growth), and precision.
+- **Context precision** (estimate, v1, deterministic): for every loud generation with a joined reply, per block the "exclusive terms"
+  are its content words (>= 4 letters, stopwords out) that appear nowhere else in the prompt; the block is `used` when the reply
+  names >= 2 of them (>= 1 when it has <= 3), `unused` otherwise, `unattributable` when it has none, `absent` when not in the prompt.
+  precision = used / (used + unused). Whole-term matching through `src/utils/termPresent.ts`. Judge attribution is a candidate, not
+  built.
+- **Context recall suite** `so-needles.mts` (`lib/needles.mts`, suite `so-needles/1`, scorer v1): reads a needle corpus where it
+  lives (the campaign lab dir: `needles.json` + `corpus.json` + `*.story.json`, or a `suite.json`), never copies it; all chat text goes
+  to the private run dir (`test/sessions/evidence/needles/<label>`, archived to so-sessions). `run` imports the story into a fresh
+  group chat, replays every player turn (`--replies canned`: the narrator line is posted with `/sendas`, a boundary, no generation;
+  `real`: the narrator generates), then per arm and needle posts a cloze probe (the needle's fact with every keyword/accept form
+  masked; `check` refuses a probe that still names its needle), generates the narrator's answer (`--answers stub`: canned, no model;
+  `real`), keeps the prompt ST sent (`GENERATE_AFTER_DATA`) with the extension prompts and WI entries of that generation, and deletes
+  the pair. Arm `window`: nothing hidden (control). Arm `memory`: `/hide` on every message but the last `--keep` (16) while probing,
+  so the planted lines are out of the prompt and the fact can come back only through an injected block.
+  - retrieval recall (deterministic, no model): needle term (keyword or accept form, whole term) in an injected block; window arm
+    also credits the visible planted line. Over all needles. `where` = blocks | plant | history (term only in other visible history) | none.
+  - answer recall (model): the reply names the needle term. Over all needles.
+  - Distractors (superseded needles) are not run in v1.
+
+### Floors (predeclared 2026-11-29 before the first run, informational, never retuned)
+- NF1 window retrieval recall = 1.0, any lane (control: a miss is a harness fault).
+- NF2 memory retrieval recall >= 0.67, model lane only (reads run on the model).
+- NF3 memory answer recall >= 0.5, model lane only.
+- NF4 window answer recall >= 0.75, model lane only.
+- A no-model run records the memory arm as a baseline (no read can run), no floor.
