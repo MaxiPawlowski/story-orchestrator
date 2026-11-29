@@ -1136,6 +1136,9 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 69/C `memory.cleanContract` (type decides durability, FACT out of the prompt, `claim` line kind, tail memory recap): NOT BUILT — 69 §3
   - 69/C+P expiration decides (R-perm-equivalent under the clean contract): NOT BUILT — 69 §3.1
   - 69/K4a per-pass tails (no step reminder in passes 2-3, ATTRIBUTION_RULE removed): NOT BUILT — 69 §3.5
+- 71-playtest-fixes-2026-11-29: PARTIAL — owner playtest 2026-11-29 findings, one section per branch
+  - 71/C10 own name before the action (reply repair `own-name`, rides `talk.crossVoiceTrim`): BUILT — branch v3.0-pt-reply, unmerged; live real-model check owed
+  - 71/C6 narrator voices drafted members: RESEARCH — intended rule `NARRATOR_SELF_VOICED` applied, model ignored it; nothing built (freeze); candidates in 71 §C6
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56

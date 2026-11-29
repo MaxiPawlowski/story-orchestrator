@@ -386,7 +386,8 @@ export const SETTING_COPY = {
   "talk.crossVoiceTrim": copy(
     "Cut lines written for someone else",
     "When a character's reply goes on to a line headed with another character's name or yours, the reply is cut where that line begins. "
-      + "A reply the cut would leave nearly empty is kept as written, and thinking is never changed.",
+      + "A reply the cut would leave nearly empty is kept as written, and thinking is never changed. "
+      + "A reply that opens with its speaker's own name just before the action, as in Name *walks in*, gets the name moved inside the action.",
   ),
   "talk.gazeRepair": copy(
     "Fewer looks and stares",

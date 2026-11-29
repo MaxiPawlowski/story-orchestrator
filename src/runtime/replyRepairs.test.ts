@@ -31,7 +31,7 @@ const harness = () => {
 
 describe("reply repairs run first, thought-leak before keep-last", () => {
   it("pins the order", () => {
-    expect(REPLY_REPAIR_ORDER).toEqual(["thought-leak", "cross-voice", "history-note", "keep-last", "gaze", "dash"]);
+    expect(REPLY_REPAIR_ORDER).toEqual(["thought-leak", "cross-voice", "own-name", "history-note", "keep-last", "gaze", "dash"]);
   });
 
   it("runs ahead of a turn listener that subscribed earlier, whichever repair loaded first", async () => {
