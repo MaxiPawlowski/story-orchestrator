@@ -1159,6 +1159,8 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 71/talk retry stall (cached pick vetoed every draft, reconcile guard never re-armed after a failed start): BUILT — merged master d8dbc6d41; live owed
   - 71/C34 same member twice in a row in a chain under `no_repeat: false`: BUILT — merged master d8dbc6d41; live owed
   - 71/C23 background follows the party's `location` inside a checkpoint (`place_backgrounds`, boundary work `place-background`): BUILT — merged master; campaign map + live check owed
+- 73-quality-program: PARTIAL — plan 72 G1-G10 build, one section per workstream
+  - 73/W-A G2-A judge priority lanes (path/background, reserved slot, `sidePass.judgeLanes`, `lane`/`queueMs` on judge ring rows, plugin 1.10.0 status lanes): BUILT — branch v3.0-73-a, unmerged; live before/after owed
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56
@@ -1347,7 +1349,8 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 59/D2 Sol rating: CPU — PASS recorded only on unmerged v3.0-sol-ratings; merge the record — 43a7eca33
 - v3.0 68/remote gates parity: CPU — Vast gates vs a local run — 68 §Vast
 
-### GPU (local model or rented box) (98)
+### GPU (local model or rented box) (99)
+- v3.0 73/W-A director + pictureCue latency+queue p50/p95 with `sidePass.judgeLanes` off vs on, plugin status lanes: GPU — 73 §W-A
 - v3.0 71/F4 live: discovery wake and backdrop depth during a round never swap text (controller.log has no no-model swap-text): GPU — 71 §Owed runs
 - v3.0 71/F1 owner controller restart with commitGuard + image play session (no bad_alloc, reply wait around images): GPU/OWNER — 71 §Owed runs
 - v3.0 71/F1 controller regression list base + reclaim + member cache + max sets: GPU — 71 §Owed runs

@@ -22,6 +22,7 @@ export const startJudge = (live: LiveParts, { chatLastId }: WindowAccess) => {
     record: (record) => runtimeManager.recordJudgeCall(record),
     context: () => ({ boundary: runtimeManager.getEngineState()?.boundary ?? 0, messageId: chatLastId() }),
     ownership: runtimeManager.getOwnership(),
+    lanes: () => getGlobalSettings().sidePass.judgeLanes,
   });
   quietVectorsFor(() => judgeRuntime.whenIdle(VECTOR_YIELD_MAX_MS));
   live.typedJudge = createTypedJudge(() => judgeRuntime);

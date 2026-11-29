@@ -31,6 +31,11 @@ export const SETTING_COPY_TOOLS = {
     "In a chat where nobody reviews curator cards, the curator runs at checkpoint changes only and lore creation only for a name no entry covers; "
       + "the living director on a local model pauses after two refused drafts at one place; shadow polish asks once a turn.",
   ),
+  "sidePass.judgeLanes": copy(
+    "Judge calls a reply waits on go first",
+    "Judge calls the next voice or a visible reply waits on (the speaker pick, the lore pick, the continuity note, the picture cue) skip ahead of "
+      + "background judge checks, and one judge slot is kept free for them. Background checks still run, just behind.",
+  ),
   "copilot.enabled": copy(
     "Enable the wizard",
     "Turns on the story wizard in the Studio and the author's suggestion tools. It uses your authoring model and costs calls only while you use it.",

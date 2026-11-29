@@ -1,3 +1,4 @@
+import type { JudgeLane } from "./lanes";
 import type { DecisionProvider } from "./providers";
 import type { JudgeAnswer, JudgeOption, JudgeQuestion, JudgeRequest, JudgeResponse, JudgeTransport, JudgeUsage } from "./types";
 import { isRecord } from "@utils/guards";
@@ -15,7 +16,7 @@ export interface LlamaCompletionBody {
   post_sampling_probs: boolean;
 }
 
-export type LlamaComplete = (body: LlamaCompletionBody, options: { signal?: AbortSignal; use?: string }) => Promise<unknown>;
+export type LlamaComplete = (body: LlamaCompletionBody, options: { signal?: AbortSignal; use?: string; lane?: JudgeLane }) => Promise<unknown>;
 
 export interface LlamaLogprobOptions {
   wrap?: (prompt: string) => string;
@@ -136,7 +137,7 @@ export function createLlamaLogprobTransport(complete: LlamaComplete, options: Ll
       const labels = questionLabels(question);
       if (!labels) continue;
       if (call.signal?.aborted) throw Object.assign(new Error("aborted"), { name: "AbortError" });
-      const options = { ...(call.signal ? { signal: call.signal } : {}), ...(call.use ? { use: call.use } : {}) };
+      const options = { ...(call.signal ? { signal: call.signal } : {}), ...(call.use ? { use: call.use } : {}), ...(call.lane ? { lane: call.lane } : {}) };
       const response = await complete(llamaCompletionBody(wrap(buildLlamaPrompt(request.state, question))), options);
       model = model ?? modelOf(response);
       addUsage(usage, response);

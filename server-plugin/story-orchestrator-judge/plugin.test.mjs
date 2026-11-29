@@ -87,6 +87,10 @@ test('status reports the key source, never the key', async () => {
         limits: { maxInFlight: plugin.MAX_IN_FLIGHT_PER_USER, perMinute: 1200, accountPerMinute: 1200, tokensPerSecond: 250_000, accountTokensPerSecond: 250_000 },
         adaptive: { typesafe: { factor: 1, coolingMs: 0, busyAnswers: 0 }, 'llama-logprob': { factor: 1, coolingMs: 0, busyAnswers: 0 }, 'systemone-local': { factor: 1, coolingMs: 0, busyAnswers: 0 } },
         refusals: { since: '1970-01-01T00:00:00.000Z', local: 0, upstreamBusyAnswers: 0, upstreamRefused: 0, lastUpstream: null },
+        lanes: {
+            path: { served: 0, refused: 0, waitP50Ms: null, waitP95Ms: null, waitMaxMs: 0, sample: 0 },
+            background: { served: 0, refused: 0, waitP50Ms: null, waitP95Ms: null, waitMaxMs: 0, sample: 0 },
+        },
         served: { since: '1970-01-01T00:00:00.000Z', total: 0, byProvider: { typesafe: 0, 'llama-logprob': 0, 'systemone-local': 0 }, byUse: {}, cancelled: 0 },
         providers: {
             typesafe: { configured: true, keySource: 'env', contract: 'native', local: false, host: 'api.typesafe.ai' },
@@ -297,6 +301,85 @@ test('T1-6: a call queued behind two in flight waits for a slot, and is refused 
     second();
     third();
     assert.equal(typeof (await acquire('u')), 'function');
+});
+
+test('W-A: a background call never takes the last free slot; a path call takes it', async () => {
+    const acquire = plugin.createLimiter({ maxInFlight: 2, perMinute: 60, maxQueued: 4, queueWaitMs: 50, now: () => 0 });
+    const background = await acquire('u', 0, undefined, 'background');
+    assert.equal(typeof background, 'function');
+    assert.equal(await acquire('u', 0, undefined, 'background'), null, 'the second background call waits for the reserved slot and is refused');
+    const path = await acquire('u', 0, undefined, 'path');
+    assert.equal(typeof path, 'function', 'a path call takes the reserved slot at once');
+    background();
+    path();
+});
+
+test('W-A: a queued path call is served before background calls queued earlier', async () => {
+    const acquire = plugin.createLimiter({ maxInFlight: 2, perMinute: 60, maxQueued: 8, queueWaitMs: 1000, now: () => 0 });
+    const order = [];
+    const held = [await acquire('u', 0, undefined, 'path'), await acquire('u', 0, undefined, 'path')];
+    const queued = [
+        acquire('u', 0, undefined, 'background').then((release) => { order.push('background-1'); return release; }),
+        acquire('u', 0, undefined, 'background').then((release) => { order.push('background-2'); return release; }),
+        acquire('u', 0, undefined, 'path').then((release) => { order.push('path'); return release; }),
+    ];
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 10));
+    held[0]();
+    await tick();
+    assert.deepEqual(order, ['path'], 'the freed slot goes to the path call, not the older background call');
+    held[1]();
+    await tick();
+    assert.deepEqual(order, ['path'], 'with the path call in flight the free slot stays reserved');
+    (await queued[2])();
+    await tick();
+    assert.deepEqual(order, ['path', 'background-1'], 'one background call runs, the other slot stays free');
+    (await queued[0])();
+    (await queued[1])();
+    assert.deepEqual(order, ['path', 'background-1', 'background-2']);
+});
+
+test('W-A control: with one slot there is no reserve and lanes keep path-first order', async () => {
+    const acquire = plugin.createLimiter({ maxInFlight: 1, perMinute: 60, maxQueued: 4, queueWaitMs: 1000, now: () => 0 });
+    const background = await acquire('u', 0, undefined, 'background');
+    assert.equal(typeof background, 'function', 'one slot is never reserved, or background would starve');
+    const order = [];
+    const later = acquire('u', 0, undefined, 'background').then((release) => { order.push('background'); return release; });
+    const path = acquire('u', 0, undefined, 'path').then((release) => { order.push('path'); return release; });
+    background();
+    (await path)();
+    (await later)();
+    assert.deepEqual(order, ['path', 'background']);
+});
+
+test('W-A: the plugin reads the lane header, tells the page its queue wait and counts each lane in status', async () => {
+    process.env.TYPESAFE_API_KEY = 'sk-test-lanes';
+    const { fetchImpl } = countingFetch();
+    let clock = 0;
+    const logged = [];
+    const handlers = plugin.createHandlers({ accountsEnabled: false, fetchImpl, env: {}, now: () => clock, log: (line) => logged.push(line) });
+    assert.equal(plugin.judgeLaneOf({ headers: {} }), 'path', 'an unlabelled call keeps the old behaviour');
+    assert.equal(plugin.judgeLaneOf({ headers: { 'x-so-judge-lane': 'background' } }), 'background');
+    assert.equal(plugin.judgeLaneOf({ headers: { 'x-so-judge-lane': 'urgent' } }), 'path');
+    const background = fakeResponse();
+    await handlers.receive(pageRequest(question, { headers: { 'x-so-judge-lane': 'background', 'x-so-judge-use': 'scene' } }), background.res);
+    const path = fakeResponse();
+    await handlers.receive(pageRequest(question, { headers: { 'x-so-judge-lane': 'path', 'x-so-judge-use': 'director' } }), path.res);
+    assert.equal(background.out.statusCode, 200);
+    assert.equal(path.out.headers['x-so-judge-queue-ms'], '0');
+    const status = fakeResponse();
+    await handlers.status({}, status.res);
+    assert.deepEqual(status.out.body.lanes.path, { served: 1, refused: 0, waitP50Ms: 0, waitP95Ms: 0, waitMaxMs: 0, sample: 1 });
+    assert.equal(status.out.body.lanes.background.served, 1);
+    assert.deepEqual(logged, []);
+});
+
+test('W-A: lane stats report p50/p95 over the recent waits', () => {
+    const stats = plugin.createLaneStats();
+    for (const wait of [10, 20, 30, 40, 1000]) stats.served('path', wait);
+    stats.refused('background');
+    const state = stats.state();
+    assert.deepEqual(state.path, { served: 5, refused: 0, waitP50Ms: 30, waitP95Ms: 1000, waitMaxMs: 1000, sample: 5 });
+    assert.equal(state.background.refused, 1);
 });
 
 test('T1-6: a queued call woken into a full minute passes the slot on rather than holding the queue', async () => {

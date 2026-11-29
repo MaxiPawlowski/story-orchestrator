@@ -41,12 +41,12 @@ const group = (): MemoryEntry[] => Array.from({ length: 9 }, (_, index) => ({ id
 const eightPairs = (): MatchSets => ({ dup: Array.from({ length: 9 }, (_, index) => new Set(index === 0 ? [] : [0])), sameTopic: Array.from({ length: 9 }, () => new Set<number>()) });
 
 describe("one shared judge gate against the plugin's per-user limit (v2.5 batch 2)", () => {
-  it("answers 8 parallel pair calls with no 429 reaching the plugin, no fallback and no status invalidation", async () => {
+  it("answers 8 parallel background pair calls with no 429 reaching the plugin, one slot kept free for path calls, no fallback and no status invalidation", async () => {
     const plugin = fakePlugin();
     const { runtime, records, status } = runtimeWith(plugin.transport, createJudgeGate({ retryMs: 1 }));
     const lookup = await judgePairRelations(runtime, group(), eightPairs(), eightPairs());
     expect(Array.from({ length: 8 }, (_, index) => lookup("m0", `m${index + 1}`))).toEqual(Array(8).fill("duplicate"));
-    expect(plugin.seen).toMatchObject({ refused: 0, answered: 8, peak: PLUGIN_MAX_IN_FLIGHT });
+    expect(plugin.seen).toMatchObject({ refused: 0, answered: 8, peak: PLUGIN_MAX_IN_FLIGHT - 1 });
     expect(records).toHaveLength(8);
     expect(records.filter((record) => record.fallback)).toEqual([]);
     const asked = status.mock.calls.length;

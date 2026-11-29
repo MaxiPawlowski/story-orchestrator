@@ -1,3 +1,4 @@
+import { laneReserve, type JudgeLane } from "./lanes";
 import { JUDGE_BUSY_RETRY_MS, JUDGE_DEFAULT_MAX_IN_FLIGHT } from "./policy";
 
 export class JudgeBusyError extends Error {
@@ -30,7 +31,7 @@ const PLUGIN_FALLBACKS: Readonly<Record<number, PluginFallback>> = { 504: "timeo
 export const pluginFallback = (error: unknown): PluginFallback | null => (error instanceof JudgePluginError ? PLUGIN_FALLBACKS[error.status] ?? null : null);
 
 export interface JudgeGate {
-  acquire(signal?: AbortSignal): Promise<() => void>;
+  acquire(signal?: AbortSignal, lane?: JudgeLane): Promise<() => void>;
   setCapacity(capacity: number): void;
   capacity(): number;
   inFlight(): number;
@@ -42,6 +43,7 @@ export interface JudgeGate {
 
 interface Waiter {
   grant: (release: () => void) => void;
+  lane: JudgeLane;
   signal?: AbortSignal;
   onAbort?: () => void;
 }
@@ -77,9 +79,17 @@ export function createJudgeGate(options: { capacity?: number; retryMs?: number; 
     };
   };
 
+  const fits = (lane: JudgeLane) => running < limit - (lane === "background" ? laneReserve(limit) : 0);
+
+  const nextIndex = () => {
+    const path = waiting.findIndex((waiter) => waiter.lane === "path");
+    if (path >= 0) return fits("path") ? path : -1;
+    return waiting.length && fits("background") ? 0 : -1;
+  };
+
   const drain = () => {
-    while (running < limit && waiting.length) {
-      const next = waiting.shift() as Waiter;
+    for (let index = nextIndex(); index >= 0; index = nextIndex()) {
+      const [next] = waiting.splice(index, 1);
       if (next.onAbort) next.signal?.removeEventListener("abort", next.onAbort);
       running += 1;
       next.grant(release());
@@ -87,14 +97,15 @@ export function createJudgeGate(options: { capacity?: number; retryMs?: number; 
   };
 
   return {
-    acquire(signal) {
+    acquire(signal, lane = "path") {
       if (signal?.aborted) return Promise.reject(new JudgeGateCancelledError());
-      if (running < limit && !waiting.length) {
+      const ahead = lane === "path" ? waiting.some((waiter) => waiter.lane === "path") : waiting.length > 0;
+      if (fits(lane) && !ahead) {
         running += 1;
         return Promise.resolve(release());
       }
       return new Promise((resolve, reject) => {
-        const waiter: Waiter = { grant: resolve, ...(signal ? { signal } : {}) };
+        const waiter: Waiter = { grant: resolve, lane, ...(signal ? { signal } : {}) };
         if (signal) {
           waiter.onAbort = () => {
             const index = waiting.indexOf(waiter);

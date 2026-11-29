@@ -1,6 +1,7 @@
 import { budgetTimer } from "@judge/client";
 import { JudgeBusyError, JudgePluginError } from "@judge/gate";
 import { JUDGE_PROVIDER_IDS, type JudgeProviderId, type JudgeProviderStatus } from "@judge/providers";
+import type { JudgeLane } from "@judge/lanes";
 import type { JudgeRequest, JudgeResponse, JudgeTransport } from "@judge/types";
 import type { LlamaComplete } from "@judge/llamaLogprob";
 import { getContext } from "./context";
@@ -68,16 +69,18 @@ export async function judgeStatus(): Promise<JudgeStatus | null> {
   }
 }
 
-async function postToPlugin(path: string, body: unknown, signal?: AbortSignal, use?: string): Promise<unknown> {
+async function postToPlugin(path: string, body: unknown, signal?: AbortSignal, use?: string, lane?: JudgeLane): Promise<unknown> {
   const response = await fetch(`${JUDGE_PLUGIN_BASE}${path}`, {
     method: "POST",
-    headers: { ...headers(), "Content-Type": "text/plain;charset=UTF-8", "X-SO-Plugin": "1", ...(use ? { "X-SO-Judge-Use": use } : {}) },
+    headers: { ...headers(), "Content-Type": "text/plain;charset=UTF-8", "X-SO-Plugin": "1", ...(use ? { "X-SO-Judge-Use": use } : {}), ...(lane ? { "X-SO-Judge-Lane": lane } : {}) },
     body: JSON.stringify(body),
     signal,
   });
   if (BUSY_STATUSES.has(response.status)) throw new JudgeBusyError(response.status, retryAfterMs(response.headers.get("Retry-After")));
   if (!response.ok) throw new JudgePluginError(response.status);
-  return await response.json() as unknown;
+  const data = await response.json() as unknown;
+  const queued = response.headers.get("X-SO-Judge-Queue-Ms");
+  return isRecord(data) && queued !== null && /^[0-9]+$/.test(queued) ? { ...data, queueMs: Number(queued) } : data;
 }
 
 const pluginSystemOne = (path: string): JudgeTransport => async (request: JudgeRequest, options) => {
@@ -89,7 +92,7 @@ const pluginSystemOne = (path: string): JudgeTransport => async (request: JudgeR
   options.signal?.addEventListener("abort", onEpochAbort);
   if (options.signal?.aborted) controller.abort();
   try {
-    return await postToPlugin(path, request, controller.signal, options.use) as JudgeResponse;
+    return await postToPlugin(path, request, controller.signal, options.use, options.lane) as JudgeResponse;
   } finally {
     stop();
     options.signal?.removeEventListener("abort", onEpochAbort);
@@ -100,7 +103,7 @@ export const judgeTransport: JudgeTransport = pluginSystemOne("/systemone");
 
 export const judgeLocalTransport: JudgeTransport = pluginSystemOne("/providers/systemone-local/systemone");
 
-export const judgeLlamaComplete: LlamaComplete = (body, options) => postToPlugin("/providers/llama-logprob/completion", body, options.signal, options.use);
+export const judgeLlamaComplete: LlamaComplete = (body, options) => postToPlugin("/providers/llama-logprob/completion", body, options.signal, options.use, options.lane);
 
 export async function writeJudgeSecret(value: string): Promise<WriteResult> {
   const trimmed = value.trim();

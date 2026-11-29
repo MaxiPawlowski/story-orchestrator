@@ -2,6 +2,7 @@ import { askJudge } from "@judge/client";
 import type { JudgeDirectorDecision, JudgeDirectorInput } from "@judge/director";
 import { directorJudgeEligible, directorOptionCount } from "@judge/directorEligible";
 import { createJudgeGate, type JudgeGate } from "@judge/gate";
+import { judgeLaneOf, type JudgeLane } from "@judge/lanes";
 import { modelVerdict, DIRECTOR_TIMEOUT_MS } from "@judge/policy";
 import { DEFAULT_JUDGE_PROVIDER, type JudgeProviderId } from "@judge/providers";
 import { judgeRoute, providerCleared, type JudgeServedModels } from "@judge/readiness";
@@ -26,12 +27,14 @@ export interface JudgeRuntimeDeps {
   ownership: RunOwnership;
   now?: () => number;
   gate?: JudgeGate;
+  lanes?: () => boolean;
 }
 
 export interface JudgeAskOptions {
   timeoutMs?: number;
   summarize?: (answers: Record<string, JudgeAnswer> | null) => Record<string, number | string>;
   families?: string[];
+  lane?: JudgeLane;
 }
 
 export const JUDGE_STATUS_TTL_MS = 60_000;
@@ -210,11 +213,13 @@ export class JudgeRuntime {
       return refuse("unavailable");
     }
     const outgoing = provider === DEFAULT_JUDGE_PROVIDER ? { ...request, model: settings.model } : request;
+    const lane = this.deps.lanes?.() === false ? "path" : options.lane ?? judgeLaneOf(use);
     const result = await askJudge(transport, outgoing, {
       timeoutMs: options.timeoutMs ?? settings.timeoutMs,
       cache: this.cacheFor(provider),
       gate: this.gate,
       use,
+      lane,
       // A story load, restart or chat change cancels this request in flight rather
       // than paying for an answer the token check below will refuse anyway.
       ...(this.deps.ownership.signal ? { signal: this.deps.ownership.signal() } : {}),
@@ -240,6 +245,8 @@ export class JudgeRuntime {
       questionCount: result.questionCount,
       ...(result.fallback ? { fallback: result.fallback } : {}),
       ...(result.cached ? { cached: true } : {}),
+      lane,
+      ...(result.queueMs !== undefined ? { queueMs: result.queueMs } : {}),
       ...(result.usage?.input_tokens !== undefined ? { inputTokens: result.usage.input_tokens } : {}),
       ...(result.usage?.output_tokens !== undefined ? { outputTokens: result.usage.output_tokens } : {}),
       ...(result.usage?.cost !== undefined ? { cost: result.usage.cost } : {}),

@@ -1,6 +1,6 @@
 import { isRecord } from "@utils/guards";
 
-export const SIDE_PASS_SWITCHES = ["loreBudget", "directorSkip", "innerWait", "sideSlot", "cadence"] as const;
+export const SIDE_PASS_SWITCHES = ["loreBudget", "directorSkip", "innerWait", "sideSlot", "cadence", "judgeLanes"] as const;
 
 export type SidePassSwitch = (typeof SIDE_PASS_SWITCHES)[number];
 
