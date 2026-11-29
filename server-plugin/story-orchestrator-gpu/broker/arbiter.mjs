@@ -116,7 +116,7 @@ export function createArbiter(config, deps = {}) {
         const needMiB = (config.comfyStartCommitMiB ?? 4096) + growthMiB + (config.reserves?.ramMiB ?? 0);
         if (!Number.isFinite(free) || free >= needMiB) return;
         const error = new Error(`Not enough memory to start the image server: ${Math.round(free)} MiB of commit free, ${Math.round(needMiB)} MiB needed (ComfyUI ${config.comfyStartCommitMiB ?? 4096}${growthMiB ? ` + text cache growth ${Math.round(growthMiB)}` : ''} + reserve ${config.reserves?.ramMiB ?? 0} MiB).`);
-        error.commitShort = true;
+        Object.assign(error, { commitShort: true, freeMiB: Math.round(free), needMiB: Math.round(needMiB), growthMiB: Math.round(growthMiB) });
         lastComfyCommitRefusal = { at: new Date().toISOString(), freeMiB: Math.round(free), needMiB: Math.round(needMiB), textAwake: Boolean(text.pid) };
         throw error;
     };

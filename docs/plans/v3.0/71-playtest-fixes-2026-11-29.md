@@ -441,3 +441,97 @@ Six branches each add a few hundred bytes to a KB on top of master at 1,299,683 
   `npm run gates` has run on this branch; merge waits for one green run without `--resume`.
 - Live real-model gate: NOT run (no lane or model use while the owner plays). Owed: a thought-only second reply in a lane
   (rare; next owner playtest shows it, journal line counts it) and a cast-muted read on the saga after a transition.
+## C32 text model lost at a checkpoint transition, C31 repeated depth-map 404s (branch `v3.0-pt-residency`, Claude 2026-11-29)
+Asked by: owner playtest 2026-11-29; fixes authorised by the owner despite the freeze (plan 70 D2). Built by: Claude.
+Worktree `C:\dev\so-pt-residency`. Evidence read only: `<so-lanes>/0/debug/local-residency/controller.log` lines ~4026-4045,
+`native-1795928679259-fast.log` (tail). No controller, ST, lane or GPU was touched.
+### C32 what happened (V = read in the logs, I = inferred)
+- V: 08:29:18Z and 08:29:42Z two `start-only lease [comfy-discovery]` refusals kept text loaded (3,623-4,766 MiB of commit
+  free, 8,448 needed). 08:29:45Z `image start: ... 3840 MiB of commit free, 8448 MiB needed ... The text server sleeps for the
+  image first`: `scheduler.startComfyFor` put llama-server to sleep (native log `entering sleeping state` 08:29:46Z, cache kept)
+  and started ComfyUI (pid 4120 alive at 08:30:38Z).
+- V: 08:30:37Z `lease retain-text [no-model backdrop-depth-dav2-vitl 1024x580]: No text model is loaded`, held 0 s. So the
+  request that slept the text was the backdrop depth render (background, no model), not a picture the player asked for (I: no
+  other lease line sits between the sleep and this lease).
+- V: 08:30:38-08:30:40Z text reclaim: ComfyUI freed, then stopped "because text was 6114 MiB short of its commit memory";
+  later loads still refused: the reply got 409 `Not enough memory to load fast: 22004 MiB of commit free, 30544 MiB needed`.
+  From 08:31 the depth lease looped `ram-short` (8,192 MiB default RAM; I: the footprint key changed with text gone) and each retry
+  restarted ComfyUI, which text reclaim stopped again (08:32:08, 08:32:38).
+- Cause 1 (V, code): `startComfyFor` slept text on any commit refusal while text was awake, with no check that the sleep
+  frees enough, that the text can come back, or that the request is background work; a second start failure left text asleep.
+- Cause 2 (V, arithmetic): the load/wake commit admission uses the profile estimate (`estimatedRamMiB` + `profileGpuMiB`,
+  ~26 GB plus cache and reserve = 30.5 GB) while the running text was charged ~18 GB (3,840 MiB free awake, ~22,000 asleep;
+  F1 measured 19,660 MiB private commit). Once the text left, the estimate exceeded all commit available, so it could never
+  return. Other programs taking commit meanwhile (owner's report) narrowed it further.
+- Cause 3 (V, page): ST's Text Completion streaming checks `response.ok` before creating the reply row
+  (`textgen-settings.js:1301-1304`), so a 409 leaves no placeholder; F1's failed-reply recovery only claims blank rows, so the
+  player saw their line, no reply and the HUD's "catching up…" (stalled read on the same dead server).
+### C32 fix: controller (decision Claude 2026-11-29: text residency wins over image starts)
+- `broker/backend.mjs` commit reservation: each load, full sleep and wake records its measured commit change
+  (`commitCharge` `<profile>:load|sleep|wake`, the largest seen, from commit-free readings before/after; a load that reclaimed
+  ComfyUI mid-start is not learned). Load and wake admission use `min(estimate, learned + commitLearnedMarginMiB (1024))`, so a
+  model that ran is admitted again at what it really costs. `/status` `text.commitChargeMiB`. `textCommitPlan(snapshot)`:
+  what a sleep (or stop) frees (learned, else the text process's GPU memory) and what the way back costs.
+- `broker/scheduler.mjs` `startComfyFor(body)`: on a commit refusal with text awake:
+  background work (`body.background`, the depth render) never sleeps text and is refused with the reason; otherwise
+  `comfySleepPlan` admits the sleep only when commit free + what the sleep frees covers the ComfyUI start AND the text's way back
+  (+ reserve), checked BEFORE sleeping; unknown charge = no sleep. Refusal keeps text loaded (`image start: ... Text stays
+  loaded: <why>`). If ComfyUI still does not start after text slept, text is woken at once (`wakeTextAfterImage`).
+- `broker/arbiter.mjs`: the ComfyUI commit refusal carries `freeMiB`, `needMiB`, `growthMiB`.
+- Not changed: the generic image paths after ComfyUI is up (swap-text then refused) still rely on `keepResident`, which now
+  succeeds because the wake/load use the learned charge; a reserve-side immediate wake was not added because ram-short retries
+  every 20 s would churn the text (I).
+- Controller regression list (`research/feature-impact-controller.md`) rows this change affects: the base set 1-8 (every
+  change); the 409 fix / ComfyUI reclaim set (p41 image journey ×2, sprite-builder batch with interleaved replies,
+  `sagaBatchPriority.mjs` + `retainBatchLi.mjs`, the Image Director/`/sd` during a text reload row, kill ComfyUI mid-job); the
+  RAM member cache set (image↔reply cycle bench with the cache on, sleep/wake keeps the cache); the max profile / headroom set
+  (commit admission changed). Not affected: MTP/binary swap, median timing, idle prefill, concurrent side passes, request
+  checkpoints. None ran (owner playing on the 3090); owed below.
+### C32 fix: page (player line when the reply request is refused)
+- `stHost/generateRefusals.ts` (lazy, loaded only by `failedReplyHost`): a fetch watch on ST's two generate routes. A loud
+  generation is armed at `GENERATE_AFTER_DATA` (not dry, `GENERATION_STARTED` type not quiet) with the drafted member
+  (`GROUP_MEMBER_DRAFTED`) and the prompt; the request whose body carries that prompt (Chat Completion: the next one, by order)
+  that answers >= 400 reports `{status, message, type}`. Side passes never match; arming expires after 5 s.
+- `runtime/failedReply.ts` `FailedReplyRecovery.refused`: the same failed-reply state F1 built (no row needed), cause
+  `memory` when the reason says "not enough memory"/commit, else `refused`. Player line: "<Name>'s reply did not arrive: the
+  local text model could not load because the computer is short of memory. Try again asks for it." (HUD chip "a reply did not
+  arrive", retry starts the member's voice again, which retries the load). It wins over "catching up…" (`withFailedReply`).
+  The controller's text goes only to the author-grade `detail`. One journal line per cause.
+- errorCopy inventory: 4 rows (3 probe catches, the author-only detail template). `typedResults`: `generateRoute` is a read.
+### C31 finding and fix
+- Cause (V, code): `backdrop/depth/index.ts` asks `DepthCache.lookup` on every asset lookup and `want` re-asks `request`, and
+  `lookup` sent `HEAD user/images/so-backdrop-depth/<key>.png` each time with no memory of a miss; while the depth render
+  could not run (C32: refused, ComfyUI stopped) every refresh cost one or two 404s (~40 seen).
+- Fix: `DepthCache` remembers a miss per key for `MISS_MS` (= `RETRY_MS`, 10 min) and shares one in-flight existence check; a
+  map produced here is a hit at once (the miss is cleared). A map written by someone else is found after the window.
+- Should depth be asked for with moving backgrounds off? Depth maps feed parallax and depth fog on still images
+  (`display.backdrop.parallax`, default on), not the loops C19 switched off, so loops off does not remove the need. Whether
+  parallax should default off under "less motion" (68 decisions) is the owner's call; not changed here (freeze). With C32
+  the depth render no longer costs the text its residency either way.
+### Tests
+- node:test `broker/commitGuard.test.mjs` (14, 8 new/rewritten): sleep only when start and way back fit; no sleep when the
+  way back does not fit, the charge is unknown or the start is short; background never sleeps; failed second start wakes text;
+  learned load charge readmits a load the estimate refuses (incident numbers shape); full sleep learns the freed commit and
+  sizes the wake; `textCommitPlan`.
+- jest (written, not run here: owner rule, no jest on the PC): `runtime/failedReply.test.ts` (3 new: refusal line + retry,
+  other refusal copy and non-story chat, cause kept when a blank row follows), `services/stHost/generateRefusals.test.ts` (4),
+  `backdrop/depth/depth.test.ts` (2 new, 1 adjusted for the miss window).
+- Local (light): `node --test` gpu broker suite (`broker/*.test.mjs`, `broker.test.mjs`, `managed.test.mjs`,
+  `gate.test.mjs`) 299/299; `scripts/local` controllerStop, lightSleepAdmission, maxFollowups, cacheSpillDrop, modes 39/39;
+  eslint on the changed `src` files clean.
+- Typecheck of the changed `src` files and their tests (scoped `tsc -p` over them plus `global.d.ts`, not the full gate): 0 errors.
+- Vast: `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-pt-residency --remote-only --
+  --skip=test:debug,test:plugin` -> "could not reach the box ... Connection refused" (box down since 07:12Z). Full `npm run
+  gates` OWED; the branch must not merge before it is green.
+- Live real-model gate: not run (owner's session on the 3090; no lane, no GPU).
+### Owed runs
+- GPU (lane controller, never the owner's): commit-tight layout (ComfyUI idle + desktop load) and a depth render with text
+  awake: no sleep, `image start: ... Background work never puts the loaded text to sleep`; a foreground picture: sleep only
+  with `admitted` reason, text wakes after release; `text.commitChargeMiB` filled after one load/sleep/wake.
+- GPU: reproduce C32 on a lane: unload text, take commit with another process, reload admitted at the learned charge.
+- GPU: failed reply live gate with a refused load (manual hold or commit squeeze): player line names memory, Try again
+  replies once, no boundary.
+- The controller regression rows listed above.
+### Unresolved questions
+- Parallax default on or off given "less motion" (owner)?
+- `commitLearnedMarginMiB` 1024: enough against cache/compute growth after load? (measure on the owed GPU run)

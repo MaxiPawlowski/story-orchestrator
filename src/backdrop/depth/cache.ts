@@ -20,6 +20,7 @@ interface Failure { at: number; count: number; reason: string }
 
 export const RETRY_MS = 10 * 60_000;
 export const MAX_FAILURES = 3;
+export const MISS_MS = RETRY_MS;
 
 const url = (path: string): string => `/${path}`;
 
@@ -32,6 +33,8 @@ export class DepthCache {
   private masks = new Map<string, Promise<string | null>>();
   private listeners = new Set<(url: string, assets: DepthAssets) => void>();
   private states = new Map<string, DepthState>();
+  private misses = new Map<string, number>();
+  private checks = new Map<string, Promise<boolean>>();
 
   constructor(private readonly deps: DepthDeps) {}
 
@@ -62,8 +65,22 @@ export class DepthCache {
     const key = await this.keyFor(source, signal);
     const hit = this.found.get(key);
     if (hit) return hit;
-    if (!(await this.deps.exists(depthPath(key), signal))) return null;
+    const missed = this.misses.get(key);
+    if (missed !== undefined && this.deps.now() - missed < MISS_MS) return null;
+    if (!(await this.stored(key, signal))) return null;
     return this.remember(source, key, url(depthPath(key)), signal);
+  }
+
+  private stored(key: string, signal: AbortSignal): Promise<boolean> {
+    const running = this.checks.get(key);
+    if (running) return running;
+    const check = this.deps.exists(depthPath(key), signal).then((found) => {
+      if (found) this.misses.delete(key);
+      else this.misses.set(key, this.deps.now());
+      return found;
+    }).finally(() => { this.checks.delete(key); });
+    this.checks.set(key, check);
+    return check;
   }
 
   request(source: string, signal: AbortSignal): Promise<DepthAssets | null> {
@@ -120,6 +137,7 @@ export class DepthCache {
   private async remember(source: string, key: string, depthUrl: string, signal: AbortSignal): Promise<DepthAssets> {
     const maskUrl = await this.maskFor(key, depthUrl, source, signal);
     const assets: DepthAssets = { depthUrl, ...(maskUrl ? { maskUrl } : {}) };
+    this.misses.delete(key);
     this.found.set(key, assets);
     this.states.set(source, "cached");
     for (const [other, otherKey] of this.keys) if (otherKey === key) this.listeners.forEach((listener) => listener(other, assets));
