@@ -1033,3 +1033,7 @@ Owner playtest chat 2026-11-29 (private evidence; counts and message numbers onl
   - run 20261129T195938-sdozsv on 455e3aa90: RED at test only (`errorCopy.guard`: the moved `refusedNote` template interpolated a
     parameter named `reason`, which the E2 scanner reads as an error name); renamed to `refusal` in the next commit. build,
     typecheck, typecheck:test, lint, test:replay, test:release, debug:typecheck green.
+  - run 20261129T200407-e2tcwk on 230f8d0f4: all green (build, typecheck, typecheck:test, lint, test, test:replay, test:release,
+    debug:typecheck, test-storybook:ci). test:debug and test:plugin skipped (owner rule: no gates on the PC).
+  - Live check: none run (optional; no lane started). Real-model confirmation owed: the next owner playtest journal should show
+    `compaction-refused` at most once per 12 messages per anchor and a `compaction-aged` row within 36 messages of a stuck anchor.
