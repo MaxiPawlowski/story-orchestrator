@@ -547,3 +547,73 @@ Owner (2026-11-29): "seguí con G2-B y el lote nocturno". Built by Claude; scrip
 - The skip rule stays as built: nightly skips when the owner ST saved a chat in the last 10 min, box GPU 0 play included ("dejalo así").
 - Nightly archives are committed to so-sessions by hand, never automatically ("archivá manual").
 - The GPU-1 sharing question closes with the first: playing at 03:30 skips the nightly.
+## W-F retrieval metrics (G4)
+Branch `v3.0-73-f` (worktree `C:\dev\so-73-f`), 2026-11-29, Claude. Scripts only, nothing under `src/`.
+### Design
+- **Prompt composition telemetry** (live): `st-payload.mts arm` (every `--persist` tail, so `so-session` payloads too) now listens to
+  `GENERATION_STARTED`, `WORLD_INFO_ACTIVATED`, `GENERATE_AFTER_DATA` (non-dry) and `MESSAGE_RECEIVED`. At `GENERATE_AFTER_DATA` it
+  snapshots ST's `extensionPrompts` (every `INJECTION_REGISTRY` key, ST Summarize, Vector Storage, Author's Note, depth prompts,
+  `/inject`), the World Info activated since the generation started (content per entry) and the playing story's lorebooks + memory
+  mirror book, and attaches it as `composition` to the generation request whose prompt starts with that data (a `so_pass` side
+  request never takes it). The reply that follows is a `kind: "reply"` row (`forIndex`). Token counts are made at drain time in the
+  page with ST's `getTokenCountAsync` (on llama.cpp best-match this is the served `/tokenize`); a failed tokenizer (ST's
+  `tokenizationWarningShown`) or a missing count marks the row `estimate`, and the offline side then uses chars/4.
+  `lib/promptComposition.mts` (pure) turns a row into blocks: one per non-empty extension prompt (labels parsed from
+  `src/constants/injectionRegistry.ts`, ST keys named; `customDepthWI*`/`customWIOutlet*` skipped because their entries are counted
+  from the WI activation), `wi:story` / `wi:mirror` / `wi:other`, and `rest` = total minus the blocks found in the prompt (history,
+  cards, system, instruct). A block whose text is not in the prompt (withheld, macro-expanded differently) is `inPrompt: false` and
+  not counted in the prompt. `so-kpi.mts` adds a "Prompt composition" section: per block present-in, mean tokens, share of all
+  prompt tokens, mean tokens over the first vs last third of generations (growth), and precision.
+- **Context precision** (estimate, v1, deterministic): for every loud generation with a joined reply, per block the "exclusive terms"
+  are its content words (>= 4 letters, stopwords out) that appear nowhere else in the prompt; the block is `used` when the reply
+  names >= 2 of them (>= 1 when it has <= 3), `unused` otherwise, `unattributable` when it has none, `absent` when not in the prompt.
+  precision = used / (used + unused). Whole-term matching through `src/utils/termPresent.ts`. Judge attribution is a candidate, not
+  built.
+- **Context recall suite** `so-needles.mts` (`lib/needles.mts`, suite `so-needles/1`, scorer v1): reads a needle corpus where it
+  lives (the campaign lab dir: `needles.json` + `corpus.json` + `*.story.json`, or a `suite.json`), never copies it; all chat text goes
+  to the private run dir (`test/sessions/evidence/needles/<label>`, archived to so-sessions). `run` imports the story into a fresh
+  group chat, replays every player turn (`--replies canned`: the narrator line is posted with `/sendas`, a boundary, no generation;
+  `real`: the narrator generates), then per arm and needle posts a cloze probe (the needle's fact with every keyword/accept form
+  masked; `check` refuses a probe that still names its needle), generates the narrator's answer (`--answers stub`: canned, no model;
+  `real`), keeps the prompt ST sent (`GENERATE_AFTER_DATA`) with the extension prompts and WI entries of that generation, and deletes
+  the pair. Arm `window`: nothing hidden (control). Arm `memory`: `/hide` on every message but the last `--keep` (16) while probing,
+  so the planted lines are out of the prompt and the fact can come back only through an injected block.
+  - retrieval recall (deterministic, no model): needle term (keyword or accept form, whole term) in an injected block; window arm
+    also credits the visible planted line. Over all needles. `where` = blocks | plant | history (term only in other visible history) | none.
+  - answer recall (model): the reply names the needle term. Over all needles.
+  - Distractors (superseded needles) are not run in v1.
+### Floors (predeclared 2026-11-29 before the first run, informational, never retuned)
+- NF1 window retrieval recall = 1.0, any lane (control: a miss is a harness fault).
+- NF2 memory retrieval recall >= 0.67, model lane only (reads run on the model).
+- NF3 memory answer recall >= 0.5, model lane only.
+- NF4 window answer recall >= 0.75, model lane only.
+- A no-model run records the memory arm as a baseline (no read can run), no floor.
+### Results (counts; chat text only in the private run dirs `test/sessions/evidence/needles/<label>`)
+- Corpus: campaign lab needle set (12 needles on player turns 1-12, 60 player turns), digest `7db873214851`, `check` 0 problems;
+  every probe masks its needle (12/12).
+- **nomodel-1** (lane 77, offline no-model seed of the owner install, group "Group: Arin, DM Narrator", `--replies canned --answers stub`,
+  bundle moved 94fbc26f -> 6bb56ad7 during the row: a master stage by another agent; scripts only, so no effect on what is measured):
+  - window arm: retrieval 12/12 (1.0), all through the visible planted line. NF1 pass.
+  - memory arm: retrieval 0/12 (0.0), where = none 12. Expected baseline: no read can run without a model. NF2-NF4 n/a.
+  - composition, 24 probe generations (tokens `st-getTokenCountAsync`, local tokenizer on that lane): rest 98% of prompt tokens,
+    checkpoint guidance 314 tokens (8.3%), depth prompt 30, epistemic 19, Author's Note 17, short term 11.
+- **Finding (product, not fixed here)**: after the probe pair was deleted (`/del 2`, scheduler idle), every later generation's
+  `story_orchestrator_memory_short_term` block was the deleted stub reply verbatim (23 of 24 probe generations). A short-term row
+  derived from a deleted reply survives the deletion. Follow-up chip "Investigate short-term memory keeping a deleted reply". The
+  scorer marks a needle-bearing block that matches an earlier probe reply as `stale` and never credits it.
+- **model-1** (lane 78 = owner-install seed, profiles -> pod 7 tunnel 18087, images/sprites off, `--replies real --answers real`):
+  IN PROGRESS at handover (replay past turn 40 of 60 after 2 h; ~2.5-3.8 min a turn with real reads). Interim composition over the
+  first 41 loud generations (served llama.cpp tokenizer, 0 estimates): mean prompt 8,958 tokens, first third 3,546 -> last third
+  14,194; rest (history, cards, system) 89.9% of tokens and +10,236 tokens first->last third; checkpoint guidance 280 (3.1%), ledger
+  164 (1.7%, +45), facts 194 (1.6%, 18 -> 238), scene history 108 (1.1%), story so far 112 (1.1%, 34 -> 131), short term 102 (0.5%),
+  epistemic 46. Precision estimate v1 (used / used+unused): guidance 6/41 (0.146), facts 2/31 (0.065), every other story block 0
+  (ledger 0/39, scene history 0/39, story so far 0/37, short term 0/18, epistemic 0/26). Reading: while the planted lines are still
+  in the visible history, almost nothing a memory block adds is named by the reply in terms the history does not already hold; the
+  memory arm of the suite is the test of the blocks' value. Retrieval/answer recall for the model lane: OWED.
+- Scripts only, no `src/` change, so no remote `npm run gates` (`test:debug` is skipped on the box anyway).
+- `npx tsc -p scripts/debug/tsconfig.json --noEmit` (the `debug:typecheck` step): clean.
+- `node --test`: `lib/promptComposition.test.mts` 6 pass, `lib/needles.test.mts` 6 pass, `st-payload.test.mts` 22 pass (new
+  composition/reply/token test), `lib/guardrailKpi.test.mts` + `lib/sessionDigest.test.mts` 32 pass; 0 fail.
+- Live: nomodel-1 complete (above); model-1 running; resume or re-probe with
+  `st-lanes.mts run 78 -- scripts/debug/so-needles.mts probe --run <dir> --corpus <lab dir>` (skips probes already recorded),
+  then `so-needles.mts score`, then `so-evidence.mts archive --label w-f-needles`.

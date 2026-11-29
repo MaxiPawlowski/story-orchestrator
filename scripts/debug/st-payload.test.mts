@@ -421,3 +421,38 @@ test('vast b1: a closed capture page is replaced by the ST page still open in th
   assert.equal((await stPageOf(browser, 'http://127.0.0.1:8146/'))?.url(), 'http://127.0.0.1:8146/');
   assert.equal(await stPageOf(browser, 'http://127.0.0.1:8100/'), null);
 });
+
+test('a loud generation carries its prompt composition, its reply and served token counts', async () => {
+  delete (globalThis as any).__soDebugPayloads;
+  globalThis.fetch = (async () => ({ ok: true })) as any;
+  const handlers: Record<string, Function[]> = {};
+  const chat: any[] = [];
+  const ctx = {
+    eventSource: { on: (type: string, fn: Function) => { (handlers[type] ||= []).push(fn); } },
+    eventTypes: { GROUP_MEMBER_DRAFTED: 'a', GENERATION_ENDED: 'b', GENERATION_STARTED: 's', WORLD_INFO_ACTIVATED: 'w', GENERATE_AFTER_DATA: 'g', MESSAGE_RECEIVED: 'r' },
+    extensionPrompts: { story_orchestrator_memory_facts: { value: 'facts block', position: 1, depth: 4 }, empty: { value: ' ' } },
+    chat,
+    mainApi: 'textgenerationwebui',
+    getTokenCountAsync: async (text: string) => text.length,
+  };
+  (globalThis as any).SillyTavern = { getContext: () => ctx };
+  await armPayloadCapture(fakePage);
+  const emit = (type: string, ...args: any[]) => (handlers[type] ?? []).forEach((fn) => fn(...args));
+  emit('s', 'normal', {}, false);
+  emit('w', [{ world: 'Book', uid: 3, content: 'lore entry' }]);
+  emit('g', { prompt: 'PROMPT facts block lore entry' }, false);
+  await globalThis.fetch('/api/backends/text-completions/generate', { method: 'POST', body: JSON.stringify({ prompt: 'side', so_pass: 'read' }) } as any);
+  await globalThis.fetch('/api/backends/text-completions/generate', { method: 'POST', body: JSON.stringify({ prompt: 'PROMPT facts block lore entry' }) } as any);
+  chat.push({ is_user: false, name: 'N', mes: 'the reply' });
+  emit('r', 0);
+  const frame = await drainPayloads(fakePage, 0);
+  const [side, loud, reply] = frame.entries;
+  assert.equal(side.composition, undefined, 'a side pass never takes the composition');
+  assert.deepEqual(loud.composition.ext.map((row: any) => row.key), ['story_orchestrator_memory_facts']);
+  assert.deepEqual(loud.composition.wi.map((row: any) => row.content), ['lore entry']);
+  assert.deepEqual(loud.composition.tokens.ext, [11]);
+  assert.equal(loud.composition.tokens.total, 'PROMPT facts block lore entry'.length);
+  assert.equal(loud.composition.tokens.estimate, false);
+  assert.equal(loud.composition.sig, undefined);
+  assert.deepEqual([reply.kind, reply.forIndex, reply.text], ['reply', loud.index, 'the reply']);
+});
