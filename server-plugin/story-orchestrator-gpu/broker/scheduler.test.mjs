@@ -1036,3 +1036,15 @@ test('lease and release lines in the controller log carry the lease kind', async
     assert.ok(lines.some((line) => line.startsWith(`lease released [checkpoint:sdxl_base 832x1216]: ${lease.decision}, held `)), lines.join('\n'));
     assert.equal(scheduler.status().lastResidency.kind, 'checkpoint:sdxl_base 832x1216');
 });
+
+test('a text restore refused for commit memory waits the long commit backoff, not the short reload one', async () => {
+    const { scheduler, calls, backend } = setup();
+    backend.profile = null;
+    backend.load = async () => { calls.push('load'); const error = new Error('Not enough memory to load fast'); error.commitShort = true; throw error; };
+    await scheduler.keepResident(Date.now());
+    assert.deepEqual(calls.filter((call) => call === 'load'), ['load']);
+    await scheduler.keepResident(Date.now() + 61000);
+    assert.deepEqual(calls.filter((call) => call === 'load'), ['load']);
+    await scheduler.keepResident(Date.now() + 601000);
+    assert.deepEqual(calls.filter((call) => call === 'load'), ['load', 'load']);
+});

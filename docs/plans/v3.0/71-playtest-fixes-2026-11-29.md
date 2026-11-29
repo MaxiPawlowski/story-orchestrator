@@ -610,3 +610,15 @@ Notes:
 - Pin 883898e -> dcaddb4; adventurer and Saga re-imported in their groups; the playtest chat took the update (compatible, nothing dropped).
 - C27 (scripted scene-break line mid-fight) is covered by the C25 follow-up in 883898e (scene-break lines are Narrator lines
   that yield to a fight under way).
+## C35 ComfyUI start/stop loop (branch `v3.0-pt-c35`, Claude 2026-11-29)
+- Finding (owner PC `controller.log`, 274 stops today, one every ~80 s): with the PC's text unloaded (commit short, play on Vast),
+  `keepResident` retried the text load at most every 60 s; each try ran the commit fit, which first asked the idle owned ComfyUI to
+  free its models and then stopped it, though text stayed ~10 GB short of commit either way; the next image or warm-cache start
+  brought ComfyUI back. Pictures timed out or found no server (C35, "image server is not running").
+- Change: `broker/backend.mjs` `fitCommit` does not stop ComfyUI once its models were freed and the shortfall still exceeds
+  `reclaimStopMaxMiB` (4096); `broker/scheduler.mjs` `keepResident` backs off `textCommitRetryMs` (600000) after a commit refusal.
+- Tests: `commitGuard.test.mjs` (no stop for a shortfall stopping cannot cover), `scheduler.test.mjs` (commit backoff);
+  both files run locally with `node --test` (82/82; the owner allows this light check, full test:plugin not run on the PC).
+- Gates: Vast run 20261129T144336-1ke81u, all green 375 s; test:debug and test:plugin skipped on the box per owner rule.
+- Operational: local text held unloaded (`cli.mjs unload`, manual hold) while play runs on Vast; ComfyUI started. Tray
+  "Automatic" undoes it when playing locally again.

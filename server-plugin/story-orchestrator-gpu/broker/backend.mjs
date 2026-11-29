@@ -184,11 +184,14 @@ export class NativeBackend {
         const shortOf = (reading, cache) => (Number.isFinite(free(reading)) ? Math.max(0, Math.ceil(baseMiB + cache + reserveMiB - free(reading))) : 0);
         let reading = snapshot;
         let shortMiB = shortOf(reading, ramCache);
+        let modelsFreed = false;
         for (const stop of [false, true]) {
             if (shortMiB <= 0 || !this.reclaimGpu) break;
+            if (stop && modelsFreed && shortMiB > (this.config.reclaimStopMaxMiB ?? 4096)) { this.reclaimSkips = (this.reclaimSkips ?? 0) + 1; break; }
             let freed = false;
             try { freed = await this.reclaimGpu({ shortMiB, commit: true, stop }); } catch (error) { this.lastError = error.message; }
             if (!freed) continue;
+            if (!stop) modelsFreed = true;
             this.reclaims += 1;
             reading = await this.snapshot();
             shortMiB = shortOf(reading, ramCache);
