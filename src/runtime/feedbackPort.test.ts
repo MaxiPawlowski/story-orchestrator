@@ -1,6 +1,6 @@
 import { FeedbackPort, type FeedbackPortDeps } from "./feedbackPort";
 import { FEEDBACK_IMPL } from "./feedback/recorder";
-import type { FeedbackLedger } from "./feedback/ledger";
+import { feedbackSummary, type FeedbackLedger, type FeedbackRow } from "./feedback/ledger";
 import type { RunToken, TokenCheck } from "./runToken";
 import { buildSessionJournal } from "./journal";
 
@@ -62,6 +62,25 @@ describe("FeedbackPort", () => {
     expect(state.ledger?.rows[0]).toMatchObject({ swipe: 1, swipes: 3, generated: false });
     expect(state.ledger?.rows[1]).toMatchObject({ messageId: 1, swipe: 1, swipes: 3 });
     expect(state.ledger?.rows[2]).toMatchObject({ count: 1, messageId: 2 });
+  });
+
+  it("C39: a swipe or delete made by our own recovery is tagged automatic, once, within the mark window", async () => {
+    let now = 1000;
+    const { port, chat, state, flush } = harness({ now: () => now });
+    chat.push({ is_user: true, mes: "hi" }, { name: "Member A", mes: "new reply", swipes: ["", "new reply"], swipe_id: 1 });
+    port.expectAutomatic("swipe", 1);
+    port.mutation("swipe", 1, { from: 1 });
+    port.mutation("swipe", 1, { from: 1 });
+    port.expectAutomatic("delete", 1);
+    port.mutation("delete", 1, { from: 1, count: 1 });
+    port.expectAutomatic("swipe", 1);
+    now += 20000;
+    chat.push({ name: "Member A", mes: "again", swipes: ["again", "x"], swipe_id: 1 });
+    port.mutation("swipe", 1, { from: 1 });
+    await flush();
+    expect(state.ledger?.rows.map((row) => [row.kind, row.by ?? null])).toEqual([["swipe", "auto"], ["swipe", null], ["delete", "auto"], ["swipe", null]]);
+    expect(feedbackSummary(state.ledger?.rows[0] as FeedbackRow)).toBe("an empty reply was asked for again automatically");
+    expect(feedbackSummary(state.ledger?.rows[1] as FeedbackRow)).toBe("swiped for a new reply");
   });
 
   it("keeps a row across a revision move but drops it after a chat change, and records nothing while off", async () => {

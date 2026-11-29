@@ -18,6 +18,7 @@ import { speechRows } from "@talk/index";
 import { entryKey } from "../effectsApplierHost";
 import { consequenceSince } from "../speechConsequence";
 import { isThoughtOnlyReply, residueTags } from "../emptyReply";
+import { emptyReplyRetrying } from "../emptyReplyHost";
 import { withholds } from "../generationLifecycle";
 import { readCoverageEnd } from "@extraction/readCursor";
 
@@ -46,6 +47,7 @@ const talkHost = (live: LiveParts, judgeRuntime: JudgeRuntime, { chatLastId, rec
   recordChainEnd: (end) => runtimeManager.recordChainEnd(end),
   getLastMessageRevision: () => messageRevision((getContext().chat ?? []).at(-1)),
   replyEmpty: (messageId) => isThoughtOnlyReply((getContext().chat ?? [])[messageId], residueTags(readReasoningTags())),
+  retriesEmpty: emptyReplyRetrying,
   judgeDirector: (input) => judgeRuntime.director(input),
   getPlayerName,
   random: () => runtimeManager.chance.talkRandom(),

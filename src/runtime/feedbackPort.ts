@@ -15,10 +15,14 @@ export interface FeedbackPortDeps {
   traceDump: (chatId: string) => { turns: unknown[]; spans: unknown[] };
   captures: () => unknown[];
   defer?: (run: () => void) => void;
+  now?: () => number;
   impl?: () => Promise<FeedbackImpl>;
 }
 
 export type FeedbackMutation = "swipe" | "edit" | "delete" | "update";
+export type AutomaticMutation = "swipe" | "delete";
+
+export const AUTOMATIC_MARK_MS = 10000;
 
 type FeedbackImpl = typeof FEEDBACK_IMPL;
 type ChatRow = { mes?: unknown; is_user?: unknown; is_system?: unknown; name?: unknown; swipes?: unknown; swipe_id?: unknown };
@@ -41,8 +45,26 @@ export const ownsFeedback = (check: TokenCheck): boolean => check.ok || check.re
 export class FeedbackPort {
   private texts = new Map<number, { text: string; stamp: TurnStamp }>();
   private textsChat: string | null = null;
+  private automatic: Array<{ kind: AutomaticMutation; messageId: number; until: number }> = [];
 
   constructor(private readonly deps: FeedbackPortDeps) {}
+
+  expectAutomatic(kind: AutomaticMutation, messageId: number): void {
+    const now = this.now();
+    this.automatic = [...this.automatic.filter((mark) => mark.until > now), { kind, messageId, until: now + AUTOMATIC_MARK_MS }];
+  }
+
+  private takeAutomatic(kind: AutomaticMutation, messageId: number): { by: "auto" } | null {
+    const now = this.now();
+    const index = this.automatic.findIndex((mark) => mark.kind === kind && mark.messageId === messageId && mark.until > now);
+    if (index < 0) return null;
+    this.automatic = this.automatic.filter((_, at) => at !== index);
+    return { by: "auto" };
+  }
+
+  private now(): number {
+    return (this.deps.now ?? Date.now)();
+  }
 
   reply(messageId: number): void {
     const base = this.base("reply", messageId);
@@ -74,13 +96,14 @@ export class FeedbackPort {
       const base = this.base("delete", detail.from);
       if (!base) return;
       for (const id of [...this.texts.keys()]) if (id >= detail.from) this.texts.delete(id);
-      this.emit({ ...base, count: detail.count ?? 1 });
+      this.emit({ ...base, count: detail.count ?? 1, ...this.takeAutomatic("delete", detail.from) });
       return;
     }
     const row = rowAt(this.deps.chat(), messageId);
     if (kind === "swipe") {
       const base = this.base("swipe", messageId);
-      if (base && isReply(row)) this.emit({ ...base, swipe: typeof row?.swipe_id === "number" ? row.swipe_id : 0, swipes: swipeCount(row), generated: detail.browse !== true });
+      const swipe = typeof row?.swipe_id === "number" ? row.swipe_id : 0;
+      if (base && isReply(row)) this.emit({ ...base, swipe, swipes: swipeCount(row), generated: detail.browse !== true, ...this.takeAutomatic("swipe", messageId) });
       return;
     }
     const base = this.base("edit", messageId);

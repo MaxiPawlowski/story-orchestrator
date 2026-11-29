@@ -4,6 +4,8 @@ import type { TurnStamp } from "../turnTrace";
 export const FEEDBACK_KINDS = ["reply", "swipe", "kept", "edit", "regenerate", "delete", "flag", "empty-send"] as const;
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
 
+export type FeedbackBy = "player" | "author" | "auto";
+
 export const FEEDBACK_ROW_LIMIT = 600;
 export const FEEDBACK_CASE_LIMIT = 8;
 export const FEEDBACK_SETTINGS_LIMIT = 24;
@@ -27,7 +29,7 @@ export interface FeedbackRow {
   editor?: "player" | "host";
   count?: number;
   note?: string;
-  by?: "player" | "author";
+  by?: FeedbackBy;
   caseId?: string;
 }
 
@@ -55,7 +57,7 @@ export interface FeedbackEvent {
   editor?: "player" | "host";
   count?: number;
   note?: string;
-  by?: "player" | "author";
+  by?: FeedbackBy;
 }
 
 export interface FlagCase {
@@ -121,6 +123,7 @@ export const sanitizeFeedback = (value: unknown): FeedbackLedger | undefined => 
 };
 
 export const feedbackSummary = (row: FeedbackRow): string => {
+  if (row.by === "auto") return row.kind === "swipe" ? "an empty reply was asked for again automatically" : `repaired automatically (${row.kind})`;
   if (row.kind === "edit") return `${row.editor ?? "someone"} edited a ${row.line ?? "reply"}${row.share === null || row.share === undefined ? "" : ` (${Math.round(row.share * 100)}% changed)`}`;
   if (row.kind === "swipe") return row.generated ? "swiped for a new reply" : `swiped to ${String((row.swipe ?? 0) + 1)} of ${String(row.swipes ?? 0)}`;
   if (row.kind === "kept") return `kept swipe ${String((row.swipe ?? 0) + 1)} of ${String(row.swipes ?? 0)}`;
