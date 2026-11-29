@@ -1024,3 +1024,9 @@ Owner playtest chat 2026-11-29 (private evidence; counts and message numbers onl
     C40 recall disclaimer never stored as a first summary (master: stored).
   - Existing K1 / A2 / D1 / D3 / secret retry suites unchanged and green locally (`compactionGate`, `summaryGuard*`,
     `compactionRefusal`, `secretSummaryRetry`, `compactionReadCoverage`).
+- Fixture updates (the 4-word floor): `runtimeManager.test.ts` rolling-compaction replies and `budgetWiring.review.test.ts`
+  short-term reply lengthened to 4+ words (scene replies unchanged). Journal note text moved to `shortTermVerdict.ts`
+  (`refusedNote`, `agedNote`) to keep `extractionCoordinator.ts` at 558 of 560 effective lines.
+- Gate record (2026-11-29 Claude): `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-pt-c42 --remote-only -- --skip=test:debug,test:plugin`
+  - run 20261129T195301-r3hddj on 5400347f2: RED at lint (max-len 251 on the new journal line) and test (S2 coordinator 561 > 560,
+    S5 long line, 3 fixtures with 2-3 word short-term replies now `too-short`); fixed in the next commit.

@@ -1,6 +1,6 @@
 import type { EngineState, NormalizedStory, NormalizedTransition } from "@engine/index";
 import { maxTokensForInput } from "@extraction/callBudget";
-import { agedWindow, askShortTerm, CompactionAttempts, compactionKey } from "../shortTermVerdict";
+import { agedNote, agedWindow, askShortTerm, CompactionAttempts, compactionKey, refusedNote } from "../shortTermVerdict";
 import { defaultContextLimit } from "@extraction/inputBudget";
 import { isLapse } from "@extraction/modelError";
 import { askText } from "@extraction/modelRoute";
@@ -455,10 +455,10 @@ export class ExtractionCoordinator {
     const span = { from: fit.from, to: window.to };
     if (!verdict.ok) {
       this.compactions.refused(key, asked.retried, anchor, window.to);
-      return this.deps.journal?.("compaction-refused", `messages ${span.from}-${span.to}: the summary was ${verdict.reason}; the previous short-term entry is kept`);
+      return this.deps.journal?.("compaction-refused", refusedNote(span, verdict.reason));
     }
     this.compactions.accepted(key, anchor);
-    if (verdict.lossy) this.deps.journal?.("compaction-aged", `messages ${span.from}-${span.to}: kept after ${span.to - anchorEnd} messages without an accepted summary; the summary was ${verdict.lossy.reason}, ${verdict.lossy.dropped} names left it`);
+    if (verdict.lossy) this.deps.journal?.("compaction-aged", agedNote(span, anchorEnd, verdict.lossy));
     const entry = this.newEntry({ provenance: this.provenanceFor(span, "short-term-compaction"), tier: "short_term",
         text: summary, type: "scene", importance: 2, expiration: "session", entities: verdict.entities,
         evidence: fit.text, messageId: span.to });

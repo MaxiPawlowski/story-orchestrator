@@ -1,6 +1,6 @@
 import { acceptCompaction, type CompactionCandidate, type CompactionRefusal } from "@memory/compactionGate";
 export { agedWindow, CompactionAttempts, compactionKey } from "@memory/compactionGate";
-import { judgeSummary, retryNames, type SummaryGuardVerdict } from "@memory/summaryGuard";
+import { judgeSummary, retryNames, type SummaryGuardVerdict, type SummaryLoss } from "@memory/summaryGuard";
 import type { MemoryCoordinator } from "./coordinators/memoryCoordinator";
 import { maxTokensFor } from "@extraction/callBudget";
 import { askReply, type ModelCall } from "@extraction/modelRoute";
@@ -9,6 +9,14 @@ import { shorterRetry, type SummaryRetry } from "@memory/summaryRetry";
 import type { RunGuard } from "./runToken";
 
 export type ShortTermVerdict = SummaryGuardVerdict | { ok: false; reason: CompactionRefusal };
+
+type Span = { from: number; to: number };
+
+export const refusedNote = (span: Span, reason: string): string =>
+  `messages ${span.from}-${span.to}: the summary was ${reason}; the previous short-term entry is kept`;
+
+export const agedNote = (span: Span, anchorEnd: number, lossy: SummaryLoss): string =>
+  `messages ${span.from}-${span.to}: kept after ${span.to - anchorEnd} messages without an accepted summary; the summary was ${lossy.reason}, ${lossy.dropped} names left it`;
 
 export function shortTermVerdict(memory: Pick<MemoryCoordinator, "chapters" | "getEntities">, candidate: CompactionCandidate, aged = false): ShortTermVerdict {
   const accepted = acceptCompaction(candidate);
