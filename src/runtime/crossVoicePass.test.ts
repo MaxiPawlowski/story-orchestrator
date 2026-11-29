@@ -1,5 +1,5 @@
 import { parseStoryOrThrow } from "@engine/index";
-import { CROSS_VOICE_KEPT, CROSS_VOICE_TRIMMED, crossVoicePass, voiceParties, type CrossVoiceDeps, type CrossVoiceReply } from "./crossVoicePass";
+import { CROSS_VOICE_KEPT, CROSS_VOICE_LEAD_TRIMMED, CROSS_VOICE_TRIMMED, crossVoicePass, voiceParties, type CrossVoiceDeps, type CrossVoiceReply } from "./crossVoicePass";
 import { REPLY_REPAIR_ORDER } from "./replyRepairs";
 
 const story = parseStoryOrThrow({
@@ -50,12 +50,13 @@ describe("cross-voice trim pass", () => {
     expect(journal).toEqual([[CROSS_VOICE_KEPT, expect.stringContaining("message 3")]]);
   });
 
-  it("keeps a narrator reply that opens under a member's header, by plan 42 G1's offset-0 rule (playtest C20)", () => {
-    const mes = "Bram: *Bram shifts the hammer on his shoulder and squints down the road.* \"Quiet out here. Too quiet.\"\n*The road runs on north, the trees closing in on both sides as the light goes.*";
-    const { pass, writes, journal } = harness({ mes, reasoning: "", isUser: false, name: "Dock Narrator" });
+  it("removes only the member's block from a narrator reply that opens under that member's header (playtest C6/C20)", () => {
+    const narration = "*The road runs on north, the trees closing in on both sides as the light goes.*";
+    const mes = `Bram: *Bram shifts the hammer on his shoulder and squints down the road.* "Quiet out here. Too quiet."\n${narration}`;
+    const { pass, writes, journal } = harness({ mes, reasoning: "Plan.", isUser: false, name: "Dock Narrator" });
     pass(26);
-    expect(writes).toEqual([]);
-    expect(journal).toEqual([[CROSS_VOICE_KEPT, expect.stringContaining("message 26")]]);
+    expect(writes).toEqual([{ messageId: 26, mes: narration, reasoning: "Plan." }]);
+    expect(journal).toEqual([[CROSS_VOICE_LEAD_TRIMMED, expect.stringContaining("message 26")]]);
   });
 
   it("does nothing when off, outside the story chat, for player messages or prose attribution", () => {
