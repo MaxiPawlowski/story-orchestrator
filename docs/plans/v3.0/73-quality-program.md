@@ -469,6 +469,14 @@ turned into fixes by hand.
   export first-reply ms, wall ms, side model-call p50/p95 and reply span ms; keep gpu1 if first reply and wall drop without a
   side-pass p95 regression.
 
+### G2-B measurement (owner playtest, Claude 2026-11-29 21:30-23:00Z)
+- Same chat stretch, owner ST, replies on box GPU 0 throughout; side profiles (memory + Image Director) on GPU 0 for turns #242-#263 (6 player turns), then moved with `so-side-route.mts gpu1` to the GPU-1 lane server (pod 7, 18087) for #264-#282 (6 player turns). Numbers from `storyOrchestratorTrace.export()` (W-C), per player turn, median:
+  - GPU 0: total 440 s, first reply 46 s, reply spans 285 s, side model calls 231 s (9.5 calls); outcomes: 9 timeouts (inner 4, synthesis 2, curator 3), director always lapsed.
+  - GPU 1: total 514 s, first reply 52 s, reply spans 265 s, side model calls 381 s (14.5 calls); outcomes: 1 timeout (director), 2 read transport errors; director answered 5 times; synthesis 27 -> 14 s ok-mean, inner 13.5 -> 18.8 s, reads ~41 s both.
+- Decision by the predeclared rule (first reply and wall must both drop): NOT KEPT. Both rose (46 -> 52 s, 440 -> 514 s); side profiles moved back to GPU 0 (`so-side-route.mts gpu0`, backups in `C:\devackups\story-orchestrator\side-route`). The rule is not retuned.
+- Recorded, not decided on: on GPU 1 side-pass timeouts fell from 9 to 1 and more passes completed (that is also why total side time rose); reply speed did not change, so the reply queue on GPU 0 was not what side passes slowed. 6 turns a side is small; first reply depends on who speaks first (narrator ~10 s, a member ~100 s).
+- Open (owner): a reliability rule (side timeouts, completed passes) instead of latency would keep GPU 1; and GPU 1 is also the dev lane server, which side passes would then share during play.
+
 ## W-J nightly batch (G10, branch `v3.0-73-j`, Claude 2026-11-29)
 Owner (2026-11-29): "seguí con G2-B y el lote nocturno". Built by Claude; scripts only (no `src/` change, no remote gate needed).
 
