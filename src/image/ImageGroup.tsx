@@ -47,8 +47,8 @@ export default function ImageGroup({ manager, view = "main", onOpenView }: { man
   const [testing, setTesting] = useState(false);
   const [installed, setInstalled] = useState<string[]>([]);
   const settings = image.settings();
-  const installed = installAutomation(getGlobalSettings().image, manager.getSnapshot().features?.illustrations);
-  const hereNote = installed.here ? <> {installed.here.text}</> : null;
+  const automation = installAutomation(getGlobalSettings().image, manager.getSnapshot().features?.illustrations);
+  const hereNote = automation.here ? <> {automation.here.text}</> : null;
   const profiles = listConnectionProfiles();
   const change = (patch: Partial<ImageSettings>) => image.updateSettings(patch);
   const route = (purpose: Purpose, patch: Partial<ImageRoute>) => change({ purposes: { ...settings.purposes, [purpose]: { ...settings.purposes[purpose], ...patch } } });
@@ -107,7 +107,7 @@ export default function ImageGroup({ manager, view = "main", onOpenView }: { man
   return (
     <Section id="so-image-settings" title="Illustrations" level={3}
       description="Uses your image service. Story authors choose scenes and style; players can pause pictures for their chat. Pictures are drawn after the text is done.">
-      <CheckRow id="so-image-enabled" setting="image.enabled" checked={installed.enabled} onChange={(on) => change({ enabled: on })} />
+      <CheckRow id="so-image-enabled" setting="image.enabled" checked={automation.enabled} onChange={(on) => change({ enabled: on })} />
       <SettingRow {...copyRow("image.backend")} htmlFor="so-image-backend"
         control={<>
           <Select id="so-image-backend" size="lg" value={settings.backend} onChange={(event) => change({ backend: event.target.value as ImageSettings["backend"] })}>
@@ -122,17 +122,17 @@ export default function ImageGroup({ manager, view = "main", onOpenView }: { man
           }}>Test render</Button>
         </>} />
       {testResult && <p role="status">{testResult}</p>}
-      <SettingRow label={settingCopy("image.automation.mode").label} htmlFor="so-image-mode" scope={installed.here?.scope}
+      <SettingRow label={settingCopy("image.automation.mode").label} htmlFor="so-image-mode" scope={automation.here?.scope}
         description={<><HelpText text={settingCopy("image.automation.mode").help} />{hereNote && <span data-so="image-mode-here">{hereNote}</span>}</>}
-        control={<Select id="so-image-mode" size="lg" value={installed.mode} onChange={(event) => change({
-          automation: { mode: event.target.value as ImageSettings["automation"]["mode"], everyN: installed.everyN },
+        control={<Select id="so-image-mode" size="lg" value={automation.mode} onChange={(event) => change({
+          automation: { mode: event.target.value as ImageSettings["automation"]["mode"], everyN: automation.everyN },
         })}>
           <option value="manual">Only when asked</option><option value="story">Story moments</option>
           <option value="everyN">Every few replies, and story moments</option><option value="tool">When the model asks</option>
         </Select>} />
-      {installed.mode === "everyN" && <SettingRow {...copyRow("image.automation.everyN")} htmlFor="so-image-every-n"
-        control={<TextInput id="so-image-every-n" size="xs" type="number" min={1} max={100} value={installed.everyN} onChange={(event) => change({
-          automation: { mode: installed.mode, everyN: Math.max(1, Number(event.target.value)) },
+      {automation.mode === "everyN" && <SettingRow {...copyRow("image.automation.everyN")} htmlFor="so-image-every-n"
+        control={<TextInput id="so-image-every-n" size="xs" type="number" min={1} max={100} value={automation.everyN} onChange={(event) => change({
+          automation: { mode: automation.mode, everyN: Math.max(1, Number(event.target.value)) },
         })} />} />}
       <SettingRow {...copyRow("image.automaticRoute")} htmlFor="so-image-automatic-route"
         control={<Select id="so-image-automatic-route" size="lg" value={settings.automaticRoute}
