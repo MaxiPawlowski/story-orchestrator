@@ -977,3 +977,8 @@ Owner playtest chat 2026-11-29 (private evidence; counts and message numbers onl
   - run 20261129T193022-x6d1fc on a3662ed55: all green in 352.7 s (build, typecheck, typecheck:test, lint, test, test:replay,
     test:release, debug:typecheck, test-storybook:ci). test:debug and test:plugin skipped (owner rule: no gates on the PC).
   - Live check: none (no product change; the evidence run already shows the compaction window ends at message 118).
+
+### C38/C39 live check (owner playtest, build 53a12ea4a193 + 505b40ad3, Claude 2026-11-29 19:58Z)
+- A chain voice came back thought-only (message 204, 1359 thought chars); the recovery swiped once, the recovered reply posted, and the chain went on: a talk decision followed at 19:58:50, after the recovery (19:57:51). Before the fix the chain ended `empty` at the thought-only reply with no later decision (#176/#177). The judge chose silence there, a legitimate end.
+- C39: the feedback ledger holds that swipe as `{kind: swipe, by: auto}`, read through `storyOrchestratorFeedback.ledger()`; the player rates leave it out.
+- C41 deployed in the same session (505b40ad3); no stranger's line cut since (#203 kept a stranger's quoted line).
