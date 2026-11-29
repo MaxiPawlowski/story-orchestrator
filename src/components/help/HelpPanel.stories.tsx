@@ -17,6 +17,13 @@ const TOPICS: HelpGuideTopic[] = [
   { id: "gates", title: "Gates", text: "What must be true before the story moves on.", doc: "author/fields/moving-on.md#gates" },
 ];
 
+const ROWS_USED = new Set(["memory", "stories", "sprites", "pacing", "meanwhile-proposals", "inner-voice", "npc-commitments", "models-per-task"]);
+const PER_AUDIENCE = 3;
+const sampled = (features: readonly Feature[]): Feature[] => features.filter((feature) => ROWS_USED.has(feature.id)
+  || features.filter((other) => other.audience === feature.audience).indexOf(feature) < PER_AUDIENCE);
+const PLAYER_FEATURES = sampled(visibleFeatures(false));
+const ALL_FEATURES = sampled(FEATURES);
+
 const settings = defaultGlobalSettings();
 const snapshotOf = (ready: boolean, overrides = {}): HelpStateSnapshot => ({
   ready, features: resolveFeatures(settings, ready ? { features: { pacing: "off" } } : null, ready ? { meanwhile: { acceptMode: "review" } } : {}),
@@ -32,7 +39,7 @@ const rowOf = (canvasElement: HTMLElement, id: string) => canvasElement.querySel
 const meta: Meta<typeof HelpPanel> = {
   title: "Settings/HelpPanel",
   component: HelpPanel,
-  args: { features: visibleFeatures(false), stateOf, homePage: HOME, onShowMe: fn(), onClose: fn() },
+  args: { features: PLAYER_FEATURES, stateOf, homePage: HOME, onShowMe: fn(), onClose: fn() },
   render: ({ onOpenDoc: _onOpenDoc, ...args }) => <HelpPanel {...args} />,
 };
 
@@ -74,7 +81,7 @@ export const Search: Story = {
 };
 
 export const AuthorViewAddsTheRestAndTheGuide: Story = {
-  args: { features: FEATURES, guideTopics: TOPICS },
+  args: { features: ALL_FEATURES, guideTopics: TOPICS },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector('[data-so="help-feature"][data-audience="author"]')).not.toBeNull();
     const topic = canvasElement.querySelector('[data-so="help-guide-topic"][data-topic="tension"]') as HTMLElement;
@@ -171,7 +178,7 @@ export const AskBoxForAPlayer: Story = {
 
 export const AskBoxForAnAuthor: Story = {
   args: {
-    features: FEATURES, guideTopics: TOPICS,
+    features: ALL_FEATURES, guideTopics: TOPICS,
     ask: <AskBox persona="author" onAsk={fn(async () => ({ status: "answered" as const, answer: "Tick Constant.", topics: [], showMe: null }))} />,
   },
   play: async ({ canvasElement }) => {
@@ -201,7 +208,7 @@ export const TakeTheTour: Story = {
 
 export const EffectiveStateInThisChat: Story = {
   args: {
-    features: FEATURES, onOpenSetup: fn(),
+    features: ALL_FEATURES, onOpenSetup: fn(),
     findingsOf: (feature: Feature) => (feature.id === "models-per-task" ? [{ check: "model-role-outage", text: "The inner voice is not answering." }] : []),
   },
   play: async ({ canvasElement, args }) => {
@@ -222,7 +229,7 @@ export const EffectiveStateInThisChat: Story = {
 
 export const NoStoryShowsDefaults: Story = {
   args: {
-    features: FEATURES, stateOf: (feature: Feature) => helpFeatureState(feature, noStory, settings), whereOf: (feature: Feature) => defaultsWhere(feature.where),
+    features: ALL_FEATURES, stateOf: (feature: Feature) => helpFeatureState(feature, noStory, settings), whereOf: (feature: Feature) => defaultsWhere(feature.where),
   },
   play: async ({ canvasElement, args }) => {
     const pacing = rowOf(canvasElement, "pacing");

@@ -232,3 +232,20 @@ Asked by: owner/Claude playtest report 2026-11-29. Built by: Claude.
   test:replay, typecheck, typecheck:test, lint, test:release, debug:typecheck, test 12479 passed / 30 skipped, test-storybook:ci
   1215 passed). SKIPPED: test:debug, test:plugin (owner rule: no gates on the PC; no files of theirs changed).
 - Live real-model gate: not run (no lane or GPU use while the owner plays). C19 is a default only; C20 changed no code.
+
+## Storybook HelpPanel timeout (branch `v3.0-help-story`, Claude 2026-11-29)
+
+- Symptom: `test-storybook:ci` red on master `b0f39b911` (run `20261129T111035-k8e8i8`): `Settings/HelpPanel ›
+  AuthorViewAddsTheRestAndTheGuide` past the 15 s test timeout; other runs also `AskBoxForAnAuthor`, `AskPhone`,
+  `EffectiveStateInThisChat`. No src change since the green `f8aa63500` (diff = campaign pin, charters, 14-cards).
+- Cause (Claude, measured): the stories rendered the whole registry, `FEATURES` = 203 rows (2,325 elements; player list
+  1,079). The test-runner's postVisit runs axe over `#storybook-root` inside the 15 s budget; axe on that DOM is ~1.5 s
+  locally (color-contrast ~0.9 s), the story 3.7 s locally against ~0.35 s for small stories. HelpPanel was already the
+  slowest file (82-92 s per run); on the loaded box every step ran ~2x slower in the red run (typecheck 117 s vs 58 s,
+  test 279 s vs 162 s), so the full-list stories crossed 15 s. Registry growth, not a hang; the panel itself renders fine.
+- Fix (Claude): stories render a sampled list, `sampled()` in `HelpPanel.stories.tsx`: the first 3 rows of each audience
+  plus every row a play asserts (`memory`, `stories`, `sprites`, `pacing`, `meanwhile-proposals`, `inner-voice`,
+  `npc-commitments`, `models-per-task`). Same assertions, timeout unchanged. Local single file, 1 worker:
+  AuthorViewAddsTheRestAndTheGuide 3,714 ms -> 501 ms, file 58 s -> 11.6 s, 21/21.
+- Gate: Vast remote `20261129T113238-tcdzwo` on `fe56e76d2` (`--remote-only -- --skip=test:debug,test:plugin`, no `--resume`): all green in 253 s (test 12479 passed / 30 skipped, test-storybook:ci 1215 passed; HelpPanel file 26.6 s, was 82-170 s).
+  SKIPPED: test:debug, test:plugin (owner rule: no gates on the PC; no files of theirs changed). Live gate: none (story only).
