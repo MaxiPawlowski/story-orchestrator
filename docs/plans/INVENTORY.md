@@ -1133,12 +1133,31 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
 - 68-decisions-2026-11-28: RESEARCH — process/model/Vast/delegated product decisions; open: 60 C2 push cost default, memory stage 3 spend, owner journal playtest
   - 68/plan 38 as side-pass cost/value audit: NOT BUILT — branch v3.0-38-sidepass created with no commits
   - 68/docs/plans/INVENTORY.md rule: NOT BUILT — file does not exist on master
+<<<<<<< HEAD
 - 69-read-contract-cleanup: PARTIAL — owner-approved 2026-11-28; built off on unmerged branch v3.0-69-build (rebased on master, f73241ce4, gates green Vast 20261129T065814-zo8bwt remote-only, test:debug/test:plugin skipped); measured 2026-11-29: C, C+P, C+K4a all FAIL (69 §Measurement record); live suites + format ratings owed
   - 69/C `memory.cleanContract` (type decides durability, FACT out of the prompt, `claim` line kind, tail memory recap): BUILT-OFF — v3.0-69-build; measured FAIL (secrets 28 vs 24, any tier -0.048, false demotion 0.069, claim precision 0.70 all arms); keep off (69 §Measurement record)
   - 69/C+P expiration decides (R-perm-equivalent under the clean contract): BUILT-OFF — measured FAIL (headline +0.028 vs +0.03; 54-67 fact rows demoted a run); keep off
   - 69/K4a per-pass tails (no step reminder in passes 2-3, ATTRIBUTION_RULE removed): BUILT-OFF — measured C+K4a FAIL (headline +0.093 vs +0.10, claims +5, vs K4a -0.081); keep off
   - 69/S3-2 claim holder cases (tagged, wrong, unknown holder under rowAudience): BUILT — de28c1ad7 (`secretClaim.review.test.ts`)
   - 69/live suite x3 per arm, format ratings x3, K5 store replay for C+P/C+K4a: NOT BUILT — owed; box unreachable from 07:12 UTC 2026-11-29, ratings skipped because every arm already failed a declared line
+=======
+- 69-read-contract-cleanup: NOT BUILT — plan for owner review (2026-11-28); shared read prompt cleanup; needs 66 S3-2 merged and the instrument fix
+  - 69/C `memory.cleanContract` (type decides durability, FACT out of the prompt, `claim` line kind, tail memory recap): NOT BUILT — 69 §3
+  - 69/C+P expiration decides (R-perm-equivalent under the clean contract): NOT BUILT — 69 §3.1
+  - 69/K4a per-pass tails (no step reminder in passes 2-3, ATTRIBUTION_RULE removed): NOT BUILT — 69 §3.5
+- 71-playtest-fixes-2026-11-29: PARTIAL — owner playtest 2026-11-29 findings, one section per branch
+  - 71/C10 own name before the action (reply repair `own-name`, rides `talk.crossVoiceTrim`): BUILT — branch v3.0-pt-reply, unmerged; live real-model check owed
+  - 71/C6 narrator voices drafted members: RESEARCH — intended rule `NARRATOR_SELF_VOICED` applied, model ignored it; nothing built (freeze); candidates in 71 §C6
+- 71-playtest-fixes-2026-11-29: PARTIAL — branch v3.0-pt-crash, unmerged; unit gates only, GPU rows owed
+  - 71/F1 commit guard (`commitGuard`, Windows default on): BUILT — branch v3.0-pt-crash; commitGuard.test.mjs; live owed
+  - 71/F2 automatic text-server restart after a crash (3 per 10 min): BUILT — branch v3.0-pt-crash; broker.test.mjs; live owed
+  - 71/F3 failed reply is not a turn (blank row removed, player line, Try again): BUILT — branch v3.0-pt-crash; failedReply tests; live owed
+  - 71/F4 start-only discovery lease + background lease deferral (no text eviction by probes/depth): BUILT — branch v3.0-pt-crash; leasePurpose.test.mjs; live owed
+  - 71/F4 media `/discover` intermittent 400 (page side): NOT BUILT — reported only, 71 §Fix 4
+- 71-playtest-fixes-2026-11-29: PARTIAL — branch v3.0-pt-voice, unmerged
+  - 71/C20 narrator reply opening under a member's `Name:` header not cut: RESEARCH — cross-voice pass ran and kept it by plan 42 G1's hard rule (offset-0 header leaves < 40 chars); pinned by a test; nothing built (freeze); candidate in 71 §C20
+  - 71/C19 backdrop moving backgrounds default `off` (still images; owner 2026-11-27, 68 §decisions): BUILT — branch v3.0-pt-voice
+>>>>>>> master
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56
@@ -1327,7 +1346,13 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 59/D2 Sol rating: CPU — PASS recorded only on unmerged v3.0-sol-ratings; merge the record — 43a7eca33
 - v3.0 68/remote gates parity: CPU — Vast gates vs a local run — 68 §Vast
 
-### GPU (local model or rented box) (92)
+### GPU (local model or rented box) (98)
+- v3.0 71/F4 live: discovery wake and backdrop depth during a round never swap text (controller.log has no no-model swap-text): GPU — 71 §Owed runs
+- v3.0 71/F1 owner controller restart with commitGuard + image play session (no bad_alloc, reply wait around images): GPU/OWNER — 71 §Owed runs
+- v3.0 71/F1 controller regression list base + reclaim + member cache + max sets: GPU — 71 §Owed runs
+- v3.0 71/F2 crash recovery on a lane controller (kill, restart, give up after 3): GPU — 71 §Owed runs
+- v3.0 71/F3 failed reply live gate (blank removed, chip, Try again, no boundary, no rollback notice): GPU — 71 §Owed runs
+- v3.0 71/F1 llama-server commit before/during/after a full sleep: GPU — 71 §Owed runs
 - v2.2 05/warden on ≥10 real-play Artemis replies: GPU — "still owed and come from the live gate"; no later record — 05 calibration section
 - v2.2 06/so-live-suite --judge run + miss triage: GPU — "not run: needs the plugin in ST"; no test/goldens/judge/live — 06 §As built
 - v2.2 07/llm pick mode vs Artemis + variant temperature loop risk: GPU — "Still not measured" (variants off by default) — 07 as-built

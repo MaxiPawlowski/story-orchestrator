@@ -30,7 +30,7 @@ export async function discoverAwake(deps: ComfyWakeDeps, signal: AbortSignal): P
 }
 
 export const leaseWake = async (signal: AbortSignal): Promise<{ brokered: boolean; release(): Promise<void> }> => {
-  const held = await leaseOutsideTurns({ acquire: () => reserveGpu({ signal, workflowKey: "comfy-discovery" }),
+  const held = await leaseOutsideTurns({ acquire: () => reserveGpu({ signal, workflowKey: "comfy-discovery", startOnly: true }),
     release: async (lease) => { if (lease.lease) await releaseGpu(lease.lease); }, loud: hostGenerating,
     sleep: () => new Promise((resolve) => setTimeout(resolve, 500)), signal });
   return { brokered: held.brokered, release: async () => {

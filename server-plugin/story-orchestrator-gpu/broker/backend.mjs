@@ -2,7 +2,7 @@ import { spawn as spawnDefault } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { memorySnapshot } from './telemetry.mjs';
-import { withinReserve } from './policy.mjs';
+import { commitGuardOn, withinReserve } from './policy.mjs';
 import { CONTROLLER_DEFAULTS } from './controllerStatus.mjs';
 import { fitCacheMiB, memberCacheOptions } from './memberCache.mjs';
 import { ensureSpillDir } from './cacheSpill.mjs';
@@ -145,6 +145,48 @@ export class NativeBackend {
         return effectiveMiB;
     }
 
+    cacheGrowthMiB() {
+        if (!commitGuardOn(this.config) || !this.child || this.sleeping) return 0;
+        const members = memberCacheOptions(this.config);
+        if (members?.store !== 'ram') return 0;
+        return this.cacheBudget?.effectiveMiB ?? members.budgetMiB;
+    }
+
+    async fitCommit({ snapshot, ramCache, baseMiB, what }) {
+        const reserveMiB = this.config.reserves.ramMiB;
+        const free = (reading) => reading?.host?.commitFreeMiB;
+        const shortOf = (reading, cache) => (Number.isFinite(free(reading)) ? Math.max(0, Math.ceil(baseMiB + cache + reserveMiB - free(reading))) : 0);
+        let reading = snapshot;
+        let shortMiB = shortOf(reading, ramCache);
+        for (const stop of [false, true]) {
+            if (shortMiB <= 0 || !this.reclaimGpu) break;
+            let freed = false;
+            try { freed = await this.reclaimGpu({ shortMiB, commit: true, stop }); } catch (error) { this.lastError = error.message; }
+            if (!freed) continue;
+            this.reclaims += 1;
+            reading = await this.snapshot();
+            shortMiB = shortOf(reading, ramCache);
+        }
+        const floorMiB = 1024;
+        let cache = ramCache;
+        if (shortMiB > 0 && ramCache > floorMiB) {
+            const room = Math.floor((free(reading) - baseMiB - reserveMiB) / 256) * 256;
+            if (room >= floorMiB) {
+                cache = Math.min(ramCache, room);
+                this.cacheBudget = { ...(this.cacheBudget ?? {}), capMiB: this.cacheBudget?.capMiB ?? ramCache, effectiveMiB: cache, commitFit: true, commitFreeMiB: Math.round(free(reading)), at: new Date().toISOString() };
+                this.lastCommitFit = { at: new Date().toISOString(), what, fromMiB: ramCache, toMiB: cache, commitFreeMiB: Math.round(free(reading)) };
+                shortMiB = shortOf(reading, cache);
+            }
+        }
+        if (shortMiB > 0) {
+            this.lastCommitFit = { at: new Date().toISOString(), what, refused: true, shortMiB, commitFreeMiB: Math.round(free(reading)) };
+            const error = new Error(`Not enough memory to ${what}: ${Math.round(free(reading))} MiB of commit free, ${Math.round(baseMiB + cache + reserveMiB)} MiB needed (Windows charges the model's GPU memory to commit too). Close other programs, or the text loads when memory frees up.`);
+            error.commitShort = true;
+            throw error;
+        }
+        return { snapshot: reading, ramCache: cache };
+    }
+
     async load(name = this.config.defaultProfile, options = {}) {
         const fitTarget = Number.isFinite(options.fitTarget) ? Math.ceil(options.fitTarget) : null;
         while (this.loading) await this.loading;
@@ -192,11 +234,16 @@ export class NativeBackend {
         let occupied = false;
         try { await this.fetch(`${this.url}/health`, { signal: AbortSignal.timeout(1000) }); occupied = true; } catch {}
         if (occupied) throw new Error('The backend port is owned by another server; it will not be stopped.');
-        const snapshot = await this.snapshot();
+        let snapshot = await this.snapshot();
         const gpu = snapshot.gpus[0];
         const gpuBudget = gpu.freeMiB - Math.max(this.config.reserves.gpuMiB, fitTarget ?? 0);
         const spillMiB = Math.max(0, profileGpuMiB(this.config, profile) - gpuBudget);
-        const ramCache = this.cacheRamFor(name, profile, snapshot, spillMiB);
+        let ramCache = this.cacheRamFor(name, profile, snapshot, spillMiB);
+        if (commitGuardOn(this.config)) {
+            const fitted = await this.fitCommit({ snapshot, ramCache, baseMiB: (profile.estimatedRamMiB ?? 6000) + spillMiB + Math.max(0, profileGpuMiB(this.config, profile) - spillMiB), what: `load ${name}` });
+            snapshot = fitted.snapshot;
+            ramCache = fitted.ramCache;
+        }
         const ramRequired = (profile.estimatedRamMiB ?? 6000) + spillMiB + ramCache;
         if (gpuBudget < 2048 || snapshot.host.availableMiB < ramRequired + this.config.reserves.ramMiB || snapshot.host.commitFreeMiB < ramRequired + this.config.reserves.ramMiB) {
             throw new Error('Not enough free GPU/physical RAM for this profile while preserving desktop headroom.');
@@ -219,7 +266,10 @@ export class NativeBackend {
             void log.close();
             if (this.child !== child) return;
             this.child = null; this.profile = null; this.sleeping = null;
-            if (this.stopping !== child && this.loading === null) this.crashed = { code: code ?? null, at: new Date().toISOString() };
+            if (this.stopping !== child && this.loading === null) {
+                this.crashed = { code: code ?? null, at: new Date().toISOString() };
+                this.onCrash?.(this.crashed);
+            }
         });
         const deadline = Date.now() + 240000;
         const admissionWindowMs = this.config.admissionWindowMs ?? 30000;
@@ -344,6 +394,7 @@ export class NativeBackend {
         }
         const gpuBudget = snapshot.gpus[0].freeMiB - this.config.reserves.gpuMiB;
         const ramRequired = (profile.estimatedRamMiB ?? 6000) + Math.max(0, profileGpuMiB(this.config, profile) - gpuBudget);
+        if (commitGuardOn(this.config)) await this.fitCommit({ snapshot, ramCache: 0, baseMiB: Math.min(profileGpuMiB(this.config, profile), Math.max(0, gpuBudget)), what: 'wake the sleeping text server' });
         if (gpuBudget < 2048 || snapshot.host.availableMiB < ramRequired + this.config.reserves.ramMiB) {
             throw new Error('Not enough free GPU/physical RAM to wake the sleeping text server while preserving desktop headroom.');
         }
@@ -519,5 +570,5 @@ export class NativeBackend {
     }
 
     status() { return { profile: this.profile, desiredProfile: this.desiredProfile, fitTargetMiB: this.fitTarget, fitCorrectionMiB: this.fitCorrections.get(this.profile) ?? 0,
-        lastFitCorrection: this.lastFitCorrection, gpuReclaims: this.reclaims, speculative: speculativeTag(this.config), slots: slots(this.config) ? { ...slots(this.config), held: Object.fromEntries(this.slotTokens), requests: { ...this.slotStats.requests }, erased: this.slotStats.erased, waited: this.slotStats.waited, chatErasedBySide: this.slotStats.chatErasedBySide, busy: [...this.slotBusy] } : null, cacheRamMiB: memberCacheOptions(this.config)?.store === 'ram' ? this.cacheBudget?.effectiveMiB ?? memberCacheOptions(this.config).budgetMiB : this.config.cacheRamMiB ?? 512, cacheBudget: this.cacheBudget, cacheSpill: this.cacheSpill, textRamMiB: Object.fromEntries(this.textRamMiB), pid: this.sleeping ? null : this.child?.pid ?? null, sleeping: this.sleeping ? { profile: this.sleeping.profile, pid: this.child?.pid ?? null, since: new Date(this.sleeping.at).toISOString(), light: this.sleeping.light === true, freedMiB: this.sleeping.freedMiB ?? null } : null, sleepStats: { ...this.sleepStats }, loading: Boolean(this.loading), loadMs: this.loadMs, loads: this.loads, lastError: this.lastError, crashed: this.crashed, servedContext: this.servedContext() }; }
+        lastFitCorrection: this.lastFitCorrection, gpuReclaims: this.reclaims, speculative: speculativeTag(this.config), slots: slots(this.config) ? { ...slots(this.config), held: Object.fromEntries(this.slotTokens), requests: { ...this.slotStats.requests }, erased: this.slotStats.erased, waited: this.slotStats.waited, chatErasedBySide: this.slotStats.chatErasedBySide, busy: [...this.slotBusy] } : null, cacheRamMiB: memberCacheOptions(this.config)?.store === 'ram' ? this.cacheBudget?.effectiveMiB ?? memberCacheOptions(this.config).budgetMiB : this.config.cacheRamMiB ?? 512, cacheBudget: this.cacheBudget, lastCommitFit: this.lastCommitFit ?? null, cacheSpill: this.cacheSpill, textRamMiB: Object.fromEntries(this.textRamMiB), pid: this.sleeping ? null : this.child?.pid ?? null, sleeping: this.sleeping ? { profile: this.sleeping.profile, pid: this.child?.pid ?? null, since: new Date(this.sleeping.at).toISOString(), light: this.sleeping.light === true, freedMiB: this.sleeping.freedMiB ?? null } : null, sleepStats: { ...this.sleepStats }, loading: Boolean(this.loading), loadMs: this.loadMs, loads: this.loads, lastError: this.lastError, crashed: this.crashed, servedContext: this.servedContext() }; }
 }

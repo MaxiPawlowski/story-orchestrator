@@ -45,6 +45,11 @@ Product and host traps, each with the symptom that identifies it and where the g
 - **Never await model/network work in a `MESSAGE_SENT` handler**: ST awaits the emit before `addOneMessage`, delaying the player's own line. Start it there, await in the generate interceptor (`runtime/loreSelectTiming.ts`).
 - **Inline reasoning is stripped centrally** by `stripReasoningBlocks` (`extraction/parse.ts`, applied in `extraction/reply.ts` `replyVia` and `harnessReply.ts`), because ST's Connection Manager reads only out-of-band reasoning. Only leading blocks, nested by depth; unterminated = `""`; orphan `</think>` strips before it; Gemma `<channel|>` has no orphan rule (stray per-line tokens, golden `extractor15`). `stripChannelNoise` runs the same block strip plus channel-token cleanup.
 - **RunPod** (not used for the rest of Oct 2026; local 3090): the HTTPS proxy reaches llama-server only with `--host 0.0.0.0` in `LLM_EXTRA_ARGS` (a loopback bind gives 502). Otherwise read `get-pod` `ssh.direct` (only while RUNNING; port reassigned on every start/restart) and `ssh -i ~/.ssh/id_ed25519_runpod -N -L 18080:127.0.0.1:8080 -p <port> root@<ip>`; profiles point at `http://127.0.0.1:18080`, then re-select the profile. `pod-action restart` renews `MAX_UPTIME_HOURS`. An EXITED pod can hold its host GPU (`400 not enough free GPUs`); a new pod with the same volume in the same DC starts. Repointing a profile is install-wide: record and restore the old `api-url`.
+- **Windows charges GPU memory to commit** (2026-11-29 playtest crash, plan v3.0 71): llama-server held 19.7 GB private
+  commit for 2.7 GB working set, system commit 45.4 of 50.9 GB with 14.5 GB RAM free, pagefile use 27 MiB. A llama-server
+  `got exception: bad allocation` (then `GGML_ASSERT(batch.slot_batched ...)`, exit 0xC0000409) is commit exhaustion, not
+  physical RAM. Read commit (`Win32_PerfFormattedData_PerfOS_Memory` CommitLimit/CommittedBytes) before blaming RAM; the
+  controller's `commitGuard` counts GPU memory in commit admission.
 - **A fixed timeout around a real generation is a hardware assumption**: suspect harness timeouts first when the backend moves.
 
 ## SillyTavern host

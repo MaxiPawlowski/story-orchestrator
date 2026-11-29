@@ -51,7 +51,7 @@ async function produce(source: string, key: string, signal: AbortSignal): Promis
   const png = await uploadPng(source, signal);
   await waitForTextPriority({ status: gpuBrokerStatus, loud: hostGenerating, current: () => true, signal, now: Date.now, sleep: () => abortableSleep(1_000, signal) });
   const lease = await leaseOutsideTurns({
-    acquire: () => reserveGpu({ workflowKey: `backdrop-depth-${DEPTH_MODEL.id}`, width: png.width, height: png.height, signal, foreground: false }),
+    acquire: () => reserveGpu({ workflowKey: `backdrop-depth-${DEPTH_MODEL.id}`, width: png.width, height: png.height, signal, foreground: false, background: true }),
     release: async (held) => { await releaseGpu(held.lease); }, loud: hostGenerating, sleep: () => abortableSleep(1_000, signal), signal,
   });
   const heartbeat = setInterval(() => { void renewGpu(lease.lease); }, 60_000);

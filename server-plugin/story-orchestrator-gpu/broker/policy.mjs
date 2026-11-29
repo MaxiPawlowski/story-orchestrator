@@ -5,17 +5,25 @@ export function admission(snapshot, requirements, reserves) {
     if (!gpu || [...needs, ...readings].some((value) => !Number.isFinite(value) || value < 0)) return { allowed: false, reason: 'Memory requirements or telemetry are unavailable.' };
     if (gpu.freeMiB < requirements.gpuMiB + reserves.gpuMiB) return { allowed: false, reason: 'Insufficient GPU headroom.', gpu };
     if (snapshot.host.availableMiB < requirements.ramMiB + reserves.ramMiB) return { allowed: false, reason: 'Insufficient physical RAM headroom.', gpu };
-    if (snapshot.host.commitFreeMiB < requirements.ramMiB + reserves.ramMiB) return { allowed: false, reason: 'Insufficient commit headroom.', gpu };
+    if (snapshot.host.commitFreeMiB < (Number.isFinite(requirements.commitMiB) ? requirements.commitMiB : requirements.ramMiB) + reserves.ramMiB) return { allowed: false, reason: 'Insufficient commit headroom.', gpu };
     return { allowed: true, gpu };
 }
 
-export function residencyChoice({ snapshot, needGpuMiB, needRamMiB, reserves, textResident }) {
+export const commitGuardOn = (config) => config?.commitGuard === true;
+
+export function commitNeedMiB(config, { gpuMiB = 0, ramMiB = 0, growthMiB = 0 } = {}) {
+    if (!commitGuardOn(config)) return ramMiB;
+    return ramMiB + Math.max(0, gpuMiB) + Math.max(0, growthMiB);
+}
+
+export function residencyChoice({ snapshot, needGpuMiB, needRamMiB, needCommitMiB = needRamMiB, reserves, textResident }) {
     const gpu = snapshot?.gpus?.[0];
     const readings = { gpuFreeMiB: gpu?.freeMiB ?? null, ramAvailableMiB: snapshot?.host?.availableMiB ?? null, commitFreeMiB: snapshot?.host?.commitFreeMiB ?? null };
     const short = (have, need, reserve) => (Number.isFinite(have) ? Math.max(0, Math.ceil(need + reserve - have)) : null);
-    const shortBy = { gpuMiB: short(readings.gpuFreeMiB, needGpuMiB, reserves?.gpuMiB ?? 0), ramMiB: short(Math.min(readings.ramAvailableMiB ?? NaN, readings.commitFreeMiB ?? NaN), needRamMiB, reserves?.ramMiB ?? 0) };
+    const worst = (a, b) => (a === null || b === null ? null : Math.max(a, b));
+    const shortBy = { gpuMiB: short(readings.gpuFreeMiB, needGpuMiB, reserves?.gpuMiB ?? 0), ramMiB: worst(short(readings.ramAvailableMiB ?? NaN, needRamMiB, reserves?.ramMiB ?? 0), short(readings.commitFreeMiB ?? NaN, needCommitMiB, reserves?.ramMiB ?? 0)) };
     if (!gpu || !snapshot?.host || !reserves) return { keep: false, reason: 'Memory telemetry is unavailable; text is not kept beside an image without a reading.', readings, shortBy };
-    const fit = admission(snapshot, { gpuMiB: needGpuMiB, ramMiB: needRamMiB }, reserves);
+    const fit = admission(snapshot, { gpuMiB: needGpuMiB, ramMiB: needRamMiB, commitMiB: needCommitMiB }, reserves);
     if (fit.allowed) return { keep: true, reason: textResident ? 'Kept text: the image fits beside the loaded text model with both reserves held.' : 'No text model is loaded; the image fits with both reserves held.', readings, shortBy };
     return { keep: false, reason: textResident ? `Text must unload: ${fit.reason}` : fit.reason, readings, shortBy };
 }

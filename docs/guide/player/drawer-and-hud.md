@@ -40,7 +40,9 @@ The bar can also show:
 | `check setup (N)` | Something weakens the story but it still plays. Click it to open the list on **This chat → Play**. |
 | `You went back: continue from here?` | This chat is a branch; click to pick the story up here (see [Branches](playing.md#branches)). |
 | `Setting up the story… N of M cast` | The story is saving the cast for this scene in one group update. |
-| `Drawing the scene…` / `Preparing a character…` | An illustration or character image is being made; a placeholder above the box where you type shows its progress. |
+| `Drawing the scene…` / `Preparing a character…` | An illustration or character image is being made. |
+| `Waiting for the image server…` | A picture waits for ComfyUI to start or for the GPU to be free. |
+| `Pictures are unavailable: …` | The image server could not be reached or did not answer in time, so this picture was skipped. The line goes away after a few seconds. |
 | `Still working · Ns` | A model call has taken more than ten seconds. The time keeps counting until it finishes. |
 
 Slow buttons (Restart, Update to the latest, Import, Ask, creating a card) stay busy until their work is done.

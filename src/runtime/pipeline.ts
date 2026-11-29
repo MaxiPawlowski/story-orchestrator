@@ -1,12 +1,16 @@
 import type { ExtractionHealth } from "@extraction/index";
 import type { BusyJob } from "./busy";
+import { failedReplyStatus } from "./failedReplyState";
 
 export const busyText = (jobs: readonly BusyJob[], now = Date.now()): string | null => {
   const setup = jobs.find((job) => job.kind === "setup");
   if (setup) return `Setting up the story… ${setup.completed ?? 0} of ${setup.total ?? 0} cast`;
-  if (jobs.some((job) => job.kind === "image")) return "Drawing the scene…";
+  const images = jobs.filter((job) => job.kind === "image");
+  if (images.length) return images.some((job) => !job.waiting) ? "Drawing the scene…" : "Waiting for the image server…";
   if (jobs.some((job) => job.kind === "sprite")) return "Preparing a character…";
-  const oldest = jobs.reduce<BusyJob | null>((found, job) => !found || job.startedAt < found.startedAt ? job : found, null);
+  const notice = jobs.find((job) => job.kind === "notice" && job.note);
+  if (notice?.note) return notice.note;
+  const oldest = jobs.reduce<BusyJob | null>((found, job) => job.kind === "notice" || (found && found.startedAt <= job.startedAt) ? found : job, null);
   return oldest && now - oldest.startedAt >= 10000 ? `Still working · ${Math.floor((now - oldest.startedAt) / 1000)}s` : null;
 };
 import { ROLLBACK_REREAD_PREFIX } from "@extraction/rereadReason";
@@ -49,7 +53,11 @@ export interface PipelineStatus {
   nextAction: PipelineNextAction | null;
   retryable?: true;
   waitingOn?: PipelineWaitingOn;
+  chip?: string;
 }
+
+export const withFailedReply = (status: PipelineStatus, failed: PipelineStatus | null = failedReplyStatus()): PipelineStatus =>
+  (!failed || status.state === "complete" ? status : failed);
 
 export const HUD_COPY = {
   open: "Open the story card",
@@ -138,7 +146,7 @@ export function derivePipelineStatus(
 ): PipelineStatus {
   if (lostCheckpointId) return lostPlace(lostCheckpointId);
   const status = baseStatus(extraction, expansion, health, ended, active, now);
-  return health?.kind === "transport" && health.fallback && !status.detail ? { ...status, detail: failoverDetail(health.fallback) } : status;
+  return withFailedReply(health?.kind === "transport" && health.fallback && !status.detail ? { ...status, detail: failoverDetail(health.fallback) } : status);
 }
 
 const readStalled = (since: number, now: number): PipelineStatus =>

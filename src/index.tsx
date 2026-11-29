@@ -13,6 +13,7 @@ import { readLastPage } from "@runtime/lastPage";
 import { setInspectTarget } from "./components/drawer/inspectTarget";
 import { revealSetting } from "@runtime/settingReveal";
 import { storyPageFor } from "@runtime/drawerTab";
+import { retryPipeline } from "@runtime/failedReplyState";
 import type { WidgetDrawerTab } from "@engine/index";
 import { inlinePresence } from "@runtime/presence";
 import { createPresenceUi, openChatPanel, openPlay, openSheet, setPanel, toggleSheet, useSheet } from "./presenceUi";
@@ -406,7 +407,7 @@ const HudMount = () => {
   const card = {
     tabs: sheetTabs(snapshot),
     openTab: (tab: SheetTab) => openSheet(tab),
-    onRetry: () => manager.retryExtraction(),
+    onRetry: () => { void retryPipeline(() => manager.retryExtraction()); },
     setLevel: (level: InlineLevel) => manager.setInlineSettings({ level }),
     skip: () => { void manager.skipAhead(); },
   };

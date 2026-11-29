@@ -1,5 +1,6 @@
 export const LEASE_BUSY = /already owns the local GPU/;
 export const LEASE_RAM_SHORT = /Host RAM is short/;
+export const LEASE_TEXT_BUSY = /waits for the text model to go idle/;
 export const LEASE_PATIENCE_MS = 15 * 60_000;
 export const RAM_SHORT_STEP_MS = 20_000;
 
@@ -17,7 +18,7 @@ export async function waitWhileBusy<T>(attempt: () => Promise<T>, wait: BusyWait
     }
     try { return await attempt(); }
     catch (error) {
-      const ramShort = error instanceof Error && LEASE_RAM_SHORT.test(error.message);
+      const ramShort = error instanceof Error && (LEASE_RAM_SHORT.test(error.message) || LEASE_TEXT_BUSY.test(error.message));
       if (!(error instanceof Error) || !(ramShort || LEASE_BUSY.test(error.message)) || wait.now() >= deadline) throw error;
       wait.signal?.throwIfAborted();
       await wait.sleep(ramShort ? RAM_SHORT_STEP_MS : wait.stepMs ?? 1500, wait.signal);

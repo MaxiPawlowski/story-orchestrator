@@ -126,7 +126,7 @@ describe("v3.0 45 A: backdrop controller", () => {
 
   it("swaps the base to a video loop when an asset provider has one and loops are on", async () => {
     const off = registerAssetProvider({ id: "test-loop", lookup: (base) => ({ loopUrl: `loops/${base.key}.webm` }) });
-    const run = setup();
+    const run = setup({ settings: { loops: "full" } });
     run.controller.start();
     await flush(); await flush();
     expect(run.calls.bases.map((base) => base.kind)).toEqual(["image", "video"]);
@@ -151,11 +151,11 @@ describe("v3.0 45 A: backdrop controller", () => {
     const off = registerLayer("test-cinemagraph", () => ({ kind: "test-cinemagraph", order: 5, draw: () => undefined, dispose: () => undefined }),
       { gate: "loops", auto: () => ({ id: "test-cinemagraph", kind: "test-cinemagraph", params: {} }) });
     const story = (loop: boolean | undefined) => ({ checkpointById: { start: { effects: { backdrop: loop === undefined ? {} : { loop } } } } }) as unknown as NormalizedStory;
-    const on = setup({ story: story(undefined) });
+    const on = setup({ story: story(undefined), settings: { loops: "full" } });
     on.controller.start();
     await flush();
     expect(on.calls.layers.at(-1)).toContain("test-cinemagraph");
-    const still = setup({ story: story(false) });
+    const still = setup({ story: story(false), settings: { loops: "full" } });
     still.controller.start();
     await flush();
     expect(still.calls.layers.at(-1) ?? []).not.toContain("test-cinemagraph");

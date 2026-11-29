@@ -147,7 +147,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Playing | Animated backdrop | The scene's background moves behind the chat: weather, light and a slow drift that follow the story. |  |
 | Playing | Backdrop weather and light | Rain, snow, embers, dust, fireflies, fog, flicker and shimmer over the background. |  |
 | Playing | Backdrop depth | Near and far parts of the background move apart slightly as it drifts. | Experimental |
-| Playing | Backdrop video loops | Short seamless video loops of the story's key places replace the still when ready. | Experimental |
+| Playing | Backdrop video loops | Short seamless video loops of the story's key places replace the still when ready. | Off by default |
 | Playing | Thinking pill | SillyTavern's "Thought for …" bar becomes a small pill at the top left of the reply. |  |
 | Playing | Story marks in the lists | Groups and chats that play a story carry a small icon in SillyTavern's lists. |  |
 | Playing | Story card | Hover a group's story icon to see the story, its chapter and when you last played. |  |

@@ -11,7 +11,6 @@ import { IconButton } from "@components/ui/IconButton";
 import type { HudCardActions } from "./HudCard";
 
 const HudCard = lazyRetry(() => import("./HudCard"));
-const MediaPending = lazyRetry(() => import("../MediaPending"));
 
 export interface HudSheetControl {
   open: boolean;
@@ -58,7 +57,7 @@ export const HudStrip = ({ snapshot, onOpenStory, onOpenSettings, card, sheet }:
   const pending = playerPendingCount(snapshot.pendingDeltas);
   const working = busyText(snapshot.busy ?? []);
   const pipeline = snapshot.pipeline;
-  const chip = working ?? (pipeline.state === "not-configured" && !snapshot.lastRollback ? null : hudChipLabel(pipeline.state, Boolean(snapshot.lastRollback), pipeline.waitingOn));
+  const chip = working ?? pipeline.chip ?? (pipeline.state === "not-configured" && !snapshot.lastRollback ? null : hudChipLabel(pipeline.state, Boolean(snapshot.lastRollback), pipeline.waitingOn));
   const alert = chip ? null : hudSetupAlert(snapshot);
   const counts = hudSetupCounts(snapshot);
   const sheetAvailable = Boolean(sheet && card?.tabs.length);
@@ -69,7 +68,6 @@ export const HudStrip = ({ snapshot, onOpenStory, onOpenSettings, card, sheet }:
   };
   return (
     <>
-      {snapshot.busy?.some((job) => job.kind === "image" || job.kind === "sprite") && <Lazy fallback={null}><MediaPending jobs={snapshot.busy} /></Lazy>}
       {card && open && (
         <Lazy fallback={null}>
           <HudCard snapshot={snapshot} {...card} onOpenSettings={card.onOpenSettings ?? onOpenSettings} onMore={onOpenStory} onClose={close} />

@@ -1,4 +1,4 @@
-import { BusyWork } from "./busy";
+import { BusyWork, NOTICE_MS } from "./busy";
 import { busyText } from "./pipeline";
 
 describe("busy work lifecycle", () => {
@@ -23,5 +23,35 @@ describe("busy work lifecycle", () => {
     jest.advanceTimersByTime(2000);
     expect(notify).toHaveBeenCalledTimes(settled);
     expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it("says when a picture waits on the image server, and leaves one notice that expires", () => {
+    const work = new BusyWork();
+    const image = work.begin("image", "a");
+    expect(busyText(work.view("a"))).toBe("Drawing the scene…");
+    image.waiting(true);
+    expect(busyText(work.view("a"))).toBe("Waiting for the image server…");
+    image.waiting(false);
+    expect(busyText(work.view("a"))).toBe("Drawing the scene…");
+    image.end("Pictures are unavailable: the image server is not running.");
+    expect(work.view("a").map((job) => job.kind)).toEqual(["notice"]);
+    expect(busyText(work.view("a"))).toBe("Pictures are unavailable: the image server is not running.");
+    const model = work.begin("model", "a");
+    jest.advanceTimersByTime(11000);
+    expect(busyText(work.view("a"))).toBe("Pictures are unavailable: the image server is not running.");
+    model.end();
+    jest.advanceTimersByTime(NOTICE_MS);
+    expect(work.view("a")).toEqual([]);
+    expect(busyText(work.view("a"))).toBeNull();
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it("drops the old notice when the next picture starts", () => {
+    const work = new BusyWork();
+    work.begin("image", "a").end("Pictures are unavailable: the image server is not running.");
+    const next = work.begin("image", "a");
+    expect(work.view("a").map((job) => job.kind)).toEqual(["image"]);
+    next.end();
+    expect(work.view("a")).toEqual([]);
   });
 });

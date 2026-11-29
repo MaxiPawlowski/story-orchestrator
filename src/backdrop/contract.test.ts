@@ -85,7 +85,8 @@ describe("v3.0 45 contract: settings and host still", () => {
     expect(sanitizeBackdropSettings({ effects: false, intensity: 7 })).toMatchObject({ enabled: true, effects: false, intensity: 1 });
     expect(sanitizeBackdropSettings({ intensity: "x" }).intensity).toBe(0.5);
     expect(sanitizeBackdropSettings({ loops: "lite" }).loops).toBe("lite");
-    expect(sanitizeBackdropSettings({ loops: true }).loops).toBe("full");
+    expect(sanitizeBackdropSettings({ loops: true }).loops).toBe("off");
+    expect(defaultBackdropSettings().loops).toBe("off");
   });
 
   it("reads the still's url and key from #bg1's background-image", () => {

@@ -237,21 +237,52 @@ test('images: false loads text with no ComfyUI call and refuses image leases', a
     await arbiter.stop();
 });
 
-test('a crashed supervised text server reads degraded, fails text with a reason and lets images through', async () => {
+test('a crashed supervised text server restarts on its own a bounded number of times, then fails text with a reason and lets images through', async () => {
+    const procs = fakeProcesses();
+    const { fetchImpl } = fakeFetch({ procs });
+    const config = validateConfig(await superviseConfig({ reserves: { gpuMiB: 1024, ramMiB: 2048 } })).arbiter;
+    Object.assign(config, { crashRestarts: 2, crashRestartBackoffMs: 1, crashRestartMaxBackoffMs: 5 });
+    const lines = [];
+    const arbiter = createArbiter(config, { spawn: procs.spawn, killTree: procs.killTree, fetch: fetchImpl,
+        memorySnapshot: async () => reading(), fastTelemetry: null, timers: false, log: (line) => lines.push(line) });
+    await arbiter.start();
+    await arbiter.control('load', {});
+    const crash = (code) => { const child = procs.spawned.at(-1); child.exitCode = code; child.emit('exit', code); };
+    crash(3221226505);
+    assert.equal((await arbiter.status()).state, 'degraded');
+    assert.equal(await arbiter.text(async () => 'first'), 'first');
+    assert.equal(arbiter.crashed(), null);
+    assert.deepEqual([arbiter.crashRecovery().attempts, arbiter.crashRecovery().restartsInWindow], [1, 1]);
+    await arbiter.backend.load(config.defaultProfile);
+    crash(139);
+    assert.equal(await arbiter.text(async () => 'second'), 'second');
+    await arbiter.backend.load(config.defaultProfile);
+    crash(139);
+    await assert.rejects(arbiter.text(async () => 'never'), /exited \(code 139\) and was not restarted automatically \(2 restarts/);
+    assert.equal((await arbiter.status()).state, 'degraded');
+    assert.equal(arbiter.crashRecovery().gaveUp, true);
+    assert.ok(lines.some((line) => line.includes('automatic restart 1 of 2')), lines.join('\n'));
+    assert.ok(lines.some((line) => line.includes('not restarted again')), lines.join('\n'));
+    const lease = await arbiter.reserve({});
+    assert.deepEqual([lease.lease, lease.brokered], [null, false]);
+    await arbiter.control('automatic', {});
+    assert.notEqual((await arbiter.status()).state, 'degraded');
+    assert.equal(arbiter.crashRecovery().restartsInWindow, 0);
+    await arbiter.stop();
+});
+
+test('a start-only lease (ComfyUI discovery) starts ComfyUI without a lease and never unloads loaded text', async () => {
     const procs = fakeProcesses();
     const { fetchImpl } = fakeFetch({ procs });
     const arbiter = createArbiter(validateConfig(await superviseConfig({ reserves: { gpuMiB: 1024, ramMiB: 2048 } })).arbiter, { spawn: procs.spawn, killTree: procs.killTree, fetch: fetchImpl,
         memorySnapshot: async () => reading(), fastTelemetry: null, timers: false });
     await arbiter.start();
     await arbiter.control('load', {});
-    const child = procs.spawned.at(-1);
-    child.exitCode = 139; child.emit('exit', 139);
-    assert.equal((await arbiter.status()).state, 'degraded');
-    await assert.rejects(arbiter.text(async () => 'never'), /exited \(code 139\)/);
-    const lease = await arbiter.reserve({});
-    assert.deepEqual([lease.lease, lease.brokered], [null, false]);
-    await arbiter.control('automatic', {});
-    assert.notEqual((await arbiter.status()).state, 'degraded');
+    const pid = arbiter.backend.status().pid;
+    const answer = await arbiter.reserve({ workflowKey: 'comfy-discovery', startOnly: true });
+    assert.deepEqual([answer.lease, answer.brokered, answer.started], [null, false, true]);
+    assert.equal(arbiter.backend.status().pid, pid);
+    assert.equal(arbiter.scheduler.lease, null);
     await arbiter.stop();
 });
 

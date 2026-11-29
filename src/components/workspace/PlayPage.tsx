@@ -11,6 +11,7 @@ import { sheetTabs, type SheetTab, type SheetTabEntry } from "@runtime/storyShee
 import { chatPanelsShown } from "@runtime/chatPanels";
 import { livingSaveShown } from "@runtime/surfaceShown";
 import { playEmptyState } from "@runtime/noGroup";
+import { retryPipeline } from "@runtime/failedReplyState";
 import { requestBriefing } from "@runtime/briefingRequest";
 import { PLAY_COPY } from "@features/playCopy";
 import { PRESENCE_TEXT } from "@features/presenceCopy";
@@ -127,7 +128,7 @@ export default function PlayPage({ snapshot, manager, settingsHost, drawerProps,
       {snapshot.chatIdentity?.kind === "branch" && onContinueBranch && <BranchNotice identity={snapshot.chatIdentity} onContinue={onContinueBranch} />}
       {snapshot.ready && (
         <PlayerOverview snapshot={snapshot} onOpenSettings={drawerProps.onOpenSettings} onReread={() => void manager.runExtractionNow(undefined, "recovery")}
-          onRetry={() => void manager.retryExtraction()} onRestart={() => setConfirming(true)} setupCovers={findings.blocks.length > 0}>
+          onRetry={() => void retryPipeline(() => manager.retryExtraction())} onRestart={() => setConfirming(true)} setupCovers={findings.blocks.length > 0}>
           {imageQuick}
         </PlayerOverview>
       )}
