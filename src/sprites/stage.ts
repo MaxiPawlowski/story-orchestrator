@@ -48,7 +48,7 @@ export class SpriteStage {
   readonly expressionCalls = new ExpressionCallRing();
   readonly motionFeed = new MotionFeed();
   private actors: Actor[] = [];
-  private speaking: string | null = null; private standing: string | null = null; private recent = new Set<string>();
+  private speaking: string | null = null; private standing: string | null = null; private faced = new Set<string>();
   private talker: string | null = null;
   private stream: Stream | null = null;
   private listeners = new Set<() => void>();
@@ -103,8 +103,9 @@ export class SpriteStage {
     const vn = spriteVnMode() && !narrow;
     const ready = this.ready();
     const direction = this.direction();
+    const recent = recentSpeakers(spriteChatLength(), spriteMessage, readsOf, NARRATION, this.actors, this.faced);
     const actors = this.actors
-      .filter((actor) => standsOnStage({ keys: actor.keys, muted: actor.muted, ...cue(actor.name, this.speaking, this.standing, this.recent) }, direction))
+      .filter((actor) => standsOnStage({ keys: actor.keys, muted: actor.muted, ...cue(actor.name, this.speaking, this.standing, recent) }, direction))
       .map((actor) => ({ name: actor.name, avatar: actor.avatar, label: actor.label, path: actor.path, set: actor.set,
         pose: actor.pose, framing: memberDirection(direction, actor.keys).framing,
         frames: actor.frames.get(actor.set)?.get(actor.label), spotlight: isSpotlit(direction, actor.keys),
@@ -378,7 +379,7 @@ export class SpriteStage {
   private chooseBody(actor: Actor): boolean { return this.poseController().choose(actor); }
 
   private apply(read: ExpressionRead | StoredRead | { who: string; face: string }, speaker: string): void {
-    const who = read.who === NARRATION ? speaker : read.who;
+    const who = read.who === NARRATION ? speaker : read.who; this.faced.add(who);
     const actor = this.actor(who);
     if (actor && "poseScope" in read && read.poseScope) {
       actor.poseReads = [...(actor.poseReads ?? []), read];
@@ -399,7 +400,7 @@ export class SpriteStage {
     this.stopPlayback();
     if (!this.stream || this.stream.final) this.talker = null;
     const direction = this.direction();
-    for (const actor of this.actors) actor.poseReads = [];
+    for (const actor of this.actors) actor.poseReads = []; this.faced.clear();
     for (let id = 0; id < spriteChatLength(); id += 1) {
       const message = spriteMessage(id);
       if (!message || message.isUser || message.isSystem) continue;
@@ -411,7 +412,6 @@ export class SpriteStage {
     this.chooseSets();
     for (const actor of this.actors) this.setFace(actor.name, this.directedFace(actor, direction));
     const seen = new Set<string>(); this.standing = null;
-    this.recent = recentSpeakers(spriteChatLength(), spriteMessage, readsOf, NARRATION, this.actors.map((a) => a.name));
     for (let id = spriteChatLength() - 1; id >= 0 && seen.size < this.actors.length; id -= 1) {
       const message = spriteMessage(id);
       if (!message || message.isUser || message.isSystem) continue;
