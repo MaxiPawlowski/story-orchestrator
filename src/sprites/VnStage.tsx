@@ -226,14 +226,15 @@ export function VnStage({ stage }: { stage: SpriteStage }) {
   const closeActors = view.actors.filter((actor) => (actor.framing ?? view.framing) === "close");
   const headActor = closeActors.find((actor) => actor.spotlight) ?? closeActors.find((actor) => actor.name === view.speaking) ?? closeActors[0];
   const focusName = view.actors.find((actor) => actor.name === view.speaking)?.name ?? view.actors.find((actor) => actor.spotlight)?.name ?? null;
-  const banded = band.left || band.right ? { left: `${band.left}px`, right: `${band.right}px` } : {};
+  const banded: React.CSSProperties = band.left || band.right ? { left: `${band.left}px`, right: `${band.right}px` } : {};
   return (
     <div id="so-vn-stage" aria-hidden="true" data-framing={view.framing} data-placement={view.placement} data-motion={view.motion.mode}
       data-blur={settings.focus && view.motion.blurOthers && view.actors.length > 1 ? "true" : undefined} data-motion-kit={kit ? "ready" : undefined}
       style={{ "--so-move-ms": `${view.motion.moveMs}ms`, ...banded } as React.CSSProperties}>
       {view.motion.mode !== "off" && <Lazy quiet><StageEffects stage={stage} motion={view.motion} /></Lazy>}
       {placed.map(({ actor, index, left, width, phase }) => (
-        <Sprite key={actor.avatar} actor={actor} index={index} left={left} width={actor.name === focusName ? crowdFocusWidth(width, view.actors.length) : width} phase={phase} motion={view.motion} kit={motionDeps} speaking={view.speaking === actor.name}
+        <Sprite key={actor.avatar} actor={actor} index={index} left={left} phase={phase}
+          width={actor.name === focusName ? crowdFocusWidth(width, view.actors.length) : width} motion={view.motion} kit={motionDeps} speaking={view.speaking === actor.name}
           talking={view.talker === actor.name} budget={budget} stage={stage}
           liveHead={settings.liveHead && (actor.framing ?? view.framing) === "close" && actor === headActor}
           framing={actor.framing ?? (view.framing === "close" && view.actors.length > 1 && actor !== headActor ? "thigh" : view.framing)} share={share}
