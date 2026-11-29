@@ -1030,3 +1030,6 @@ Owner playtest chat 2026-11-29 (private evidence; counts and message numbers onl
 - Gate record (2026-11-29 Claude): `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-pt-c42 --remote-only -- --skip=test:debug,test:plugin`
   - run 20261129T195301-r3hddj on 5400347f2: RED at lint (max-len 251 on the new journal line) and test (S2 coordinator 561 > 560,
     S5 long line, 3 fixtures with 2-3 word short-term replies now `too-short`); fixed in the next commit.
+  - run 20261129T195938-sdozsv on 455e3aa90: RED at test only (`errorCopy.guard`: the moved `refusedNote` template interpolated a
+    parameter named `reason`, which the E2 scanner reads as an error name); renamed to `refusal` in the next commit. build,
+    typecheck, typecheck:test, lint, test:replay, test:release, debug:typecheck green.
