@@ -6,6 +6,7 @@ import { EffectsApplier, type EffectApplierDeps } from "./effectsApplier";
 import { readEffectTarget, restoreCastFlags, restoreEffectTarget } from "./effectHost";
 import { speakerNames } from "./roster";
 import type { RunOwnership } from "./runToken";
+import { traceMethods } from "./tracedWork";
 
 export type { EffectsApplier };
 
@@ -25,7 +26,9 @@ export interface EffectsApplierHost extends Pick<EffectApplierDeps, "persist" | 
   view: EffectsApplierView;
 }
 
-export const hostEffectsApplier = (ownership: RunOwnership, { view, ...deps }: EffectsApplierHost): EffectsApplier => new EffectsApplier(ownership, {
+const TRACED_EFFECTS = ["applyCheckpoint", "applyEarnedEffects", "fireActiveReplies", "fireNpcReplies", "restoreFor", "releaseWorldInfo"] as const;
+
+export const hostEffectsApplier = (ownership: RunOwnership, { view, ...deps }: EffectsApplierHost): EffectsApplier => traceMethods(new EffectsApplier(ownership, {
   reads: { read: readEffectTarget }, restore: restoreEffectTarget, restoreCast: restoreCastFlags, ...deps,
   speakerNames: (name) => speakerNames(view.getStory(), name),
   activeCheckpointId: () => view.getEngineState()?.activeCheckpointId ?? null,
@@ -35,4 +38,4 @@ export const hostEffectsApplier = (ownership: RunOwnership, { view, ...deps }: E
     return { entryStart: state?.checkpointStartedMessageId ?? -1, send: latestSend(speechRows(chatRows())), playerTurns: playerTurnIds(chatRows()), entry: entryKey(state) };
   },
   awaitsPlayer: () => lastReplyAsksPlayer(view.getStory()?.roster ?? [], view.getActiveTalkControl(), getContext().chat ?? [], String(getContext().name1 ?? "")),
-});
+}), "effect", TRACED_EFFECTS);

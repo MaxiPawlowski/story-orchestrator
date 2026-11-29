@@ -1,6 +1,8 @@
 import { TraceRing, parseTurnId, toSpan, turnIdOf, turnRevision, NO_PLAYER_LINE, TRACE_SPAN_LIMIT, type TraceSpan } from "./turnTrace";
 import { TraceLog } from "./traceLog";
 import { criticalPath, exportTrace, summarizeTurn, turnTotals } from "./turnTraceView";
+import { traceLog } from "./traceLog";
+import { traceMethods } from "./tracedWork";
 
 const span = (spanId: string, turnId: string | null, from: number, to: number, extra: Partial<TraceSpan> = {}): TraceSpan =>
   toSpan({ spanId, turnId, chatId: "chat-a", kind: "judge", name: "x", startedAt: from, endedAt: to, outcome: "ok", ...extra });
@@ -109,5 +111,22 @@ describe("turn summary", () => {
     expect(all.untraced.map((entry) => entry.spanId)).toEqual(["u"]);
     expect(exportTrace(dump, "chat-a", "t").untraced).toEqual([]);
     expect(exportTrace(dump, "chat-a", "missing").turns).toEqual([]);
+  });
+});
+
+describe("traced methods", () => {
+  it("wraps async methods in spans named by the method, with a refused result and a throw told apart", async () => {
+    traceLog.attach(() => "trace-methods");
+    const target = traceMethods({
+      applyCheckpoint: async () => ({ ok: true }),
+      fireNpcReplies: async () => ({ ok: false, reason: "no" }),
+      restoreFor: async () => { throw new Error("boom"); },
+    }, "effect", ["applyCheckpoint", "fireNpcReplies", "restoreFor"]);
+    await expect(target.applyCheckpoint()).resolves.toEqual({ ok: true });
+    await target.fireNpcReplies();
+    await expect(target.restoreFor()).rejects.toThrow("boom");
+    expect(traceLog.dump("trace-methods").spans.map((entry) => [entry.kind, entry.name, entry.outcome])).toEqual([
+      ["effect", "applyCheckpoint", "ok"], ["effect", "fireNpcReplies", "refused"], ["effect", "restoreFor", "error"],
+    ]);
   });
 });

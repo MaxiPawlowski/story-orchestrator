@@ -56,18 +56,7 @@ export interface SchedulerJob {
   run?: () => Promise<void>;
   dropped?: () => void;
   heldOn?: string;
-  trace?: JobTrace;
 }
-
-export interface JobTrace {
-  queuedAt: number;
-  chatId: string | null;
-  turnId: string | null;
-  cause?: string;
-  parent?: string;
-}
-
-export interface JobRun { heavy: boolean; startedAt: number; ok: boolean }
 
 export interface SchedulerHost {
   getStory(): NormalizedStory | null;
@@ -103,8 +92,6 @@ export interface SchedulerHost {
   holdCadence?(): boolean;
   readCursorSeed?(): number | null;
   yieldTo?(): Promise<unknown> | null;
-  traceJob?(): JobTrace;
-  noteJob?(job: SchedulerJob, run: JobRun): void;
 }
 
 export const ANSWERED_SAMPLES = 8;
@@ -178,7 +165,6 @@ export class ExtractionScheduler {
   }
 
   schedule(job: SchedulerJob) {
-    if (!job.trace && this.host.traceJob) job.trace = this.host.traceJob();
     if (job.priority >= 3) {
       this.heavyQueue.push(job);
       this.heavyQueue.sort((left, right) => left.priority - right.priority);
@@ -500,8 +486,6 @@ export class ExtractionScheduler {
     this.running = job;
     this.host.onSchedulerChange();
     let read: LapsedRead | null = null;
-    const startedAt = Date.now();
-    let ok = false;
     try {
       if (job.run) {
         await this.runWithRetries(job.run);
@@ -536,11 +520,9 @@ export class ExtractionScheduler {
       }
       if (this.sameWorld(startedEpoch)) this.lastError = null;
       this.configProblem = null;
-      ok = true;
     } catch (error) {
       this.noteFailure(error, job, startedEpoch, false, read);
     } finally {
-      this.host.noteJob?.(job, { heavy: false, startedAt, ok });
       read?.ownership.release?.();
       this.inFlight = false;
       this.running = null;
@@ -561,16 +543,12 @@ export class ExtractionScheduler {
     const startedEpoch = this.host.epoch?.() ?? 0;
     this.heavyInFlight = true;
     this.host.onSchedulerChange();
-    const startedAt = Date.now();
-    let ok = false;
     try {
       await this.runWithRetries(job.run);
       if (this.sameWorld(startedEpoch)) this.lastHeavyError = null;
-      ok = true;
     } catch (error) {
       this.noteFailure(error, job, startedEpoch, true);
     } finally {
-      this.host.noteJob?.(job, { heavy: true, startedAt, ok });
       this.heavyInFlight = false;
       this.host.onSchedulerChange();
       void this.pumpHeavy();

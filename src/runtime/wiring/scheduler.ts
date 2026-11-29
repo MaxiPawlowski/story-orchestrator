@@ -1,4 +1,4 @@
-import { ExtractionScheduler, probeModel, rollbackRereadReason, setAnsweredObserver, type SchedulerHost, type SchedulerJob, type SchedulerSettings } from "@extraction/index";
+import { probeModel, rollbackRereadReason, setAnsweredObserver, type SchedulerHost, type SchedulerJob, type SchedulerSettings } from "@extraction/index";
 import { currentChatOwner, listConnectionProfiles, profileExists, subscribeToHostEvents } from "@services/STAPI";
 import { setFailoverGate } from "../modelCall";
 import { breakerWatchEntries } from "../breakerWatch";
@@ -11,7 +11,7 @@ import { droppedReadEnd } from "@extraction/readCursor";
 import { readWaitClock } from "@extraction/yieldGate";
 import type { Disposers, LiveParts } from "./types";
 import { curatorQuiet } from "../sidePassCadence";
-import { traceLog } from "../traceLog";
+import { TracedScheduler } from "../tracedWork";
 
 const schedulerHost = (live: LiveParts): SchedulerHost => {
   const publish = () => { if (live.scheduler) runtimeManager.setSchedulerSnapshot(readWait(live.scheduler.getSnapshot())); };
@@ -54,20 +54,6 @@ const schedulerHost = (live: LiveParts): SchedulerHost => {
     holdCadence: () => runtimeManager.isExtractionHeld(),
     readCursorSeed: () => runtimeManager.getReadCursorSeed(),
     yieldTo: () => runtimeManager.innerBeatPending(),
-    traceJob: () => {
-      const chatId = traceLog.openChat();
-      const parent = traceLog.parentNow();
-      return { queuedAt: Date.now(), chatId, ...traceLog.turnFor(chatId), ...(parent ? { parent } : {}) };
-    },
-    noteJob: (job, run) => {
-      const trace = job.trace;
-      traceLog.span({
-        kind: job.run ? "boundary-work" : "read", name: job.run ? `job:${job.reason}` : `read:${job.reason}`, route: run.heavy ? "heavy lane" : "read lane",
-        startedAt: run.startedAt, endedAt: Date.now(), outcome: run.ok ? "ok" : "error",
-        ...(trace ? { chatId: trace.chatId, turnId: trace.turnId, queueMs: Math.max(0, run.startedAt - trace.queuedAt) } : {}),
-        ...(trace?.cause ? { cause: trace.cause } : {}), ...(trace?.parent ? { parent: trace.parent } : {}),
-      });
-    },
   };
 };
 
@@ -89,7 +75,7 @@ const scheduleSceneBreak = (live: LiveParts) => runtimeManager.onSceneBreakConfi
 
 export const startScheduler = (live: LiveParts, disposers: Disposers) => {
   disposers.push(setAnsweredObserver((call) => live.scheduler?.noteAnswered(call.profileId, call.ms)));
-  live.scheduler = new ExtractionScheduler(schedulerHost(live));
+  live.scheduler = new TracedScheduler(schedulerHost(live));
   runtimeManager.attachScheduler(live.scheduler);
   disposers.push(setFailoverGate(live.scheduler.gate));
   disposers.push(() => { live.scheduler?.dispose(); runtimeManager.attachScheduler(null); });

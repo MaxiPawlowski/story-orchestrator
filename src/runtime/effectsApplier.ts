@@ -29,7 +29,6 @@ import { OpeningSequence, type NewChatOpening } from "./openingSequence";
 import { busyWork } from "./busy";
 import { ownPost } from "./playerSend";
 import { TransitionNoteQueue } from "./transitionNotes";
-import { traceLog } from "./traceLog";
 
 // What a host effect changed, read back from the host as it is NOW. Every reader is a
 // QUESTION with an honest "cannot tell", so a reconcile never guesses: a target whose value cannot be
@@ -161,13 +160,11 @@ export class EffectsApplier {
       return { ok: false, reason: PENDING_NOT_SAVED };
     }
     let result: WriteResult<T>;
-    const startedAt = Date.now();
     try {
       result = await apply();
     } catch (error) {
       result = { ok: false, reason: error instanceof Error ? error.message : "the host refused the write" };
     }
-    traceLog.span({ kind: "effect", name: effect, startedAt, endedAt: Date.now(), outcome: result.ok ? "ok" : result.reason });
     settle(result.ok ? "applied" : "failed", result.ok ? {} : { reason: result.reason });
     await this.deps.persist?.();
     if (!result.ok) this.deps.journal?.(`${effect} effect could not be applied`, result.reason);
