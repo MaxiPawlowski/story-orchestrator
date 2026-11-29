@@ -579,6 +579,19 @@ Worktree `C:\dev\so-pt-residency`. Evidence read only: `<so-lanes>/0/debug/local
   checkpoint's own file keeps priority while the party stays where the checkpoint began.
 - Prefer mapping every value that has a fitting file; a value left out keeps whatever background is up when the party arrives there.
 - Then bump `scripts/debug/adolion-fresh.pin.json` and reinstall (owner library takes it at reinstall).
+### Gate record
+- Local: `npx tsc --noEmit`, `npx tsc -p tsconfig.test.json --noEmit`, eslint on changed files: clean. No jest on the PC (owner rule).
+- Vast remote only (`node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-pt-backdrop --remote-only
+  -- --skip=test:debug,test:plugin`), no `--resume`:
+  - `20261129T144611-4qpi46` (a74569c93) RED: codeHealth S3 (schema.ts, effectsApplier.ts over 600 effective lines), S4
+    (`parseStory` branches), replay mutant `background-write-unowned` did not apply, Storybook StudioModal guide story timeout.
+  - `20261129T150523-a0ba5i` (cb910f950) RED: test only, every case `getCurrentBackground is not a function` (host background read
+    before knowing a background applies); fixed by reading only when one applies.
+  - `20261129T151300-w3y0m2` (b47a0eec4) ALL GREEN: build, test:replay (32 of 32 killed), typecheck, typecheck:test, lint,
+    test:release, debug:typecheck, test (12553 passed / 30 skipped), test-storybook:ci (1215 passed). SKIPPED: test:debug,
+    test:plugin (owner rule).
+- Live real-model gate: not run (no lane, GPU or owner ST while the owner plays); owed with the campaign map: a turn that moves the
+  party to a mapped place switches the background, a swipe of it restores the earlier one.
 
 ## Thinking budget patch prototype (2026-11-29, decided by Claude)
 Why: the reply-effort overlay sends `TEXTGEN_BUDGET_KEYS` on llama.cpp Text Completion requests, but on b11888 + so-cache the
