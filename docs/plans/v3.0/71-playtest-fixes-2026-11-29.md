@@ -609,3 +609,13 @@ Notes:
   no_repeat off a member may speak again later in the chain, never twice in a row". "stops at max ..." no longer relied on a
   back-to-back repeat (its judge now names the last offered candidate). "reconciles at most once per decision" unchanged.
 ### Gate record
+- Local (owner rule, no jest/gates on the PC): `npx tsc --noEmit -p tsconfig.json` 0, `npx tsc -p tsconfig.test.json --noEmit` 0,
+  `npx eslint src/runtime/talkControl.ts` 0.
+- Vast `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-pt-talk --remote-only --
+  --skip=test:debug,test:plugin`: run `20261129T144334-tagsr4` on `ad104f1e1` RED at `test`: `codeHealth.guard` S4 branches,
+  `TalkController.advanceChain` +1 (the repeat check). Moved to `TalkController.repeats` (`742698ac4`), no baseline raised.
+- Same command, run `20261129T145207-v57o59` on `742698ac4` (no `--resume`): all green in 317.1 s (build, test:replay,
+  typecheck, typecheck:test, lint, test:release, debug:typecheck, test 12542 passed / 30 skipped, test-storybook:ci 1215
+  passed). Skipped: test:debug, test:plugin (box rule, not run locally either: owner rule).
+- Live real-model gate: not run (owner's ST and GPU in use, no lanes). Owed: a retried send on a line whose chosen voice failed
+  to start gets that voice; a `no_repeat: false` checkpoint never drafts the same member twice in a row.
