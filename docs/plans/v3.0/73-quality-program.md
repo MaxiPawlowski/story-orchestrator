@@ -90,3 +90,16 @@ Every feature added is on by default (owner rule) and gets its guide/settings co
   `scripts/debug/so-transition-audit.mts` (+ test); guide `transitions`.
 
 ### Gate record
+- Local (PC, no jest by owner rule): `tsc --noEmit`, `tsc -p tsconfig.test.json`, `tsc -p scripts/debug/tsconfig.json` clean;
+  eslint on changed src files clean; `node --test scripts/debug/so-transition-audit.test.mts` 4/4.
+- Vast remote-only `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-73-d --remote-only --
+  --skip=test:debug,test:plugin`:
+  - run `20261129T160045-9zq422` on `88c323a2d`: RED. `transitionAuditView.test.ts` (a label fixture) and codeHealth S3 (`engine/engine.ts`
+    604 effective lines over the 600 file budget); Storybook `StudioModal` GuideOpensAboveTheStudioFromEveryTab timed out (both slots
+    busy, not touched by this branch). Fixed in `129a81db0`: audit steps built in `transitionAudit.ts`, engine.ts back to 597.
+  - run `20261129T161301-blv17k` on `129a81db0`: GREEN, no `--resume` (build, test:replay, typecheck, typecheck:test, debug:typecheck,
+    test:release, lint, test 1129 suites, test-storybook:ci 210 suites). test:debug and test:plugin SKIPPED on the box (this branch's
+    only debug test was run locally, above).
+  - Note: the wrapper's local stream showed the other slot's run while this one waited for a slot; read the box run log by id.
+- Live gate: not run (no lane while the owner plays). Owed: a lane session where a gate fires, then the Record tab shows "Why the story
+  moved" with leaves and quotes, `so-journal export` has the `transition-audit` row, and `so-ui assert-player-clean` passes.
