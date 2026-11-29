@@ -36,6 +36,7 @@ macros are for placing that text somewhere specific.
 | `/so-mem backlog` | Author view | Memorize the chat history. |
 | `/cp list \| state \| activate <id> \| set <quality> <value> \| converge` | Author view | Inspect and steer the story. Spoils it. |
 | `/cp memorize` | Author view | Read the chat history into memory. |
+| `/cp case [note]` | Author view | Keep this turn as a test case (like Flag): its timings and story blocks stay in the chat for `so-flag-fixture`. |
 | `/cp chapters \| seal \| unseal <recordId>` | Author view | Chapter records: list them, end the current chapter now, undo the newest seal. |
 | `/cp extract [response] \| expand [response]` | Author view | Debug: run a read or an expansion now. |
 | `/so-image scene\|portrait\|background\|free [text]` (alias `/direct`) | everyone | Illustrate now, when images are set up. |

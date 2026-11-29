@@ -43,6 +43,14 @@ export interface JudgeAskOptions {
 
 type AskedIn = { boundary: number; messageId: number } & Partial<TurnStamp>;
 
+const usageOf = (result: JudgeResult) => ({
+  ...(result.queueMs !== undefined ? { queueMs: result.queueMs } : {}),
+  ...(result.usage?.input_tokens !== undefined ? { inputTokens: result.usage.input_tokens } : {}),
+  ...(result.usage?.output_tokens !== undefined ? { outputTokens: result.usage.output_tokens } : {}),
+  ...(result.usage?.cost !== undefined ? { cost: result.usage.cost } : {}),
+});
+
+
 export const JUDGE_STATUS_TTL_MS = 60_000;
 export const JUDGE_PROBE_TIMEOUT_MS = 5000;
 
@@ -279,10 +287,7 @@ export class JudgeRuntime {
       ...(result.fallback ? { fallback: result.fallback } : {}),
       ...(result.cached ? { cached: true } : {}),
       lane,
-      ...(result.queueMs !== undefined ? { queueMs: result.queueMs } : {}),
-      ...(result.usage?.input_tokens !== undefined ? { inputTokens: result.usage.input_tokens } : {}),
-      ...(result.usage?.output_tokens !== undefined ? { outputTokens: result.usage.output_tokens } : {}),
-      ...(result.usage?.cost !== undefined ? { cost: result.usage.cost } : {}),
+      ...usageOf(result),
       ...routed,
     };
     // A call whose chat, story or session moved while it ran is not this chat's to record. The

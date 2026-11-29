@@ -60,6 +60,8 @@ import { onEnterRollbackPlan } from "./npcReplyRewind";
 import { stagedPath } from "./worldInfoGates";
 import { chatSettle } from "./chatSettle";
 import type { MutationKind } from "./turnBridge";
+import type { FeedbackPort } from "./feedbackPort";
+import type { FeedbackLedger } from "./feedback/ledger";
 import { SettingsDelegates } from "./settingsDelegates";
 import { required } from "@utils/guards";
 import { chanceContext, createChanceSeams } from "./chance";
@@ -173,14 +175,15 @@ export class RuntimeManager extends SettingsDelegates {
     const { extraction, talk, judge } = this.extras;
     return this.journal.build({ boundaryLog: this.loaded ? this.engine.stateLog : [], audits: extraction.audits,
         reconciliationEvents: extraction.reconciliationEvents, talkDecisions: talk.decisions,
-        judgeCalls: judge.calls, modelCalls: this.extras.modelCalls, pending: this.loaded ? this.engine.pendingWrites : [],
+        judgeCalls: judge.calls, modelCalls: this.extras.modelCalls, feedback: this.extras.feedback, pending: this.loaded ? this.engine.pendingWrites : [],
         ...(this.extras.branchedFrom ? { branchedFrom: this.extras.branchedFrom } : {}) });
   }
   getExtractionAudits() { return this.extras.extraction.audits; }
   markBranch(origin: BranchOrigin) { if (this.loaded) this.extras.branchedFrom = origin; }
-  async flagMoment(note = "") {
+  async flagMoment(note = "", by: "player" | "author" = "player") {
     this.journal.flag(note, this.journalContext());
     this.extras.journal = this.journal.getRecords();
+    await this.feedback?.flag(note, by);
     await this.persist();
     this.notify();
   }
@@ -399,6 +402,9 @@ export class RuntimeManager extends SettingsDelegates {
   recordLoreFired(record: LoreFiredRecord) { if (!this.loaded) return; this.extras.lore = recordLoreFired(this.extras.lore, record); void this.persist(); this.notify(); }
   setInlineSettings(patch: Partial<InlineSettings>) { this.setUiSettings({ inline: { ...this.extras.ui.inline, ...patch } }); }
   recordJudgeCall(call: JudgeCallRecord) { this.extras.judge = appendJudgeCall(this.extras.judge, call); this.touch(); }
+  feedback: FeedbackPort | null = null;
+  updateFeedback(change: (ledger: FeedbackLedger | undefined) => FeedbackLedger) { if (this.loaded) this.extras.feedback = change(this.extras.feedback); }
+  getFeedback(): FeedbackLedger | null { return this.extras.feedback ?? null; }
   recordJudgeDrift(sample: JudgeDriftSample | "too-large") { this.extras.judge = { ...this.extras.judge, drift: appendJudgeDrift(this.extras.judge.drift, sample) }; }
   recordModelCall(record: ModelCallRecord) { this.extras.modelCalls = acceptModelCall(this.extras.modelCalls, record, this.loadedChatId); this.touch(); }
   getSceneRead(): SceneReadRecord | null { return this.extras.judge.scene; }

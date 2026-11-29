@@ -342,13 +342,15 @@ const AuthoringPage = ({ snapshot, manager, navigate }: PageProps) => (
   </div>
 );
 
-const DiagnosticsPage = ({ snapshot, host }: PageProps) => {
+const DiagnosticsPage = ({ snapshot, host, manager }: PageProps) => {
   const hostProbe = useHostProbe();
   return <div className="so-settings-page" id="so-diagnostics">
     <PageHead title="Diagnostics" description="What this SillyTavern can do, and a copy of it for a bug report." />
     <Lazy fallback={null}><CapabilitiesGroup reports={hostProbe.capabilities} facts={hostProbe.facts}
       memoryModel={host.memoryModelLimit(snapshot.extraction.settings.profileId)} onRefresh={() => { host.recheckMemoryModel(); hostProbe.probe(true); }} /></Lazy>
     {snapshot.ui.authorView && <SettingRow label="Engine status" description={<span data-so="engine-status">{snapshot.status}</span>} />}
+    {snapshot.ui.authorView && <GlobalCheck id="so-diagnostics-feedback" setting="diagnostics.feedback" manager={manager}
+      read={(settings) => settings.diagnostics.feedback} write={(on) => setGlobalSettings({ diagnostics: { feedback: on } })} />}
   </div>;
 };
 

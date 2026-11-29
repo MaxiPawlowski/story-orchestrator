@@ -4,6 +4,15 @@ import { authorGuideDoc } from "./guideLinks";
 
 export const AUTHORING_AID_FEATURES: readonly Feature[] = [
   {
+    id: "play-feedback", name: "Play feedback ledger", area: "setup", audience: "author",
+    oneLine: "Swipes, edits, regenerates, deletes, empty sends and flags are counted per turn, so a report can tie them to features.",
+    what: "Each row names its turn, checkpoint, reply model and the switches that were off. Flag (or /cp case in Author view) also keeps the "
+      + "turn's timings and story blocks, which so-flag-fixture turns into a replayable test case in the private sessions folder. No model call, no prompt reads it.",
+    where: settingsAt("#so-diagnostics-feedback", "Diagnostics › Count swipes, edits and flags"),
+    settings: ["diagnostics.feedback"], doc: "setup/settings-reference.md", status: "shipped",
+    isOn: (settings) => settings.diagnostics.feedback,
+  },
+  {
     id: "ask", name: "Ask", area: "setup", audience: "player",
     oneLine: "Ask about Story Orchestrator, SillyTavern or your story. It only reads.",
     what: "Answers from the guide and SillyTavern know-how. While you play it knows only what you have seen; in Author view it reads the whole story.",

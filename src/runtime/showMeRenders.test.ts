@@ -72,6 +72,7 @@ const ARMS: Record<string, { renders: ShowMeContext; hidden: ShowMeContext }> = 
   "#so-wi-lexical-fallback": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-wi-hold-round": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-side-pass-lore-budget": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-diagnostics-feedback": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-wi-prefer-known": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-wi-lore-lifetime": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-wi-lore-while": { renders: context(null, { authorView: true }), hidden: context(null) },

@@ -98,6 +98,7 @@ ui.global("storyOrchestratorTrace", {
     return (await import("@runtime/turnTraceView")).exportTrace(traceLog.dump(chatId), chatId, turnId);
   },
 });
+ui.global("storyOrchestratorFeedback", { ledger: () => manager.getFeedback(), chatId: () => manager.getLoadedChatId() });
 void loadDraft().then(({ useDraftStore }) => ui.global("storyOrchestratorStudioDraft", useDraftStore));
 void import("./studio/StudioModal").then(({ STUDIO_TAB_IDS, WIZARD_AGENT, WIZARD_CARDS, WIZARD_HARNESS }) => {
   ui.global("storyOrchestratorStudioTabs", STUDIO_TAB_IDS);

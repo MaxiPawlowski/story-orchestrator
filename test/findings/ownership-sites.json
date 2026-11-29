@@ -573,6 +573,14 @@
       "status": "local",
       "note": "v2.3 replan V3 (2026-09-23), renamed from `available` in v2.6 plan 12 A: `availability` is an install-wide cache of the plugin's status keyed by the judge settings, not chat state; any chat may read it."
     },
+    "src/runtime/feedbackPort.ts#FeedbackPort.finish": {
+      "status": "checked",
+      "note": "v3.0 73 W-E (2026-11-29): a feedback row, built deferred after the event. The token is minted at the event; after the lazy recorder import it is checked before the row is stored into this chat's extras.feedback. A revision or window mismatch is accepted on purpose (the rows record swipes, edits and deletes, which move the revision); a chat, story or epoch change drops the row (feedbackPort.test.ts)."
+    },
+    "src/runtime/feedbackPort.ts#FeedbackPort.flag": {
+      "status": "checked",
+      "note": "v3.0 73 W-E (2026-11-29): Flag and /cp case freeze the turn as a case. Mints before the lazy recorder import and checks after it, before storing the flag row and case into this chat's extras.feedback; a chat, story or epoch change drops them (feedbackPort.test.ts)."
+    },
     "src/runtime/judgeDriftHost.ts#sampleJudgeDrift": {
       "status": "checked",
       "note": "v3.0 73 W-H (2026-11-29): the judge drift sample, run after the call returned. Mints at the top, refuses a call asked in another chat, and re-checks the token after the lazy sampler import before storing into this chat's extras.judge.drift (judgeDrift.test.ts)."

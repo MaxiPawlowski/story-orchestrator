@@ -5,12 +5,13 @@ import { judgeCallUse } from "@judge/settings";
 import type { PayloadCapture, TalkDecisionAudit } from "./types";
 import { judgeRoute } from "./modelCalls";
 import type { ModelCallRecord } from "./modelCallLog";
+import { feedbackSummary, type FeedbackLedger } from "./feedback/ledger";
 
 export const JOURNAL_LIMIT = 200;
 export const PAYLOAD_CAPTURE_LIMIT = 5;
 
 export type JournalEventKind = "status" | "flag" | "story" | "boundary" | "transition" | "extraction" | "delta" | "reconciliation" | "payload" | "talk" | "stagecraft"
-  | "judge" | "lore" | "chapter" | "model-call" | "author" | "learned" | "reveal" | "transition-audit";
+  | "judge" | "lore" | "chapter" | "model-call" | "author" | "learned" | "reveal" | "transition-audit" | "feedback";
 
 // The persisted half of the journal: things nothing else records. Additive kinds read back fine
 // from older chats — `sanitizeJournalRecords` keeps any record that carries a kind and a summary.
@@ -52,6 +53,7 @@ export interface JournalSources {
   talkDecisions: TalkDecisionAudit[];
   judgeCalls?: JudgeCallRecord[];
   modelCalls?: ModelCallRecord[];
+  feedback?: FeedbackLedger;
   pending?: ApplyQueueEntry[];
   pendingSeenAt?: (key: string) => string;
   branchedFrom?: { chatId: string; at: string };
@@ -60,7 +62,7 @@ export interface JournalSources {
 const KIND_ORDER: JournalEventKind[] = [
   "flag", "author", "story", "boundary", "transition", "transition-audit", "extraction", "delta", "reconciliation", "talk", "judge", "model-call", "stagecraft", "lore", "chapter",
   "payload", "status", "learned",
-  "reveal",
+  "reveal", "feedback",
 ];
 
 const rank = (kind: JournalEventKind) => KIND_ORDER.indexOf(kind);
@@ -235,6 +237,15 @@ export function buildSessionJournal(sources: JournalSources): JournalEvent[] {
       ...traceOf(call),
       summary: `${call.pass} via ${call.route}: ${call.result}`,
       detail: { ...call },
+    })),
+    ...(sources.feedback?.rows ?? []).map((row) => ({
+      at: row.at,
+      boundary: row.boundary,
+      messageId: row.messageId,
+      kind: "feedback" as const,
+      turnId: row.turnId,
+      summary: feedbackSummary(row),
+      detail: { ...row, off: sources.feedback?.settings[row.settings] ?? null },
     })),
   ];
   const branched = sources.branchedFrom;

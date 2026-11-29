@@ -5,8 +5,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadJournal } from './lib/journalLoad.mts';
 import { guardrailKpis, kpiJumps, renderKpi, replyRoutes, type KpiReport } from './lib/guardrailKpi.mts';
+import { feedbackKpis, renderFeedback } from './lib/feedbackKpi.mts';
 
-const USAGE = `Usage: node scripts/debug/so-kpi.mts <journal.jsonl|session dir> [--json] [--baseline <prev.json>] [--no-payloads]
+const USAGE = `Usage: node scripts/debug/so-kpi.mts <journal.jsonl|session dir> [--json] [--baseline <prev.json>] [--no-payloads] [--by-feature]
 
 v3.0 73 W-B (plan 72 G7): guardrail KPIs from a journal tail, offline. Reads the journal through the shared loader
 (scripts/debug/lib/journalLoad.mts: duplicate rows dropped) and reports, per chat, per reply route and overall:
@@ -18,7 +19,13 @@ without it the route is unknown. Counts only; never prints chat text.
 
   --json         print the report as JSON (save it to use as a later --baseline)
   --baseline     compare with an earlier --json report; jumps are listed and the exit code is 1
-  --no-payloads  skip payloads.jsonl (no reply route)`;
+  --no-payloads  skip payloads.jsonl (no reply route)
+  --by-feature   play feedback split by each switch that was off on some replies and by each judge use / model pass that ran on
+                 some turns (joined by turnId); a split is listed when both sides have at least 20 replies
+
+v3.0 73 W-E (plan 72 G3): the "Play feedback" section reads the journal's feedback rows (diagnostics.feedback): per 100
+replies, swipes (new replies), reply edits (and the mean edited share), regenerates, deletes, flags and empty sends, overall,
+per checkpoint and per reply route.`;
 
 const argValue = (args: string[], flag: string) => {
   const index = args.indexOf(flag);
@@ -45,7 +52,7 @@ export function inputPaths(target: string) {
   return { journal, payloads };
 }
 
-export async function kpiReport(target: string, { payloads = true } = {}): Promise<KpiReport> {
+export async function kpiReport(target: string, { payloads = true, byFeature = false } = {}): Promise<KpiReport> {
   const paths = inputPaths(target);
   if (!existsSync(paths.journal)) throw new Error(`no journal at ${paths.journal}`);
   const load = loadJournal(paths.journal);
@@ -53,6 +60,7 @@ export async function kpiReport(target: string, { payloads = true } = {}): Promi
   const routes = payloads && paths.payloads ? replyRoutes(await readPayloadRows(paths.payloads)) : new Map<string, string>();
   return {
     ...guardrailKpis(rows, routes),
+    feedback: feedbackKpis(rows, { byFeature }),
     source: { journal: paths.journal, total: load.total, unique: load.unique, duplicates: load.duplicates, malformed: load.malformed, payloads: payloads ? paths.payloads : null },
   };
 }
@@ -65,10 +73,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(target ? 0 : 1);
   }
   try {
-    const report = await kpiReport(resolve(target), { payloads: !args.includes('--no-payloads') });
+    const report = await kpiReport(resolve(target), { payloads: !args.includes('--no-payloads'), byFeature: args.includes('--by-feature') });
     const baselinePath = argValue(args, '--baseline');
     if (baselinePath) report.flags = kpiJumps(report, JSON.parse(readFileSync(resolve(baselinePath), 'utf-8')) as KpiReport);
-    console.log(args.includes('--json') ? JSON.stringify(report, null, 1) : renderKpi(report));
+    console.log(args.includes('--json') ? JSON.stringify(report, null, 1) : `${renderKpi(report)}\n${renderFeedback(report.feedback)}`);
     if (report.flags?.length) process.exitCode = 1;
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);

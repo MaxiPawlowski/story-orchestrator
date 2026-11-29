@@ -42,6 +42,8 @@
       "surface": "author", "rawError": false, "silentCatch": "probe", "verdict": "pass", "reason": "Non-JSON plugin answer becomes the typed unavailable answer, never an agreeing check." },
     { "site": "src/runtime/coordinators/stagecraftCoordinator.ts#StagecraftCoordinator.runCuratorPass", "kind": 3, "template": ".catch(() => undefined)",
       "surface": "console", "rawError": false, "silentCatch": "probe", "verdict": "pass", "reason": "Prefetch tail of the lazy curator pass kit only: a pass that reaches the prompt awaits the same promise, so a failed chunk load still lands in the pass's own lastError; an empty-scope pass never needed it." },
+    { "site": "src/runtime/feedbackPort.ts#FeedbackPort.emit>callback", "kind": 3, "template": ".catch(() => undefined)",
+      "surface": "console", "rawError": false, "silentCatch": "probe", "verdict": "pass", "reason": "v3.0 73 W-E: a feedback row whose lazy recorder chunk does not load is simply not kept; it runs deferred after the event, so nothing reaches the player or the turn."},
     { "site": "src/runtime/judgeDriftHost.ts#judgeDriftSink>callback>callback", "kind": 3, "template": ".catch(() => undefined)",
       "surface": "console", "rawError": false, "silentCatch": "probe", "verdict": "pass", "reason": "v3.0 73 W-H: a judge drift sample that fails (lazy sampler chunk not loaded) is simply not kept; it runs after the judge call returned, so nothing reaches the player or the call."},
     { "site": "src/runtime/managerWiring.ts#track", "kind": 3, "template": ".catch(() => undefined)",

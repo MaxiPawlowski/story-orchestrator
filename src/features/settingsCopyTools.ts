@@ -6,6 +6,12 @@ export interface SettingCopy {
 export const copy = (label: string, help: string): SettingCopy => ({ label, help });
 
 export const SETTING_COPY_TOOLS = {
+  "diagnostics.feedback": copy(
+    "Count swipes, edits and flags",
+    "Each reply, swipe, edit, regenerate, delete, empty send and Flag is noted in this chat with the turn it belongs to, the place in the story "
+      + "and which switches were off, so a later report can show which features draw the most swipes and edits. Flag also keeps the turn's "
+      + "timings and story blocks so the moment can be replayed as a test. Nothing is sent anywhere and no prompt reads it.",
+  ),
   "sidePass.loreBudget": copy(
     "Wait at most 1.5 s for the lore pick",
     "A reply waits at most 1.5 seconds a turn for the judge's lore pick. After a busy judge in the last minute it is not asked twice while you wait; "

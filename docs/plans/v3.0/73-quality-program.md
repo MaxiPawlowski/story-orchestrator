@@ -27,6 +27,7 @@ Every feature added is on by default (owner rule) and gets its guide/settings co
 - W-A, W-B, W-C, W-D: started 2026-11-29.
 - W-B: built on branch v3.0-73-b (scripts only), see its section.
 - W-H: built on branch v3.0-73-h, see its section; first live sample owed.
+- W-E: built on branch v3.0-73-e, see its section; real-model rows and a recorded fixture replay owed.
 
 ## Unresolved questions
 - Owner (from 72): "on by default" vs "on unless an ablation shows a loss" once W-G exists.
@@ -378,3 +379,77 @@ use, but nothing compared live calls with a reference after calibration.
   (the new script test run locally above).
 - Not run live: a play stretch with the switch on (no ST or GPU touched); the sampler, sink and store are covered by
   `src/judge/drift.test.ts` and `src/runtime/judgeDrift.test.ts`.
+## W-E feedback ledger and flag-to-fixture
+Branch `v3.0-73-e` (worktree `C:\dev\so-73-e`), 2026-11-29, Claude. Finding 72 G3: swipes, edits, regenerates, deletes and
+flags triggered rollback but were never counted against the features that produced the turn, and playtest findings were
+turned into fixes by hand.
+### Design (decided 2026-11-29, Claude)
+- Ledger: own extras slice `extras.feedback {rows, settings, cases}` (`runtime/feedback/ledger.ts`), persisted with the chat,
+  carried across Restart, sanitized on hydrate. Author-side only: no snapshot, prompt, shared tier or player surface reads it;
+  the session journal (debug/harness only) renders each row as a `feedback` event with the row and its off-list as detail.
+  Rows are never rolled back: a row for a message that is later deleted or swiped stays (that is the signal) and feeds nothing.
+- Row kinds, each keyed by the W-C `turnId` (the turn of the reply it is about; kept/edit rows reuse the stamp remembered when
+  the reply rendered): `reply` (every rendered reply, the denominator), `swipe` (new reply or browse, swipe index and count),
+  `kept` (at the next player send, the swipe kept for each reply with more than one), `edit` (player = `MESSAGE_EDITED`,
+  host = `MESSAGE_UPDATED`; reply or player line; changed share = word edit distance / longer text, null when the text before
+  is unknown), `regenerate`, `delete` (count from the delete decode), `empty-send`, `flag` (note, by player or author, case id).
+  Each row carries boundary, checkpoint, reply route (`mainApi/onlineStatus`) and a settings hash; `settings[hash]` holds the
+  switches that were off (false leaves of the effective settings, `help.*` excluded). Caps: 600 rows, 24 settings hashes, 8 cases.
+- Hooks, no new listeners for the player path: TurnBridge gets a `FeedbackSeam` (MESSAGE_SENT, the deduped rendered reply,
+  onMutation after its unchanged-edit check); W-C's trace wiring reports the outer `GENERATION_STARTED` (no drafted member, no
+  force_chid/automatic/quiet) as `regenerate` (type regenerate) or `empty-send` (normal with nothing to add, `willAddUserMessage`).
+  The port (`runtime/feedbackPort.ts`, main) only snapshots the event synchronously; the row is built in a lazy chunk
+  (`feedback/recorder.ts`, edit share in `feedback/editShare.ts`) after `setTimeout(0)`. Token minted at the event, checked after
+  the lazy import; a revision/window mismatch is accepted (the rows record exactly those mutations), a chat/story/epoch change drops it.
+- Flag to case: `RuntimeManager.flagMoment(note, by)` (Flag button `#so-flag-moment`, `/story flag`, and the new author command
+  `/cp case [note]`) freezes the turn: W-C trace export of that turnId (spans capped 400), the journal's story-block payload
+  captures from the turn's player line on (3 max), story, checkpoint, boundary, settings hash and off-list. Debug handle
+  `storyOrchestratorFeedback.ledger()`.
+- Switch `diagnostics.feedback` (Diagnostics page, Author view, on by default, feature "Play feedback ledger", settings copy +
+  `npm run docs:settings`). Off = no row and no case (the journal flag record stays as before).
+- Offline: `so-kpi.mts` gains "Play feedback" (also in `so-session digest`): per 100 replies swipes (new replies only), reply
+  edits (+ mean changed share), regenerates, deletes, flags (Flag only, not /cp case) and empty sends, overall, per checkpoint,
+  per reply route; `--by-feature` splits each off switch (off vs on) and each judge use / model pass that ran on the turn
+  (journal judge and model-call rows joined by turnId), listed when both sides have at least 20 replies.
+- `node scripts/debug/so-flag-fixture.mts <chatId|current|session dir|chat file> [--turn <turnId>] [--out <dir>] [--turns n] [--list]`
+  writes `case.json` (case, the turn's feedback rows, chat window, live snapshot and trace), `payloads.jsonl` (the turn's
+  requests from the st-payload ring or a session's payloads.jsonl[.gz]) and `scenario.json`, a `model: any` so-scenario skeleton
+  that replays the player's lines up to the flagged turn in the same group (record once with `st-lanes batch --record <store>`,
+  rerun with `--replay <store>`, class R). Default output `test/sessions/flags/<chat>/<case>/` (gitignored here, archived to
+  so-sessions); anything else inside the public repo is refused (`refusePrivateOutput`).
+- Main bundle: 1,274,101 B (budget 1,300,000 unchanged); recorder, edit share and trace export ride lazy chunks.
+- Also fixed on the way (gate red on master's merged state): `JudgeRuntime.askOnce` was over the S4 branch budget after the
+  W-C + W-H merge (each branch was green alone); its trace span and usage spread moved into two module helpers.
+### Live check (lane 91, no-model, frozen bundle of this branch, 2026-11-29 17:20-17:40Z)
+- `st-lanes bundle 91 freeze --from C:/dev/so-73-e` (bundle 1fa02553, also ba36de3d before the last commit), a fresh chat in
+  "Group: Arin, DM Narrator" with the fixture story `so-an-role-probe`, payload ring armed.
+- Turn 1: player line, `/sendas` reply, `st-actions edit` (3 of 12 words) -> rows reply, edit (player, reply, share 0.25), then
+  `/story flag <note>` and `/cp case <note>` -> two flag rows and two cases (27 trace spans each, 28 switches off, 0 story blocks:
+  no generation ran). The ledger survived a page reload.
+- Turn 2: player line, two `/sendas` replies, `st-actions delete 5` (count 1), an empty send button click, `/story flag` ->
+  rows reply, reply, delete, empty-send, flag (by player), all under the turn's turnId.
+- `so-flag-fixture.mts current --list` listed 3 cases; `current` and `current --turn <turn 2>` wrote
+  `test/sessions/flags/<chat>/<case>/` (case.json with 51 trace spans and 5 feedback rows, payloads.jsonl 5 requests,
+  scenario.json valid against `validateSteps`: select_story, two send_generate, wait, expect). The same case from the lane's
+  chat file (`group chats/<chat>.jsonl`, file mode) wrote the case with the frozen trace; `--out docs/...` was refused.
+- `so-journal export` of the chat -> `so-kpi.mts --by-feature`: 4 feedback rows, replies 1, edits 100, flags 200 per 100
+  replies (turn 1), by-feature lists none (fewer than 20 replies a side).
+- Cleanup: story removed from the lane library, chat deleted (`/delchat`), no mirror book was made, lane stopped.
+- Not covered live: swipe, kept and regenerate rows (no model on the lane; covered by `feedbackPort.test.ts`), the Flag button
+  click itself (same `flagMoment` as `/story flag`), a real-model turn with story blocks in the case, and recording/replaying a
+  fixture scenario on a model lane.
+### Gate record
+- Local (owner rule, no jest or gates on the PC): `tsc --noEmit` on `tsconfig.json`, `tsconfig.test.json` and
+  `scripts/debug/tsconfig.json` clean; eslint on the changed src files clean; `node --test` on the new and touched script tests
+  (`lib/feedbackKpi.test.mts`, `lib/flagFixture.test.mts`, `lib/guardrailKpi.test.mts`, `lib/sessionDigest.test.mts`,
+  `so-journal.test.mts`, `scenarioSchema.test.mts`, `lib/sessionBaseline.test.mts`, `lib/sessionSetting.test.mts`): all pass, 0 fail.
+  `npm run docs:settings`, `npm run docs:guide` regenerated. Local `npm run build` only to freeze the lane bundle.
+- Vast run 20261129T171727-omvedr (26463983e): red, `test` only: S4 branch budget (`TurnBridge.onMutation` over with the seam
+  call; `JudgeRuntime.askOnce` over on master's merged state), ownership census (the token check sat inside a helper the census
+  cannot see), showMeRenders (new Help target `#so-diagnostics-feedback` not listed).
+- Vast run 20261129T172714-eh6ro0: red, `test` only: askOnce still one branch over; the show-me arms table lacked the new target.
+- Vast run 20261129T173446-4g689l (3ead85055): `test` green (12634 passed); red only on the known
+  `Studio/StudioModal › GuideOpensAboveTheStudioFromEveryTab` storybook flake (same as the v3.0-pt-yield branch gate).
+- Vast run 20261129T173951-93ryiv (d139a7fed): GREEN, no --resume (build, test:replay, typecheck, typecheck:test, lint,
+  test:release incl. main entry budget, debug:typecheck, test, test-storybook:ci); test:debug and test:plugin skipped per owner
+  rule (the new script tests ran locally above).

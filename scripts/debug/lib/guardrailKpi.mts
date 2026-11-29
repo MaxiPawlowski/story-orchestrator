@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type { FeedbackReport } from './feedbackKpi.mts';
 
 export const KPI_SCHEMA = 'so-kpi/1';
 
@@ -60,6 +61,7 @@ export interface KpiReport {
   judge: Record<string, LatencyRow & { cached: number }>;
   modelCalls: Record<string, LatencyRow>;
   flags?: string[];
+  feedback?: FeedbackReport | null;
 }
 
 export function percentile(values: number[], share: number): number | null {

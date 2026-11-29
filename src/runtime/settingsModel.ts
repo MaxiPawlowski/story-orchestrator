@@ -85,6 +85,11 @@ export interface GlobalSettings {
   help: HelpSettings;
   characters: CharacterSettings;
   sidePass: SidePassSettings;
+  diagnostics: DiagnosticsSettings;
+}
+
+export interface DiagnosticsSettings {
+  feedback: boolean;
 }
 
 export interface CharacterSettings {
@@ -326,6 +331,7 @@ export const defaultGlobalSettings = (): GlobalSettings => ({
   help: defaultHelpSettings(),
   characters: defaultCharacterSettings(),
   sidePass: defaultSidePassSettings(),
+  diagnostics: { feedback: true },
 });
 
 const sanitizeInnerVoice = (memory: MemoryRuntimeSettings, defaults: MemoryRuntimeSettings): MemoryRuntimeSettings => {
@@ -464,6 +470,7 @@ export const sanitizeGlobalSettings = (value: unknown): GlobalSettings => {
     help: sanitizeHelpSettings(value.help),
     characters: sanitizeCharacterSettings(value.characters),
     sidePass: sanitizeSidePassSettings(value.sidePass),
+    diagnostics: { feedback: !(isRecord(value.diagnostics) && value.diagnostics.feedback === false) },
   };
 };
 
