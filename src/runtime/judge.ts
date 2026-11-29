@@ -48,6 +48,27 @@ export const JUDGE_PROBE_TIMEOUT_MS = 5000;
 
 // Owns nothing persisted: the call ring lives in extras.judge and is written through `record`.
 // Every call is recorded — a fallback included — so a threshold can be re-tuned from the ring.
+
+interface JudgeSpanInput {
+  asked: { turnId: string | null; cause?: string };
+  use: string;
+  provider: string;
+  askedAt: number;
+  endedAt: number;
+  chatId: string | null | undefined;
+  result: JudgeResult;
+}
+
+const judgeSpan = ({ asked, use, provider, askedAt, endedAt, chatId, result }: JudgeSpanInput) => {
+  const cause = asked.cause ? { cause: asked.cause } : {};
+  const span = traceLog.span({
+    turnId: asked.turnId, ...cause, kind: "judge", name: use, route: provider, startedAt: askedAt, endedAt, ...(chatId ? { chatId } : {}),
+    queueMs: Math.max(0, endedAt - askedAt - result.latencyMs), outcome: result.fallback ?? (result.cached ? "cached" : "ok"),
+    tokens: { input: result.usage?.input_tokens ?? null, output: result.usage?.output_tokens ?? null },
+  });
+  return { turnId: asked.turnId, ...cause, spanId: span.spanId, queueMs: span.queueMs };
+};
+
 export class JudgeRuntime {
   private readonly cache = new Map<string, JudgeResponse>();
   private readonly unbilled = new Map<string | null, JudgeCallRecord[]>();
@@ -244,14 +265,10 @@ export class JudgeRuntime {
       }
     }
     const endedAt = (this.deps.now ?? Date.now)();
-    const span = traceLog.span({
-      turnId: asked.turnId, ...(asked.cause ? { cause: asked.cause } : {}), kind: "judge", name: use, route: provider, startedAt: askedAt, endedAt, ...(token ? { chatId: token.chatId } : {}),
-      queueMs: Math.max(0, endedAt - askedAt - result.latencyMs), outcome: result.fallback ?? (result.cached ? "cached" : "ok"),
-      tokens: { input: result.usage?.input_tokens ?? null, output: result.usage?.output_tokens ?? null },
-    });
+    const traced = judgeSpan({ asked, use, provider, askedAt, endedAt, chatId: token?.chatId, result });
     const record: JudgeCallRecord = {
       at: new Date(endedAt).toISOString(),
-      turnId: asked.turnId, ...(asked.cause ? { cause: asked.cause } : {}), spanId: span.spanId, queueMs: span.queueMs,
+      ...traced,
       boundary: asked.boundary,
       messageId: asked.messageId,
       use,
