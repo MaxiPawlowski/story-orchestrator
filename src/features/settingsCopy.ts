@@ -168,7 +168,8 @@ export const SETTING_COPY = {
   "display.backdrop.loops": copy(
     "Moving backgrounds",
     "How the background itself moves. Still motion animates only parts of the picture (water, sky, fire); Lite and Full make short seamless video loops of the story's key places "
-      + "on your GPU when it is idle or at story setup, Full sharper and smoother. A tier the machine cannot run steps down by itself. Until a loop is ready the still is used.",
+      + "on your GPU when it is idle or at story setup, Full sharper and smoother. A tier the machine cannot run steps down by itself. Until a loop is ready the still is used. "
+      + "Off (still images) by default: on a one-GPU machine making a loop unloads the text model for minutes.",
   ),
   "display.backdrop.intensity": copy(
     "Backdrop strength",

@@ -94,7 +94,7 @@ export const PRESENCE_FEATURES: readonly Feature[] = [
     oneLine: "Short seamless video loops of the story's key places replace the still when ready.",
     what: "Loops are made on your GPU at story setup for places the story marks, or when the GPU is idle, and cached per background. Until one is ready the still is used.",
     where: settingsAt("#so-backdrop-loops", "Display › Moving backgrounds"),
-    settings: ["display.backdrop.loops"], doc: "player/drawer-and-hud.md", status: "experimental", needs: ["comfyui"],
+    settings: ["display.backdrop.loops"], doc: "player/drawer-and-hud.md", status: "off-by-default", needs: ["comfyui"],
     isOn: (settings) => settings.display.backdrop.enabled && settings.display.backdrop.loops !== "off",
   },
   {
