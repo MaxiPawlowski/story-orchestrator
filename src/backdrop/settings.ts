@@ -5,10 +5,10 @@ export const BACKDROP_INTENSITY_DEFAULT = 0.5;
 export const BACKDROP_SWITCHES = ["enabled", "effects", "parallax", "dimBehindChat"] as const;
 
 export const loopTier = (value: unknown): BackdropLoopTier =>
-  (BACKDROP_LOOP_TIERS as readonly unknown[]).includes(value) ? value as BackdropLoopTier : "full";
+  (BACKDROP_LOOP_TIERS as readonly unknown[]).includes(value) ? value as BackdropLoopTier : "off";
 
 export const defaultBackdropSettings = (): BackdropSettings => ({
-  enabled: true, effects: true, parallax: true, loops: "full", intensity: BACKDROP_INTENSITY_DEFAULT, dimBehindChat: true,
+  enabled: true, effects: true, parallax: true, loops: "off", intensity: BACKDROP_INTENSITY_DEFAULT, dimBehindChat: true,
 });
 
 export const clampIntensity = (value: unknown): number =>

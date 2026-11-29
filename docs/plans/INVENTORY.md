@@ -1145,6 +1145,9 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 71/F3 failed reply is not a turn (blank row removed, player line, Try again): BUILT — branch v3.0-pt-crash; failedReply tests; live owed
   - 71/F4 start-only discovery lease + background lease deferral (no text eviction by probes/depth): BUILT — branch v3.0-pt-crash; leasePurpose.test.mjs; live owed
   - 71/F4 media `/discover` intermittent 400 (page side): NOT BUILT — reported only, 71 §Fix 4
+- 71-playtest-fixes-2026-11-29: PARTIAL — branch v3.0-pt-voice, unmerged
+  - 71/C20 narrator reply opening under a member's `Name:` header not cut: RESEARCH — cross-voice pass ran and kept it by plan 42 G1's hard rule (offset-0 header leaves < 40 chars); pinned by a test; nothing built (freeze); candidate in 71 §C20
+  - 71/C19 backdrop moving backgrounds default `off` (still images; owner 2026-11-27, 68 §decisions): BUILT — branch v3.0-pt-voice
 - extension-research-2026-10-30/: RESEARCH — 15 files, triaged by 30-harvest-index
 - extension-research-2026-11-08/: RESEARCH — 16 files, triaged by 47
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56

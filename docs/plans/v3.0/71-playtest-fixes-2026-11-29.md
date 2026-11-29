@@ -189,3 +189,41 @@ Asked by: owner/Claude playtest report 2026-11-29. Built by: Claude.
 ### Unresolved questions
 - Keep `commitGuard` on in Max mode given more image swaps, or add an opt-out per mode? (owner)
 - Raise the pagefile (fixed size) so commit stops being the binding limit on this 32 GB box? (owner; changes the PC)
+
+## C20 narrator speaks under a member's header, C19 backdrop loops default off (branch `v3.0-pt-voice`, Claude 2026-11-29)
+
+### C20 finding
+- Symptom: in a regenerated round the narrator's reply (message 26) began with a header line `Member: *Member shifts ...*`
+  and played a whole turn for that member (enabled in the group, drafted after the narrator).
+- Shape (payloads, transcript of the next reads): line 1 = `Member: *action* "speech"` (~335 chars), line 2 = the
+  narrator's own narration paragraph (~400 chars). Header at offset 0 of the reply.
+- The pass ran and matched: journal row at 05:07:14Z "A reply was written under another character's name; it was kept as
+  written", note `message 26: cutting at the other name would leave too little of the reply`. Name match (card name),
+  roster and first-line handling all worked; no narrator exemption exists.
+- Cause: by design. `trimCrossVoice` cuts from the first foreign header line to the end; at offset 0 that keeps nothing, and
+  plan 42 G1's hard rule keeps a reply that would keep fewer than 40 visible characters as written (journaled). The S0
+  census already showed every header hit at offset 0 (14/1,768, mostly the narrator speaking as a member), so the trim as
+  built never cuts this class. The intended rule did not call for cutting this reply.
+- Nothing built (feature freeze, plan 70 D2). Test pinning the real shape with synthetic names:
+  `runtime/crossVoicePass.test.ts` "keeps a narrator reply that opens under a member's header ... (playtest C20)".
+- Candidate after the freeze (owner's call, needs a rating row): at offset 0, drop only the foreign header's block (through
+  the end of its paragraph) and keep the rest when it is the speaker's own text of at least 40 visible characters with no
+  other header; else keep as written. Prose attribution stays readout only (plan 42 G1).
+
+### C19 change (decision: owner 2026-11-27, `68-decisions-2026-11-28.md` "backdrops: less motion, still images preferred")
+- Playtest evidence: on the one-GPU box each Full loop swapped the text model out (`lease swap-text
+  [diffusion:wan2.2_ti2v_5B_fp16 backdrop-loop]`, 138 s).
+- `display.backdrop.loops` default `full` -> `off` (`backdrop/settings.ts`); an unreadable stored value falls back to `off`
+  too. Player feature `backdrop-loops` status `off-by-default` (GPU per loop; plan 70 D1's GPU-cost exception).
+- Copy: settings help says why it is off; `docs/guide/setup/images.md` (default Off, the text-model swap), story guide
+  `loop` field (loops only while the player picks Lite or Full); `npm run docs:guide && npm run docs:settings` regenerated
+  scene-effects, the settings reference, the README feature table and the guide bundle.
+- Session baseline `test/sessions/baseline-settings.json` `loops: "off"`.
+- Tests: `backdrop/contract.test.ts` (default and fallback `off`), `backdrop/stage/controller.test.ts` loop cases set
+  `loops: "full"` explicitly.
+- The owner's install keeps a stored `full` only if it was written away from the old default; with no stored value it now
+  reads `off`.
+
+### Gate record
+- Local (light): jest on `src/backdrop`, `src/features`, `runtime/crossVoicePass`, deviceSettings/settings, `components/settings`:
+  172 passed.

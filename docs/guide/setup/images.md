@@ -119,9 +119,11 @@ models**. A kind with no folder is refused; no default folder is assumed.
 
 ## Backdrop loops
 
-**Display › Backdrop loops** picks how a background still moves, one of four tiers. The default is **Full**, used
-when the machine can make it (the media plugin and the three model files below are installed); otherwise the backdrop
-falls back to **Still motion** on its own.
+**Display › Moving backgrounds** picks how a background still moves, one of four tiers. The default is **Off**: still
+images, with the backdrop's other layers (owner 2026-11-27: less motion, still images preferred). On a machine with one
+GPU, making a Lite or Full loop unloads the text model while the video model runs (about 2 minutes for a Full loop on an
+RTX 3090), so a turn can wait on it. Pick **Full** or **Lite** when you want loops; a tier the machine cannot make (the
+media plugin or the three model files below missing) falls back to **Still motion** on its own.
 
 | Tier | What you see | Cost |
 |---|---|---|
