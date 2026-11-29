@@ -1111,6 +1111,8 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 66/S3-5 K2 widened + extractive cited selection: NOT BUILT — not run
   - 66/K5 store replay: PARTIAL — "K5 pass" on unmerged v3.0-66-s3
   - 66/scene-end promotion, entity profiles, Mem0 write ops, K7 cairn ids, sentence privacy judge: NOT BUILT — "deferred" (66 §9.2/9.5)
+  - 66/instrument audit: RESEARCH — 66 §Instrument audit (window-end leak 78 labels, matcher FN 0.30; no verdict flips)
+  - 66/instrument fix (window-start eval context, finish per pass, semantic + lenient scorers, window-context): BUILT — branch v3.0-66-instr-fix, unmerged (b2541a6ae); leak 78 -> 0; semantic scorer FAIL (held 0.61/0.63 vs 0.85), matcher stays; stage 2 rescore no flips (66 §Instrument fix)
 - 67-decision-models-audit: PARTIAL — 2.1 beatSame + 2.5 calibrations built on branch v3.0-67-judge, unmerged; 2.2-2.4 not built — judge/decider use audit
   - 67/2.1 beatSame (`judge.uses.beatSame`, on): BUILT — branch v3.0-67-judge; held-out same 22/23, new held 0/55, p95 256 ms x2 (threshold 0.85); live row owed
   - 67/2.1 decider-4b column: NOT BUILT — 3090 in use by the owner on 2026-11-28
@@ -1454,6 +1456,7 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 61/E1/D2 probe, E2a probe + Sol adjudication, 30-turn real chat, Memory tab blind rating: GPU+SOL — 61 §Gate record E1
 - v3.0 65/§6: SOL — full Astra 6.2 pass on the 49-64 review — 65 §6
 - v3.0 66/S3-1, S3-5..S3-8, fresh sessions: GPU+SOL — ~10.5 box hours — 66 §9.5.4 (master e7a59d264)
+- v3.0 66/instrument-fixed re-measure (control, K4a, 69 C / C+P / C+K4a x3 + live suites): GPU+SOL — ~5-6 box hours — 66 §Instrument fix §Next GPU rows
 - v3.0 69/format ratings x3 + claim-kind precision: SOL — 69 §8, §10 step 5
 
 ### Owner (playtest, human eval, decision) (55)
