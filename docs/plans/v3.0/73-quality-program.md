@@ -597,10 +597,15 @@ Branch `v3.0-73-f` (worktree `C:\dev\so-73-f`), 2026-11-29, Claude. Scripts only
   - memory arm: retrieval 0/12 (0.0), where = none 12. Expected baseline: no read can run without a model. NF2-NF4 n/a.
   - composition, 24 probe generations (tokens `st-getTokenCountAsync`, local tokenizer on that lane): rest 98% of prompt tokens,
     checkpoint guidance 314 tokens (8.3%), depth prompt 30, epistemic 19, Author's Note 17, short term 11.
-- **Finding (product, not fixed here)**: after the probe pair was deleted (`/del 2`, scheduler idle), every later generation's
-  `story_orchestrator_memory_short_term` block was the deleted stub reply verbatim (23 of 24 probe generations). A short-term row
-  derived from a deleted reply survives the deletion. Follow-up chip "Investigate short-term memory keeping a deleted reply". The
-  scorer marks a needle-bearing block that matches an earlier probe reply as `stale` and never credits it.
+- **Void (plan 71 C40, 2026-11-29): the "short-term memory keeps a deleted reply" reading was a harness artifact.** While a probe
+  ran, the `--answers stub` fetch stub answered every `/api/backends/*/generate` request, the memory model's short-term summary call
+  included, so the canned answer was stored as the summary of messages 1-118. That summary's range ends before the deleted probe
+  pair, so rollback correctly kept it. No product bug; the follow-up chip was withdrawn. Fix (scripts only): the stub now answers
+  only the probe's own reply: the probe captures its prompt at the non-dry `GENERATE_AFTER_DATA`, and the stub answers once, only
+  the request whose body prompt starts with that capture (first 300 chars); every other generation request (side passes) goes to
+  the network (`so-needles.test.mts`). nomodel-1's short-term block (11 tokens, 'used' 12/23) is that artifact; its retrieval
+  numbers stand (memory arm 0/12 either way: no read can run without a model). model-1 uses real answers, so it never had the stub.
+  The `stale` guard in the scorer stays as a defence.
 - **model-1** (lane 78 = owner-install seed, profiles -> pod 7 tunnel 18087, images/sprites off, `--replies real --answers real`):
   IN PROGRESS at handover (replay past turn 40 of 60 after 2 h; ~2.5-3.8 min a turn with real reads). Interim composition over the
   first 41 loud generations (served llama.cpp tokenizer, 0 estimates): mean prompt 8,958 tokens, first third 3,546 -> last third
