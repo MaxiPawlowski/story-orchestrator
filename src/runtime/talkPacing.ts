@@ -100,6 +100,14 @@ export class TalkPacing {
 
   owed(): number { return this.pending().length; }
 
+  leadOwed(candidates: TalkCandidate[], control: TalkControl): TalkCandidate | null {
+    const lead = this.profiled() ? findCandidate(candidates, control.lead) : null;
+    const { line, window } = this.playerLine();
+    if (!lead || line < 0 || !playerActs(window[line].text)) return null;
+    const name = lead.name.trim().toLowerCase();
+    return window.slice(line + 1).some((message) => message.speaker.trim().toLowerCase() === name) ? null : lead;
+  }
+
   private acts(): boolean {
     const { line, window } = this.playerLine();
     return line >= 0 && line === window.length - 1 && playerActs(window[line].text) && !vocativeMembers(this.host.getRoster?.() ?? [], window[line].text).length;

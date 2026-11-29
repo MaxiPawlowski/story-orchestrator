@@ -412,13 +412,14 @@ export class TalkController {
     const checkpointId = this.host.getCheckpointInfo()?.id ?? chain.checkpointId;
     const revision = this.host.getLastMessageRevision?.() ?? null;
     const handed = pending.length ? null : handedTo(this.host.getRoster(), window, candidates);
-    if (pending.length === 1 || handed) {
-      const next = handed ?? pending[0];
+    const owedLead = pending.length || handed ? null : this.pacing.leadOwed(candidates, control);
+    const ruled = pending.length === 1 || handed ? { next: handed ?? pending[0], source: "mention" as const } : owedLead ? { next: owedLead, source: "rules" as const } : null;
+    if (ruled) {
       this.host.recordDecision({
-        at: new Date().toISOString(), messageId, checkpointId, chosenRosterId: next.rosterId, chosenName: next.name,
-        source: "mention", latencyMs: 0, chainStep: chain.spokeCount, ...this.stamp("member"),
+        at: new Date().toISOString(), messageId, checkpointId, chosenRosterId: ruled.next.rosterId, chosenName: ruled.next.name,
+        source: ruled.source, latencyMs: 0, chainStep: chain.spokeCount, ...this.stamp("member"),
       });
-      return { name: next.name, source: "mention" };
+      return { name: ruled.next.name, source: ruled.source };
     }
     const pool = pending.length ? pending : candidates;
     const handBack = !pending.length && config.stopOnPlayer;
