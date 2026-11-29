@@ -42,24 +42,38 @@ const arg = (name: string, fallback: string | null = null) => {
   return index >= 0 && process.argv[index + 1] ? process.argv[index + 1] : fallback;
 };
 
-const STUB_GLOBAL = '__soNeedleStub';
+export const STUB_GLOBAL = '__soNeedleStub';
 
-async function installStub(page: Page) {
-  return page.evaluate((key: string) => {
+export const STUB_SIG_CHARS = 300;
+
+export async function installStub(page: Pick<Page, 'evaluate'>) {
+  return page.evaluate(({ key, sigChars }: { key: string; sigChars: number }) => {
     const host = globalThis as any;
     if (host[key]?.installed) return { installed: true, again: true, captureFirst: false };
     const original = host.fetch;
-    const state = host[key] = { installed: true, reply: null as string | null };
+    const state = host[key] = { installed: true, reply: null as string | null, sig: null as string | null, answered: 0, passed: 0 };
+    const promptOf = (raw: unknown) => {
+      let body: any = null;
+      try { body = typeof raw === 'string' ? JSON.parse(raw) : null; } catch {}
+      if (typeof body?.prompt === 'string') return body.prompt;
+      if (Array.isArray(body?.messages)) return body.messages.map((m: any) => (typeof m?.content === 'string' ? m.content : JSON.stringify(m?.content ?? ''))).join('\n');
+      return '';
+    };
     host.fetch = async function needleStub(input: any, init: any) {
       const url = String(typeof input === 'string' ? input : input?.url ?? '');
-      if (state.reply !== null && url.includes('/api/backends/') && url.endsWith('/generate')) {
+      const generation = url.includes('/api/backends/') && url.endsWith('/generate');
+      if (generation && state.reply !== null && state.sig !== null && promptOf(init?.body).slice(0, sigChars) === state.sig) {
         const reply = state.reply;
+        state.reply = null;
+        state.sig = null;
+        state.answered += 1;
         return new Response(JSON.stringify({ choices: [{ text: reply, message: { content: reply } }], results: [{ text: reply }], content: reply }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
+      if (generation) state.passed += 1;
       return original.apply(this, arguments as any);
     };
     return { installed: true, again: false, captureFirst: Boolean(host.__soDebugPayloads?.armed) };
-  }, STUB_GLOBAL);
+  }, { key: STUB_GLOBAL, sigChars: STUB_SIG_CHARS });
 }
 
 function pageOps(page: Page, narrator: string) {
@@ -118,7 +132,7 @@ function pageOps(page: Page, narrator: string) {
       if (result.isError) throw new Error(`/trigger ${narrator} failed`);
       await until('the narrator reply', timeoutMs, async () => (await chat()).length > before.length && !(await busy()));
     },
-    probe: (text: string, stubReply: string | null, timeoutMs: number) => page.evaluate(async ({ text: line, narrator: who, stub, ms, key }: { text: string; narrator: string; stub: string | null; ms: number; key: string }) => {
+    probe: (text: string, stubReply: string | null, timeoutMs: number) => page.evaluate(async ({ text: line, narrator: who, stub, ms, key, sigChars }: { text: string; narrator: string; stub: string | null; ms: number; key: string; sigChars: number }) => {
       const host = globalThis as any;
       const ctx = host.SillyTavern.getContext();
       const pause = (wait: number) => new Promise((done) => setTimeout(done, wait));
@@ -140,6 +154,7 @@ function pageOps(page: Page, narrator: string) {
       const onData = (data: any, dry: boolean) => {
         if (dry || prompt !== null) return;
         prompt = textOf(data);
+        if (stub !== null) host[key].sig = prompt.slice(0, sigChars);
         const ext = Object.entries(host.SillyTavern.getContext().extensionPrompts ?? {}).filter(([, value]: [string, any]) => typeof value?.value === 'string' && value.value.trim()).map(([id, value]: [string, any]) => ({ id: `ext:${id}`, text: String(value.value) }));
         blocks = [...ext, ...wi];
       };
@@ -174,6 +189,7 @@ function pageOps(page: Page, narrator: string) {
         ctx.eventSource.removeListener(types.GENERATE_AFTER_DATA, onData);
         if (stub !== null) {
           host[key].reply = null;
+          host[key].sig = null;
           tg.textgenerationwebui_settings.streaming = streaming;
           scriptHost.setOnlineStatus(status);
         }
@@ -182,7 +198,7 @@ function pageOps(page: Page, narrator: string) {
       const last = now.chat.at(-1);
       const reply = now.chat.length >= before + 2 && last && !last.is_user ? String(last.mes ?? '') : '';
       return { prompt: prompt ?? '', blocks, reply, error, added: now.chat.length - before };
-    }, { text, narrator, stub: stubReply, ms: timeoutMs, key: STUB_GLOBAL }),
+    }, { text, narrator, stub: stubReply, ms: timeoutMs, key: STUB_GLOBAL, sigChars: STUB_SIG_CHARS }),
   };
 }
 
