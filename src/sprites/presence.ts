@@ -3,8 +3,9 @@ import type { SpriteChatMessage } from "@services/stHost/sprites";
 export const RECENT_REPLIES = 4;
 
 export function recentSpeakers(length: number, message: (id: number) => SpriteChatMessage | null | undefined,
-  reads: (message: SpriteChatMessage) => ReadonlyArray<{ who: string }>, narration: string, cast: ReadonlyArray<{ name: string }>, replies = RECENT_REPLIES): Set<string> {
-  const recent = new Set<string>();
+  reads: (message: SpriteChatMessage) => ReadonlyArray<{ who: string }>, narration: string, cast: ReadonlyArray<{ name: string }>,
+  faced: ReadonlySet<string> = new Set(), replies = RECENT_REPLIES): Set<string> {
+  const recent = new Set<string>(faced);
   let counted = 0;
   for (let id = length - 1; id >= 0 && counted < replies; id -= 1) {
     const entry = message(id);
