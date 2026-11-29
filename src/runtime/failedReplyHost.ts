@@ -3,6 +3,7 @@ import { isRecord } from "@utils/guards";
 import { couldNot } from "@utils/writeResult";
 import { residueTags } from "./emptyReply";
 import { FailedReplyRecovery, failedPipelineStatus } from "./failedReply";
+import { withholds } from "./generationLifecycle";
 import { readFailedReplyWith, retryFailedReplyWith } from "./failedReplyState";
 import { runtimeManager } from "./runtimeManager";
 import type { TurnBridge } from "./turnBridge";
@@ -36,23 +37,20 @@ export function startFailedReplyRecovery(bridge: TurnBridge, chainPending: () =>
     const installed = loaded.installGenerateRefusalWatch(watch, (member, refusal) => { recovery.refused(member, refusal); });
     if (installed.ok) refusals = { watch, uninstall: installed.uninstall };
   }, () => undefined);
-  let drafted: string | null = null;
   let loud = false;
+  const draftedName = (): string | null => {
+    const ctx = getContext();
+    const chid = typeof ctx.characterId === "number" || (typeof ctx.characterId === "string" && ctx.characterId !== "") ? Number(ctx.characterId) : NaN;
+    const name = Number.isInteger(chid) ? (ctx.characters ?? [])[chid]?.name : undefined;
+    return typeof name === "string" && name ? name : null;
+  };
   const offArm = subscribeToHostEvents([
-    {
-      eventName: "GROUP_MEMBER_DRAFTED",
-      handler: (id: unknown) => {
-        const chid = Array.isArray(id) ? id[0] : id;
-        const name = typeof chid === "number" && Number.isInteger(chid) ? (getContext().characters ?? [])[chid]?.name : undefined;
-        drafted = typeof name === "string" && name ? name : null;
-      },
-    },
-    { eventName: "GENERATION_STARTED", handler: (type: unknown, _params: unknown, dryRun: unknown) => { loud = dryRun !== true && typeof type === "string" && type !== "quiet"; } },
+    { eventName: "GENERATION_STARTED", handler: (type: unknown, _params: unknown, dryRun: unknown) => { loud = dryRun !== true && typeof type === "string" && !withholds(type); } },
     {
       eventName: "GENERATE_AFTER_DATA",
       handler: (payload: unknown, dryRun: unknown) => {
         if (dryRun === true || !loud || !refusals || !isRecord(payload)) return;
-        refusals.watch.arm(drafted, typeof payload.prompt === "string" ? payload.prompt : null);
+        refusals.watch.arm(draftedName(), typeof payload.prompt === "string" ? payload.prompt : null);
       },
     },
   ]);
