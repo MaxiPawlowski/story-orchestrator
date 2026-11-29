@@ -69,6 +69,32 @@ export const TwoActorsOneSpeaking: Story = {
   },
 };
 
+const FIVE = [actor("Arin", "#a55"), actor("Companion", "#55a", true), actor("Scout", "#5a5"), actor("Keeper", "#aa5"), actor("Warden", "#a5a")];
+
+export const FiveActorsFitBesideTheRightPanel: Story = {
+  args: { stage: stage(view({ actors: FIVE, speaking: "Warden" })) },
+  parameters: { testViewport: VIEWPORTS.wide },
+  decorators: [(Render) => <><div id="right-nav-panel" data-so="fake-right-panel"
+    style={{ position: "fixed", top: 0, right: 0, width: "30%", height: "100%", background: "var(--SmartThemeBlurTintColor, #222)", zIndex: 5 }} /><Render /></>],
+  play: async ({ canvasElement }) => {
+    const panel = canvasElement.ownerDocument.getElementById("right-nav-panel")!.getBoundingClientRect();
+    const root = canvasElement.querySelector<HTMLElement>("#so-vn-stage")!;
+    await waitFor(() => expect(root.getBoundingClientRect().right).toBeLessThanOrEqual(panel.left + 1));
+    const sprites = [...canvasElement.querySelectorAll<HTMLElement>(".so-sprite")];
+    await expect(sprites).toHaveLength(5);
+    for (const sprite of sprites) {
+      const box = sprite.getBoundingClientRect();
+      await expect(box.left).toBeGreaterThanOrEqual(0);
+      await expect(box.right).toBeLessThanOrEqual(panel.left + 1);
+    }
+    const speaking = sprites.find((sprite) => sprite.dataset.name === "Warden")!;
+    await expect(speaking).toHaveClass("so-speaking");
+    await expect(speaking.style.zIndex).toBe("3");
+    const others = sprites.filter((sprite) => sprite !== speaking).map((sprite) => parseFloat(sprite.style.width));
+    await expect(parseFloat(speaking.style.width)).toBeGreaterThan(Math.max(...others));
+  },
+};
+
 export const SoloActorHasNoFocusDimming: Story = {
   args: { stage: stage(view({ actors: [actor("Arin", "#a55")], reducedMotion: true })) },
   play: async ({ canvasElement }) => {

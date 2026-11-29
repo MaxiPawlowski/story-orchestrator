@@ -59,6 +59,10 @@
   inset: 0;
 }
 
+#so-vn-root #so-vn-stage {
+  overflow: hidden;
+}
+
 :is(#so-vn-root, #so-stage-strip) .so-sprite {
   position: absolute;
   bottom: 0;
