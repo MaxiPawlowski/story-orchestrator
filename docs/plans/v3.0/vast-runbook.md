@@ -377,3 +377,9 @@ steps all green in 260.9 s (run `20261128T163631-jdrr2a`, `--skip=test:debug,tes
 `20261128T162801-4pe0wy` showed the local side (build + test:debug) green here. Next: the local full
 `heavy.mjs remote-gates -- npm run gates -- --jobs=1` on the same tree (queued, never started; stopped), compare step by
 step, write the gate record, then merge.
+
+## Gate slots: 3 (2026-11-29, owner: "agregá el tercer slot de gates")
+- `vast-gates-box.sh` default `GATES_SLOTS` 2 -> 3; slot 2 is created on its first run (worktree + `npm ci`, ~2.3 GB; disk had
+  11 GB free). All slots share `taskset -c 4-15` under the container's 15.36-CPU quota: a third concurrent run removes waiting,
+  it does not add CPU, so three busy runs each go slower. Branch worktrees still carrying the old script upload it with 2 slots
+  for their own runs (the box script is re-uploaded per run); flocks are per slot, so mixed versions do not collide.
