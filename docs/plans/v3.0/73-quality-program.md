@@ -750,3 +750,9 @@ reply is reported as cost only unless the run gave it lead turns. `score` refuse
 - Live: nomodel-1 and model-1 complete (above). Evidence: run dirs in so-sessions `evidence/needles/{nomodel-1,model-1}`,
   lane evidence `so-evidence.mts archive --label w-f-needles --lanes 77,78` -> `evidence/phase-c/w-f-needles` (140 files, 0
   problems; `npm run sessions:archive` not run here). Lanes 77 and 78 stopped.
+
+### W-I owner decision 2026-11-30: side passes on GPU1
+
+- Owner (2026-11-30): "pasá las pasadas laterales a la GPU 1 si lo recomendas". Claude recommended it: the predeclared speed rule did not keep G2-B, but GPU1 cut side timeouts 9 -> 1, and with the living director back on (authoring route fixed, plan 71) turn walls on GPU0 rose to 500-620 s with replies queued behind side jobs.
+- Done: `so-side-route.mts gpu1` (side profiles -> 127.0.0.1:18087). GPU1 is shared with the nightly lane; the nightly runs at 03:30 when the owner is not playing.
+- Follow-up: compare per-turn wall, first reply and side timeouts on the next 6 turns against #313-#319.
