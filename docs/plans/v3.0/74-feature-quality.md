@@ -163,3 +163,10 @@ Inner voice stays on (owner); this is a quality refinement, no default switched 
 - W-G2 inner arm on this branch against master (in-character intent, follows the player's newest line, initiative, no repeat).
 - Real-model live check: journal shares used / late / stale / dropped / none over a session; the first drafted member's beat is
   often late (median call 14 s vs the 3 s draft wait), measure before changing the wait.
+
+### Gate record (C-inner, 2026-11-30)
+- `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-74-inner --remote-only -- --skip=test:debug,test:plugin`:
+  run 20261130T185714-rbvc6n on 5c27d366d, all green in 487.2 s (Storybook included). First run on 7f7c57306 RED at `test`:
+  `faultMatrix.guard` cited two renamed inner tests; citations fixed in 5c27d366d.
+- `test:debug` / `test:plugin` skipped (owner: no gates on the PC); `node --test scripts/debug/sidePassCost.test.mts` 6/6 locally.
+- Real-model live gate NOT run (no ST, lanes or GPU touched by this task): owed, see Owed above.
