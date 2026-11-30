@@ -320,3 +320,11 @@ Counts (`runtime/canonMemo.review.test.ts`, 51 rebuilds of canon prose + canon +
 Guards in the same file: a newly held secret, another chat's memory slice and a boundary move each recompute, and the secret stays
 out of prose, canon and the resting view. Snapshot builds per turn from the image listener and the payload hook drop from 29 + 26
 to 0 own builds (they share the one cached build). Owed: re-profile on a lane (per-turn build count and ms) after merge.
+
+### E gate record (2026-11-30)
+- Remote run `20261130T223807-3z5jn8` on 29d2e4f7a: `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-74-snap --remote-only -- --skip=test:debug,test:plugin`
+  -> `gates: all green in 274.5s`. test:debug and test:plugin skipped on the box (owner rule: no gates on the PC).
+- First run `20261130T222956-1ip0rf` (53b9a9c56) red: `image/runtime.ts` one effective line over the 600 file budget (S3) and the
+  `Drawer/ImageChatPanel` ChatPrefs play (story fake manager had no `getCachedSnapshot`); fixed with a `snap()` helper and the fakes.
+- Local: `node --test scripts/debug/st-payload.test.mts` 22/22 pass; `npx jest src/runtime/canonMemo.review.test.ts` 4/4.
+- Not run: live lane re-profile (no lane or GPU use in this task).
