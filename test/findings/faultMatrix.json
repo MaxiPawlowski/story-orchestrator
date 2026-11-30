@@ -639,9 +639,9 @@
     },
     "inner|duplicateCompletion": {
       "status": "covered",
-      "evidence": "src/runtime/coordinators/innerCoordinator.test.ts#inner|duplicateCompletion (CR-P22): the same reply's beat delivered twice is one beat in the ring",
-      "note": "CR-P22 (2026-10-01): the pass runs twice over the same character reply (two model calls, inside the per-turn bound); pushBeat keeps one beat per member, chat and reply, so the ring holds one. Repeated runs in one player turn stay bounded to two calls.",
-      "alsoEvidence": ["src/runtime/coordinators/innerCoordinator.test.ts#C2 structural bound: at most two inner calls per player turn, repairs and group chains included"]
+      "evidence": "src/runtime/coordinators/innerCoordinator.test.ts#inner|duplicateCompletion (CR-P22): the same reply's pass run twice asks once per member and keeps one beat each",
+      "note": "CR-P22 (2026-10-01): the pass runs twice over the same line; v3.0 74 C-inner: the second run skips every member already holding a fresh beat or one in flight, so it asks nothing, and pushBeat keeps one beat per member, chat and line. Speculative calls in one player turn stay within innerCallsPerTurn (3 lead, 4 top2).",
+      "alsoEvidence": ["src/runtime/coordinators/innerCoordinator.test.ts#C2 structural bound: speculative calls stay within innerCallsPerTurn a player turn, repairs included; the draft adds at most one call per drafted member"]
     },
     "inner|backendUnavailable": {
       "status": "covered",
