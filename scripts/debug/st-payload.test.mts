@@ -72,7 +72,8 @@ test('AS-24: each capture records its chat, the newest message, the story bounda
   const handlers: Record<string, (value?: unknown) => void> = {};
   const context = { chatId: 'chat-a', chat: [{}, {}, {}], characters: [{ name: 'Narrator' }, { name: 'Belle' }], eventSource: { on: (key: string, fn: any) => { handlers[key] = fn; } }, eventTypes: { GROUP_MEMBER_DRAFTED: 'a', GENERATION_ENDED: 'b' } };
   (globalThis as any).SillyTavern = { getContext: () => context };
-  (globalThis as any).storyOrchestratorRuntime = { getSnapshot: () => ({ boundary: 4 }) };
+  let built = 0;
+  (globalThis as any).storyOrchestratorRuntime = { getCachedSnapshot: () => ({ boundary: 4 }), getSnapshot: () => { built += 1; return { boundary: 4 }; } };
   try {
     await armPayloadCapture(fakePage);
     handlers.a(1);
@@ -84,6 +85,7 @@ test('AS-24: each capture records its chat, the newest message, the story bounda
     assert.deepEqual({ chatId: first.chatId, lastMessageId: first.lastMessageId, boundary: first.boundary, draftMember: first.draftMember, draftMemberName: first.draftMemberName }, { chatId: 'chat-a', lastMessageId: 2, boundary: 4, draftMember: 1, draftMemberName: 'Belle' });
     assert.equal(second.chatId, 'chat-b');
     assert.equal(second.draftMemberName, null);
+    assert.equal(built, 0, 'a capture reads the cached snapshot, never builds one');
   } finally {
     delete (globalThis as any).storyOrchestratorRuntime;
   }

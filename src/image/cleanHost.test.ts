@@ -76,7 +76,7 @@ const harness = (ownership: unknown = { mint: () => ({}), check: () => ({ ok: tr
   const manager = {
     getEffectiveSettings: () => ({ image: host.settings }),
     getJudge: () => (host.roster.length ? { active: () => true } : null),
-    getSnapshot: () => snapshot, getStory: () => story, getEngineState: () => ({ visitedPath: [] }), ownsImageChat: () => true,
+    getSnapshot: () => snapshot, getCachedSnapshot: () => snapshot, getStory: () => story, getEngineState: () => ({ visitedPath: [] }), ownsImageChat: () => true,
     getOwnership: () => ownership, touch: () => undefined,
     subscribe: () => () => undefined, onBoundary: (callback: Boundary) => { boundaries.push(callback); return () => undefined; },
     onSceneBreakConfirmed: () => () => undefined, onRollback: () => () => undefined, onEpochChanged: () => () => undefined,

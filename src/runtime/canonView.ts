@@ -7,6 +7,7 @@ import type { RunOwnership } from "./runToken";
 import type { CanonState, MemoryRuntimeState } from "./types";
 import type { JudgeRuntime } from "./judge";
 import type { CanonSynthesis } from "./canonSynthesis";
+import { sameKey } from "./restingMemo";
 
 export interface CanonSynthesisDeps {
   getStory: () => NormalizedStory | null;
@@ -22,11 +23,14 @@ export interface CanonSynthesisDeps {
   facts: () => ParsedFact[];
   restingEntries: (entries: MemoryEntry[]) => MemoryEntry[];
   restingLines: (text: string) => string;
+  restingKey?: () => unknown;
   journal?: (summary: string, note: string) => void;
   judge?: () => JudgeRuntime | null;
 }
 
 export class CanonView {
+  private prose: { key: readonly unknown[]; value: string } | null = null;
+
   constructor(protected readonly deps: CanonSynthesisDeps) {}
 
   getCanon(): string {
@@ -51,6 +55,14 @@ export class CanonView {
   // never for the player, which takes the synthesized prose or nothing.
   getCanonProse(): string {
     const memory = this.deps.memory();
+    const resting = this.deps.restingKey?.();
+    if (resting === undefined) return this.proseOf(memory);
+    const key = [memory.canon, memory.entries, memory.arcs, memory.settings, resting];
+    if (!this.prose || !sameKey(this.prose.key, key)) this.prose = { key, value: this.proseOf(memory) };
+    return this.prose.value;
+  }
+
+  private proseOf(memory: MemoryRuntimeState): string {
     if (memory.canon?.text) return this.canonStale() ? "" : this.deps.restingLines(this.shown(memory.canon, true));
     return this.deps.restingEntries(memory.entries).filter((entry) => entry.tier === "scene_history" && !entry.foldedInto && !entry.supersededBy).map((entry) => entry.text).join("\n\n");
   }
