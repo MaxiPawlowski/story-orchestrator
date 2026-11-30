@@ -296,3 +296,35 @@ branch against master.
 ### C-inner live check 2026-11-30 (Claude)
 - After install, 0 beats used on 6 drafts: anchored beats are built after the player's line, while the boundary's reads hold the shared GPU0 queue; the 3 s draft wait (then 25 s, d610fc9d3) was not enough, 1 of 3 inner calls timed out.
 - Fix: inner beats are marked `so_pass: "inner"` (`MARKED_PASSES`) and the controller gateway serves a marked inner beat in the chat lane (`replying || pass === 'inner'`), ahead of reads. Reads stay preemptible; inner beats never are.
+
+## E. Page cost (Claude 2026-11-30, branch `v3.0-74-snap`, unmerged)
+
+Profile (lane 78, 2026-11-30): ~73 s of page main thread per turn in RuntimeSnapshot builds (107 builds; one uncached build
+~680 ms, mostly `restingLines` inside `getCanonProse`/`getCanon`; longest task 5.5 s), +0.35-0.7 s on every model side call,
+event-loop lag up to 1.5 s. Build sources: image runtime listener `getSnapshot()` on every notify (29), `getCachedSnapshot`
+rebuilds after invalidate (32), the `st-payload` tail hook `getSnapshot()` per `/api/backends/` request (26).
+
+Changes:
+1. `MemoryInjector` memoizes held secrets (`runtime/restingMemo.ts`) keyed by story, `epistemic`, `derived`, boundary and the
+   disclosure list (every input of `heldSecrets` + `withoutLapsedIntents`; memory slices are replaced, never mutated). Resting
+   lines/text are cached per held-secret array (a new secret set clears them, cap 2000); the resting entry view is keyed by
+   entries, held secrets and `rowAudience`. `CanonView.getCanonProse` is keyed by canon, entries, arcs, settings and the held-secret
+   array (`restingKey`). Same filter, same output: nothing unfiltered is cached and any input change recomputes.
+2. `image/runtime.ts` reads `getCachedSnapshot()` everywhere (listener included): no own build per notify.
+3. `st-payload.mts` capture and composition hooks read `getCachedSnapshot()`: no build per request (`st-payload.test.mts` AS-24
+   asserts 0 `getSnapshot` calls).
+
+Counts (`runtime/canonMemo.review.test.ts`, 51 rebuilds of canon prose + canon + resting view, one held secret, jest mock model):
+- before (master code): `heldSecrets` 153, `sharedTierView` 51, `withoutSecretLines` 102
+- after: `heldSecrets` 1, `sharedTierView` 1, `withoutSecretLines` 2
+Guards in the same file: a newly held secret, another chat's memory slice and a boundary move each recompute, and the secret stays
+out of prose, canon and the resting view. Snapshot builds per turn from the image listener and the payload hook drop from 29 + 26
+to 0 own builds (they share the one cached build). Owed: re-profile on a lane (per-turn build count and ms) after merge.
+
+### E gate record (2026-11-30)
+- Remote run `20261130T223807-3z5jn8` on 29d2e4f7a: `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-74-snap --remote-only -- --skip=test:debug,test:plugin`
+  -> `gates: all green in 274.5s`. test:debug and test:plugin skipped on the box (owner rule: no gates on the PC).
+- First run `20261130T222956-1ip0rf` (53b9a9c56) red: `image/runtime.ts` one effective line over the 600 file budget (S3) and the
+  `Drawer/ImageChatPanel` ChatPrefs play (story fake manager had no `getCachedSnapshot`); fixed with a `snap()` helper and the fakes.
+- Local: `node --test scripts/debug/st-payload.test.mts` 22/22 pass; `npx jest src/runtime/canonMemo.review.test.ts` 4/4.
+- Not run: live lane re-profile (no lane or GPU use in this task).

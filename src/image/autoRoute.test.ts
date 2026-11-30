@@ -51,7 +51,7 @@ const harness = () => {
   const story = { illustrations: { checkpoints: true }, checkpointById: { cp2: { player_name: "The map room" } }, checkpoints: [], requirements: {},
     roster: [{ id: "ash", name: "Ash", role: "Courier" }], cardFieldByQuality: {} };
   const manager = {
-    getEffectiveSettings: () => ({ image: host.settings }), getJudge: () => null, getSnapshot: () => snapshot, getStory: () => story,
+    getEffectiveSettings: () => ({ image: host.settings }), getJudge: () => null, getSnapshot: () => snapshot, getCachedSnapshot: () => snapshot, getStory: () => story,
     getEngineState: () => ({ visitedPath: [] }), ownsImageChat: () => true, getOwnership: () => ({ mint: () => ({}), check: () => ({ ok: true }) }), touch: () => undefined,
     subscribe: () => () => undefined, onBoundary: () => () => undefined, onSceneBreakConfirmed: () => () => undefined, onRollback: () => () => undefined, onEpochChanged: () => () => undefined,
   };

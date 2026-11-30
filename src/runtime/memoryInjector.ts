@@ -22,8 +22,11 @@ import type { MemoryRuntimeState } from "./types";
 import type { InjectorHosts } from "./hostPorts";
 import { hasNarratedSheet } from "./narratorSheetPort";
 import type { SecretGridInputs } from "./whoKnows";
+import { RestingMemo } from "./restingMemo";
 
 const storyKey = (story: NormalizedStory): string => story.id ?? story.title;
+
+const NO_SECRETS: HeldSecret[] = [];
 
 const injectedOf = (fates: Record<string, string>): string[] => Object.entries(fates).filter(([, fate]) => fate === "injected").map(([id]) => id);
 
@@ -78,6 +81,7 @@ export class MemoryInjector {
   private restIds: string[] = [];
   private mentions: () => MentionsState | null = () => null;
   private drafted = new Map<string, { at: number; items: OfferedItem[] }>();
+  private readonly resting = new RestingMemo();
 
   constructor(private readonly deps: MemoryInjectorDeps) {}
 
@@ -306,10 +310,18 @@ export class MemoryInjector {
   }
 
   private secrets(story: NormalizedStory): HeldSecret[] {
-    if (!this.deps.capable()) return [];
+    if (!this.deps.capable()) return NO_SECRETS;
     const disclosures = this.disclosureSources.flatMap((source) => source()).map((entry) => ({ entryId: entry.entryId, names: namesForRosterId(story, entry.member) }));
-    return heldSecrets(this.knowledge(), story.roster.flatMap((member) => namesForRosterId(story, member.id)), disclosures);
+    const key = [story, this.state.epistemic, this.state.derived, this.deps.getState()?.boundary ?? 0, JSON.stringify(disclosures)];
+    return this.resting.secrets(key, () => heldSecrets(this.knowledge(), story.roster.flatMap((member) => namesForRosterId(story, member.id)), disclosures));
   }
+
+  private restingSecrets(): HeldSecret[] {
+    const story = this.deps.getStory();
+    return story ? this.secrets(story) : NO_SECRETS;
+  }
+
+  restingKey(): unknown { return this.restingSecrets(); }
 
   private writeShared(shared: SharedBlocks | null) {
     if (!shared) return;
@@ -418,19 +430,21 @@ export class MemoryInjector {
   }
 
   restingEntries(entries: MemoryEntry[]): MemoryEntry[] {
-    const story = this.deps.getStory();
-    const view = sharedTierView(this.heard(entries, null), story ? this.secrets(story) : [], null);
-    return view.entries.filter((entry) => !view.withheld.has(entry.id));
+    const secrets = this.restingSecrets();
+    return this.resting.entries([entries, secrets, this.rowAudience], () => {
+      const view = sharedTierView(this.heard(entries, null), secrets, null);
+      return view.entries.filter((entry) => !view.withheld.has(entry.id));
+    });
   }
 
   restingText(text: string): string {
-    const story = this.deps.getStory();
-    return withoutSecrets(text, story ? this.secrets(story) : [], null);
+    const secrets = this.restingSecrets();
+    return this.resting.text(secrets, text, () => withoutSecrets(text, secrets, null));
   }
 
   restingLines(text: string): string {
-    const story = this.deps.getStory();
-    return withoutSecretLines(text, story ? this.secrets(story) : [], null);
+    const secrets = this.restingSecrets();
+    return this.resting.lines(secrets, text, () => withoutSecretLines(text, secrets, null));
   }
 
   copierView(): ((text: string) => string) | null {

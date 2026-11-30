@@ -45,7 +45,7 @@ export async function armPayloadCapture(page) {
       const where = (() => {
         try {
           const now = SillyTavern.getContext();
-          const boundary = (globalThis as any).storyOrchestratorRuntime?.getSnapshot?.()?.boundary;
+          const boundary = (globalThis as any).storyOrchestratorRuntime?.getCachedSnapshot?.()?.boundary;
           return { chatId: now.chatId ?? null, lastMessageId: Array.isArray(now.chat) ? now.chat.length - 1 : null, boundary: Number.isFinite(boundary) ? boundary : null };
         } catch {
           return { chatId: null, lastMessageId: null, boundary: null };
@@ -158,7 +158,7 @@ export async function armPayloadCapture(page) {
         const now = SillyTavern.getContext();
         const prompts = now.extensionPrompts ?? {};
         const ext = Object.entries(prompts).map(([key, entry]: [string, any]) => ({ key, value: typeof entry?.value === 'string' ? entry.value : '', position: entry?.position ?? null, depth: entry?.depth ?? null, role: entry?.role ?? null })).filter((entry) => entry.value.trim());
-        const snap = (globalThis as any).storyOrchestratorRuntime?.getSnapshot?.() ?? null;
+        const snap = (globalThis as any).storyOrchestratorRuntime?.getCachedSnapshot?.() ?? null;
         const storyBooks = Array.isArray(snap?.requirements?.lorebooks) ? snap.requirements.lorebooks.map((book) => String(typeof book === 'string' ? book : book?.name ?? '')) : [];
         state.pendingComposition = { sig: textOfBody(data).slice(0, 300), ext, wi: [...(state.wiSeen ?? [])], storyBooks, mirrorBook: snap?.memory?.wiBook ?? null, chatLength: Array.isArray(now.chat) ? now.chat.length : null, checkpoint: snap?.activeCheckpointId ?? null, tokens: null };
         state.wiSeen = [];

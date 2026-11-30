@@ -9,6 +9,8 @@ const fakeManager = (storyMode?: "story" | "manual"): RuntimeManager =>
   ({
     getSnapshot: () => ({ storyId: null, ready: false,
       features: resolveFeatures(getGlobalSettings(), storyMode ? { features: { illustrations: { mode: storyMode } } } : null) }),
+    getCachedSnapshot: () => ({ storyId: null, ready: false,
+      features: resolveFeatures(getGlobalSettings(), storyMode ? { features: { illustrations: { mode: storyMode } } } : null) }),
     getStory: () => null,
     getEffectiveSettings: getGlobalSettings,
     getEngineState: () => null,
