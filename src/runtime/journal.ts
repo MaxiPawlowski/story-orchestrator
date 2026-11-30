@@ -212,7 +212,7 @@ export function buildSessionJournal(sources: JournalSources): JournalEvent[] {
       messageId: decision.messageId,
       kind: "talk" as const,
       summary: `${decision.chosenName ?? "silence"} speaks (${decision.source})`,
-      detail: { checkpointId: decision.checkpointId, latencyMs: decision.latencyMs },
+      detail: { checkpointId: decision.checkpointId, latencyMs: decision.latencyMs, ...(decision.eligible ? { eligible: decision.eligible } : {}) },
     })),
     ...(sources.judgeCalls ?? []).map((call) => ({
       at: call.at,

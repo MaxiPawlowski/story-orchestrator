@@ -50,6 +50,12 @@ describe("buildSessionJournal", () => {
     expect(journal.map((event) => event.kind)).toEqual(["status", "extraction", "delta", "boundary", "transition", "payload", "talk", "flag", "reconciliation", "reconciliation"]);
   });
 
+  it("73: a talk row carries the eligible members only when the decision recorded them", () => {
+    const talk = (decision: TalkDecisionAudit) => buildSessionJournal({ records: [], boundaryLog: [], audits: [], reconciliationEvents: [], payloadCaptures: [], talkDecisions: [decision] })[0];
+    expect(talk({ ...talkDecision, eligible: ["Arin", "Bel"] })).toMatchObject({ summary: "Arin speaks (director)", detail: { checkpointId: "cp2", eligible: ["Arin", "Bel"] } });
+    expect(talk(talkDecision).detail).toEqual({ checkpointId: "cp2", latencyMs: 420 });
+  });
+
   it("keeps the four gate-critical kinds addressable", () => {
     const kinds = new Set(journal.map((event) => event.kind));
     for (const kind of ["extraction", "transition", "payload", "flag"]) expect(kinds.has(kind as never)).toBe(true);
