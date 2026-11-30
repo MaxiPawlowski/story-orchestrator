@@ -61,15 +61,27 @@ const clean = (line: string) => line.replace(/\*\*|__|`/g, "").replace(/^\s*(?:[
 const sentences = (text: string) => text.split(/\n+/).map(clean).filter(Boolean)
   .flatMap((line) => line.split(/(?<=[.!?])\s+(?=[A-Z"“])/).map((part) => part.trim()).filter(Boolean));
 
-const clip = (text: string) => {
-  const flat = text.replace(/\s+/g, " ").trim();
-  if (flat.length <= CARRY_MAX_CHARS) return flat;
-  const cut = flat.slice(0, CARRY_MAX_CHARS);
-  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), CARRY_MIN_CHARS)).trim()}…`;
+const flat = (text: string) => text.replace(/\s+/g, " ").trim();
+
+const PLAIN = new Set([
+  "the", "and", "for", "from", "with", "her", "his", "their", "them", "him", "she", "they", "that", "this", "into", "onto", "all", "any", "some",
+  "want", "wants", "need", "needs", "intend", "intends", "plan", "plans", "hope", "hopes", "aim", "aims", "mean", "means", "try", "tries", "trying",
+  "long", "longs", "resolve", "resolves", "wish", "wishes", "refuse", "refuses", "determined", "desperate", "set", "still", "now", "really",
+  "clearly", "just", "also", "only", "mostly", "badly", "secretly", "goal", "plan", "desire", "intention", "priority", "remains", "was", "keep",
+  "stay", "get", "make", "things", "everything", "everyone", "something", "somehow", "way", "what", "right", "best",
+]);
+
+export const CARRY_MIN_WORDS = 2;
+
+export const generic = (text: string, name: string): boolean => {
+  const own = new Set(name.toLowerCase().split(/\s+/));
+  const words = (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((word) => word.length >= 3 && !PLAIN.has(word) && !own.has(word));
+  return new Set(words).size < CARRY_MIN_WORDS;
 };
 
-const usable = (text: string, subject: string, tokens: string[]) =>
-  text.length >= CARRY_MIN_CHARS && !isMetaCommentary(text) && !WRITING.test(text) && !AUTHOR_VOICE.test(text) && !names(subject, tokens);
+const usable = (text: string, subject: string, tokens: string[], name: string) =>
+  text.length >= CARRY_MIN_CHARS && text.length <= CARRY_MAX_CHARS && !isMetaCommentary(text) && !WRITING.test(text) && !AUTHOR_VOICE.test(text)
+  && !names(subject, tokens) && !generic(text, name);
 
 export const aimsIn = (reasoning: string, name: string, players: string[]): string[] => {
   const who = subjects(name);
@@ -80,9 +92,9 @@ export const aimsIn = (reasoning: string, name: string, players: string[]): stri
   const split = new RegExp(`\\s${ADVERB}${AIM_VERB}\\b|'s\\s`, "i");
   const subjectOf = (sentence: string) => sentence.slice(0, Math.max(0, sentence.search(split)));
   const lines = reasoning.split(/\n+/).map(clean).filter(Boolean);
-  const labelled = lines.map((line) => label.exec(line)?.[1]?.trim() ?? "").filter((aim) => usable(aim, leadWords(aim, 3), tokens));
-  const stated = sentences(reasoning).filter((sentence) => (verb.test(sentence) || owned.test(sentence)) && usable(sentence, subjectOf(sentence), tokens));
-  return [...labelled, ...stated.reverse()].map(clip);
+  const labelled = lines.map((line) => flat(label.exec(line)?.[1] ?? "")).filter((aim) => usable(aim, leadWords(aim, 3), tokens, name));
+  const stated = sentences(reasoning).map(flat).filter((sentence) => (verb.test(sentence) || owned.test(sentence)) && usable(sentence, subjectOf(sentence), tokens, name));
+  return [...labelled, ...stated.reverse()];
 };
 
 const ownReply = (input: CarryInput): { row: Row; at: number } | null => {

@@ -102,10 +102,17 @@ describe("v2.8 A13 L5 thought carry: the pure picker", () => {
       .toEqual({ line: "", reason: "no-aim", messageId: 0 });
   });
 
-  it("clips a long aim at a word boundary", () => {
-    const aim = aimsIn(`Goals: ${"reach the tower and ".repeat(20)}rest.`, "Kael", [])[0];
-    expect(aim.length).toBeLessThanOrEqual(CARRY_MAX_CHARS + 1);
-    expect(aim.endsWith("…")).toBe(true);
+  it("v3.0 74 C-inner: refuses a long aim instead of cutting it mid-thought", () => {
+    expect(aimsIn(`Goals: ${"reach the tower and ".repeat(20)}rest.`, "Kael", [])).toEqual([]);
+    const fits = `Goals: ${"reach the tower and ".repeat(5)}rest.`;
+    expect(aimsIn(fits, "Kael", [])[0].length).toBeLessThanOrEqual(CARRY_MAX_CHARS);
+  });
+
+  it("v3.0 74 C-inner: refuses a generic aim that names no concrete move", () => {
+    for (const line of ["Kael wants to survive.", "Goals: stay alive.", "Kael needs to do what is right.", "Kael's goals: win.", "Kael wants to keep everyone safe."]) {
+      expect([line, aimsIn(line, "Kael", ["Max"])]).toEqual([line, []]);
+    }
+    expect(aimsIn("Kael wants to buy a horse.", "Kael", ["Max"])).toEqual(["Kael wants to buy a horse."]);
   });
 
   it("rollback ≡ replay: the line is a function of the rows alone, so a cut chat and a chat that never grew agree, and a swipe changes it", () => {
@@ -149,25 +156,34 @@ describe("v2.8 A13 L5 thought carry: the beat host", () => {
       harvest: () => true,
       personas: () => ["Max"],
       memberName: (id: string) => (id === "kael" ? "Kael" : id),
+      group: () => true,
+      enabledIds: () => ["kael"],
+      fanOut: () => "lead",
+      ownership: { mint: () => ({}), check: () => false },
       ...over,
     } as unknown as InnerBeatHostDeps;
-    return { beatFor: createInnerBeatHost(deps).beatFor, journal, model };
+    const built = createInnerBeatHost(deps);
+    return { beatFor: built.beatFor, prepare: built.prepare, journal, model };
   };
   let release = () => {};
   beforeEach(() => { const carry = new ThoughtCarry(() => true); release = installSpikeSeams({ carry: (value) => carry.carry(value) }); });
   afterEach(() => release());
 
-  it("carries the member's own aim when no fresh beat exists, journals it, and asks no model", () => {
-    const { beatFor, journal, model } = host();
+  it("carries the member's own aim when no fresh beat exists, asks no model, and journals it once after the draft settles", async () => {
+    const { beatFor, prepare, journal, model } = host();
     expect(beatFor("kael")).toBe(`${CARRY_LABEL} get the map back before the guild council meets.`);
-    expect(journal).toHaveBeenCalledWith("No inner beat for Kael", undefined);
-    expect(journal).toHaveBeenLastCalledWith("Inner thought carried for Kael", "from message 0");
     expect(model).not.toHaveBeenCalled();
+    expect(journal).not.toHaveBeenCalled();
+    await prepare("kael");
+    expect(journal).toHaveBeenCalledWith("No inner beat for Kael");
+    expect(journal).toHaveBeenLastCalledWith("Inner thought carried for Kael", "from message 0");
+    expect(journal).toHaveBeenCalledTimes(2);
   });
 
   it("a fresh beat wins over the carry", () => {
-    const beat: InnerBeat = { chatId: "chat-a", memberId: "kael", basedOnMessageId: 2, checkpointId: "cp1", beat: "Stall them.", at: "t" };
+    const beat: InnerBeat = { chatId: "chat-a", memberId: "kael", basedOnMessageId: 3, checkpointId: "cp1", beat: "Stall them.", at: "t" };
     expect(host({}, [beat]).beatFor("kael")).toBe("Stall them.");
+    expect(host({}, [{ ...beat, basedOnMessageId: 2 }]).beatFor("kael")).toBe(`${CARRY_LABEL} get the map back before the guild council meets.`);
   });
 
   it("never carries with the reasoning harvest off, the inner beat off, or the spike seam absent", () => {
@@ -177,9 +193,10 @@ describe("v2.8 A13 L5 thought carry: the beat host", () => {
     expect(host().beatFor("kael")).toBe("");
   });
 
-  it("reads only rows after the checkpoint started", () => {
-    const { beatFor, journal } = host({ getState: () => ({ activeCheckpointId: "cp1", checkpointStartedMessageId: 0 }) } as never);
+  it("reads only rows after the checkpoint started", async () => {
+    const { beatFor, prepare, journal } = host({ getState: () => ({ activeCheckpointId: "cp1", checkpointStartedMessageId: 0 }) } as never);
     expect(beatFor("kael")).toBe("");
+    await prepare("kael");
     expect(journal).toHaveBeenLastCalledWith("No thought to carry for Kael", "no-reply");
   });
 });

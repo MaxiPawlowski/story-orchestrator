@@ -4,8 +4,9 @@ export const MEMORY_TOPICS = {
   "inner-voice": {
     title: "Inner voice",
     fields: "memory.innerBeat, memory.harvestReasoning, spikes.thoughtCarry",
-    text: "A beat is a one-line private intent for the next speaker. With none fresh, the carried thought reuses that character's own stated aim "
-      + "from its last reasoning (no call, own block only). Author drives and motives; the carry needs a thinking reply model.",
+    text: "A beat is a one-line private intent for each likely speaker, built on the player's newest line, a different move from its last two; "
+      + "a narrator's beat is about the world only, third person, naming no self-voiced member. With none fresh, the carried thought reuses that "
+      + "character's own stated aim from its last reasoning (no call, own block only). Author drives and motives; the carry needs a thinking reply model.",
   },
   "private-memories": {
     title: "Private memories",

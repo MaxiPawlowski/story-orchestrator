@@ -25,7 +25,7 @@ const ABSENT_DEFAULTS: Record<string, string> = {
   "extraction.fallbackProfileId": "None",
   "extraction.replyEffort": "Medium",
   "extraction.profiles": "Same as memory model",
-  "memory.innerFanOut": "Next speaker only",
+  "memory.innerFanOut": "Two likeliest speakers",
   "extraction.readLayout": "Off (today's order)",
   "extraction.promiseAddressee": "Off",
 };

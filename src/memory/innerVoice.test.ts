@@ -5,11 +5,11 @@ import {
 import * as kRecipe from "../../test/measurements/v2.6-06/k-intent-lapse.json";
 import {
   admitIntents, capIntents, checkpointCast, intentEvidence, isMetaCommentary, beatAnchorId, freshBeat, harvestReasoning, HARVEST_HEADER, NARRATOR_HEADER, NARRATOR_SUBJECT_CAP,
-  narratorScope, pushBeat, renderNarratorBlock, renderOwnAims,
+  narratorScope, pushBeat, renderNarratorBlock, renderOwnAims, turnAnchor,
 } from "./innerRender";
 import { estimateTokens } from "./budget";
 import { NARRATOR_HOLDINGS_TOKEN_BUDGET, NARRATOR_HOLDINGS_WINDOW } from "./stores";
-import { parseInnerBeat, renderInnerBeatPrompt } from "./innerBeat";
+import { beatOverlap, beatViolation, parseInnerBeat, renderInnerBeatPrompt } from "./innerBeat";
 import { parseEpistemicLine } from "./parse";
 import { provenance } from "./provenance";
 import type { EpistemicEntry, InnerBeat } from "./types";
@@ -312,5 +312,40 @@ describe("B2 reasoning harvest (switch off by default)", () => {
       { name: "Lyria", extra: { reasoning: "outside the window" } },
     ];
     expect(harvestReasoning(rows, { from: 0, to: 2 })).toBe(`${HARVEST_HEADER}\nKael: He fears the guard.\nLyria: She wants the map gone.`);
+  });
+});
+
+describe("v3.0 74 C-inner: beat anchor and rules", () => {
+  it("a turn's beats start at the player's newest line; with no player line, at the newest character message", () => {
+    expect(turnAnchor("c", "cp", [{}, { is_user: true }, {}]).basedOn).toBe(1);
+    expect(turnAnchor("c", "cp", [{ is_user: true }, {}, { is_user: true }]).basedOn).toBe(2);
+    expect(turnAnchor("c", "cp", [{}, { is_system: true }]).basedOn).toBe(0);
+  });
+
+  it("a narrator beat in the first person or naming a self-voiced member breaks a rule; a member's beat may say I in quotes and name anyone", () => {
+    const rules = { narrator: true, namesMember: (text: string) => (/\bArin\b/.test(text) ? ["arin"] : []), recentBeats: [] };
+    expect(beatViolation("I will have the guards respond.", rules)).toBe("first-person");
+    expect(beatViolation("We let the storm break.", rules)).toBe("first-person");
+    expect(beatViolation("Arin draws her blade.", rules)).toBe("names-member");
+    expect(beatViolation("The torch gutters in a cold draught.", rules)).toBeNull();
+    expect(beatViolation("Make Arin say \"I yield\".", { ...rules, narrator: false })).toBeNull();
+  });
+
+  it("a beat that restates one of the last two is a repeat; a different kind of move is not", () => {
+    const rules = { narrator: false, namesMember: () => [], recentBeats: ["Draw steel and lunge at the guard."] };
+    expect(beatOverlap("Lunge at the guard, steel drawn.", "Draw steel and lunge at the guard.")).toBeGreaterThanOrEqual(0.6);
+    expect(beatViolation("Lunge at the guard with drawn steel.", rules)).toBe("repeats");
+    expect(beatViolation("Ask the guard who sent him.", rules)).toBeNull();
+  });
+
+  it("the prompt names the last moves, forbids invented threats, and gives the narrator a world-only, third-person task", () => {
+    const base = { storyTitle: "S", memberName: "Kael", checkpointName: "C", objective: "O", agency: "- rule", steering: "", privateRows: "", window: [{ speaker: "Max", text: "hi" }] };
+    const member = renderInnerBeatPrompt({ ...base, recentBeats: ["a", "b", "c"] });
+    expect(member).toContain("Kael's last moves:\n- b\n- c\nChoose a different kind of move");
+    expect(member).toContain("Never invent a danger");
+    const narrator = renderInnerBeatPrompt({ ...base, memberName: "The Voice", narrator: true, selfVoiced: ["Arin", "Kael", "Lyra"] });
+    expect(narrator).toContain("Arin, Kael and Lyra speak for themselves");
+    expect(narrator).toContain("BEAT: <one sentence in the third person: what happens in the world next>");
+    expect(narrator).not.toContain("is trying to do next");
   });
 });

@@ -2,15 +2,21 @@ import { agencyForCheckpoint, openPhase, renderAgencyPolicy, type EngineState, t
 import { askText, type ModelCall } from "@extraction/modelRoute";
 import { stripChannelNoise } from "@extraction/parse";
 import type { InnerBeat } from "@memory/index";
-import { freshBeat, pushBeat, turnAnchor } from "@memory/innerRender";
-import { INNER_BEAT_MAX_TOKENS, INNER_BEAT_REPAIR, OPEN_STRETCH_SCENE, parseInnerBeat, renderInnerBeatPrompt, type ParsedInnerBeat } from "@memory/innerBeat";
+import { freshBeat, playerLineId, pushBeat, turnAnchor } from "@memory/innerRender";
+import {
+  beatRepair, beatViolation, INNER_BEAT_MAX_TOKENS, INNER_BEAT_REPAIR, INNER_RECENT_BEATS, OPEN_STRETCH_SCENE, parseInnerBeat, renderInnerBeatPrompt,
+  type BeatRules, type BeatViolation, type ParsedInnerBeat,
+} from "@memory/innerBeat";
+import { castCardName } from "@engine/castNames";
+import { nameMatcher } from "@talk/aliases";
 import { buildCandidates } from "@talk/index";
 import { likelyNextSpeakers } from "@talk/nextSpeakers";
 import { beginRun, type RunGuard, type RunOwnership } from "../runToken";
 import { playerTurnsInCheckpoint } from "../stretchTurns";
 import type { InnerFanOut } from "../types";
 
-export const INNER_CALLS_PER_TURN = 2;
+export const INNER_ROUND_MEMBERS: Record<InnerFanOut, number> = { lead: 2, top2: 3 };
+export const innerCallsPerTurn = (fanOut: InnerFanOut): number => INNER_ROUND_MEMBERS[fanOut] + 1;
 export const INNER_WINDOW_MESSAGES = 8;
 export const INNER_STALE_PREFETCH_MS = 3000;
 
@@ -44,6 +50,12 @@ export interface InnerCoordinatorDeps {
 
 type Row = { is_user?: boolean; is_system?: boolean; name?: string } | null | undefined;
 
+const VIOLATION_NOTE: Record<BeatViolation, string> = {
+  "first-person": "the narrator's beat was in the first person",
+  "names-member": "the narrator's beat named a character who speaks for themselves",
+  repeats: "the beat repeated a recent move",
+};
+
 const turnKey = (chatId: string | null, rows: unknown[]) => {
   const lastUser = (rows as Row[]).map((row) => Boolean(row?.is_user)).lastIndexOf(true);
   return `${chatId ?? ""}:${lastUser}`;
@@ -62,17 +74,16 @@ export class InnerCoordinator {
 
   constructor(private readonly deps: InnerCoordinatorDeps) {}
 
-  candidates(story: NormalizedStory, state: EngineState): string[] {
+  candidates(story: NormalizedStory, state: EngineState, exclude: ReadonlySet<string> = new Set()): string[] {
     if (!this.deps.group()) return [];
     const control = story.checkpointById[state.activeCheckpointId]?.talk_control ?? {};
-    const pool = buildCandidates(control, story.roster, this.deps.enabledIds());
-    const limit = this.deps.fanOut() === "top2" ? 2 : 1;
-    return likelyNextSpeakers(control, pool, this.deps.lastSpeaker(), limit).map((candidate) => candidate.rosterId);
+    const pool = buildCandidates(control, story.roster, this.deps.enabledIds()).filter((candidate) => !exclude.has(candidate.rosterId));
+    return likelyNextSpeakers(control, pool, this.deps.lastSpeaker(), INNER_ROUND_MEMBERS[this.deps.fanOut()]).map((candidate) => candidate.rosterId);
   }
 
   private budget(key: string): number {
     if (this.spent.key !== key) this.spent = { key, calls: 0 };
-    return INNER_CALLS_PER_TURN - this.spent.calls;
+    return innerCallsPerTurn(this.deps.fanOut()) - this.spent.calls;
   }
 
   private async ask(prompt: string, signal: AbortSignal): Promise<string> {
@@ -80,11 +91,26 @@ export class InnerCoordinator {
     return stripChannelNoise(await askText(this.deps.model, prompt, { role: "inner", pass: "inner", maxTokens: INNER_BEAT_MAX_TOKENS, signal }));
   }
 
+  private rules(story: NormalizedStory, rosterId: string): BeatRules & { voiced: string[] } {
+    const member = story.roster.find((entry) => entry.id === rosterId);
+    const narrator = member?.view === "omniscient";
+    const enabled = this.deps.enabledIds();
+    const voiced = narrator ? story.roster.filter((entry) => entry.id !== rosterId && enabled.includes(entry.id)) : [];
+    const chatId = this.deps.chatId() ?? "";
+    const recentBeats = (this.deps.getBeats() ?? []).filter((beat) => beat.memberId === rosterId && beat.chatId === chatId)
+      .slice(-INNER_RECENT_BEATS).map((beat) => beat.beat);
+    const namesMember = voiced.length
+      ? nameMatcher(voiced.map((entry) => ({ rosterId: entry.id, name: castCardName(entry), weight: 1, ...(entry.aliases?.length ? { aliases: entry.aliases } : {}) })))
+      : () => [];
+    return { narrator, namesMember, recentBeats, voiced: voiced.map(castCardName) };
+  }
+
   private async beatFor(
     story: NormalizedStory, state: EngineState, rosterId: string, anchor: number, signal: AbortSignal, key: string, repair = true,
-  ): Promise<ParsedInnerBeat | null> {
+  ): Promise<ParsedInnerBeat | BeatViolation | null> {
     const member = story.roster.find((entry) => entry.id === rosterId);
     const checkpoint = story.checkpointById[state.activeCheckpointId];
+    const rules = this.rules(story, rosterId);
     const prompt = renderInnerBeatPrompt({
       storyTitle: story.title,
       memberName: member?.name ?? rosterId,
@@ -95,25 +121,55 @@ export class InnerCoordinator {
       steering: this.deps.steering(),
       privateRows: this.deps.privateRows(rosterId),
       window: this.deps.window(Math.max(0, anchor - INNER_WINDOW_MESSAGES + 1), anchor).map(({ speaker, text }) => ({ speaker, text })),
+      ...(rules.narrator ? { narrator: true, selfVoiced: rules.voiced } : {}),
+      ...(rules.recentBeats.length ? { recentBeats: rules.recentBeats } : {}),
     });
-    const first = parseInnerBeat(await this.ask(prompt, signal));
-    if (first || !repair || this.budget(key) <= 0) return first;
-    return parseInnerBeat(await this.ask(`${prompt}\n\n${INNER_BEAT_REPAIR}`, signal));
+    const judged = (parsed: ParsedInnerBeat | null) => (parsed ? beatViolation(parsed.beat, rules) ?? parsed : null);
+    const first = judged(parseInnerBeat(await this.ask(prompt, signal)));
+    if ((first && typeof first !== "string") || !repair || this.budget(key) <= 0) return first;
+    return judged(parseInnerBeat(await this.ask(`${prompt}\n\n${typeof first === "string" ? beatRepair(first) : INNER_BEAT_REPAIR}`, signal)));
+  }
+
+  private spokeThisRound(story: NormalizedStory, rows: unknown[]): Set<string> {
+    const names = (rows as Row[]).slice(playerLineId(rows) + 1).filter((row) => row && !row.is_user && !row.is_system).map((row) => row?.name);
+    return new Set(story.roster.filter((member) => member.name !== undefined && names.includes(member.name)).map((member) => member.id));
+  }
+
+  private covered(rosterId: string, state: EngineState, rows: unknown[]): boolean {
+    const chatId = this.deps.chatId() ?? "";
+    return this.building(rosterId) || freshBeat(this.deps.getBeats(), rosterId, turnAnchor(chatId, state.activeCheckpointId, rows)) !== null;
+  }
+
+  building(rosterId: string): boolean {
+    return this.inflight.has(`${this.deps.chatId() ?? ""}:${rosterId}`);
   }
 
   async run(): Promise<number> {
     const story = this.deps.getStory();
     const state = this.deps.getState();
     const rows = this.deps.chatRows();
+    const reply = rows[rows.length - 1] as Row;
+    if (!story || !state || !reply || reply.is_user || reply.is_system || playerLineId(rows) >= 0) return 0;
+    return this.fill(story, state, rows, this.candidates(story, state, this.spokeThisRound(story, rows)));
+  }
+
+  async playerLine(): Promise<number> {
+    const story = this.deps.getStory();
+    const state = this.deps.getState();
+    const rows = this.deps.chatRows();
+    const line = rows[rows.length - 1] as Row;
+    if (!story || !state || !line?.is_user || line.is_system) return 0;
+    return this.fill(story, state, rows, this.candidates(story, state));
+  }
+
+  private async fill(story: NormalizedStory, state: EngineState, rows: unknown[], members: string[]): Promise<number> {
     const anchor = rows.length - 1;
-    const reply = rows[anchor] as { is_user?: boolean; is_system?: boolean } | undefined;
-    if (!story || !state || !reply || reply.is_user || reply.is_system) return 0;
-    const chatId = this.deps.chatId() ?? "";
-    const key = turnKey(chatId, rows);
+    const key = turnKey(this.deps.chatId() ?? "", rows);
     const run = beginRun(this.deps.ownership, { from: anchor, to: anchor });
     const before = this.spent.key === key ? this.spent.calls : 0;
-    for (const rosterId of this.candidates(story, state)) {
+    for (const rosterId of members) {
       if (this.budget(key) <= 0) break;
+      if (this.covered(rosterId, state, rows)) continue;
       if (!await this.build(story, state, rosterId, anchor, run, key, true)) break;
     }
     const calls = this.spent.calls - before;
@@ -167,6 +223,10 @@ export class InnerCoordinator {
     if (!run.stillOwns()) return false;
     if (!parsed) {
       this.deps.journal("Inner beat unusable", `${rosterId}: no BEAT line${repair ? " after one repair" : ""}`);
+      return true;
+    }
+    if (typeof parsed === "string") {
+      this.deps.journal("Inner beat dropped", `${rosterId}: ${VIOLATION_NOTE[parsed]}`);
       return true;
     }
     const previous = (this.deps.getBeats() ?? []).filter((beat) => beat.memberId === rosterId && beat.chatId === chatId).at(-1);

@@ -1193,6 +1193,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
 - extension-research-2026-11-27/: RESEARCH — 28 files, triaged by 64 (chami-scene-plugin excluded, SUSPICIOUS)
 
   - 74/A-C feature quality (owner 2026-11-30): audit inner/scene/living from the owner playtest, refine, W-G2 evaluation (per-feature rubric, multi-turn, Sol + Opus raters, agreement): NOT BUILT — opened 2026-11-30, `docs/plans/v3.0/74-feature-quality.md`
+  - 74/C-inner inner voice refinement (beat built on the player's newest line, narrator world-only/third person, rotation over the last two beats, round coverage within the turn budget, generic/over-long carries refused, journal once after the draft): BUILT — branch v3.0-74-inner, unmerged; W-G2 inner arm and real-model live check owed; 74 §C-inner
 
 ## Not built, not decided
 
