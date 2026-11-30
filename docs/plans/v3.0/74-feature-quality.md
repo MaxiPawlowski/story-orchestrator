@@ -68,3 +68,12 @@ Refinements, each with tests (decided Claude 2026-11-30, quality refinement, no 
 Invariants kept: living writes only the future (a retired stub is never one the player entered), only at a boundary; rollback drops later ops; no new
 randomness; all new living code in the lazy living chunk (`expiry.ts` via the coordinator; `fitStallRequest` in the lazy `@judge/extraction` import).
 Guide: living-director + branching topics, compact twin; `npm run docs:guide`, `npm run docs:settings`.
+
+### C-living gate record (2026-11-30, Claude)
+- Vast remote gate run 20261130T190340-be1tq2 on c468901e4: all green (build, test:replay, typecheck, typecheck:test, lint, test:release,
+  debug:typecheck, test, test-storybook:ci); test:debug and test:plugin skipped (no gates on the PC). Earlier runs 20261130T184248-jrw49a (red: max-len,
+  coordinator effective-line budgets, spoiler test expecting no `due`) and 20261130T185219-sfuo3l (red: ownership census, persist/notify tail moved into
+  `settle`), fixed in 4620a2d3c and c468901e4.
+- Coordinator budget: `livingCoordinator.ts` sits at exactly 560 effective lines; retirement, rollback and outrun logic live in `expiry.ts`.
+- Not run: no live/real-model check (no lanes, owner ST untouched); W-G2 living rows owed; divergence `current_scene` and critic `stale` unmeasured.
+- Unresolved: expiry 24 boundaries is a placeholder (owner/W-G2 to tune); speech-act list is lexical (may miss paraphrases like "press X about").
