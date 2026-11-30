@@ -10,6 +10,11 @@ import {
 } from './lib/ablation.mts';
 import { DEFAULT_OPENCODE, DEFAULT_RATER_MODEL, opencodeRunner, refuseModel } from './lib/promptBatchRater.mts';
 import { RUNTIME_REFRESHERS } from './lib/sessionSetting.mts';
+import {
+  buildPackV2, DECISION_RULE_V2, judgePromptV2, pairsNeeded, parseJudgeV2, RATERS, RUBRICS, signTestPower, verdictsV2,
+  type JudgedV2, type PackPairV2, type RaterId, type SealedKeyV2,
+} from './lib/ablationV2.mts';
+import { claudeRunner, DEFAULT_CLAUDE } from './lib/claudeRater.mts';
 
 const USAGE = `Usage: node scripts/debug/so-ablate.mts <command> --out <dir> [...]
 
@@ -30,6 +35,15 @@ guardrail rates per arm and paired deltas; pack/rate/score run a blind Sol A/B p
   pack     [--seed <s>]   offline; blind pack.json + key.sealed.json (byte-identical pairs are ties, not sent)
   rate     [--model ${DEFAULT_RATER_MODEL}] [--opencode <exe>] [--limit n]   Sol over pack.json only; resumes
   score    offline; verdict.json = rule + win/tie/loss + decision per feature + kpi deltas; prints counts only
+
+W-G2 (plan 74): per-feature rubric, two blind raters, planted identical controls, agreement, sign test.
+  pack2    [--seed <s>] [--planted 6]   offline; pack2.json + key2.sealed.json (rubric per feature: ${Object.entries(RUBRICS).map(([id, rubric]) => `${id}=${rubric.items.map((item) => item.id).join('/')}`).join('; ')});
+           A/B order drawn per pair, pairs shuffled, planted A = B pairs per feature mixed in; rule v2 sealed with the key
+  rate2    [--raters sol,opus] [--sol-model ${RATERS.sol.model}] [--opus-model ${RATERS.opus.model}] [--opencode <exe>] [--claude <exe>]
+           [--concurrency 2] [--limit n]   both raters in parallel over the identical pack2.json; judge2/<rater>/<id>.json; resumes
+  score2   offline; verdict2.json = calibration per rater, per feature consensus counts, kappa (pair + item), sign p, decision
+  power    --effect 0.7 --decisive 0.5 [--alpha 0.05] [--power 0.8]   pairs a sign test needs (no --out)
+Rule v2 (predeclared, sealed into key2): ${DECISION_RULE_V2.text}
 
 Features: ${Object.values(FEATURES).map((feature) => `${feature.id} (${Object.keys(feature.off).join(', ')})`).join('; ')}.
 Rule (predeclared, never retuned): ${DECISION_RULE.text}
@@ -503,10 +517,118 @@ export async function scoreCommand(out: string) {
   return verdict;
 }
 
+async function pack2Command(args: string[], out: string) {
+  const plan = await readJson<Plan>(join(out, 'plan.json'));
+  const rows = await readJson<ChatRow[]>(join(out, 'rows.json'));
+  if (existsSync(join(out, 'key2.sealed.json'))) throw new Error('key2.sealed.json exists: a pack is built once (ratings key on its ids)');
+  const seed = argValue(args, '--seed') ?? sha(String(Date.now())).slice(0, 16);
+  const planted = Number(argValue(args, '--planted') ?? DECISION_RULE_V2.minPlanted);
+  if (!Number.isInteger(planted) || planted < 0) throw new Error('--planted takes a whole number');
+  const starts = new Map(plan.points.map((point) => [point.id, point.start]));
+  const built = buildPackV2(seed, await loadRuns(out), plan.features, plan.lead, (point) => contextLines(rows, starts.get(point) ?? 0), planted);
+  const leaks = packLeaks(built.pairs as any, ['off:', 'ablat', 'planted', ...plan.features.map((id) => FEATURES[id].label)]);
+  if (leaks.length) throw new Error(`the pack names ${leaks.join(', ')}`);
+  const keyText = JSON.stringify(built.key, null, 1);
+  await writeJson(join(out, 'pack2.json'), { format: `${ABLATION_FORMAT}-v2-pack`, pairs: built.pairs });
+  await writeFile(join(out, 'key2.sealed.json'), keyText, 'utf-8');
+  const plantedCount = Object.values(built.key.pairs).filter((pair) => pair.planted).length;
+  return { pairs: built.pairs.length, planted: plantedCount, identical: built.key.identical.length, lead: plan.lead, ruleSha: built.key.ruleSha, keySha256: sha(keyText) };
+}
+
+async function rateOne(rater: RaterId, model: string, pairs: PackPairV2[], out: string, options: { opencode: string; claude: string; concurrency: number; limit: number }) {
+  const home = await mkdtemp(join(tmpdir(), `so-ablate-${rater}-`));
+  const system = join(home, 'system.txt');
+  await writeFile(system, RATER_SYSTEM, 'utf-8');
+  const run = rater === 'opus' ? claudeRunner(options.claude, model, home, system, (path) => readFile(path, 'utf-8')) : opencodeRunner(options.opencode, model, home, system);
+  const dir = join(out, 'judge2', rater);
+  await mkdir(dir, { recursive: true });
+  const queue = pairs.filter((pair) => !existsSync(join(dir, `${pair.id}.json`))).slice(0, options.limit);
+  let rated = 0;
+  const problems: string[] = [];
+  const worker = async () => {
+    for (let pair = queue.shift(); pair; pair = queue.shift()) {
+      const promptFile = join(home, `${pair.id}.txt`);
+      await writeFile(promptFile, judgePromptV2(pair), 'utf-8');
+      const answer = await run(promptFile);
+      const parsed = parseJudgeV2(answer.text, pair.rubric);
+      if ('problem' in parsed) { problems.push(`${pair.id}: ${parsed.problem}${answer.code ? ` (exit ${answer.code}: ${answer.stderr.trim().split(/\r?\n/).slice(-2).join(' | ').slice(0, 300)})` : ''}`); continue; }
+      await writeJson(join(dir, `${pair.id}.json`), { rater, model, ...parsed });
+      rated += 1;
+      console.log(`${rater} ${pair.id}: rated`);
+    }
+  };
+  try {
+    await Promise.all(Array.from({ length: Math.max(1, options.concurrency) }, worker));
+  } finally {
+    await rm(home, { recursive: true, force: true });
+  }
+  return { rater, model, rated, problems };
+}
+
+async function rate2Command(args: string[], out: string) {
+  const raters = (argValue(args, '--raters') ?? 'sol,opus').split(',').map((id) => id.trim()).filter(Boolean) as RaterId[];
+  const unknown = raters.filter((id) => !RATERS[id]);
+  if (unknown.length) throw new Error(`unknown rater(s): ${unknown.join(', ')}`);
+  const models: Record<RaterId, string> = { sol: argValue(args, '--sol-model') ?? RATERS.sol.model, opus: argValue(args, '--opus-model') ?? RATERS.opus.model };
+  refuseModel(models.sol);
+  const { pairs } = await readJson<{ pairs: PackPairV2[] }>(join(out, 'pack2.json'));
+  const options = {
+    opencode: argValue(args, '--opencode') ?? process.env.SO_OPENCODE ?? DEFAULT_OPENCODE,
+    claude: argValue(args, '--claude') ?? process.env.SO_CLAUDE ?? DEFAULT_CLAUDE,
+    concurrency: Number(argValue(args, '--concurrency') ?? 2),
+    limit: Number(argValue(args, '--limit') ?? Infinity),
+  };
+  return Promise.all(raters.map((rater) => rateOne(rater, models[rater], pairs, out, options)));
+}
+
+export async function score2Command(out: string) {
+  const plan = await readJson<Plan>(join(out, 'plan.json'));
+  const key = await readJson<SealedKeyV2>(join(out, 'key2.sealed.json'));
+  if (JSON.stringify(key.rule) !== JSON.stringify(DECISION_RULE_V2) || sha(JSON.stringify(key.rule)) !== key.ruleSha) throw new Error('rule v2 changed since the pack was sealed; a rule is never retuned after a rating');
+  const byRater: Record<string, Record<string, JudgedV2>> = {};
+  const models: Record<string, string[]> = {};
+  for (const rater of Object.keys(RATERS)) {
+    const dir = join(out, 'judge2', rater);
+    if (!existsSync(dir)) continue;
+    byRater[rater] = {};
+    const seen = new Set<string>();
+    for (const id of Object.keys(key.pairs)) {
+      const file = join(dir, `${id}.json`);
+      if (!existsSync(file)) continue;
+      const row = await readJson<JudgedV2 & { model: string }>(file);
+      byRater[rater][id] = row;
+      seen.add(row.model);
+    }
+    models[rater] = [...seen];
+  }
+  const kpi = existsSync(join(out, 'kpi.json')) ? await readJson<any>(join(out, 'kpi.json')) : await kpiCommand(out);
+  const result = verdictsV2(byRater, key, plan.features);
+  const total = Object.keys(key.pairs).length;
+  const verdict = {
+    format: `${ABLATION_FORMAT}-v2-verdict`, rule: key.rule, ruleSha: key.ruleSha, lead: key.lead, raters: models,
+    unrated: Object.fromEntries(Object.entries(byRater).map(([rater, rows]) => [rater, total - Object.keys(rows).length])),
+    calibration: result.calibration,
+    features: result.features.map((row) => ({ ...row, label: FEATURES[row.feature].label, note: FEATURES[row.feature].note, deltas: kpi.deltas?.[row.feature] ?? null })),
+  };
+  await writeJson(join(out, 'verdict2.json'), verdict);
+  return verdict;
+}
+
+export function powerCommand(args: string[]) {
+  const effect = Number(argValue(args, '--effect') ?? 0.7);
+  const decisive = Number(argValue(args, '--decisive') ?? 0.5);
+  const alpha = Number(argValue(args, '--alpha') ?? DECISION_RULE_V2.alpha);
+  const power = Number(argValue(args, '--power') ?? 0.8);
+  const needed = pairsNeeded({ effect, decisive, alpha, power });
+  const atFloor = Math.floor(DECISION_RULE_V2.minPairs * decisive);
+  return { effect, decisive, alpha, power, ...needed, atMinPairs: { pairs: DECISION_RULE_V2.minPairs, decisivePairs: atFloor, power: Number(signTestPower(atFloor, effect, alpha).toFixed(3)) } };
+}
+
 export async function main(argv: string[]) {
   const [command, ...args] = argv;
   if (!command || command === '--help' || command === '-h') { console.log(USAGE); return null; }
   const outArg = argValue(args, '--out');
+  if (command === 'power') return powerCommand(args);
   if (command !== 'materialize' && !outArg) throw new Error('--out <dir> is required');
   const out = resolve(outArg ?? '.');
   if (command === 'plan') { const plan = await planCommand(args, out); return { out, points: plan.points.length, runs: plan.schedule.length, features: plan.features, ruleSha: plan.ruleSha }; }
@@ -517,6 +639,9 @@ export async function main(argv: string[]) {
   if (command === 'pack') return packCommand(args, out);
   if (command === 'rate') return rateCommand(args, out);
   if (command === 'score') return scoreCommand(out);
+  if (command === 'pack2') return pack2Command(args, out);
+  if (command === 'rate2') return rate2Command(args, out);
+  if (command === 'score2') return score2Command(out);
   console.log(USAGE);
   return null;
 }
