@@ -19,6 +19,13 @@ export interface DivergenceState {
   lastTurn: number;
   last: DivergenceReading | null;
   branchedFrom: string[];
+  outrun?: BranchOutrun;
+}
+
+export interface BranchOutrun {
+  checkpointId: string;
+  stubId: string;
+  reason: string;
 }
 
 export interface DivergenceReading {
@@ -38,7 +45,8 @@ export type LivingOpPayload =
   | { kind: "add-stub"; checkpoint: Checkpoint }
   | { kind: "add-transition"; transition: Transition }
   | { kind: "add-quality"; quality: Quality }
-  | { kind: "add-chapter"; chapter: Chapter };
+  | { kind: "add-chapter"; chapter: Chapter }
+  | { kind: "retire-branch"; stubId: string; from: string };
 
 export type LivingOp = LivingOpPayload & {
   id: string;

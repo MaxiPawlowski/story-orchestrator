@@ -3,7 +3,7 @@ import { createDivergenceState, createLivingState, type DirectorProposal, type D
 import type { SceneTestRecord } from "./sceneTest";
 import type { DirectorChoice } from "./candidates";
 
-const OP_KINDS = ["add-checkpoint", "add-transition", "add-stub", "add-quality", "add-chapter"];
+const OP_KINDS = ["add-checkpoint", "add-transition", "add-stub", "add-quality", "add-chapter", "retire-branch"];
 const STATUSES = ["proposed", "accepted", "applied", "rejected", "withdrawn", "failed"];
 
 const isOp = (value: unknown): value is LivingOp => isRecord(value) && typeof value.id === "string" && typeof value.proposalId === "string"
@@ -36,6 +36,8 @@ const sanitizeDivergence = (value: unknown): DivergenceState | undefined => {
     lastBoundary: typeof value.lastBoundary === "number" && Number.isFinite(value.lastBoundary) ? value.lastBoundary : -1,
     lastTurn: typeof value.lastTurn === "number" && Number.isFinite(value.lastTurn) ? value.lastTurn : -1,
     branchedFrom: Array.isArray(value.branchedFrom) ? value.branchedFrom.filter((id): id is string => typeof id === "string") : [],
+    ...(isRecord(value.outrun) && typeof value.outrun.checkpointId === "string" && typeof value.outrun.stubId === "string" && typeof value.outrun.reason === "string"
+      ? { outrun: { checkpointId: value.outrun.checkpointId, stubId: value.outrun.stubId, reason: value.outrun.reason } } : {}),
   };
 };
 

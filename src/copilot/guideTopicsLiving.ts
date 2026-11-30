@@ -20,10 +20,9 @@ export const LIVING_TOPICS = {
   branching: {
     title: "Branches that follow the player",
     fields: "features.branching, features.prefetch, stagecraft.branchingEnabled, stagecraft.prefetchEnabled, judge.uses.divergence",
-    text: "Authored turning points with exits and an anchor after them; never where the living director writes. Exits' extraction_hint says what fits. "
-      + "Once per player turn that moved nowhere, the judge reads whether it fits an exit; only a turn that commits to an action counts (questions, talk, OOC "
-      + "never do). 2 counted 'none' in a row at p>=0.8, or one at p>=0.97, is divergence: the director writes liv_b<n>_way, rejoining the next anchor. "
-      + "Refusals alone never branch. Prefetch writes one way out ahead. One branch per turning point; a swipe takes it back. "
-      + "features.branching or features.prefetch off declines it for the story.",
+    text: "Authored turning points with exits and an anchor after them; never where the living director writes. Once per committed player turn the judge "
+      + "reads whether it fits an exit (questions, talk, OOC never count); 2 'none' in a row at p>=0.8, or one at p>=0.97, writes liv_b<n>_way, rejoining "
+      + "the next anchor. Prefetch writes one way out ahead. One live branch per turning point. Its way in is an observable state, never what the player "
+      + "asks. Unmet 24 boundaries, or passed by a later reading, it retires (rollback-safe). features.branching/prefetch off declines it.",
   },
 } as const satisfies Record<string, GuideTopic>;

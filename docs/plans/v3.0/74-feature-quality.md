@@ -33,3 +33,38 @@ las evaluaciones. Y cuando pidas a sol que evalue, tambien es valido que otra in
 
 ## Status
 - 2026-11-30: opened; A (3 audits) and B (method + Opus rater path) started by Claude with Opus agents.
+
+## C-living (branch `v3.0-74-living`, Claude 2026-11-30)
+Audit (owner playtest, counts only): one checkpoint held 257 boundaries. Living made 1 prefetch proposal once its route came back; 4 ops applied (latching
+bool gate, stub, 2 edges), grounded but never used. The gate rubric was a speech act; 0 values in 139 reads whose scope held the key. Stall judge 33/33
+`too-large` (state 147-173k chars). Divergence judge scored the long detour 0.97-1.0 fit against the checkpoint's exit (no objective/location in its input).
+`branchedFrom` + `hasLiveBranch` locked prefetch and divergence out at that checkpoint for the last 98 boundaries; 2 later low-fit reads ignored. 1 stale
+premise (a used device) in the proposal; the stub copied the parent's talk control incl. members off stage. Silent dead route boundaries 1-214 (C46 copy).
+
+Refinements, each with tests (decided Claude 2026-11-30, quality refinement, no default changed):
+1. Observable gates. Director and branch prompts require rubrics as observable states ("Has the party reached ...?"), never what the player says, asks,
+   wants, intends or pursues; the branch prompt's old "Is the player ...?" template is gone. `checkDirectorOps` refuses a speech-act rubric on any
+   `add-quality` op (`guard.ts` `speechActRubric`: auxiliary + player subject + speech/intent verb), at proposal and again at apply. New director/branch
+   bool values carry `read_as: "choice"`, so the existing calibrated typed judge read (`typedExtraction`, window-only, newest messages) asks them every
+   boundary; no new judge use, so calibration rules are unchanged. Recorded director golden run2/premise-11 now refuses its speech-act rubric
+   ("did the player ask X ... or speak to her") as intended; verdict updated.
+2. Branch retirement. `generation/living/expiry.ts`: a live branch unmet for `LIVING_BRANCH_EXPIRY` = 24 boundaries at its checkpoint, or marked outrun
+   (a divergence reading of "none" while the branch is one of the exits the judge weighs; `divergence.outrun`), is retired at the next `living-apply` by a
+   `retire-branch` op: the fold removes the stub and its edges (value kept), `branchedFrom` is cleared for that checkpoint, the journal says why, and
+   prefetch/divergence may branch afresh (`nextBranchId` skips numbers whose values remain). Never once the stub was visited. Rollback drops the op like any
+   other and re-marks the checkpoint. The 24 is our own placeholder (about 8 player turns in a 3-member group).
+3. Stall judge input. `fitStallRequest` keeps the newest messages that fit TypeSafe's limits (binary search on the start, whole messages only), the judged
+   read notes how many older messages were left out; a single newest message that still does not fit sends the old request (refused `too-large`, as
+   before). Decision: a "nothing shown" verdict on the fitted window still resolves the stall (older messages were judged by earlier rechecks).
+4. Divergence context. The request state gains `current_scene` {name, objective, location} (location = `location` value). Calibration rows carry none,
+   so their requests and goldens are unchanged; the live field is unmeasured (re-measure owed with W-G2).
+5. `living-route-unavailable` (degrades, player, feature `living-story`): fires while `snapshot.living.due` (living story with living on, or branching on
+   at a checkpoint with exits) and the authoring route is missing/not answering with no stand-in. Player copy = `REPAIR_PLAYER_COPY.authoring`.
+6. Director input gets the latest messages (`recent`); prompt rule "build only on what is still in play"; LLM critic and the judged critic refuse a stale
+   premise (judge question `stale` only when `recent` is present, refuse at p >= 0.8, unmeasured; calibration rows unchanged). Stub talk control drops
+   members not on stage (not group-enabled or away on their schedule): speakers, lead, spotlight, reaction, address_player.by, sequence; a director
+   instruction naming one becomes `director: true`. `inheritsTalk` accepts such a pruning.
+
+Invariants kept: living writes only the future (a retired stub is never one the player entered), only at a boundary; rollback drops later ops; no new
+randomness; all new living code in the lazy living chunk (`expiry.ts` via the coordinator; `fitStallRequest` in the lazy `@judge/extraction` import).
+Guide: living-director + branching topics, compact twin; `npm run docs:guide`, `npm run docs:settings`.

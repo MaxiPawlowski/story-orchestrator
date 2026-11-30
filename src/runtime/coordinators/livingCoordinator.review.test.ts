@@ -6,6 +6,7 @@ import type { ModelCall, SchedulerJob } from "@extraction/index";
 import { compactOps, graphEpoch, livingRaw } from "@generation/living/fold";
 import { directorLeads, followsPlayer, stepDivergence, type DivergenceAnswer } from "@generation/living/divergence";
 import { createDivergenceState, type LivingRuntimeState } from "@generation/living/types";
+import { LIVING_BRANCH_EXPIRY } from "@generation/living/expiry";
 import { mintToken, tokenMatches, type RunContext } from "../runToken";
 import type { LivingInputs } from "../livingInputs";
 import { LivingCoordinator } from "./livingCoordinator";
@@ -680,5 +681,88 @@ describe("v2.8 22 divergence branching", () => {
     await rigged.commit();
     expect(rigged.loaded.story.checkpointById.liv_b1_way).toMatchObject({ name: "The Guild Tavern Next Door" });
     expect(rigged.calls.journal).not.toContain("living director change(s) withdrawn: 1");
+  });
+});
+
+describe("v3.0 74 C-living: a branch that is never taken is retired, not kept forever", () => {
+  const placed = () => {
+    const jobs: SchedulerJob[] = [];
+    return { jobs, place: (job: SchedulerJob) => { jobs.push(job); } };
+  };
+  const prepared = async (answers: string[]) => {
+    const rigged = rig({ story: "living-hybrid", answers, prefetch: true });
+    await rigged.commit();
+    const sink = placed();
+    expect(rigged.coordinator.prefetch(sink.place)).toBe(true);
+    await sink.jobs[0].run?.();
+    await rigged.commit();
+    return rigged;
+  };
+
+  it("after the expiry the stub leaves the graph at a boundary, the checkpoint prepares a fresh way, and a rollback brings the old one back", async () => {
+    const rigged = await prepared([answer(1, { name: "Along the Weir" }), answer(2, { name: "Under the Bridge" })]);
+    expect(rigged.loaded.story.checkpointById.liv_b1_way).toBeDefined();
+    expect(rigged.coordinator.prefetchDue()).toBe(false);
+    const quality = rigged.loaded.story.qualities.find((entry) => entry.key.startsWith("liv_b1_"));
+    expect(quality).toMatchObject({ type: "bool", read_as: "choice", latching: true });
+    let before = rigged.at();
+    for (let turn = 0; turn < LIVING_BRANCH_EXPIRY && rigged.loaded.story.checkpointById.liv_b1_way; turn += 1) {
+      before = rigged.at();
+      await rigged.commit("I keep working at the mill.");
+    }
+    expect(rigged.engine.serialize().activeCheckpointId).toBe("mill");
+    expect(rigged.loaded.story.checkpointById.liv_b1_way).toBeUndefined();
+    expect(rigged.loaded.story.outgoingByCheckpoint.mill.some((transition) => transition.to === "liv_b1_way")).toBe(false);
+    expect(rigged.calls.journal).toContain("a branch nobody took was retired");
+    expect(rigged.extras.living?.divergence?.branchedFrom).toEqual([]);
+    expect(rigged.coordinator.prefetchDue()).toBe(true);
+    const sink = placed();
+    expect(rigged.coordinator.prefetch(sink.place)).toBe(true);
+    await sink.jobs[0].run?.();
+    await rigged.commit();
+    expect(rigged.loaded.story.checkpointById.liv_b2_way).toMatchObject({ name: "Under the Bridge" });
+    rigged.engine.rollbackTo(before.boundary);
+    rigged.coordinator.restoreAfterRollback(before.boundary);
+    expect(rigged.loaded.story.checkpointById.liv_b1_way).toMatchObject({ name: "Along the Weir" });
+    expect(rigged.loaded.story.checkpointById.liv_b2_way).toBeUndefined();
+    expect(rigged.extras.living?.divergence?.branchedFrom).toEqual(["mill"]);
+    expect(rigged.coordinator.prefetchDue()).toBe(false);
+  });
+
+  it("control: before the expiry the branch stays", async () => {
+    const rigged = await prepared([answer(1, { name: "Along the Weir" })]);
+    for (let turn = 0; turn < LIVING_BRANCH_EXPIRY - 2; turn += 1) await rigged.commit("I keep working at the mill.");
+    expect(rigged.loaded.story.checkpointById.liv_b1_way).toBeDefined();
+    expect(rigged.calls.journal).not.toContain("a branch nobody took was retired");
+  });
+
+  it("a reading that play went past the live branch too marks it outrun, and the next boundary retires it", async () => {
+    const rigged = rig({ story: "living-hybrid", judge: [{ none: true, p: 0.98, commits: 0.9 }, { none: true, p: 0.98, commits: 0.9 }], answers: [answer(1)], prefetch: false });
+    await rigged.commit();
+    const sink = placed();
+    expect(await rigged.coordinator.checkDivergence(rigged.at(), sink.place)).toBe(true);
+    await sink.jobs[0].run?.();
+    await rigged.commit("I climb the hill behind the mill instead.");
+    expect(rigged.loaded.story.checkpointById.liv_b1_way).toBeDefined();
+    expect(await rigged.coordinator.checkDivergence(rigged.at(), placed().place)).toBe(false);
+    expect(rigged.extras.living?.divergence?.outrun).toMatchObject({ checkpointId: "mill", stubId: "liv_b1_way" });
+    expect(rigged.extras.living?.divergence?.branchedFrom).toEqual(["mill"]);
+    await rigged.commit("I keep climbing.");
+    expect(rigged.loaded.story.checkpointById.liv_b1_way).toBeUndefined();
+    expect(rigged.calls.notes.at(-1)).toMatch(/play went past the branch too/);
+    expect(rigged.extras.living?.divergence?.outrun).toBeUndefined();
+  });
+
+  it("a branch whose way in is a speech act (what the player asks) is refused; the director is told to ask for an observable state", async () => {
+    const asking = answer(1, { opens_when: { new: { key: "asks_boat", rubric: "Is the player asking about the boat in the reeds?" } } });
+    const rigged = rig({ story: "living-hybrid", judge: [{ none: true, p: 0.98, commits: 0.9 }], answers: [asking, asking], prefetch: false });
+    await rigged.commit();
+    const sink = placed();
+    expect(await rigged.coordinator.checkDivergence(rigged.at(), sink.place)).toBe(true);
+    await sink.jobs[0].run?.();
+    expect(rigged.extras.living?.proposals.at(-1)).toMatchObject({ kind: "branch", status: "failed" });
+    expect(rigged.extras.living?.proposals.at(-1)?.issues.join(" ")).toMatch(/observable state/);
+    expect(rigged.calls.prompts[0]).toMatch(/Never ask what the player says, asks, wants, intends or is pursuing/);
+    expect(rigged.calls.prompts[0]).toContain("The latest messages, oldest first");
   });
 });

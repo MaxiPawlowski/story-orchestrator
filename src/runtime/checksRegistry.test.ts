@@ -73,6 +73,10 @@ const everything = (overrides: Record<string, unknown> = {}): RuntimeSnapshot =>
 
 const EXCLUSIVE_VARIANTS: Record<string, Record<string, unknown>> = {
   "gpu-broker-absent": { imageHealth: { ...IMAGE_HEALTH, broker: null, localText: true } },
+  "living-route-unavailable": {
+    living: { canSave: false, author: null, due: true },
+    roleRoutes: [{ role: "authoring", label: "Authoring", profileId: null, state: "not-configured", detail: "Authoring: the routed model is not offered.", effort: "default" }],
+  },
 };
 
 const fired = (check: Check) => runCheck(check, everything(EXCLUSIVE_VARIANTS[check.id] ?? {}));
@@ -315,5 +319,26 @@ describe("v3.0 71 C45/C46: playtest silent failures reach the player", () => {
     const behind = quiet({ roleRoutes: [{ ...authoring, role: "director", label: "director" }, authoring] });
     expect(runCheck(role, behind)).toMatchObject({ consequence: expect.stringMatching(/Speaker direction/), player: expect.stringMatching(/road ahead/) });
     expect(runCheck(role, quiet({ roleRoutes: [{ ...authoring, role: "director", label: "director" }] }))?.player).toBeNull();
+  });
+});
+
+describe("v3.0 74 C-living: a due director whose route cannot run is a row, not silence", () => {
+  const check = CHECKS.find((entry) => entry.id === "living-route-unavailable") as Check;
+  const authoring = { role: "authoring", label: "Authoring", profileId: null, state: "not-configured", detail: "Authoring: the routed model is not offered.", effort: "default" };
+
+  it("fires for the player while the director is due and the authoring route is missing or not answering", () => {
+    expect(check).toMatchObject({ severity: "degrades", audience: "player", scope: "story", feature: "living-story" });
+    expect(runCheck(check, quiet({ living: { canSave: true, author: null, due: true }, roleRoutes: [authoring] }))).toMatchObject({
+      targetId: "so-role-profile-authoring", player: expect.stringMatching(/road ahead/),
+    });
+    expect(runCheck(check, quiet({ living: { canSave: true, author: null, due: true }, roleRoutes: [{ ...authoring, state: "not-answering" }] }))).not.toBeNull();
+    expect(playFindings(quiet({ living: { canSave: true, author: null, due: true }, roleRoutes: [authoring] })).degrades.map((step) => step.check)).toContain("living-route-unavailable");
+  });
+
+  it("stays quiet when nothing is due, the route answers, or a stand-in covers it", () => {
+    expect(runCheck(check, quiet({ living: { canSave: true, author: null }, roleRoutes: [authoring] }))).toBeNull();
+    expect(runCheck(check, quiet({ roleRoutes: [authoring] }))).toBeNull();
+    expect(runCheck(check, quiet({ living: { canSave: true, author: null, due: true }, roleRoutes: [{ ...authoring, state: "ok" }] }))).toBeNull();
+    expect(runCheck(check, quiet({ living: { canSave: true, author: null, due: true }, roleRoutes: [{ ...authoring, state: "not-answering", fallback: "Backup" }] }))).toBeNull();
   });
 });

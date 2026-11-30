@@ -34,6 +34,8 @@ Rules:
   It belongs to the current turning point: a step the player is likely to take within a few turns while pursuing it, with what that scene already holds. Never a detail that only the new turning point introduces, and never one exact action when several would do.
   Either reuse a story value: {"reuse":{"q":"<key>","op":"==|!=|>=|<=|>|<|in","v":<literal>}} (only keys listed above with a reader that is not locked against it),
   or declare one new yes/no value: {"new":{"key":"short_snake_key","rubric":"Did <something observable> happen?"}}.
+- Every rubric asks about an observable state a reader of the chat can check: a place reached, a person met, an object in hand, an event that happened ("Has the party reached the mill?"). Never ask what the player says, asks, wants, intends or is pursuing.
+- Build only on what is still in play: never on an object, offer, device or chance the canon or the latest messages show as already used, spent, given away, lost or settled.
 - Declare at most 2 new values in total, counting "opens_when". "snapshot" may set values the new turning point assumes on arrival.
 - Never put anything private (a character's hidden plan or secret) in the name, the objective or a rubric.
 Agency policy:

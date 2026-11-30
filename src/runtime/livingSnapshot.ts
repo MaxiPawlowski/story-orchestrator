@@ -60,6 +60,7 @@ export interface LivingAuthorView {
 export interface LivingView {
   canSave: boolean;
   author: LivingAuthorView | null;
+  due?: boolean;
 }
 
 export interface LivingSliceInput {
@@ -82,7 +83,9 @@ export function livingSlice(input: LivingSliceInput): LivingView | null {
   const { story, state, living } = input;
   if (!story || !state) return null;
   const branched = (living?.proposals ?? []).some((proposal) => proposal.kind === "branch");
-  if (!story.living && !branched) return null;
-  if (!input.authorView) return story.living ? { canSave: true, author: null } : null;
-  return { canSave: Boolean(story.living), author: buildAuthorView ? buildAuthorView(input) : null };
+  const due = story.living ? input.enabled : input.branching && (story.outgoingByCheckpoint[state.activeCheckpointId] ?? []).length > 0;
+  const flag = due ? { due: true } : {};
+  if (!story.living && !branched) return due ? { canSave: false, author: null, ...flag } : null;
+  if (!input.authorView) return story.living ? { canSave: true, author: null, ...flag } : (due ? { canSave: false, author: null, ...flag } : null);
+  return { canSave: Boolean(story.living), author: buildAuthorView ? buildAuthorView(input) : null, ...flag };
 }

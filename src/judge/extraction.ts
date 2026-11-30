@@ -4,7 +4,7 @@ import {
 } from "@engine/index";
 import { findNumbers, findStringCandidates } from "./numbers";
 import { EXTRACTION_CONFIDENCE, EXTRACTION_LATCHING_BUMP, STALL_DIRECT_P, STALL_GENUINE_P, TYPED_EVIDENCE_CHARS } from "./policy";
-import { choice, choiceAnswer, noul, noulAnswer, scoreAnswer, score } from "./questions";
+import { choice, choiceAnswer, judgeSizeIssues, noul, noulAnswer, scoreAnswer, score } from "./questions";
 import type { JudgeAnswer, JudgeOption, JudgeQuestion, JudgeRequest } from "./types";
 
 export const TYPED_NOT_SHOWN = "not shown";
@@ -241,6 +241,26 @@ export function buildStallRequest(leaves: StallLeaf[], window: TypedWindowMessag
       return [`leaf:${index}`, noul(question)];
     })),
   };
+}
+
+export interface FittedStall {
+  request: JudgeRequest;
+  window: TypedWindowMessage[];
+  dropped: number;
+}
+
+export function fitStallRequest(leaves: StallLeaf[], window: TypedWindowMessage[]): FittedStall | null {
+  const fits = (start: number) => !judgeSizeIssues(buildStallRequest(leaves, window.slice(start))).length;
+  if (!window.length || !fits(window.length - 1)) return null;
+  let low = 0;
+  let high = window.length - 1;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (fits(middle)) high = middle;
+    else low = middle + 1;
+  }
+  const kept = window.slice(low);
+  return { request: buildStallRequest(leaves, kept), window: kept, dropped: low };
 }
 
 export const stallDirectValue = (leaf: StallLeaf, p: number): PrimitiveValue | null => {

@@ -1,3 +1,4 @@
+import { isRecord } from "@utils/guards";
 import type { LivingOp, LivingOpPayload, LivingRuntimeState } from "./types";
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -10,8 +11,16 @@ const listOf = (raw: Record<string, unknown>, key: string): unknown[] => {
   return created;
 };
 
+const touches = (stubId: string) => (entry: unknown): boolean => isRecord(entry) && [entry.id, entry.from, entry.to].includes(stubId);
+
+const retire = (raw: Record<string, unknown>, stubId: string) => {
+  raw.checkpoints = listOf(raw, "checkpoints").filter((entry) => !touches(stubId)(entry));
+  raw.transitions = listOf(raw, "transitions").filter((entry) => !touches(stubId)(entry));
+};
+
 const applyOp = (raw: Record<string, unknown>, op: LivingOpPayload) => {
-  if (op.kind === "add-checkpoint" || op.kind === "add-stub") listOf(raw, "checkpoints").push(clone(op.checkpoint));
+  if (op.kind === "retire-branch") retire(raw, op.stubId);
+  else if (op.kind === "add-checkpoint" || op.kind === "add-stub") listOf(raw, "checkpoints").push(clone(op.checkpoint));
   else if (op.kind === "add-transition") listOf(raw, "transitions").push(clone(op.transition));
   else if (op.kind === "add-quality") listOf(raw, "qualities").push(clone(op.quality));
   else listOf(raw, "chapters").push(clone(op.chapter));

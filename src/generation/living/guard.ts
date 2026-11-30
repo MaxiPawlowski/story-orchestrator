@@ -27,6 +27,24 @@ export const narratesPlayer = (text: string, playerNames: readonly string[] = []
   return pattern.test(text.trim());
 };
 
+const SPEECH_ACTS = [
+  "ask", "asks", "asking", "asked", "say", "says", "saying", "said", "tell", "tells", "telling", "told", "request", "requests", "requesting", "requested",
+  "mention", "mentions", "mentioning", "mentioned", "suggest", "suggests", "suggesting", "suggested", "propose", "proposes", "proposing", "proposed",
+  "want", "wants", "wanting", "wanted", "wish", "wishes", "wishing", "intend", "intends", "intending", "intended", "plan", "plans", "planning", "planned",
+  "consider", "considers", "considering", "considered", "think", "thinks", "thinking", "wonder", "wonders", "wondering", "try", "tries", "trying", "tried",
+  "pursue", "pursues", "pursuing", "pursued", "seek", "seeks", "seeking", "talk", "talks", "talking", "discuss", "discusses", "discussing",
+  "express", "expresses", "expressing", "inquire", "inquires", "inquiring", "hope", "hopes", "hoping", "interested", "curious", "willing", "eager",
+];
+
+export const SPEECH_ACT_ISSUE = "asks what the player says, asks, wants or intends; ask for an observable state instead (a place reached, a person met, an object in hand)";
+
+export const speechActRubric = (rubric: string, playerNames: readonly string[] = []): boolean => {
+  const aux = "(?:is|are|was|were|does|do|did|has|have|had|will|would)";
+  const softeners = "(?:(?:still|now|actually|really|openly|already|seriously)\\s+)?";
+  const pattern = new RegExp(`\\b${aux}\\s+(?:${subjects(playerNames).join("|")})\\s+${softeners}(?:${SPEECH_ACTS.join("|")})\\b`, "i");
+  return pattern.test(rubric.trim());
+};
+
 export interface DraftGuardDeps {
   playerNames: readonly string[];
   restatesSecret: (text: string) => boolean;

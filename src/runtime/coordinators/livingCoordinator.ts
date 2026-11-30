@@ -8,6 +8,7 @@ import {
   type DivergenceAnswer,
 } from "@generation/living/divergence";
 import { compactOps, dropOpsAfter, graphEpoch, livingRaw } from "@generation/living/fold";
+import { liveBranch, reopenRetired, retireBranch, retirementDue, withoutOutrun } from "@generation/living/expiry";
 import { findFrontier, livingAutonomy } from "@generation/living/frontier";
 import { checkDirectorOps } from "@generation/living/plan";
 import { guardDraft } from "@generation/living/guard";
@@ -198,6 +199,7 @@ export class LivingCoordinator {
       const unit = await loadUnit();
       const outcome = await unit.directNext({
         story, raw: loaded.raw, frontierId, state, sealsOn: this.deps.sealsOn(), inputs, model: this.deps.model, sceneTest, choice, ...this.deps.director?.(),
+        recent: await this.deps.recentTurns(), enabled: this.deps.enabledIds?.() ?? [],
         signal: run.signal, debugResponse: debugResponse ?? this.deps.model.planted?.("living") ?? null,
       });
       return await this.record(outcome, base, run);
@@ -250,14 +252,22 @@ export class LivingCoordinator {
     const state = this.deps.getState();
     if (!this.deps.branching() || this.inFlight || !story || !state || this.atCap() || this.waitingNow() || this.held(state.activeCheckpointId)) return false;
     const activeId = state.activeCheckpointId;
-    if (followsPlayer(story, activeId) || !(story.outgoingByCheckpoint[activeId] ?? []).length || hasLiveBranch(story, activeId) || !branchTarget(story, activeId)) return false;
+    if (followsPlayer(story, activeId) || !(story.outgoingByCheckpoint[activeId] ?? []).length || !branchTarget(story, activeId)) return false;
+    const live = hasLiveBranch(story, activeId) ? liveBranch(story, this.state, activeId) : null;
+    if (hasLiveBranch(story, activeId) && !live) return false;
     const turn = latestPlayerTurn(this.deps.chatRows());
     if (!turn || divergenceSkip(turn, this.divergence.lastTurn)) return false;
     const run = beginRun(this.deps.ownership);
     const judged = await this.deps.askDivergence(story, activeId);
     if (!run.stillOwns() || this.deps.getState()?.activeCheckpointId !== activeId || !judged || divergenceSkip(turn, this.divergence.lastTurn)) return false;
     const reading: DivergenceReading = { turn: turn.id, none: judged.none, p: judged.p, commits: judged.commits, boundary: at.boundary };
-    const step = stepDivergence(this.divergence, activeId, reading);
+    const branchedFrom = this.divergence.branchedFrom;
+    const step = stepDivergence(live ? { ...this.divergence, branchedFrom: branchedFrom.filter((id) => id !== activeId) } : this.divergence, activeId, reading);
+    if (live) {
+      const outrun = step.diverged && step.reason ? { outrun: { checkpointId: activeId, stubId: live.stubId, reason: `play went past the branch too: ${step.reason}` } } : {};
+      this.write({ ...this.state, divergence: { ...step.state, branchedFrom, ...outrun } });
+      return false;
+    }
     this.write({ ...this.state, divergence: step.state });
     if (!step.diverged || !step.reason) return false;
     const why = step.reason;
@@ -301,7 +311,7 @@ export class LivingCoordinator {
       const unit = await loadUnit();
       const outcome = await unit.branchNext({
         story, raw: loaded.raw, sourceId, targetId, branchId: nextBranchId(story), state, why, ...(prepared ? { prepared: true } : {}),
-        recent: await this.deps.recentTurns(), inputs: this.disclosed(story, state).inputs,
+        recent: await this.deps.recentTurns(), inputs: this.disclosed(story, state).inputs, enabled: this.deps.enabledIds?.() ?? [],
         model: this.deps.model, signal: run.signal, debugResponse: debugResponse ?? this.deps.model.planted?.("living") ?? null, judgeCritic: this.deps.director?.().judgeCritic,
       });
       return await this.record(outcome, base, run);
@@ -362,13 +372,31 @@ export class LivingCoordinator {
     return proposal.prepared && !this.deps.prefetch() ? "preparing ahead was switched off before it applied" : null;
   }
 
+  private retireStale(at: { boundary: number; messageId: number }): boolean {
+    const story = this.deps.getStory();
+    const state = this.deps.getState();
+    if (!story || !state || !this.state.authored) return false;
+    const due = retirementDue(story, this.state, { activeId: state.activeCheckpointId, boundary: at.boundary, visited: state.visitedPath });
+    if (!due) return false;
+    this.write(retireBranch(this.state, due, at));
+    const raw = livingRaw(this.state);
+    if (raw) this.deps.setPlayedRaw(raw);
+    this.deps.journal("a branch nobody took was retired", `${due.stubId} from ${due.from}: ${due.why}; a fresh way can be prepared`);
+    return true;
+  }
+
   async applyAccepted(at: { boundary: number; messageId: number }): Promise<number> {
+    const run = beginRun(this.deps.ownership);
+    const retired = this.retireStale(at);
     const story = this.deps.getStory();
     const state = this.deps.getState();
     const loaded = this.deps.loaded();
     const accepted = this.state.proposals.filter((proposal) => proposal.status === "accepted");
-    if (!story || !state || !loaded || !accepted.length) return 0;
-    const run = beginRun(this.deps.ownership);
+    if (!story || !state || !loaded || !accepted.length) {
+      if (retired) await this.deps.persist();
+      if (retired && run.stillOwns()) this.deps.notify();
+      return 0;
+    }
     const epoch = graphEpoch(this.state);
     let current: LivingRuntimeState = this.state.authored ? this.state : { ...this.state, authored: { raw: loaded.raw, hash: loaded.hash } };
     const applied: string[] = [];
@@ -385,6 +413,7 @@ export class LivingCoordinator {
       const stale = proposal.epoch !== epoch || applied.length > 0;
       const check = stale ? null : checkDirectorOps({
         raw: loaded.raw, story, frontierId: proposal.frontierId, ops: proposal.ops, values: state.blackboard.values, latched: state.blackboard.latched ?? {},
+        playerNames: (inputs ??= this.deps.inputs()).playerNames,
         ...(proposal.convergeTo ? { convergeTo: proposal.convergeTo } : {}),
       });
       if (check && proposal.draft) check.issues.push(...guardDraft(proposal.draft, (inputs ??= this.deps.inputs())), ...candidateCheck(current.choices, proposal));
@@ -423,12 +452,13 @@ export class LivingCoordinator {
 
   restoreAfterRollback(boundary: number, run: RunGuard = beginRun(this.deps.ownership)): number {
     if (!run.stillOwns() || !this.tracks()) return run.stillOwns() && this.deps.getLiving() ? (this.withdraw("a rollback changed the story's future", true), 0) : 0;
-    const { state, dropped } = dropOpsAfter(this.state, boundary);
-    const droppedBranches = state.proposals.filter((proposal) => proposal.kind === "branch" && dropped.some((op) => op.proposalId === proposal.id)).map((proposal) => proposal.frontierId);
-    const divergence = { ...unmarkBranched(this.divergence, droppedBranches), streak: 0, lastTurn: -1 };
+    const { state: undone, dropped } = dropOpsAfter(this.state, boundary);
+    const droppedBranches = undone.proposals.filter((proposal) => proposal.kind === "branch" && dropped.some((op) => op.proposalId === proposal.id)).map((proposal) => proposal.frontierId);
+    const unmarked = { ...withoutOutrun(unmarkBranched(undone.divergence ?? createDivergenceState(), droppedBranches)), streak: 0, lastTurn: -1 };
+    const state = reopenRetired({ ...undone, divergence: unmarked }, dropped);
     const sceneTests = state.sceneTests ? { sceneTests: dropSceneTestsAfter(state.sceneTests, boundary) } : {};
     const choices = state.choices ? { choices: dropChoicesAfter(state.choices, boundary) } : {};
-    this.write({ ...state, ...sceneTests, ...choices, divergence, epochBumps: state.epochBumps + (dropped.length ? 0 : 1) });
+    this.write({ ...state, ...sceneTests, ...choices, epochBumps: state.epochBumps + (dropped.length ? 0 : 1) });
     if (!run.stillOwns()) return 0;
     this.withdraw("a rollback changed the story's future");
     if (!dropped.length) return 0;

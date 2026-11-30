@@ -1,6 +1,6 @@
 import {
   CRITIC_MAX_FACTS, DIRECTOR_CRITIC_CONTRADICTS_MAX, DIRECTOR_CRITIC_FOLLOWS_MIN, DIRECTOR_CRITIC_NEW_PERSON_MAX, DIRECTOR_CRITIC_OUTCOME_MAX,
-  DIRECTOR_CRITIC_PLAYER_ACT_MAX,
+  DIRECTOR_CRITIC_PLAYER_ACT_MAX, DIRECTOR_CRITIC_STALE_MAX,
 } from "./policy";
 import { noul, noulAnswer } from "./questions";
 import type { JudgeAnswer, JudgeRequest } from "./types";
@@ -13,6 +13,7 @@ export interface DirectorCriticInput {
   threads: string[];
   name: string;
   objective: string;
+  recent?: string[];
 }
 
 export interface DirectorCriticRead {
@@ -21,6 +22,7 @@ export interface DirectorCriticRead {
   outcomeName: number;
   newPerson: number;
   followsThread: number;
+  stale?: number;
 }
 
 export const DIRECTOR_CRITIC_KEYS = ["playerAct", "contradicts", "outcomeName", "newPerson", "followsThread"] as const;
@@ -38,6 +40,7 @@ export function buildDirectorCriticRequest(input: DirectorCriticInput): JudgeReq
       established_facts: input.facts.slice(0, CRITIC_MAX_FACTS),
       open_threads: input.threads,
       next_scene: { name: input.name, objective: input.objective },
+      ...(input.recent?.length ? { recent: input.recent } : {}),
     },
     questions: {
       playerAct: noul(
@@ -63,6 +66,10 @@ export function buildDirectorCriticRequest(input: DirectorCriticInput): JudgeReq
         "Does `next_scene` follow from `current_scene` or one of `open_threads`?",
         { true: "The scene continues the current scene or an open thread", false: "The scene ignores where the story is and starts something unrelated" },
       ),
+      ...(input.recent?.length ? { stale: noul(
+        "Does `next_scene` rest on an object, offer, device or chance that `recent` or `established_facts` show as already used, spent, given away or settled?",
+        { true: "The scene needs something that is already used up or settled", false: "Everything the scene rests on is still in play" },
+      ) } : {}),
     },
   };
 }
@@ -71,7 +78,8 @@ export function readDirectorCritic(answers: Record<string, JudgeAnswer>): Direct
   const values = DIRECTOR_CRITIC_KEYS.map((key) => noulAnswer(answers, key));
   if (values.some((value) => value === null)) return null;
   const [playerAct, contradicts, outcomeName, newPerson, followsThread] = values as number[];
-  return { playerAct, contradicts, outcomeName, newPerson, followsThread };
+  const stale = noulAnswer(answers, "stale");
+  return { playerAct, contradicts, outcomeName, newPerson, followsThread, ...(stale === null ? {} : { stale }) };
 }
 
 export function directorCriticVerdict(read: DirectorCriticRead): { pass: boolean; issues: string[] } {
@@ -81,6 +89,7 @@ export function directorCriticVerdict(read: DirectorCriticRead): { pass: boolean
     ...(read.contradicts >= DIRECTOR_CRITIC_CONTRADICTS_MAX ? [`It contradicts an established fact (judge p ${read.contradicts}).`] : []),
     ...(read.outcomeName >= DIRECTOR_CRITIC_OUTCOME_MAX ? [`The name states how the scene ends (judge p ${read.outcomeName}); name a place or situation.`] : []),
     ...(read.newPerson >= DIRECTOR_CRITIC_NEW_PERSON_MAX ? [`It brings in a named person outside the cast and the canon (judge p ${read.newPerson}).`] : []),
+    ...((read.stale ?? 0) >= DIRECTOR_CRITIC_STALE_MAX ? [`It rests on something already used up or settled (judge p ${read.stale}); build on what is still in play.`] : []),
     ...(read.followsThread < DIRECTOR_CRITIC_FOLLOWS_MIN ? [`It does not follow from the current scene or an open thread (judge p ${read.followsThread}).`] : []),
   ];
   return { pass: issues.length === 0, issues };
