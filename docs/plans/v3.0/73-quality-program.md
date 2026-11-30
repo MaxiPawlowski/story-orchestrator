@@ -759,3 +759,10 @@ reply is reported as cost only unless the run gave it lead turns. `score` refuse
 - Owner (2026-11-30): "pasá las pasadas laterales a la GPU 1 si lo recomendas". Claude recommended it: the predeclared speed rule did not keep G2-B, but GPU1 cut side timeouts 9 -> 1, and with the living director back on (authoring route fixed, plan 71) turn walls on GPU0 rose to 500-620 s with replies queued behind side jobs.
 - Done: `so-side-route.mts gpu1` (side profiles -> 127.0.0.1:18087). GPU1 is shared with the nightly lane; the nightly runs at 03:30 when the owner is not playing.
 - Follow-up: compare per-turn wall, first reply and side timeouts on the next 6 turns against #313-#319.
+
+### W-I result 2026-11-30: GPU1 side passes reverted (Claude)
+
+- After the owner's move to GPU1, the box stopped (credit) and restarted cold; the first 6 GPU1 turns (#370-#390) had first reply median 174 s, wall 921 s. Two warm GPU1 turns (#402, #406): first reply 113-123 s. Claude's stated rule (revert unless first reply drops under ~100 s) -> reverted to GPU0 (`so-side-route.mts gpu0`).
+- Back on GPU0, 4 turns (#410-#422): first reply median 126 s, wall 1300 s, side timeouts 0-4. Same as GPU1: placement is not what slows replies. The GPU0 server itself is healthy (MTP on, decode 48-57 tok/s, prompt ~1000 tok/s).
+- What the time is: per turn ~14-17 side calls totalling 500-900 s (reads, epistemic, ledger, meanwhile, curator, living) plus TypeSafe judge calls that time out at 11-50 s today; replies wait behind the boundary work of the previous turn. Kept on GPU0 (no gain from GPU1, and GPU1 stays free for the nightly and W-F).
+- Next lever is not placement but side work volume (W-G cells for inner/living/scene, the owner decides what to switch off) and judge latency.
