@@ -34,7 +34,8 @@ per checkpoint and per reply route.
 
 Participation (owner 2026-11-29): per member, replies and share, player rounds spoken in, longest and current silence
 (rounds without a reply since the member first spoke) and talk-control picks by source, read from the group chat file
-(--chat, or chat.jsonl beside the journal) and the journal's talk rows; quiet/dominant members are flagged. Names only, no text.`;
+(--chat, or chat.jsonl beside the journal) and the journal's talk rows; a silence counts only in rounds where the member
+was eligible (talk rows' detail.eligible, plan 73 2026-11-30; rounds without it count everyone); quiet/dominant members are flagged. Names only, no text.`;
 
 const argValue = (args: string[], flag: string) => {
   const index = args.indexOf(flag);

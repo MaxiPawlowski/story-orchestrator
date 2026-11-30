@@ -47,3 +47,44 @@ test('parsePick and render', () => {
   assert.match(renderParticipation(null), /No chat file/);
   assert.match(renderParticipation(participation([user, say('A')], [talk('A speaks (judge)')])), /\| A \| 1 \|/);
 });
+
+const seat = (messageId: number, eligible: string[], summary = 'A speaks (judge)') => ({ kind: 'talk', summary, messageId, detail: { checkpointId: 'cp', eligible } });
+
+function scene(rounds: number, speakers: (round: number) => string[]) {
+  const chat: Array<Record<string, unknown>> = [];
+  const starts: number[] = [];
+  for (let i = 0; i < rounds; i += 1) {
+    starts.push(chat.length);
+    chat.push(user, ...speakers(i).map((name) => say(name)));
+  }
+  return { chat, starts };
+}
+
+test('a member who left the scene is not quiet over rounds it was not eligible', () => {
+  const { chat, starts } = scene(25, (round) => (round < 2 ? ['A', 'B'] : ['A']));
+  const old = participation(chat);
+  assert.ok(old.flags.some((flag) => flag.startsWith('quiet: B')));
+  const rows = starts.map((start, round) => seat(start, round < 2 ? ['A', 'B'] : ['A']));
+  const report = participation(chat, rows);
+  const b = report.members.find((m) => m.name === 'B')!;
+  assert.deepEqual([b.roundsSpoken, b.roundsSince, b.roundsAway, b.currentSilence], [2, 2, 23, 0]);
+  assert.equal(report.roundsWithPresence, 25);
+  assert.ok(!report.flags.some((flag) => flag.startsWith('quiet:')));
+});
+
+test('an eligible member that never speaks is listed and flagged from its first presence', () => {
+  const { chat, starts } = scene(22, () => ['A']);
+  const report = participation(chat, starts.map((start) => seat(start + 1, ['A', 'C'], 'silence speaks (judge)')));
+  const c = report.members.find((m) => m.name === 'C')!;
+  assert.deepEqual([c.replies, c.roundsSince, c.roundsAway, c.currentSilence], [0, 22, 0, 22]);
+  assert.ok(report.flags.some((flag) => flag === 'quiet: C spoke in 0 of 22 rounds present'));
+});
+
+test('rounds without recorded eligibility count everyone present', () => {
+  const { chat, starts } = scene(6, (round) => (round === 0 ? ['A', 'B'] : ['A']));
+  const report = participation(chat, [seat(starts[2], ['A']), seat(starts[3], ['A']), { kind: 'talk', summary: 'A speaks (rules)', messageId: starts[4], detail: { checkpointId: 'cp' } }]);
+  const b = report.members.find((m) => m.name === 'B')!;
+  assert.deepEqual([b.roundsSince, b.roundsAway, b.longestSilence], [4, 2, 3]);
+  assert.equal(report.roundsWithPresence, 2);
+  assert.match(renderParticipation(report), /2 with presence recorded/);
+});

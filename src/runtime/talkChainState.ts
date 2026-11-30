@@ -52,6 +52,7 @@ export interface ChainState {
   reservation: SpeechReservation | null;
   plan: VoicePlan | null;
   first: VoicePlan | null;
+  firstEligible?: string[];
   release: (() => void) | null;
   endAfter: boolean;
   why: ChainEndReason | null;

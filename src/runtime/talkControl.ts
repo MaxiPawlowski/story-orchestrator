@@ -22,6 +22,8 @@ import type { WriteResult } from "@utils/writeResult";
 import type { ChainState, PassState, CachedDecision, PendingDecision, Reconciled, SpokenVoice } from "./talkChainState";
 import type { EmptyReplyOutcome } from "./emptyReply";
 
+const namesOf = (candidates: TalkCandidate[]): string[] => candidates.map((candidate) => candidate.name);
+
 const revisionKey = (revision: SourceRevision | null): string => (revision ? `${revision.swipeId ?? ""}/${revision.hash}` : "");
 
 const RECOVERED: ReadonlySet<EmptyReplyOutcome> = new Set(["asked-again", "promoted"]);
@@ -201,6 +203,7 @@ export class TalkController {
     const lead = findCandidate(buildCandidates(control, this.host.getRoster(), this.host.getEnabledRosterIds()), control.lead);
     const voice = !chosen ? this.pacing.plain(decision) : scripted ? this.pacing.plain(chosen) : this.pacing.opening(chosen, decision.source, context, this.playerNamed(), lead);
     chain.first = this.pacing.address(voice, context, true);
+    chain.firstEligible = namesOf(context.candidates);
     chain.expected = chain.first.rosterId;
     return chain.first;
   }
@@ -214,7 +217,7 @@ export class TalkController {
   private startFirst(chain: ChainState): VoicePlan | null {
     const first = chain.first;
     if (!first) return null;
-    if (first.source) this.recordPlan(first, chain);
+    if (first.source) this.recordPlan(first, chain, chain.firstEligible);
     const { reservation, refused } = this.pacing.reserve(first);
     const voice = refused ? this.pacing.plain(first) : first;
     Object.assign(chain, { reservation, plan: voice, expected: voice.rosterId, endAfter: voice.yieldAfter, release: this.pacing.arm(voice) });
@@ -310,8 +313,8 @@ export class TalkController {
     Object.assign(chain, { reservation: null, plan: null, release: null, voice: null });
   }
 
-  private launch(plan: VoicePlan, chain: ChainState, config: TalkChainConfig) {
-    if (plan.source) this.recordPlan(plan, chain);
+  private launch(plan: VoicePlan, chain: ChainState, config: TalkChainConfig, eligible: string[]) {
+    if (plan.source) this.recordPlan(plan, chain, eligible);
     const { reservation, refused } = this.pacing.reserve(plan);
     if (refused) { this.endChain("budget"); return; }
     Object.assign(chain, { expected: plan.rosterId, reservation, plan, endAfter: plan.yieldAfter, release: this.pacing.arm(plan) });
@@ -322,10 +325,10 @@ export class TalkController {
     this.trigger(plan.name, chain);
   }
 
-  private recordPlan(plan: VoicePlan, chain: ChainState) {
+  private recordPlan(plan: VoicePlan, chain: ChainState, eligible?: string[]) {
     this.host.recordDecision({
       at: new Date().toISOString(), messageId: this.host.getLastMessageId(), checkpointId: this.host.getCheckpointInfo()?.id ?? chain.checkpointId,
-      chosenRosterId: plan.rosterId, chosenName: plan.name, source: plan.source ?? "rules", latencyMs: 0, chainStep: chain.spokeCount, ...this.stamp("member"),
+      chosenRosterId: plan.rosterId, chosenName: plan.name, source: plan.source ?? "rules", latencyMs: 0, chainStep: chain.spokeCount, ...(eligible ? { eligible } : {}), ...this.stamp("member"),
     });
   }
 
@@ -365,7 +368,7 @@ export class TalkController {
     const candidate = findCandidate(context.candidates, next.name);
     if (!candidate || this.repeats(control, config, chain, candidate.rosterId)) { this.endChain("rules"); return; }
     const voice = reaction ?? (config.mode === "director" ? this.pacing.spotlight(candidate, next.source, context) : this.pacing.plain(candidate));
-    this.launch(this.pacing.address(voice, context), chain, config);
+    this.launch(this.pacing.address(voice, context), chain, config, namesOf(context.candidates));
   }
 
   private leadDue(control: TalkControl, chain: ChainState, lastSpeaker: string | null): boolean {
@@ -397,7 +400,9 @@ export class TalkController {
     const { line, members } = this.addressed(window);
     const justSpoke = chain.speakers.at(-1);
     const fresh = (candidate: TalkCandidate) => candidate.rosterId !== justSpoke && (control.no_repeat === false || !chain.speakers.includes(candidate.rosterId));
-    const candidates = this.candidates(control, members).filter(fresh);
+    const present = this.candidates(control, members);
+    const eligible = namesOf(present);
+    const candidates = present.filter(fresh);
     if (!candidates.length) return null;
     const answered = new Set(window.slice(line + 1).map((message) => message.speaker.trim().toLowerCase()));
     const pending = members.filter((member) => fresh(member) && !answered.has(member.name.trim().toLowerCase()));
@@ -410,7 +415,7 @@ export class TalkController {
     if (ruled) {
       this.host.recordDecision({
         at: new Date().toISOString(), messageId, checkpointId, chosenRosterId: ruled.next.rosterId, chosenName: ruled.next.name,
-        source: ruled.source, latencyMs: 0, chainStep: chain.spokeCount, ...this.stamp("member"),
+        source: ruled.source, latencyMs: 0, chainStep: chain.spokeCount, eligible, ...this.stamp("member"),
       });
       return { name: ruled.next.name, source: ruled.source };
     }
@@ -425,14 +430,14 @@ export class TalkController {
       chain.why = endedBy(decision.source);
       this.host.recordDecision({
         at: new Date().toISOString(), messageId, checkpointId, chosenRosterId: null, chosenName: null,
-        source: decision.source, latencyMs: Date.now() - startedAt, chainStep: chain.spokeCount,
+        source: decision.source, latencyMs: Date.now() - startedAt, chainStep: chain.spokeCount, eligible,
         ...(decision.judge ? { judge: decision.judge } : {}), ...this.stamp(handBack && decision.kind === "player" ? "player" : "silence", revision),
       });
       return null;
     }
     this.host.recordDecision({
       at: new Date().toISOString(), messageId, checkpointId, chosenRosterId: decision.rosterId, chosenName: decision.name,
-      source: decision.source, latencyMs: Date.now() - startedAt, chainStep: chain.spokeCount,
+      source: decision.source, latencyMs: Date.now() - startedAt, chainStep: chain.spokeCount, eligible,
       ...(decision.judge ? { judge: decision.judge } : {}), ...this.stamp("member"),
     });
     return { name: decision.name, source: decision.source };
@@ -475,7 +480,8 @@ export class TalkController {
     const messageId = this.host.getLastMessageId();
     const checkpointId = this.host.getCheckpointInfo()?.id ?? "";
     const startedAt = Date.now();
-    const mine: PendingDecision = { key, promise: this.computeDecision(control), run };
+    const seen = { eligible: [] as string[] };
+    const mine: PendingDecision = { key, promise: this.computeDecision(control, seen), run };
     this.pending = mine;
     const decision = await mine.promise;
     if (this.pending === mine) this.pending = null;
@@ -491,6 +497,7 @@ export class TalkController {
         chosenName: decision.kind === "member" ? decision.name : null,
         source: decision.source,
         latencyMs: Date.now() - startedAt,
+        eligible: seen.eligible,
         ...(decision.judge ? { judge: decision.judge } : {}),
         ...this.stamp(decision.kind === "member" ? "member" : "silence"),
       });
@@ -498,11 +505,12 @@ export class TalkController {
     return decision;
   }
 
-  private async computeDecision(control: TalkControl): Promise<Decision> {
+  private async computeDecision(control: TalkControl, seen: { eligible: string[] }): Promise<Decision> {
     const window = this.host.getWindow();
     const { line, members } = this.addressed(window);
     const addressedNow = line === window.length - 1 ? members : [];
     const candidates = this.candidates(control, addressedNow);
+    seen.eligible = namesOf(candidates);
     if (!candidates.length) return { kind: "pass" };
     // A scripted chain fixes the voice order: the first is the first line of the sequence.
     const scripted = control.chain && control.chain.mode === "scripted" ? findCandidate(candidates, control.chain.sequence?.[0]) : null;

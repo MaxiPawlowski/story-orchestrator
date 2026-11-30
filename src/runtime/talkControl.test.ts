@@ -76,6 +76,18 @@ describe("TalkController intercept", () => {
     expect(calls.decisions[0]).toMatchObject({ chosenRosterId: "guard", chosenName: "Mara", source: "director" });
   });
 
+  it("73: the decision row names the eligible members, after the enabled filter, without changing the pick", async () => {
+    const { host, calls } = makeHost({
+      getRoster: () => [{ id: "guard", name: "Mara" }, { id: "sage", name: "Finn" }, { id: "smith", name: "Oda" }],
+      getEnabledRosterIds: () => ["guard", "sage"],
+    });
+    const controller = new TalkController(host);
+    controller.onWrapperStarted({ type: "normal" });
+    await controller.intercept(makeAbort().abort, "normal");
+    expect(calls.decisions).toHaveLength(1);
+    expect(calls.decisions[0]).toMatchObject({ chosenRosterId: "guard", source: "director", eligible: ["Mara", "Finn"] });
+  });
+
   it("respects an explicit force_chid", async () => {
     const { host, calls } = makeHost({ getDraftedRosterId: () => "sage" });
     const controller = new TalkController(host);
@@ -512,6 +524,7 @@ describe("chained multi-speaker turns", () => {
     expect(calls.triggered).toEqual(["Finn"]);
     expect(calls.decisions.filter((decision) => decision.chainStep !== undefined).map((decision) => decision.chainStep)).toEqual([1, 2]);
     expect(calls.decisions.at(-1)).toMatchObject({ chosenRosterId: null, chosenName: null, source: "judge" });
+    expect(calls.decisions.map((decision) => decision.eligible)).toEqual([["Mara", "Finn"], ["Mara", "Finn"], ["Mara", "Finn"]]);
   });
 
   it("T1: tells the judge there is no scene work for the lead after a character spoke, and that there is after the player", async () => {

@@ -16,6 +16,7 @@ export interface TalkDecisionAudit {
   judge?: { confidence: number; via: "choice" | "composite" };
   kind?: TalkDecisionKind;
   revision?: SourceRevision | null;
+  eligible?: string[];
 }
 
 export type TalkDecisionKind = "member" | "player" | "silence";
