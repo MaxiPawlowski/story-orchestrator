@@ -1,5 +1,5 @@
 import type { EngineState, NormalizedStory } from "@engine/index";
-import { SCENE_TIMEOUT_MS } from "@judge/policy";
+import { SCENE_TIMEOUT_MS, SCENE_WINDOW_CHARS } from "@judge/policy";
 import {
   buildSceneReadRequest, confirmedSceneFacts, readScene, SCENE_MAX_REACHABLE, isSceneStale, sceneTrackerText, toSceneRecord,
   type SceneFamilies, type SceneReadInput, type SceneReadRecord,
@@ -22,6 +22,9 @@ export interface SceneCoordinatorDeps {
   applied?: () => string | null;
   journal?: (summary: string, note: string) => void;
   withheldFields?: () => ReadonlySet<string>;
+  placeLine?: () => string | null;
+  nearPlaces?: (reachable: string[]) => string[];
+  presentCast?: () => ReadonlySet<string> | null;
   // Optional: an unwired caller never lapses.
   ownership: RunOwnership;
   now?: () => number;
@@ -67,17 +70,22 @@ export class SceneCoordinator {
     const checkpoint = story && state ? story.checkpointById[state.activeCheckpointId] : null;
     if (!story || !state || !checkpoint) return null;
     const locationQuality = story.qualityByKey.location;
-    const locations = story.scene_read?.locations ?? (locationQuality?.type === "enum" ? locationQuality.values ?? [] : []);
+    const listed = story.scene_read?.locations ?? (locationQuality?.type === "enum" ? locationQuality.values ?? [] : []);
+    const reachable = reachableFrom(story, checkpoint.id);
+    const near = this.deps.nearPlaces ? new Set(this.deps.nearPlaces(reachable.map((entry) => entry.id))) : null;
+    const locations = near ? listed.filter((place) => near.has(place)) : listed;
+    const present = this.deps.presentCast?.() ?? null;
+    const roster = present?.size ? story.roster.filter((member) => present.has(member.id)) : story.roster;
     return {
       storyTitle: story.title,
       checkpointName: checkpoint.name,
       objective: checkpoint.objective,
-      cast: story.roster.map((member) => ({ rosterId: member.id, name: member.name ?? member.id, ...(member.role ? { role: member.role } : {}) })),
+      cast: roster.map((member) => ({ rosterId: member.id, name: member.name ?? member.id, ...(member.role ? { role: member.role } : {}) })),
       player: this.deps.getPlayerName(),
       ...(locations.length ? { locations } : {}),
       ...(story.scene_read?.times?.length ? { times: story.scene_read.times } : {}),
-      ...(families.lookahead ? { reachable: reachableFrom(story, checkpoint.id) } : {}),
-      window: this.deps.getWindow(),
+      ...(families.lookahead ? { reachable } : {}),
+      window: newestWithin(this.deps.getWindow(), SCENE_WINDOW_CHARS),
       families,
     };
   }
@@ -177,16 +185,15 @@ export class SceneCoordinator {
   // hydrated another one, or a flag switched off all land here through the manager's notify.
   sync() {
     const record = this.deps.getScene();
-    if (record && !this.active()) {
-      this.deps.setScene(null);
-      return;
-    }
+    const active = this.active();
+    if (record && !active) this.deps.setScene(null);
     const story = this.deps.getStory();
-    // A scene nothing has confirmed for SCENE_STALE_AFTER reads is withheld rather than injected:
-    // naming a place the story may have left is worse than naming none.
+    const place = story ? this.deps.placeLine?.() ?? null : null;
     const stale = SceneCoordinator.isStale(record);
-    const facts = stale ? null : confirmedSceneFacts(record, this.deps.withheldFields?.());
-    const text = facts && story && this.families().tracker && story.scene_read?.inject !== false ? sceneTrackerText(facts) : null;
+    const confirmed = active && !stale ? confirmedSceneFacts(record, this.deps.withheldFields?.()) : null;
+    const facts = confirmed && place ? { ...confirmed, location: null } : confirmed;
+    const tracker = facts && story && this.families().tracker && story.scene_read?.inject !== false ? sceneTrackerText(facts) : null;
+    const text = [place ? `[${place}]` : null, tracker].filter(Boolean).join(" ") || null;
     if (text === (this.deps.applied ? this.deps.applied() : this.injected)) return;
     const result = this.deps.inject(text);
     if (result.ok) {
@@ -198,6 +205,17 @@ export class SceneCoordinator {
     this.refused = text;
     this.deps.journal?.(text === null ? "The scene tracker could not be removed from the prompt" : "The scene tracker was not added to the prompt", `${result.reason}. Retried on the next update.`);
   }
+}
+
+export function newestWithin<T extends { text: string }>(window: readonly T[], chars: number): T[] {
+  const kept: T[] = [];
+  let used = 0;
+  for (const line of [...window].reverse()) {
+    if (kept.length && used + line.text.length > chars) break;
+    kept.unshift(line.text.length > chars ? { ...line, text: line.text.slice(-chars) } : line);
+    used += line.text.length;
+  }
+  return kept;
 }
 
 // Checkpoints the graph can reach from here, one hop first, then two; never the active one.

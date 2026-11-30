@@ -321,6 +321,7 @@ export async function runSharedRead(options: RunSharedReadOptions): Promise<Shar
     acceptedDeltas: [...(judged?.deltas ?? []), ...screened.accepted],
     rejected: [...parsed.rejected, ...screened.rejected, ...(refused ? [] : [...claims.rejected, ...lines.rejected])],
     ...(parsed.sceneBreak ? { sceneBreak: parsed.sceneBreak } : {}),
+    ...(parsed.place && !refused ? { unlistedPlace: parsed.place.label } : {}),
     ...(judged ? { judged: { keys: judged.answered, model: judged.model, confidences: judged.confidences, ...(judged.fallback ? { fallback: judged.fallback } : {}) } } : {}),
     ...(failure.message !== undefined ? { judged: { keys: [], model: null, confidences: {}, fallback: "error", error: failure.message } } : {}),
     ...(fitted.record ? { budget: { ...fitted.record, maxTokens: responseTokens } } : {}),

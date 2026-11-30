@@ -38,6 +38,7 @@ export interface PacingCoordinatorDeps {
   getTension: () => TensionRuntimeState;
   setTension: (next: TensionRuntimeState) => void;
   getPacing: () => PacingSettings;
+  placeAway?: () => string | null;
   hosts: { prompt: PromptHost; chat?: Pick<ChatHost, "chatRows"> };
   ended?: () => boolean;
   onHoldChange?: () => void;
@@ -185,7 +186,7 @@ export class PacingCoordinator {
     const direction = this.direction;
     if (oneShot && direction && direction !== this.answered && asksPlayerDirection(oneShot.text)) this.asking = direction;
     const guidance = composeGuidanceBlock(active, policy, objectiveLineApplies(story, active, turns), this.memberLine(story, active), this.stretchLine(story, active, rows, turns),
-      oneShot, this.lengthLine());
+      oneShot, this.lengthLine(), this.deps.placeAway?.() ?? null);
     if (this.deps.getPacing().hintEnabled && hint) prompt.setStoryExtensionPrompt(PACING_HINT_EXTENSION_KEY, withoutCarriedClauses(hint.text, guidance), PACING_HINT_DEPTH);
     else prompt.clearStoryExtensionPrompt(PACING_HINT_EXTENSION_KEY);
     if (guidance) prompt.setStoryExtensionPrompt(GUIDANCE.key, guidance, GUIDANCE.depth);

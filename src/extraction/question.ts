@@ -1,4 +1,4 @@
-import { readsByStep, TENSION_CURRENT_KEY, TENSION_FRESH_MESSAGES, TENSION_LEVELS, type Quality, type TensionLevel } from "@engine/index";
+import { PARTY_LOCATION_KEY, readsByStep, TENSION_CURRENT_KEY, TENSION_FRESH_MESSAGES, TENSION_LEVELS, type Quality, type TensionLevel } from "@engine/index";
 import { STEP_READ_RULE } from "./stepRead";
 
 const TENSION_SCALE: Record<TensionLevel, string> = {
@@ -24,12 +24,14 @@ export const renderQuestion = (quality: Quality, hints: readonly string[] = [], 
       ...TENSION_LEVELS.map((level) => `  ${level}: ${TENSION_SCALE[level]}`),
     ].join("\n");
   }
-  const allowed = quality.values?.length ? ` Allowed values: ${quality.values.join(", ")}.` : "";
+  const allowed = quality.values?.length ? ` Allowed values: ${quality.values.join(", ")}.${quality.key === PARTY_LOCATION_KEY && quality.type === "enum" ? ` ${UNLISTED_PLACE_RULE}` : ""}` : "";
   const world = quality.evidence_from === "party" ? ` ${PARTY_EVIDENCE_RULE}` : quality.evidence_from === "world" ? ` ${WORLD_EVIDENCE_RULE}` : "";
   const type = readsByStep(quality) ? "direction" : quality.type;
   const total = typeof counted === "number" ? ` ${runningTotalRule(counted)}` : "";
   return `- ${quality.key}: type=${type}; ${quality.rubric}${allowed}${hintText}${world}${total}`;
 };
+
+export const UNLISTED_PLACE_RULE = "If the party has moved somewhere no allowed value names, write value=\"other: <short place name>\" instead of the nearest value.";
 
 export const runningTotalRule = (counted: number): string =>
   `Current value: ${counted}, a running total for the whole story that already counts what earlier messages showed. ` +

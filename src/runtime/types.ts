@@ -353,10 +353,9 @@ export interface ExtractionRuntimeState {
   lastReadBoundary: number;
   scheduler: { queueDepth: number; inFlight: boolean; lastError: string | null; rereadReason?: string | null; inFlightSince?: number | null; yielding?: boolean };
   judgedReads: JudgedReadRecord[];
+  places?: import("./scenePlace").PlaceTrack;
 }
 
-// One row per judged read that is not part of an LLM read (every boundary, stall
-// pre-check). Its own ring, so twenty of them never push the LLM reads out of `audits`.
 export const JUDGED_READ_LIMIT = 20;
 
 export interface JudgedReadRecord {

@@ -232,7 +232,7 @@ describe("memorize backlog: token-bounded windows and a bounded full pass", () =
 });
 
 describe("scene summary spans the whole scene", () => {
-  const audit = (from: number, to: number) => ({ window: { from, to }, sceneBreak: { reason: "location" }, reason: "cadence", acceptedDeltas: [] });
+  const audit = (from: number, to: number) => ({ window: { from, to }, sceneBreak: { at: to + 1, reason: "location" }, reason: "cadence", acceptedDeltas: [] });
 
   it("reads from after the previous scene to the break, map -> reduce, one summary for the whole range", async () => {
     const h = harness({ lastSceneEnd: 9 });

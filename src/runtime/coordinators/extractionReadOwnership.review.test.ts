@@ -45,7 +45,7 @@ function harness() {
   return { coordinator, writes, extraction };
 }
 
-const audit = { reason: "cadence", window: { from: 0, to: 4 }, acceptedDeltas: [{ key: "reached_gate", value: true }], sceneBreak: null } as never;
+const audit = { reason: "cadence", window: { from: 0, to: 4 }, acceptedDeltas: [{ delta: { q: "reached_gate", v: true, source: "extractor" }, evidence: "x" }] } as never;
 const facts = [{ text: "The gate is open.", importance: 2, evidence: "gate" }] as never;
 const guard = (owns: boolean): ReadOwnership => ({ stillOwns: () => owns, lapsedDetail: () => (owns ? null : "chat: chat-a -> chat-b") });
 

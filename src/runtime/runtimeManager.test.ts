@@ -542,12 +542,12 @@ const sceneBreakAudit = (): SharedReadAudit => ({
   reason: "scene:location",
   contractHash: "hash",
   scope: [],
-  window: { from: 0, to: 2 },
+  window: { from: 0, to: 3 },
   prompt: "prompt",
   rawResponse: "raw",
   acceptedDeltas: [],
   rejected: [],
-  sceneBreak: { at: 2, reason: "location" },
+  sceneBreak: { at: 3, reason: "location" },
 });
 
 describe("RuntimeManager scene detection", () => {
@@ -627,7 +627,7 @@ describe("RuntimeManager scene detection", () => {
     globalThis.storyOrchestratorDebugSceneSummaryResponse = "<think>\nThe hall scene ends here.\n</think>\nThey lingered in the hall.";
     await manager.runSceneBreakPass(sceneBreakAudit());
     globalThis.storyOrchestratorDebugSceneSummaryResponse = "<think>\nThe vault scene is about to";
-    await manager.runSceneBreakPass({ ...sceneBreakAudit(), id: "audit-scene-2", window: { from: 3, to: 4 } });
+    await manager.runSceneBreakPass({ ...sceneBreakAudit(), id: "audit-scene-2", window: { from: 3, to: 4 }, sceneBreak: { at: 5, reason: "location" } });
 
     const scenes = manager.getSnapshot().memory.entries.filter((entry) => entry.tier === "scene_history");
     expect(scenes.map((entry) => entry.text)).toEqual(["They lingered in the hall."]);
@@ -641,7 +641,7 @@ describe("RuntimeManager scene detection", () => {
     globalThis.storyOrchestratorDebugSceneSummaryResponse = Array.from({ length: 5 }, () => "They lingered in the hall.").join("\n");
     await manager.runSceneBreakPass(sceneBreakAudit());
     globalThis.storyOrchestratorDebugSceneSummaryResponse = "They left the hall for the vault.";
-    await manager.runSceneBreakPass({ ...sceneBreakAudit(), id: "audit-scene-2", window: { from: 3, to: 4 } });
+    await manager.runSceneBreakPass({ ...sceneBreakAudit(), id: "audit-scene-2", window: { from: 3, to: 4 }, sceneBreak: { at: 5, reason: "location" } });
 
     const scenes = manager.getSnapshot().memory.entries.filter((entry) => entry.tier === "scene_history");
     expect(scenes.map((entry) => entry.text)).toEqual(["They left the hall for the vault."]);
@@ -655,7 +655,7 @@ describe("RuntimeManager scene detection", () => {
     globalThis.storyOrchestratorDebugSceneSummaryResponse = "First scene summary.";
     await manager.runSceneBreakPass(sceneBreakAudit());
     globalThis.storyOrchestratorDebugSceneSummaryResponse = "Second scene summary.";
-    await manager.runSceneBreakPass({ ...sceneBreakAudit(), id: "audit-scene-2" });
+    await manager.runSceneBreakPass({ ...sceneBreakAudit(), id: "audit-scene-2", window: { from: 3, to: 4 }, sceneBreak: { at: 5, reason: "location" } });
 
     const shiftCalls = (executeSlashCommands as jest.Mock).mock.calls.filter(([command]) => typeof command === "string" && command.includes("The scene shifts."));
     expect(shiftCalls).toHaveLength(1);

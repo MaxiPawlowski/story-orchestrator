@@ -46,6 +46,7 @@ interface CarryJournal {
   noteRecap: (summary: string, detail: string, kind?: JournalRecordKind) => void;
 }
 import { sanitizeRecap } from "./recapPort";
+import { sanitizePlaces } from "./scenePlace";
 
 export const TALK_DECISION_LIMIT = 10;
 
@@ -342,6 +343,7 @@ export const sanitizeExtraction = (value: RuntimeExtras | undefined): Extraction
     ...(typeof existing.scopeReads === "number" && Number.isSafeInteger(existing.scopeReads) && existing.scopeReads >= 0 ? { scopeReads: existing.scopeReads } : {}),
     scheduler: idleScheduler(),
     judgedReads: Array.isArray(existing.judgedReads) ? existing.judgedReads.slice(-JUDGED_READ_LIMIT) : [],
+    ...(sanitizePlaces(existing.places) ? { places: sanitizePlaces(existing.places) } : {}),
   };
 };
 
@@ -399,6 +401,7 @@ export const stripGlobalSettings = (extras: RuntimeExtras): RuntimeExtras => ({
     lastReadBoundary: extras.extraction.lastReadBoundary,
     scheduler: extras.extraction.scheduler,
     judgedReads: extras.extraction.judgedReads,
+    ...(extras.extraction.places ? { places: extras.extraction.places } : {}),
   } as RuntimeExtras["extraction"],
   pacing: { shapeOverride: extras.pacing.shapeOverride } as RuntimeExtras["pacing"],
   copilot: {} as RuntimeExtras["copilot"],
