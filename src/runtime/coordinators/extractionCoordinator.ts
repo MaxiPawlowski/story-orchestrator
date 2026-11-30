@@ -215,24 +215,25 @@ export class ExtractionCoordinator {
     // it — the apply queue, the reconciliation log, the judged-read ring — belongs to that chat.
     const run = beginRun(this.deps.ownership, { from: plan.window.from, to: plan.window.to });
     const window = plan.window.messages.map((message) => ({ id: message.index, speaker: message.speaker, text: message.text }));
-    const { buildStallRequest, stallVerdict } = await import("@judge/extraction");
-    const result = await judge.ask("stall", buildStallRequest(plan.leaves, window), { timeoutMs: STALL_TIMEOUT_MS,
+    const { stallInput, stallVerdict } = await import("@judge/extraction");
+    const { request, from, trimmed } = stallInput(plan.leaves, window, plan.window.from);
+    const result = await judge.ask("stall", request, { timeoutMs: STALL_TIMEOUT_MS,
         summarize: (answers) => Object.fromEntries(plan.leaves.map((leaf,
         index) => [`${leaf.q}${leaf.op}${JSON.stringify(leaf.v)}`,
         (answers?.[`leaf:${index}`] as { noul?: number } | undefined)?.noul ?? "none"])) });
     if (!run.stillOwns()) return false;
     const verdict = stallVerdict(result.answers, plan.leaves);
     const record = { at: new Date().toISOString(), boundary: plan.descriptor.boundary, kind: "stall" as const,
-        window: { from: plan.window.from, to: plan.window.to },
+        window: { from, to: plan.window.to },
         answered: result.answers ? plan.leaves.map((leaf) => leaf.q) : [], model: result.model,
         ...(result.fallback ? { fallback: result.fallback } : {}) };
     if (verdict.kind === "direct") {
       const deltas: ParsedDelta[] = verdict.deltas.map((entry) => ({ delta: { q: entry.q, v: entry.v, source: "extractor" }, evidence: `judge:reconcile p=${entry.p}`, judge: entry.p }));
-      this.deps.enqueueExtractorDeltas(deltas, { from: plan.window.from, to: plan.window.to }, `judge:stall@${plan.descriptor.boundary}`);
+      this.deps.enqueueExtractorDeltas(deltas, { from, to: plan.window.to }, `judge:stall@${plan.descriptor.boundary}`);
       this.markReconciliation(plan.descriptor.targetedKeys, verdict.deltas.map((entry) => `${entry.q}=${String(entry.v)} (judge:reconcile p=${entry.p})`), true);
-      this.recordJudgedRead({ ...record, deltas: verdict.deltas.map((entry) => ({ q: entry.q, v: entry.v, confidence: entry.p })), note: "direct" });
+      this.recordJudgedRead({ ...record, deltas: verdict.deltas.map((entry) => ({ q: entry.q, v: entry.v, confidence: entry.p })), note: `direct${trimmed}` });
     } else {
-      this.recordJudgedRead({ ...record, deltas: [], note: verdict.kind === "genuine" ? `nothing shown (max p ${verdict.maxP})` : `re-read (max p ${verdict.maxP})` });
+      this.recordJudgedRead({ ...record, deltas: [], note: `${verdict.kind === "genuine" ? "nothing shown" : "re-read"} (max p ${verdict.maxP})${trimmed}` });
       if (verdict.kind === "genuine") this.markReconciliation(plan.descriptor.targetedKeys, [`judge: nothing shown (max p ${verdict.maxP})`], true);
     }
     await this.save();

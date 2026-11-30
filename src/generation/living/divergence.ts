@@ -1,4 +1,4 @@
-import { gateLeaves, isLivingId, isOocText, isPlayerLine, type NormalizedStory } from "@engine/index";
+import { gateLeaves, isLivingId, isOocText, isPlayerLine, PARTY_LOCATION_KEY, type NormalizedStory } from "@engine/index";
 import { DIVERGENCE_COMMIT_P, DIVERGENCE_NONE_P, DIVERGENCE_STREAK, DIVERGENCE_SURE_P } from "@judge/policy";
 import { choice, choiceAnswer, noul, noulAnswer } from "@judge/questions";
 import type { JudgeAnswer, JudgeRequest } from "@judge/types";
@@ -112,12 +112,26 @@ export function windowLines(rows: readonly unknown[], size = DIVERGENCE_WINDOW):
 
 export const windowText = (lines: readonly DivergenceWindowLine[]): string[] => lines.map((line) => `${line.speaker || (line.player ? "Player" : "Narrator")}: ${line.text}`);
 
-export function buildDivergenceRequest(exits: readonly ExitDescription[], window: readonly DivergenceWindowLine[], playerName: string): JudgeRequest {
+export interface DivergenceScene {
+  name: string;
+  objective: string;
+  location?: string;
+}
+
+export function divergenceScene(story: NormalizedStory, activeId: string, values: Readonly<Record<string, unknown>>): DivergenceScene | null {
+  const checkpoint = story.checkpointById[activeId];
+  if (!checkpoint) return null;
+  const location = values[PARTY_LOCATION_KEY];
+  return { name: checkpoint.name, objective: checkpoint.objective, ...(typeof location === "string" && location.trim() ? { location: location.trim() } : {}) };
+}
+
+export function buildDivergenceRequest(exits: readonly ExitDescription[], window: readonly DivergenceWindowLine[], playerName: string, here?: DivergenceScene | null): JudgeRequest {
   const criteria: Record<string, string> = Object.fromEntries(exits.map((exit) => [exit.id, exit.text]));
   criteria[DIVERGENCE_NONE] = `What ${playerName} is doing pursues none of the ways above: they went somewhere else or are doing something else`;
   return {
     state: {
       player: playerName,
+      ...(here ? { current_scene: { ...here } } : {}),
       recent: window.map((line) => ({ speaker: line.speaker, player: line.player, text: line.text })),
     },
     questions: {
@@ -159,6 +173,7 @@ export const hasLiveBranch = (story: NormalizedStory, activeId: string): boolean
   (story.outgoingByCheckpoint[activeId] ?? []).some((transition) => isBranchStub(transition.to));
 
 export const nextBranchId = (story: NormalizedStory): string => {
-  const numbers = story.checkpoints.map((checkpoint) => new RegExp(`^${LIVING_BRANCH_PREFIX}(\\d+)${LIVING_STUB_SUFFIX}$`).exec(checkpoint.id)?.[1]).filter(Boolean).map(Number);
+  const ids = [...story.checkpoints.map((checkpoint) => checkpoint.id), ...story.qualities.map((quality) => quality.key)];
+  const numbers = ids.map((id) => new RegExp(`^${LIVING_BRANCH_PREFIX}(\\d+)_`).exec(id)?.[1]).filter(Boolean).map(Number);
   return `${LIVING_BRANCH_PREFIX}${(numbers.length ? Math.max(...numbers) : 0) + 1}`;
 };

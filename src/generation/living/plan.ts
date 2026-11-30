@@ -9,6 +9,7 @@ import { sceneAnswerIssues, type SceneAnswer, type SceneSignal } from "./sceneTe
 import { candidateIssues, type CandidateAnswer } from "./candidates";
 import { livingChapters } from "./frontier";
 import { inheritsTalk, livingTalkControl } from "./talk";
+import { SPEECH_ACT_ISSUE, speechActRubric } from "./guard";
 import {
   LIVING_CHAPTER_CAP_WITHOUT_SEALS, LIVING_CHAPTER_PREFIX, LIVING_MAX_NEW_QUALITIES, LIVING_PACE_TURNS, LIVING_STUB_SUFFIX, LIVING_STUB_TURNS,
   type DirectorDraft, type DirectorOpening, type LivingOpPayload,
@@ -77,7 +78,7 @@ export interface BuiltDirectorOps {
   issues: string[];
 }
 
-export function buildDirectorOps(story: NormalizedStory, frontierId: string, draft: DirectorDraft, plan: ChapterPlan): BuiltDirectorOps {
+export function buildDirectorOps(story: NormalizedStory, frontierId: string, draft: DirectorDraft, plan: ChapterPlan, absent: readonly string[] = []): BuiltDirectorOps {
   const anchorId = nextLivingAnchorId(story);
   const stubId = `${anchorId}${LIVING_STUB_SUFFIX}`;
   const issues: string[] = [];
@@ -92,12 +93,12 @@ export function buildDirectorOps(story: NormalizedStory, frontierId: string, dra
   draft.newQualities.forEach((entry) => {
     if (story.qualityByKey[entry.key]) return void issues.push(`'${entry.key}' already exists: reuse it instead of declaring it again`);
     declare(entry.key, entry.type === "bool"
-      ? { type: "bool", source: "extractor", latching: true, rubric: entry.rubric }
+      ? { type: "bool", source: "extractor", latching: true, read_as: "choice", rubric: entry.rubric }
       : { type: "int", source: "extractor", rubric: entry.rubric });
   });
   const leadGate = (opening: DirectorOpening): GateNode => (opening.kind === "reuse"
     ? opening.gate
-    : { q: declare(opening.key, { type: "bool", source: "extractor", latching: true, rubric: opening.rubric }), op: "==", v: true });
+    : { q: declare(opening.key, { type: "bool", source: "extractor", latching: true, read_as: "choice", rubric: opening.rubric }), op: "==", v: true });
   const leadGates = [draft.opensWhen, ...(draft.alsoOpensWhen ?? [])].map(leadGate)
     .filter((gate, index, all) => all.findIndex((other) => JSON.stringify(other) === JSON.stringify(gate)) === index);
   const openingGate: GateNode = leadGates.length > 1 ? { any: leadGates } : leadGates[0];
@@ -123,7 +124,7 @@ export function buildDirectorOps(story: NormalizedStory, frontierId: string, dra
   };
   const stub: Checkpoint = {
     id: stubId, name: `Toward ${draft.anchor.name}`, objective: draft.anchor.objective, type: "intermediate", ...chapter,
-    talk_control: livingTalkControl(story.checkpointById[frontierId], story.talk_defaults),
+    talk_control: livingTalkControl(story.checkpointById[frontierId], story.talk_defaults, absent),
   };
   const gate = renameGate(openingGate);
   const paced = countsPlayerTurns(story);
@@ -151,6 +152,7 @@ export interface DirectorCheckInput {
   convergeTo?: string;
   scene?: { signal?: SceneSignal; answer: SceneAnswer; threads: readonly string[] };
   candidate?: CandidateAnswer;
+  playerNames?: readonly string[];
 }
 
 const reader = (values: Record<string, PrimitiveValue>) => ({ get: (key: string) => values[key] });
@@ -179,6 +181,7 @@ export function checkDirectorOps(input: DirectorCheckInput): { story: Normalized
   const talk = livingTalkControl(input.story.checkpointById[input.frontierId], input.story.talk_defaults);
   let qualities = 0;
   input.ops.forEach((op) => {
+    if (op.kind === "add-quality" && speechActRubric(op.quality.rubric, input.playerNames)) issues.push(`the rubric of '${op.quality.key}' ${SPEECH_ACT_ISSUE}`);
     if (op.kind === "add-checkpoint" || op.kind === "add-stub" || op.kind === "add-chapter") {
       const id = op.kind === "add-chapter" ? op.chapter.id : op.checkpoint.id;
       if (!isLivingId(id)) issues.push(`'${id}' is not a generated id (it must start with liv_)`);
@@ -232,10 +235,10 @@ export interface BuiltBranchOps {
   issues: string[];
 }
 
-export function buildBranchOps(story: NormalizedStory, sourceId: string, targetId: string, branchId: string, draft: DirectorDraft): BuiltBranchOps {
+export function buildBranchOps(story: NormalizedStory, sourceId: string, targetId: string, branchId: string, draft: DirectorDraft, absent: readonly string[] = []): BuiltBranchOps {
   const issues: string[] = [];
   const target = story.checkpointById[targetId];
-  if (draft.opensWhen.kind !== "new") issues.push("a branch opens on a new value that names what the player is doing");
+  if (draft.opensWhen.kind !== "new") issues.push("a branch opens on a new value that names an observable state of what the player is doing");
   const key = draft.opensWhen.kind === "new" ? `${branchId}_${slugKey(draft.opensWhen.key)}` : `${branchId}_turn`;
   const rubric = draft.opensWhen.kind === "new" ? draft.opensWhen.rubric : draft.anchor.objective;
   const stubId = `${branchId}${LIVING_STUB_SUFFIX}`;
@@ -244,10 +247,10 @@ export function buildBranchOps(story: NormalizedStory, sourceId: string, targetI
   const priority = priorities.length ? Math.min(...priorities) - 1 : 1;
   const threshold = target?.convergence_threshold ?? 1;
   const ops: LivingOpPayload[] = [
-    { kind: "add-quality", quality: { key, type: "bool", source: "extractor", latching: true, rubric } },
+    { kind: "add-quality", quality: { key, type: "bool", source: "extractor", latching: true, read_as: "choice", rubric } },
     { kind: "add-stub", checkpoint: {
       id: stubId, name: draft.anchor.name, objective: draft.anchor.objective, type: "intermediate", ...(chapter ? { chapter } : {}),
-      talk_control: livingTalkControl(story.checkpointById[sourceId], story.talk_defaults),
+      talk_control: livingTalkControl(story.checkpointById[sourceId], story.talk_defaults, absent),
     } },
     { kind: "add-transition", transition: { from: sourceId, to: stubId, priority, gate: { q: key, op: "==", v: true } } },
     { kind: "add-transition", transition: { from: stubId, to: targetId, priority: 1, gate: { q: progressQualityForAnchor(targetId), op: ">=", v: threshold } } },

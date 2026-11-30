@@ -29,6 +29,7 @@ export interface DirectorRun {
   guard: DraftGuardDeps;
   critic: boolean;
   judgeCritic?: DirectorJudge;
+  absent?: readonly string[];
 }
 
 export type DirectorOutcome =
@@ -69,10 +70,12 @@ export async function runDirector(run: DirectorRun, model: ModelCall, ask: Model
     const draft = settleFinal(parsed.draft, ending);
     const plan = planChapter(run.story, run.frontierId, { sealsOn: run.sealsOn, final: draft.anchor.final, newChapter: draft.newChapter, title: draft.chapterTitle });
     if (plan.capped) return { status: "capped", reason: "the chapter cap for an install without chapter seals is reached" };
-    const built = buildDirectorOps(run.story, run.frontierId, draft, plan);
+    const built = buildDirectorOps(run.story, run.frontierId, draft, plan, run.absent);
     const scene = { signal: run.input.sceneTest, answer: { changed: draft.changed, advances: draft.advances }, threads: run.input.openThreads };
     const candidate = run.input.choice ? { candidate: { expected: run.input.choice.id, answer: draft.candidate } } : {};
-    const checked = checkDirectorOps({ raw: run.raw, story: run.story, frontierId: run.frontierId, ops: built.ops, values: run.values, latched: run.latched, scene, ...candidate });
+    const checked = checkDirectorOps({
+      raw: run.raw, story: run.story, frontierId: run.frontierId, ops: built.ops, values: run.values, latched: run.latched, scene, ...candidate, playerNames: run.guard.playerNames,
+    });
     const guarded = guardDraft(draft, run.guard);
     const issues = [...built.issues, ...checked.issues, ...guarded];
     if (issues.length) {
@@ -115,8 +118,10 @@ export async function runBranch(run: BranchRun, model: ModelCall, ask: ModelAsk)
       continue;
     }
     const draft = { ...parsed.draft, anchor: { ...parsed.draft.anchor, final: false, snapshot: {} }, newQualities: [], newChapter: false };
-    const built = buildBranchOps(run.story, run.frontierId, run.targetId, run.branchId, draft);
-    const checked = checkDirectorOps({ raw: run.raw, story: run.story, frontierId: run.frontierId, ops: built.ops, values: run.values, latched: run.latched, convergeTo: run.targetId });
+    const built = buildBranchOps(run.story, run.frontierId, run.targetId, run.branchId, draft, run.absent);
+    const checked = checkDirectorOps({
+      raw: run.raw, story: run.story, frontierId: run.frontierId, ops: built.ops, values: run.values, latched: run.latched, convergeTo: run.targetId, playerNames: run.guard.playerNames,
+    });
     const guarded = guardDraft(draft, run.guard);
     const issues = [...built.issues, ...checked.issues, ...guarded];
     if (issues.length) {
@@ -141,6 +146,7 @@ async function judged(run: Pick<DirectorRun, "input" | "guard" | "judgeCritic">,
   const request = buildDirectorCriticRequest({
     player, cast: run.input.cast.map((member) => member.name), frontier: `"${run.input.frontier.name}" — ${run.input.frontier.objective}`,
     facts: canonFacts(run.input.canon), threads: run.input.openThreads, name: draft.anchor.name, objective: draft.anchor.objective,
+    ...(run.input.recent?.length ? { recent: run.input.recent } : {}),
   });
   const answers = await run.judgeCritic(request).catch(() => null);
   const read = answers ? readDirectorCritic(answers) : null;
@@ -154,7 +160,7 @@ async function critique(run: Pick<DirectorRun, "input" | "guard" | "judgeCritic"
   const prompt = renderDirectorCriticPrompt({
     premise: run.input.premise, canon: run.input.canon, frontier: `"${run.input.frontier.name}" — ${run.input.frontier.objective}`,
     name: draft.anchor.name, objective: draft.anchor.objective,
-    player, cast: run.input.cast.map((member) => member.name),
+    player, cast: run.input.cast.map((member) => member.name), ...(run.input.recent?.length ? { recent: run.input.recent } : {}),
   });
   for (let read = 1; read <= CRITIC_READS; read += 1) {
     const verdict = parseCriticVerdict(await askText(model, prompt, { ...ask, pass: "critic", maxTokens: 384 }));

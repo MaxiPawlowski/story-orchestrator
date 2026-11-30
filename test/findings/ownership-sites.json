@@ -997,10 +997,6 @@
       "status": "local",
       "note": "v2.8 22 (2026-10-10): `settleFinal` builds the returned draft from the parsed answer; nothing outside the return value is written. The living coordinator owns the write edge (LivingCoordinator.record is checked)."
     },
-    "src/runtime/coordinators/livingCoordinator.ts#LivingCoordinator.record": {
-      "status": "checked",
-      "note": "v2.8 22 (2026-10-10): the director's write edge. Receives the RunGuard its caller minted before the model call and returns before any write when it lapsed; then refuses an answer built on another graph epoch (a rollback or an author update in between), writes the proposal ring and the divergence state, journals, persists, and re-checks the run before notify. Cases: livingCoordinator.review.test.ts \"discards an answer that lands after the chat moved\" and \"discards an answer built for a graph a rollback replaced\"."
-    },
     "src/runtime/coordinators/livingCoordinator.ts#LivingCoordinator.propose": {
       "status": "checked",
       "note": "v2.8 22 (director tune 2026-10-10, L2 pod finding): a scheduled pass carries the RunGuard minted when `schedule` PLACED the job, and returns before reading anything when it lapsed (a job placed in one chat that runs after a switch); an on-demand pass mints its own. The guard is handed to LivingCoordinator.record, which re-checks it before every write. The only other write after the await is the in-memory inFlight flag in `finally`. Case: livingCoordinator.review.test.ts \"a job placed in one chat writes nothing when it runs after a switch (L2: a prefetch from the previous chat)\"."
@@ -1013,13 +1009,9 @@
       "status": "checked",
       "note": "v2.8 22 (divergence branching): mints a RunGuard before the judge question and writes the divergence state only when the run still owns the chat and the active checkpoint is the one it asked about. Case: livingCoordinator.review.test.ts \"drops a divergence reading that lands after the chat moved\"."
     },
-    "src/runtime/coordinators/livingCoordinator.ts#LivingCoordinator.decide": {
+    "src/runtime/coordinators/livingCoordinator.ts#LivingCoordinator.settle": {
       "status": "checked",
-      "note": "v2.8 22: the author decision is written before the only await (persist); notify after it is re-checked against the run."
-    },
-    "src/runtime/coordinators/livingCoordinator.ts#LivingCoordinator.applyAccepted": {
-      "status": "checked",
-      "note": "v2.8 22: boundary work living-apply. Mints the run first; the ops log, the proposal statuses and the rebuilt graph (setPlayedRaw, synchronous) are written before the only await (persist); notify after it is re-checked. Case: livingCoordinator.review.test.ts \"applies an accepted turning point at the next boundary\"."
+      "note": "v3.0 74 C-living (2026-11-30): the one persist-then-notify tail of record, decide and applyAccepted (each writes its proposal ring, ops, statuses and rebuilt graph synchronously before calling it; record returns before any write when its RunGuard lapsed or the graph epoch moved). After the only await (persist) notify runs only while the caller's run still owns the chat. Cases: livingCoordinator.review.test.ts \"discards an answer that lands after the chat moved\" and \"applies an accepted turning point at the next boundary\"."
     },
     "src/runtime/coordinators/livingCoordinator.ts#LivingCoordinator.saveAsStory": {
       "status": "checked",

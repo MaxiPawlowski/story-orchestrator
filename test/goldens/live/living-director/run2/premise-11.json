@@ -309,7 +309,9 @@
   "reply": "{\"name\":\"The Unclaimed Lamp\",\"objective\":\"Maren stays by the burning lamp, waiting for whoever lit it to come forward. The harbour around them is dark except for this one flame, and the tide has begun to turn.\", \"tension\":\"critical\", \"snapshot\":{}, \"opens_when\":{\"new\":{\"key\":\"player_asks_maren_about_lamp\",\"rubric\":\"Did the player ask Maren who lit the lamp, or speak to her about it?\"}}, \"new_qualities\":[], \"builds_on\":\"liv_5_player_approaches_lit_lantern\", \"new_chapter\":false, \"chapter_title\":null, \"final\":false, \"reason\":\"The single burning lamp is the story's central mystery made physical; Maren's silent vigil applies pressure without resolving anything, and the question of who lit it opens the next beat.\"}",
   "verdict": {
     "parse": [],
-    "check": [],
+    "check": [
+      "the rubric of 'liv_6_player_asks_maren_about_lamp' asks what the player says, asks, wants or intends; ask for an observable state instead (a place reached, a person met, an object in hand)"
+    ],
     "guard": []
   }
 }

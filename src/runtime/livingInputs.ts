@@ -11,6 +11,7 @@ export interface LivingInputs {
   tension: TensionLevel | null;
   restatesSecret: (text: string) => boolean;
   scrub: (text: string) => string;
+  enabled?: string[];
 }
 
 export interface LivingInputSources {
@@ -24,6 +25,7 @@ export interface LivingInputSources {
   refused: () => string | null;
   playerName: () => string;
   promiseHooks?: () => string[];
+  enabledIds?: () => string[];
 }
 
 const RESOLVED_SHOWN = 10;
@@ -43,5 +45,6 @@ export function livingInputs(sources: LivingInputSources): LivingInputs {
     tension: typeof tension === "number" ? numericToLevel(tension) : null,
     restatesSecret: (text) => resting(text).trim() !== text.trim(),
     scrub: resting,
+    ...(sources.enabledIds ? { enabled: sources.enabledIds() } : {}),
   };
 }

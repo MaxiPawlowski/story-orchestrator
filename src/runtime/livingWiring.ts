@@ -79,8 +79,9 @@ export function wireLiving(wiring: LivingWiring): LivingPort {
     askDivergence: async (story, activeId) => {
       const judge = wiring.judge();
       if (!judge?.active("divergence")) return null;
-      const { buildDivergenceRequest, DIVERGENCE_TIMEOUT_MS, exitDescriptions, readDivergence, windowLines } = await divergence();
-      const request = buildDivergenceRequest(exitDescriptions(story, activeId), windowLines(wiring.chatRows()), getPlayerName() || "the player");
+      const { buildDivergenceRequest, DIVERGENCE_TIMEOUT_MS, divergenceScene, exitDescriptions, readDivergence, windowLines } = await divergence();
+      const here = divergenceScene(story, activeId, wiring.view.getState()?.blackboard.values ?? {});
+      const request = buildDivergenceRequest(exitDescriptions(story, activeId), windowLines(wiring.chatRows()), getPlayerName() || "the player", here);
       const summarize = (answers: Parameters<typeof readDivergence>[0]) => {
         const read = readDivergence(answers);
         return { fit: read?.p ?? "none", commits: read?.commits ?? "none" };
@@ -97,7 +98,10 @@ export function wireLiving(wiring: LivingWiring): LivingPort {
     },
     authorView: () => wiring.extras().ui.authorView,
     sealsOn: () => wiring.extras().memory.settings.chapters?.seal !== false,
-    inputs: () => livingInputs({ memory: wiring.memory, state: wiring.view.getState, refused: wiring.refused, playerName: () => getPlayerName(), promiseHooks: wiring.promiseHooks }),
+    inputs: () => livingInputs({
+      memory: wiring.memory, state: wiring.view.getState, refused: wiring.refused, playerName: () => getPlayerName(), promiseHooks: wiring.promiseHooks,
+      enabledIds: wiring.enabledIds,
+    }),
     saveRecord: (raw) => {
       const saved = saveStoryRecord(raw);
       if (isValidationErrorList(saved)) return { ok: false, reason: saved[0]?.message ?? "the story did not validate" };

@@ -4,10 +4,11 @@ import { directorDisclosure } from "@generation/living/disclosure";
 import type { ModelCall, SchedulerJob } from "@extraction/index";
 import type { BranchOutcome, DirectorJudge, DirectorOutcome } from "@generation/living/direct";
 import {
-  branchTarget, divergenceSkip, followsPlayer, hasLiveBranch, latestPlayerTurn, markBranched, nextBranchId, stepDivergence, unmarkBranched,
-  type DivergenceAnswer,
+  branchTarget, divergenceSkip, followsPlayer, hasLiveBranch, latestPlayerTurn, markBranched, nextBranchId,
+  unmarkBranched, type DivergenceAnswer,
 } from "@generation/living/divergence";
-import { compactOps, dropOpsAfter, graphEpoch, livingRaw } from "@generation/living/fold";
+import { compactOps, graphEpoch, livingRaw } from "@generation/living/fold";
+import { liveBranch, retireIfDue, rollbackLiving, stepPastBranch } from "@generation/living/expiry";
 import { findFrontier, livingAutonomy } from "@generation/living/frontier";
 import { checkDirectorOps } from "@generation/living/plan";
 import { guardDraft } from "@generation/living/guard";
@@ -172,9 +173,7 @@ export class LivingCoordinator {
     const lastPass = { boundary: proposal.boundary, frontierId: base.frontierId, at: base.at };
     this.write({ ...this.state, passes: this.state.passes + 1, lastPass, divergence, proposals: [...this.state.proposals, proposal] });
     this.deps.journal(...proposalJournal(proposal, base));
-    await this.deps.persist();
-    if (run.stillOwns()) this.deps.notify();
-    return proposal;
+    return this.settle(run, proposal);
   }
 
   private baseFor(story: NormalizedStory, state: EngineState, frontierId: string): ProposalBase {
@@ -198,6 +197,7 @@ export class LivingCoordinator {
       const unit = await loadUnit();
       const outcome = await unit.directNext({
         story, raw: loaded.raw, frontierId, state, sealsOn: this.deps.sealsOn(), inputs, model: this.deps.model, sceneTest, choice, ...this.deps.director?.(),
+        recent: await this.deps.recentTurns(),
         signal: run.signal, debugResponse: debugResponse ?? this.deps.model.planted?.("living") ?? null,
       });
       return await this.record(outcome, base, run);
@@ -241,7 +241,7 @@ export class LivingCoordinator {
       this.write({ ...this.state, choices: [...prior, record] });
     }
     const shown = choiceShown(record, unknownNames, inputs.scrub);
-    if (record.chosen && !shown) this.deps.journal("director candidate withheld", `${frontierId}: no longer safe to show`);
+    if (record.chosen && !shown) this.deps.journal("director candidate withheld", `${frontierId}: not safe to show now`);
     return shown;
   }
 
@@ -250,14 +250,16 @@ export class LivingCoordinator {
     const state = this.deps.getState();
     if (!this.deps.branching() || this.inFlight || !story || !state || this.atCap() || this.waitingNow() || this.held(state.activeCheckpointId)) return false;
     const activeId = state.activeCheckpointId;
-    if (followsPlayer(story, activeId) || !(story.outgoingByCheckpoint[activeId] ?? []).length || hasLiveBranch(story, activeId) || !branchTarget(story, activeId)) return false;
+    const live = liveBranch(story, this.state, activeId);
+    if (followsPlayer(story, activeId) || !(story.outgoingByCheckpoint[activeId] ?? []).length || (hasLiveBranch(story, activeId) && !live)) return false;
+    if (!branchTarget(story, activeId)) return false;
     const turn = latestPlayerTurn(this.deps.chatRows());
     if (!turn || divergenceSkip(turn, this.divergence.lastTurn)) return false;
     const run = beginRun(this.deps.ownership);
     const judged = await this.deps.askDivergence(story, activeId);
     if (!run.stillOwns() || this.deps.getState()?.activeCheckpointId !== activeId || !judged || divergenceSkip(turn, this.divergence.lastTurn)) return false;
     const reading: DivergenceReading = { turn: turn.id, none: judged.none, p: judged.p, commits: judged.commits, boundary: at.boundary };
-    const step = stepDivergence(this.divergence, activeId, reading);
+    const step = stepPastBranch(this.divergence, activeId, reading, live);
     this.write({ ...this.state, divergence: step.state });
     if (!step.diverged || !step.reason) return false;
     const why = step.reason;
@@ -316,17 +318,13 @@ export class LivingCoordinator {
     const run = beginRun(this.deps.ownership);
     if (proposal.epoch !== graphEpoch(this.state)) {
       this.withdraw("the story changed since this was written");
-      await this.deps.persist();
-      if (run.stillOwns()) this.deps.notify();
-      return false;
+      return this.settle(run, false);
     }
     const edited = status === "accepted" && edit && proposal.draft ? this.edited(proposal, edit) : proposal;
     if (!edited) return false;
     this.write(patchProposal(this.state, id, { ...edited, status, reason: status === "rejected" ? "rejected by the author" : edited.reason }));
     this.deps.journal(`living ${proposal.kind === "branch" ? "branch" : "turning point"} ${status}`, proposal.draft?.anchor.name ?? id);
-    await this.deps.persist();
-    if (run.stillOwns()) this.deps.notify();
-    return true;
+    return this.settle(run, true);
   }
 
   private edited(proposal: DirectorProposal, edit: { name?: string; objective?: string }): DirectorProposal | null {
@@ -344,7 +342,7 @@ export class LivingCoordinator {
   async regenerate(id: string): Promise<DirectorProposal | null> {
     const proposal = this.state.proposals.find((entry) => entry.id === id);
     if (!proposal || !(proposal.status === "proposed" || proposal.status === "failed")) return null;
-    const divergence = proposal.kind === "branch" ? unmarkBranched(this.divergence, [proposal.frontierId]) : this.divergence;
+    const divergence = unmarkBranched(this.divergence, proposal.kind === "branch" ? [proposal.frontierId] : []);
     this.write({ ...patchProposal(this.state, id, { status: "rejected", reason: "regenerated" }), divergence });
     return proposal.kind === "branch" ? this.proposeBranch(proposal.why ?? "regenerated by the author", null, proposal.prepared === true) : this.propose();
   }
@@ -363,12 +361,14 @@ export class LivingCoordinator {
   }
 
   async applyAccepted(at: { boundary: number; messageId: number }): Promise<number> {
+    const run = beginRun(this.deps.ownership);
+    const retired = retireIfDue(this.deps.getStory(), this.deps.getState(), this.state, at);
+    if (retired) this.grow(retired.living, retired.note);
     const story = this.deps.getStory();
     const state = this.deps.getState();
     const loaded = this.deps.loaded();
     const accepted = this.state.proposals.filter((proposal) => proposal.status === "accepted");
-    if (!story || !state || !loaded || !accepted.length) return 0;
-    const run = beginRun(this.deps.ownership);
+    if (!story || !state || !loaded || !accepted.length) return retired ? this.settle(run, 0) : 0;
     const epoch = graphEpoch(this.state);
     let current: LivingRuntimeState = this.state.authored ? this.state : { ...this.state, authored: { raw: loaded.raw, hash: loaded.hash } };
     const applied: string[] = [];
@@ -385,6 +385,7 @@ export class LivingCoordinator {
       const stale = proposal.epoch !== epoch || applied.length > 0;
       const check = stale ? null : checkDirectorOps({
         raw: loaded.raw, story, frontierId: proposal.frontierId, ops: proposal.ops, values: state.blackboard.values, latched: state.blackboard.latched ?? {},
+        playerNames: (inputs ??= this.deps.inputs()).playerNames,
         ...(proposal.convergeTo ? { convergeTo: proposal.convergeTo } : {}),
       });
       if (check && proposal.draft) check.issues.push(...guardDraft(proposal.draft, (inputs ??= this.deps.inputs())), ...candidateCheck(current.choices, proposal));
@@ -397,16 +398,23 @@ export class LivingCoordinator {
       applied.push(proposal.draft?.anchor.name ?? proposal.anchorId);
     }
     if (!run.stillOwns()) return 0;
-    this.write(current);
-    if (applied.length) {
-      const raw = livingRaw(current);
-      if (raw) this.deps.setPlayedRaw(raw);
-      this.deps.journal(`the story grew: ${applied.length} director change(s) applied`, applied.join(", "));
-    }
+    if (applied.length) this.grow(current, [`the story grew: ${applied.length} director change(s) applied`, applied.join(", ")]);
+    else this.write(current);
     if (switched.length) this.deps.journal(`living director change(s) withdrawn: ${switched.length}`, switched.join("; "));
+    return this.settle(run, applied.length);
+  }
+
+  private grow(next: LivingRuntimeState, note: [string, string]) {
+    this.write(next);
+    const raw = livingRaw(this.state);
+    if (raw) this.deps.setPlayedRaw(raw);
+    this.deps.journal(...note);
+  }
+
+  private async settle<T>(run: RunGuard, value: T): Promise<T> {
     await this.deps.persist();
     if (run.stillOwns()) this.deps.notify();
-    return applied.length;
+    return value;
   }
 
   compact() {
@@ -423,12 +431,10 @@ export class LivingCoordinator {
 
   restoreAfterRollback(boundary: number, run: RunGuard = beginRun(this.deps.ownership)): number {
     if (!run.stillOwns() || !this.tracks()) return run.stillOwns() && this.deps.getLiving() ? (this.withdraw("a rollback changed the story's future", true), 0) : 0;
-    const { state, dropped } = dropOpsAfter(this.state, boundary);
-    const droppedBranches = state.proposals.filter((proposal) => proposal.kind === "branch" && dropped.some((op) => op.proposalId === proposal.id)).map((proposal) => proposal.frontierId);
-    const divergence = { ...unmarkBranched(this.divergence, droppedBranches), streak: 0, lastTurn: -1 };
+    const { state, dropped } = rollbackLiving(this.state, boundary);
     const sceneTests = state.sceneTests ? { sceneTests: dropSceneTestsAfter(state.sceneTests, boundary) } : {};
     const choices = state.choices ? { choices: dropChoicesAfter(state.choices, boundary) } : {};
-    this.write({ ...state, ...sceneTests, ...choices, divergence, epochBumps: state.epochBumps + (dropped.length ? 0 : 1) });
+    this.write({ ...state, ...sceneTests, ...choices, epochBumps: state.epochBumps + (dropped.length ? 0 : 1) });
     if (!run.stillOwns()) return 0;
     this.withdraw("a rollback changed the story's future");
     if (!dropped.length) return 0;

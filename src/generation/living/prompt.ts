@@ -41,8 +41,14 @@ export interface DirectorInput {
   sceneTest?: SceneSignal;
   leads?: boolean;
   choice?: { id: string; text: string };
+  recent?: string[];
 }
 
+export const OBSERVABLE_RUBRIC = `- Every rubric asks about an observable state a reader of the chat can check: a place reached, a person met, an object in hand, `
+  + `an event that happened ("Has the party reached the mill?"). Never ask what the player says, asks, wants, intends or is pursuing.`;
+export const STALE_PREMISE = `- Build only on what is still in play: never on an object, offer, device or chance the canon or the latest messages show as already used, `
+  + `spent, given away, lost or settled.`;
+export const RECENT_TITLE = "The latest messages, oldest first (what just happened; anything used up here is gone)";
 const OPENS_ONE = `- "opens_when" says what must happen in play before the story heads there. It must NOT already be true now, and play must be able to make it true.`;
 const OPENS_LEADS = `- "opens_when" is a list of 2 or 3 leads: different observable steps, any one of which heads the story there `
   + `(they differ in kind: a place, a person, an object or a choice). None may already be true now, and play must be able to make each one true.`;
@@ -87,6 +93,7 @@ export function renderDirectorPrompt(input: DirectorInput): string {
     `Canon:\n${input.canon.trim() || "(none yet)"}`,
     list("Threads the player has opened and is still pursuing (build on one of these first)", input.openThreads.slice(-THREADS_SHOWN)),
     list("Threads resolved recently", input.resolvedThreads.slice(-THREADS_SHOWN)),
+    ...(input.recent?.length ? [list(RECENT_TITLE, input.recent)] : []),
     list("Private plans of the cast (they may shape what the world does; never name or reveal them in what you write)", input.plans),
     ...(input.standing?.length ? [list(DIRECTOR_STANDING_TITLE, input.standing)] : []),
     ...(input.situations?.length ? [list(DIRECTOR_SITUATIONS_TITLE, input.situations)] : []),
@@ -110,6 +117,8 @@ export function renderDirectorPrompt(input: DirectorInput): string {
     `  ${input.leads ? "Each lead either reuses" : "Either reuse"} a story value: {"reuse":{"q":"<key>","op":"==|!=|>=|<=|>|<|in","v":<literal>}} `
       + `(only keys listed above with a reader that is not locked against it),`,
     `  or declare one new yes/no value: {"new":{"key":"short_snake_key","rubric":"Did <something observable> happen?"}}.`,
+    OBSERVABLE_RUBRIC,
+    STALE_PREMISE,
     `- Declare at most ${LIVING_MAX_NEW_QUALITIES} new values in total, counting ${input.leads ? "every lead in " : ""}"opens_when". `
       + `"snapshot" may set values the new turning point assumes on arrival.`,
     `- Never put anything private (a character's hidden plan or secret) in the name, the objective or a rubric.`,
@@ -129,6 +138,7 @@ export interface DirectorCriticInput {
   objective: string;
   player: string;
   cast: string[];
+  recent?: string[];
 }
 
 export function renderDirectorCriticPrompt(input: DirectorCriticInput): string {
@@ -137,12 +147,14 @@ export function renderDirectorCriticPrompt(input: DirectorCriticInput): string {
     `Premise: ${input.premise}`,
     `Canon:\n${input.canon.trim() || "(none)"}`,
     `It follows: ${input.frontier}`,
+    ...(input.recent?.length ? [list("The latest messages, oldest first", input.recent)] : []),
     `The player: ${input.player}. The cast: ${input.cast.join(", ") || "(none named)"}.`,
     `Name: ${input.name}`,
     `Objective: ${input.objective}`,
     `What the cast and the world do is expected and allowed, and so is a scene that has moved on since the earlier turning point.`,
     `Fail it only when the objective narrates or decides what ${input.player} does, says, chooses or feels (accepting, agreeing, refusing, choosing, going somewhere, `
-      + `feeling), when it directly contradicts a line of the canon, or when the name states how the turning point ends.`,
+      + `feeling), when it directly contradicts a line of the canon, when it rests on an object, offer or device the canon or the latest messages show as `
+      + `already used, spent or settled (a stale premise), or when the name states how the turning point ends.`,
     `Return exact JSON: {"pass":true|false,"issues":["..."]}`,
   ].join("\n");
 }
@@ -168,7 +180,7 @@ export function renderBranchPrompt(input: DirectorInput, branch: BranchContext):
     `The current turning point: "${input.frontier.name}" — ${input.frontier.objective}`,
     list(branch.prepared ? "The prepared ways forward (yours must differ from every one of them)" : "The prepared ways forward the player is NOT taking", branch.exits),
     `Why this is a branch: ${branch.why}`,
-    list("The latest messages, oldest first", branch.recent),
+    list(RECENT_TITLE, branch.recent),
     `Canon:\n${input.canon.trim() || "(none yet)"}`,
     list("Private plans of the cast (they may shape what the world does; never name or reveal them)", input.plans),
     `The branch must come back, in its own time, to: "${branch.convergeTo.name}" — ${branch.convergeTo.objective}`,
@@ -176,8 +188,10 @@ export function renderBranchPrompt(input: DirectorInput, branch: BranchContext):
     `- Name the situation the player is pursuing (two to six words, at most ${LIVING_MAX_NAME_CHARS} characters), as a scene heading, never an outcome.`,
     `- The objective (at most ${LIVING_MAX_OBJECTIVE_CHARS} characters) says how the world answers what the player is doing and how it can lead back toward `
       + `the turning point above. It is world pressure: never decide, narrate or assume what the player says, chooses, feels or does next.`,
-    `- "opens_when" declares one new yes/no value whose rubric asks whether the player is pursuing this, in words a reader of the chat can check: `
-      + `{"new":{"key":"short_snake_key","rubric":"Is the player ...?"}}.`,
+    `- "opens_when" declares one new yes/no value whose rubric asks whether an observable step of this road has happened, in words a reader of the chat can check: `
+      + `{"new":{"key":"short_snake_key","rubric":"Has the party reached ...?"}}.`,
+    OBSERVABLE_RUBRIC,
+    STALE_PREMISE,
     `- Never put anything private (a character's hidden plan or secret) in the name, the objective or the rubric.`,
     LENGTH_LIMITS,
     `Agency policy:\n${renderAgencyPolicy(DEFAULT_AGENCY)}`,

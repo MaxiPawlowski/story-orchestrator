@@ -1587,3 +1587,4 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 68/journal playtest: OWNER — play a session with the journal on, then harvest — 68 §Open for the owner
 - v3.0 69/plan review and questions Q1-Q6: OWNER — 69 §12
 - 70-deep-review-2026-11-28: PARTIAL — owner accepted 2026-11-28 (§5); D1 defaults off + D6 gate evaluator merge built (branch v3.0-70-defaults); D2 freeze in force; D3/D4 wait on playtest; D5 status table closed, branch prune + doc archive owed — deep review
+  - 74/C-living refine (observable gates + typed judge read, branch retirement op, stall judge input fitted, divergence sees objective + location, `living-route-unavailable` check, recent beats + stale-premise critic, stub talk drops absent members): BUILT — branch v3.0-74-living, unmerged; W-G2 living run owed; 74 §C-living

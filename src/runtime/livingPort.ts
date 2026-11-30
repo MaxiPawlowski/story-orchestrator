@@ -53,6 +53,7 @@ export class LivingPort {
   }
 
   async applyAccepted(at: { boundary: number; messageId: number }): Promise<number> {
+    if (this.impl) return this.impl.applyAccepted(at);
     if (!hasAccepted(this.deps)) return 0;
     return (await this.load()).applyAccepted(at);
   }

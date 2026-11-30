@@ -203,7 +203,21 @@ const CONTEXT_OVER_SERVER_CHECK: Check = {
   } : null),
 };
 
-export const MODEL_CHECKS: readonly Check[] = [MEMORY_MODEL_CHECK, MODEL_ROLE_CHECK, MODEL_ROLE_OUTAGE_CHECK, CONTEXT_OVER_SERVER_CHECK];
+export const LIVING_ROUTE_CHECK: Check = {
+  id: "living-route-unavailable", area: "model-role", scope: "story", audience: "player", severity: "degrades", feature: "living-story",
+  detect: (snapshot) => {
+    const route = snapshot.living?.due ? (snapshot.roleRoutes ?? []).find((entry) => entry.role === "authoring") : undefined;
+    if (!route || route.fallback || !(ROLE_PROBLEM_STATES.has(route.state) || ROLE_OUTAGE_STATES.has(route.state))) return null;
+    return {
+      consequence: "The story director is due to write the road ahead from here, but its authoring model cannot run, so no new way forward or branch is written.",
+      detail: route.detail,
+      target: { kind: "setting", id: roleProfileTargetId("authoring") },
+      player: REPAIR_PLAYER_COPY.authoring,
+    };
+  },
+};
+
+export const MODEL_CHECKS: readonly Check[] = [MEMORY_MODEL_CHECK, MODEL_ROLE_CHECK, MODEL_ROLE_OUTAGE_CHECK, LIVING_ROUTE_CHECK, CONTEXT_OVER_SERVER_CHECK];
 
 export const REQUIREMENT_CHECKS: readonly Check[] = [
   story("cast-absent", "cast", "player", fromRequirements(castAbsent), "stories"),
