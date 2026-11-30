@@ -11,6 +11,7 @@ const snapshot = (): RuntimeSnapshot => ({ storyId: "sun-ruins", ready: true, im
 const fakeManager = (): RuntimeManager =>
   ({
     getSnapshot: snapshot,
+    getCachedSnapshot: snapshot,
     getStory: () => null,
     getEffectiveSettings: getGlobalSettings,
     getEngineState: () => null,

@@ -135,6 +135,7 @@ export class StoryImageDirector {
   private pictureCounts = new Map<string, number>();
 
   constructor(private readonly manager: RuntimeManager) { this.queue.subscribe(() => this.notify()); }
+  private snap() { return this.manager.getCachedSnapshot(); }
 
   settings(): ImageSettings { return this.manager.getEffectiveSettings().image; }
   updateSettings(patch: Partial<ImageSettings>): ImageSettings { const settings = setGlobalSettings({ image: patch }).image; void this.refreshHealth(); this.notify(); return settings; }
@@ -184,20 +185,20 @@ export class StoryImageDirector {
   async setOverride(override: ImageOverride): Promise<void> {
     const chatId = imageChat()?.id;
     if (!chatId) throw new Error("Open a chat before changing image preferences.");
-    const saved = await imageWriteChatSettings({ ...current(this.manager.getCachedSnapshot().storyId), override: sanitizeImageOverride(override) }, chatId);
+    const saved = await imageWriteChatSettings({ ...current(this.snap().storyId), override: sanitizeImageOverride(override) }, chatId);
     if (!saved.ok) throw new Error(saved.reason);
     this.notify();
   }
   private storyPath(): string[] {
-    return [...(this.manager.getEngineState()?.visitedPath ?? []), this.manager.getCachedSnapshot().activeCheckpointId ?? ""];
+    return [...(this.manager.getEngineState()?.visitedPath ?? []), this.snap().activeCheckpointId ?? ""];
   }
   private placeFor(story: ReturnType<RuntimeManager["getStory"]>): string | null {
-    return this.manager.getCachedSnapshot().scene?.facts?.location ?? authoredPlace(story, this.storyPath());
+    return this.snap().scene?.facts?.location ?? authoredPlace(story, this.storyPath());
   }
   private async visualScene(story: ReturnType<RuntimeManager["getStory"]>, subjects: ImageScene["subjects"], family: string): Promise<{ visual: VisualScene | null; issue: string | null }> {
     if (!story || !bindsPacks(story)) return { visual: null, issue: null };
     try {
-      return { visual: await (await visualBridge()).scene({ story, members: visualMembers(subjects, story), values: this.manager.getCachedSnapshot().blackboard,
+      return { visual: await (await visualBridge()).scene({ story, members: visualMembers(subjects, story), values: this.snap().blackboard,
         path: this.storyPath(), family }, { fresh: true }), issue: null };
     } catch (error) {
       return { visual: null, issue: `The installed visual packs could not be read, so this picture used the text route: ${error instanceof Error ? error.message : String(error)}` };
@@ -210,7 +211,7 @@ export class StoryImageDirector {
   private async cue(kind: "checkpoint" | "scene", at: number | null, name: string): Promise<void> {
     const settings = this.settings();
     const chat = imageChat();
-    const snapshot = this.manager.getCachedSnapshot();
+    const snapshot = this.snap();
     const story = this.manager.getStory();
     const art = story?.illustrations;
     if (!chat || !this.manager.ownsImageChat(chat.id) || !snapshot.ready || !snapshot.requirements.ready || !settings.enabled || this.override().paused
@@ -226,7 +227,7 @@ export class StoryImageDirector {
     this.pending.add(key);
     if (target) this.pendingTargets.add(target);
     try {
-      const label = kind === "checkpoint" ? beatLabel(story?.checkpointById[name]) : sceneCueLabel(name, this.manager.getCachedSnapshot().scene?.facts?.location);
+      const label = kind === "checkpoint" ? beatLabel(story?.checkpointById[name]) : sceneCueLabel(name, this.snap().scene?.facts?.location);
       await this.direct({ purpose: "scene", text: cueText(kind, label), messageId: at, automatic: true }, {}, key);
     } catch (error) {
       this.lastError = error instanceof Error ? error.message : String(error);
@@ -245,7 +246,7 @@ export class StoryImageDirector {
     const off = [
       this.manager.subscribe(() => {
         const chat = imageChat();
-        const snapshot = this.manager.getCachedSnapshot();
+        const snapshot = this.snap();
         if (!chat || !this.manager.ownsImageChat(chat.id) || !snapshot.ready || !snapshot.requirements.ready || snapshot.boundary !== 0 || initialChat === chat.id) return;
         initialChat = chat.id;
         if (stageAlreadySet(this.manager.getStory(), snapshot.activeCheckpointId)) return;
@@ -282,7 +283,7 @@ export class StoryImageDirector {
       const pick = judge?.active("pictureCue") ? await (await import("./judgePicture")).judgePicture(judge, replyText).catch(() => null) : null;
       if (!run.stillOwns() || replyText !== imageChat()?.messages[messageId]?.mes) return;
       if (pick === false || (!cadence && pick !== true)) return;
-      const pictureKey = `${chat.id}:${this.manager.getCachedSnapshot().storyId}`;
+      const pictureKey = `${chat.id}:${this.snap().storyId}`;
       if (pick === true && count - (this.pictureCounts.get(pictureKey) ?? -4) < 4) return;
       const target = `${chat.id}:${messageId}`;
       if (this.pendingTargets.has(target)) return;
@@ -301,7 +302,7 @@ export class StoryImageDirector {
     if (!chat) throw new Error("Open a chat before generating an image.");
     if (!chat.groupId) throw new Error("Open a group chat before generating story illustrations.");
     const settings = this.settings();
-    const snapshot = this.manager.getCachedSnapshot();
+    const snapshot = this.snap();
     const ownsStory = this.manager.ownsImageChat(chat.id) && snapshot.ready;
     const story = ownsStory ? this.manager.getStory() : null;
     const beat = story && snapshot.activeCheckpointId ? story.checkpointById[snapshot.activeCheckpointId] : null;
@@ -362,7 +363,7 @@ export class StoryImageDirector {
     if (request.purpose !== "scene" || request.raw) return { setting, blocked: request.purpose === "background" ? "background" : "not-automatic", check: null };
     if (!story) return { setting, check: null };
     if (!drawn.subjects.length) return { setting, check: () => refused("no-one-visible") };
-    return { setting, check: await (await qwenKit()).qwenCheck(story, visual, this.manager.getCachedSnapshot().blackboard, signal) };
+    return { setting, check: await (await qwenKit()).qwenCheck(story, visual, this.snap().blackboard, signal) };
   }
 
   private seed(plan: ImagePlan, index: number, override?: number): number {
@@ -489,7 +490,7 @@ export class StoryImageDirector {
       if (!placed.ok) throw new Error(placed.reason);
       if (cueKey) {
         if (imageChat()?.id !== plan.chatId) return candidate.path;
-        const storyId = this.manager.getCachedSnapshot().storyId;
+        const storyId = this.snap().storyId;
         if (!this.manager.ownsImageChat(plan.chatId) || !cueKey.startsWith(`${plan.chatId}:${storyId}:`)) return candidate.path;
         const state = current(storyId);
         const saved = await imageWriteChatSettings({ ...state, emitted: [...state.emitted, cueKey].slice(-100) }, plan.chatId);

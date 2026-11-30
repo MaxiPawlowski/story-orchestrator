@@ -34,6 +34,7 @@ const fakeManager = (): RuntimeManager =>
   ({
     getJudge: () => null,
     getSnapshot: () => snapshot(false),
+    getCachedSnapshot: () => snapshot(false),
     getStory: () => null,
     getEngineState: () => null,
     getGlobalSettings,
