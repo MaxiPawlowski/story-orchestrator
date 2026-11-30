@@ -155,7 +155,7 @@ export const samplerPayload = (apiSelected: string | null, samplers: ModelSample
 });
 
 export const PASS_MARKER_FIELD = "so_pass";
-export const MARKED_PASSES: readonly string[] = ["read"];
+export const MARKED_PASSES: readonly string[] = ["read", "inner"];
 
 export const passMarker = (textApiType: string | null, pass: string | undefined): Record<string, string> =>
   (textApiType === "llamacpp" && pass && MARKED_PASSES.includes(pass) ? { [PASS_MARKER_FIELD]: pass } : {});

@@ -180,7 +180,7 @@ export function createGateway({ arbiter, config, fetchImpl = fetch, allowOrigin 
                 return { requeued };
             };
             try {
-                let outcome = await arbiter.text(run, abort.signal, budget, replying ? 'chat' : 'side');
+                let outcome = await arbiter.text(run, abort.signal, budget, replying || pass === 'inner' ? 'chat' : 'side');
                 while (outcome?.requeued) outcome = await outcome.requeued;
                 if (read) preemption.finished(read, 'completed');
                 if (replying) preemption?.chatDone();

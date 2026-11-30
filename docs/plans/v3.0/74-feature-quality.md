@@ -292,3 +292,7 @@ branch against master.
 - First run `20261130T185225-locqj2` (c90f7b669) red: extraction coordinator 1 line over its 560 budget, two fixtures with malformed deltas;
   one Storybook play (`StudioModal` GuideOpensAboveTheStudioFromEveryTab) timed out and passed on the rerun without a change to it.
 - Not run: live real-LLM gate (no lane or GPU use in this task); W-G2 scene rating owed.
+
+### C-inner live check 2026-11-30 (Claude)
+- After install, 0 beats used on 6 drafts: anchored beats are built after the player's line, while the boundary's reads hold the shared GPU0 queue; the 3 s draft wait (then 25 s, d610fc9d3) was not enough, 1 of 3 inner calls timed out.
+- Fix: inner beats are marked `so_pass: "inner"` (`MARKED_PASSES`) and the controller gateway serves a marked inner beat in the chat lane (`replying || pass === 'inner'`), ahead of reads. Reads stay preemptible; inner beats never are.

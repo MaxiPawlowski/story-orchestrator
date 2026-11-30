@@ -290,6 +290,12 @@ describe("v3.0 26 C4a: a story read is marked for the local gateway's chat preem
     expect(calls[0].override[PASS_MARKER_FIELD]).toBe("read");
   });
 
+  it("plan 74: an inner beat is marked so the gateway serves it in the chat lane", async () => {
+    const { host, calls } = textHost("llamacpp");
+    await requestModelReply(host, "p1", "prompt", 64, { pass: "inner" });
+    expect(calls[0].override[PASS_MARKER_FIELD]).toBe("inner");
+  });
+
   it("v3.0 38 R4: a side pass carries the side slot the host names, a Chat Completion profile never does", async () => {
     const { host, calls } = textHost("llamacpp");
     host.sideSlot = () => 1;
@@ -307,7 +313,7 @@ describe("v3.0 26 C4a: a story read is marked for the local gateway's chat preem
 
   it("controls: other passes, other text backends, Chat Completion and an unknown type send no marker", async () => {
     const inner = textHost("llamacpp");
-    await requestModelReply(inner.host, "p1", "prompt", 64, { pass: "inner" });
+    await requestModelReply(inner.host, "p1", "prompt", 64, { pass: "curator" });
     const unmarked = textHost("llamacpp");
     await requestModelReply(unmarked.host, "p1", "prompt", 64);
     const kobold = textHost("koboldcpp");
