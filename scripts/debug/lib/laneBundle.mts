@@ -33,6 +33,11 @@ export function readLaneBundle(laneRoot: string): LaneBundle | null {
   }
 }
 
+export function liveLaneBundle(record: LaneBundle | null, ready: { pid: number; sha256: string } | null, alive: (pid: number) => boolean): LaneBundle | null {
+  if (!record?.pid || !alive(record.pid)) return null;
+  return ready?.pid === record.pid && ready.sha256 === record.sha256 ? record : null;
+}
+
 export const writeLaneBundle = (laneRoot: string, record: LaneBundle) => writeFileSync(resolve(laneRoot, LANE_BUNDLE_FILE), JSON.stringify(record, null, 2), 'utf-8');
 
 export function sourceKind(source: string): LaneBundle['kind'] {

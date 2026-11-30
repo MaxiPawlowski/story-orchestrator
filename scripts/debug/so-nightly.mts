@@ -12,7 +12,7 @@ import { killTree } from './lib/childTree.mts';
 import { laneIssue, lanePorts } from './lib/laneRange.mts';
 import { podTunnelPort, retargetPodUrls, retargetProfiles } from './lib/lanePods.mts';
 import { kpiJumps, type KpiReport } from './lib/guardrailKpi.mts';
-import { appendTrend, compareNights, foldRows, liveSuiteFromOutput, newestMtime, withoutStamps, NIGHTLY_SCHEMA, nightId, ownerPlaying, previousNight, renderDigest, type NightlyListRow, type NightlyResults, type RunRow, type Trend } from './lib/nightly.mts';
+import { adolionSeedArgs, appendTrend, compareNights, foldRows, liveSuiteFromOutput, newestMtime, withoutStamps, NIGHTLY_SCHEMA, nightId, ownerPlaying, previousNight, renderDigest, type NightlyListRow, type NightlyResults, type RunRow, type Trend } from './lib/nightly.mts';
 import { ackPaths, readAck } from './lib/sessionTails.mts';
 
 const { appendFile, mkdir, rm, writeFile, createWriteStream } = laneFs;
@@ -328,7 +328,7 @@ async function run() {
     const moved = await rewriteSettings(settingsPath, podTunnelPort(pod));
     results.preflight.urls = { moved: moved.changed };
     if (moved.forbidden.length) return notRun(`lane ${lane} settings still name ${moved.forbidden.join(', ')} after the pod rewrite (refused: would reach the owner's controller)`);
-    const fresh = await node([resolve(SELF, 'scripts/debug/adolion-fresh.mts'), 'seed', String(lane), '--resume'], { log: logPath, timeoutMs: 60 * 60_000 });
+    const fresh = await node(adolionSeedArgs(resolve(SELF, 'scripts/debug/adolion-fresh.mts'), lane, worktree), { log: logPath, timeoutMs: 60 * 60_000 });
     if (fresh.code !== 0) return notRun(`adolion-fresh seed ${lane} --resume failed (exit ${fresh.code}): ${fresh.output.trim().split(/\r?\n/).slice(-2).join(' / ')}`);
     const after = forbiddenIn(settingsPath);
     if (after.length) { await lanes(['stop', String(lane)]); return notRun(`lane ${lane} settings name ${after.join(', ')} after adolion-fresh (refused, lane stopped)`); }

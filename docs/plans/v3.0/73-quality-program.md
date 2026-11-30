@@ -539,6 +539,12 @@ Owner (2026-11-29): "seguí con G2-B y el lote nocturno". Built by Claude; scrip
   the same reason, so so-nightly reads FAIL lines from each red row's runner.log; results/digest are written before the archive
   so `with/` holds them; debug-root scenario result/failure duplicates (12.5 MB) and row pod samples left out of `--records-only`.
 
+### Fix: seed reload against a stale frozen bundle (Claude 2026-11-30, branch `v3.0-73-nightly-bundle`)
+
+- Symptom: manual nightly 2026-11-30-0357 "Not run": `adolion-fresh seed 96 --resume` exit 1, `the row started on bundle 14ecc6cb, the batch froze 0f6d87d5`.
+- Cause: lane 96 kept `bundle.json` from the 2026-11-29 run (0f6d87d5, route pid 32300, route stopped 18:38 when that browser went away). adolion-fresh restarts the lane (new browser, no route), so the page loaded the owner's staged slot (14ecc6cb); its `st-lanes run <n> -- st-session reload` read the dead record as "frozen" and failed the row. The seed also never used the nightly build (9baa9e10): only the batch passed `--bundle <worktree>`.
+- Fix: `st-lanes run` counts a lane record as frozen only while its route is live (`liveLaneBundle`: pid alive, `bundle-route.ready.json` same pid + sha), and says so when it ignores one; `adolion-fresh seed --bundle <dir>` freezes that build right after the lane starts (preflight checks that dir); the nightly passes `--bundle <worktree>` (`adolionSeedArgs`), so seed and batch run the same worktree build. Test: `scripts/debug/lib/nightly.test.mts`.
+
 ### Gate record
 - Scripts only, no `src/` change: no remote gate (task rule). `npx tsc -p scripts/debug/tsconfig.json --noEmit` clean.
   `node --test scripts/debug/lib/nightly.test.mts scripts/debug/lib/evidenceArchive.test.mts scripts/lib/laneWriters.guard.test.mjs

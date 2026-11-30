@@ -23,7 +23,9 @@ v2.6 overview rule 14: a clean Adolion install on a freshly seeded lane, checked
 campaign build. Lanes 1+ only; lane 0 is the user's.
 
   seed <lane> [--commit <sha>] [--headed] [--stop] [--for <charterId>] [--break-lease]
-       [--preset-overlay <variant>] [--no-preset-overlay] [--resume]
+       [--preset-overlay <variant>] [--no-preset-overlay] [--resume] [--bundle <checkout|slot>]
+      --bundle freezes that build on the lane once it starts (st-lanes bundle <lane> freeze --from), so every
+      page step runs on it instead of the staged slot;
       --resume keeps the lane copy of an interrupted seed (no st-lanes seed --fresh) and redoes everything after it;
       refused while the lane's lease.json (written by so-session stop) names a chat a later charter
       still continues, unless that charter is the one --for names or --break-lease is given;
@@ -284,9 +286,9 @@ async function presetOverlay(n: number, disabled: boolean, variant: string | nul
   return record;
 }
 
-async function seed(n: number, commitArg: string | null, headed: boolean, stopAfter: boolean, noPresetOverlay = false, overlayVariant: string | null = null, resume = false) {
+async function seed(n: number, commitArg: string | null, headed: boolean, stopAfter: boolean, noPresetOverlay = false, overlayVariant: string | null = null, resume = false, bundle: string | null = null) {
   const { lanePreflight } = await import('./st-lanes.mts');
-  const refused = lanePreflight();
+  const refused = bundle ? lanePreflight(resolve(bundle)) : lanePreflight();
   if (refused) throw new Error(`adolion-fresh needs the dev bundle: ${refused}`);
   const pin = await readPin(commitArg);
   const paths = lane(n);
@@ -310,6 +312,7 @@ async function seed(n: number, commitArg: string | null, headed: boolean, stopAf
   const logFrom = await logSize(paths.root);
   console.log(`[3/7] start lane ${n}`);
   await startWithRetry(n, headed, lanes);
+  if (bundle) await lanes('bundle', String(n), 'freeze', '--from', resolve(bundle));
   console.log(`[4/7] campaign installer -> ${paths.url}`);
   const install = await run('python', [join(exportDir, 'scripts', 'install_st.py')], { env: { ADOLION_ST_URL: paths.url.replace(/\/$/, ''), PYTHONIOENCODING: 'utf-8' } });
   const refusedLines = installerProblems(install.output);
@@ -652,7 +655,7 @@ async function main() {
       if (refused) throw new Error(`refusing to re-seed: ${refused}`);
     }
     if (rest.includes('--no-preset-overlay') && argValue(rest, '--preset-overlay')) throw new Error('--preset-overlay and --no-preset-overlay exclude each other');
-    report = await seed(n, argValue(rest, '--commit'), rest.includes('--headed'), rest.includes('--stop'), rest.includes('--no-preset-overlay'), argValue(rest, '--preset-overlay'), rest.includes('--resume'));
+    report = await seed(n, argValue(rest, '--commit'), rest.includes('--headed'), rest.includes('--stop'), rest.includes('--no-preset-overlay'), argValue(rest, '--preset-overlay'), rest.includes('--resume'), argValue(rest, '--bundle'));
   }
   else if (command === 'badges') report = await badges(laneArg(rest[0]));
   else if (command === 'check') report = await check(laneArg(rest[0]), argValue(rest, '--drop-book'));

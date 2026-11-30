@@ -22,7 +22,7 @@ import { beginSession, DEFAULT_REPLAY_URL, endSession, laneSession, replayEnv, r
 import { REPLAY_PORT, type SessionStats } from './lib/replayStore.mts';
 import { listPlanLines, loadBatchLists, parseListSpec, selectList, type ListSelection } from './lib/batchLists.mts';
 import { journeyArmProblems, splitJourneyItem } from './lib/journeyArm.mts';
-import { BUNDLE_ROUTE_READY, copyBundle, LANE_BUNDLE_FILE, readLaneBundle, rowBundleProblems, writeLaneBundle, type LaneBundle, type RowBundle } from './lib/laneBundle.mts';
+import { BUNDLE_ROUTE_READY, copyBundle, LANE_BUNDLE_FILE, liveLaneBundle, readLaneBundle, rowBundleProblems, writeLaneBundle, type LaneBundle, type RowBundle } from './lib/laneBundle.mts';
 
 const USAGE = `Usage: node scripts/debug/st-lanes.mts <command> [...]
 
@@ -745,7 +745,9 @@ async function main() {
     if (load) throw new Error(`run refused: ${load}`);
     const own = rest.slice(0, at);
     const bundleAt = own.indexOf('--bundle');
-    const frozen = bundleAt >= 0 ? (await freezeLanes([n], own[bundleAt + 1] ?? 'staged'))[n] : readLaneBundle(lanePaths(n).root);
+    const recorded = readLaneBundle(lanePaths(n).root);
+    const frozen = bundleAt >= 0 ? (await freezeLanes([n], own[bundleAt + 1] ?? 'staged'))[n] : liveLaneBundle(recorded, routeReady(n), pidAlive);
+    if (bundleAt < 0 && recorded && !frozen) console.log(`bundle: lane ${n} record ${recorded.sha256.slice(0, 8)} has no live route (the lane browser restarted): not frozen, the page loads the staged bundle`);
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     const rowDir = resolve(lanePaths(n).debug, 'runs', runRowName(stamp, script));
     await mkdir(rowDir, { recursive: true });

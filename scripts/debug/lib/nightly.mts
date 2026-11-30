@@ -39,6 +39,8 @@ export interface NightlyResults {
 export interface TrendNight { id: string; at: string; commit: string | null; ran: boolean; reason: string | null; green: number; red: number; other: number; rows: Record<string, RowVerdict>; regressions: string[]; kpi: Record<string, number | null> | null; liveSuite: Record<string, number> | null }
 export interface Trend { schema: string; nights: TrendNight[] }
 
+export const adolionSeedArgs = (script: string, lane: number, worktree: string) => [script, 'seed', String(lane), '--resume', '--bundle', worktree];
+
 export function rowVerdict(statuses: string[]): RowVerdict {
   if (!statuses.length) return 'INCOMPLETE';
   if (statuses.every((status) => status === 'GREEN')) return 'GREEN';

@@ -4,8 +4,9 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { testTempDirSync } from '../../lib/testTemp.mjs';
 import { batchListProblems, loadBatchLists } from './batchLists.mts';
-import { appendTrend, compareNights, foldRows, liveSuiteFromOutput, nightId, ownerPlaying, previousNight, renderDigest, rowVerdict, TREND_CAP, type NightlyResults, type RowResult } from './nightly.mts';
+import { adolionSeedArgs, appendTrend, compareNights, foldRows, liveSuiteFromOutput, nightId, ownerPlaying, previousNight, renderDigest, rowVerdict, TREND_CAP, type NightlyResults, type RowResult } from './nightly.mts';
 import { RECORD_FILE } from './evidenceArchive.mts';
+import { liveLaneBundle, rowBundleProblems, type LaneBundle } from './laneBundle.mts';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -123,4 +124,24 @@ test('the nightly batch list is valid and every scenario row needs a model lane'
 test('records-only archives keep records, never page or server captures', () => {
   for (const name of ['record.json', 'evidence.json', 'runner.log', 'batch.json', 'bundle.json', 'batch-2026-11-29T03-30-00-000Z.json']) assert.ok(RECORD_FILE.test(name), name);
   for (const name of ['page.jsonl', 'page-summary.json', 'server.log', 'tunnel.json', 'journal.jsonl', 'payloads.jsonl.gz', 'llama-server.0.log', 'pod.json', '2026-11-29T18-36-01-700Z_so-scenario-failure.json']) assert.ok(!RECORD_FILE.test(name), name);
+});
+
+test('the adolion seed freezes the nightly worktree build, the one the batch freezes', () => {
+  const args = adolionSeedArgs('adolion-fresh.mts', 96, 'C:\dev\so-nightly');
+  assert.deepEqual(args, ['adolion-fresh.mts', 'seed', '96', '--resume', '--bundle', 'C:\dev\so-nightly']);
+});
+
+test('a lane bundle record whose route died is not frozen (2026-11-30 nightly: stale 0f6d87d5 vs served 14ecc6cb)', () => {
+  const record: LaneBundle = { sha256: '0f6d87d5aa', source: 'C:\dev\so-nightly', kind: 'checkout', frozenAt: '2026-11-29T18:16:07.397Z', dir: 'd', pid: 32300 };
+  const alive = (pid: number) => pid === 32300;
+  assert.equal(liveLaneBundle(record, null, () => false), null);
+  assert.equal(liveLaneBundle(record, { pid: 32300, sha256: '0f6d87d5aa' }, () => false), null);
+  assert.equal(liveLaneBundle(record, { pid: 1, sha256: '0f6d87d5aa' }, alive), null);
+  assert.equal(liveLaneBundle(record, { pid: 32300, sha256: 'other' }, alive), null);
+  assert.equal(liveLaneBundle({ ...record, pid: null }, { pid: 32300, sha256: '0f6d87d5aa' }, alive), null);
+  assert.equal(liveLaneBundle(null, null, alive), null);
+  assert.equal(liveLaneBundle(record, { pid: 32300, sha256: '0f6d87d5aa' }, alive), record);
+  const stale = liveLaneBundle(record, null, () => false);
+  assert.deepEqual(rowBundleProblems({ frozen: stale?.sha256 ?? null, start: '14ecc6cb', end: '14ecc6cb' }), []);
+  assert.equal(rowBundleProblems({ frozen: record.sha256, start: '14ecc6cb', end: '14ecc6cb' }).length, 1);
 });
