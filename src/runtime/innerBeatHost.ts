@@ -23,7 +23,7 @@ export interface InnerBeatHost {
   beatFor: (rosterId: string) => string;
 }
 
-export const INNER_DRAFT_WAIT_MS = 3000;
+export const INNER_DRAFT_WAIT_MS = 25000;
 
 const within = async (work: Promise<unknown>, ms: number): Promise<void> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
