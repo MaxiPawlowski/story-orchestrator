@@ -30,6 +30,7 @@ export const SETTING_CONTROLS: Record<string, string> = {
   "display.briefingDraft": "so-briefing-draft",
   "display.compactThoughts": "so-compact-thoughts",
   "display.regenerateOwnRows": "so-regenerate-own-rows",
+  "display.strayScriptRepair": "so-stray-script-repair",
   "display.hudEnabled": "so-hud-enabled",
   "display.inChat.because": "so-in-chat-because",
   "display.backdrop.enabled": "so-backdrop-enabled",

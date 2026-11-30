@@ -13,6 +13,16 @@ export const PRESENCE_FEATURES: readonly Feature[] = [
     isOn: (settings) => settings.display.regenerateOwnRows,
   },
   {
+    id: "stray-script-repair", name: "Stray script repair", area: "play", audience: "player",
+    oneLine: "A short run of Chinese, Japanese or Korean characters inside an English reply is taken out; an English meaning in brackets after it stays.",
+    what: "Right after a reply arrives in a story chat, a short run of another script inside otherwise English prose is removed and the spacing mended. "
+      + "When the model glossed it in brackets (\"a wild,<word> (prayer-like) intensity\"), the English meaning stays without the brackets. "
+      + "No model call; a reply mostly in another script and the thinking are left alone. Each repair is a line in the session journal.",
+    where: settingsAt("#so-stray-script-repair", "Display › Take stray words in another script out of English replies"),
+    settings: ["display.strayScriptRepair"], doc: "setup/settings-reference.md", status: "shipped", needs: ["story"],
+    isOn: (settings) => settings.display.strayScriptRepair,
+  },
+  {
     id: "in-chat-dividers", name: "Scene and time dividers", area: "play", audience: "player",
     oneLine: "A labelled line between messages where the story's clock moves on or a new scene starts.",
     what: "Above the message where the story's time of day changes, or where a new scene begins, a thin line shows the new time (\"Day 3, evening\") or \"A new scene\". "

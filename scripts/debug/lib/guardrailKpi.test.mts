@@ -30,7 +30,7 @@ test('rates are per 100 committed replies, per chat, per route and overall; all 
     { ...boundary('a', 11), detail: { source: 'manual' } },
     story('a', GUARDRAILS.crossVoiceTrimmed, 1), story('a', GUARDRAILS.crossVoiceLeadTrimmed, 2), story('a', GUARDRAILS.crossVoiceSaidTrimmed, 3),
     story('a', GUARDRAILS.ownName, 4), story('b', GUARDRAILS.emptyAsked, 5), story('b', GUARDRAILS.emptyLeft, 6), story('b', GUARDRAILS.refused, 7),
-    story('b', GUARDRAILS.thoughtLeak, 8), story('b', 'A reply came back empty', 9),
+    story('b', GUARDRAILS.thoughtLeak, 8), story('b', 'A reply came back empty', 9), story('b', GUARDRAILS.strayScript, 10),
   ];
   const report = guardrailKpis(rows, new Map([['a', 'm1'], ['b', 'm1']]));
   const a = report.sessions.find((entry) => entry.chatId === 'a');
@@ -43,6 +43,7 @@ test('rates are per 100 committed replies, per chat, per route and overall; all 
   assert.equal(report.totals.rates.emptyReplies, 10);
   assert.equal(report.totals.rates.refusals, 5);
   assert.equal(report.totals.rates.thoughtLeak, 5);
+  assert.equal(report.totals.rates.strayScript, 5);
   assert.deepEqual(report.routes.map((route) => [route.route, route.chats, route.replies]), [['m1', 2, 20]]);
 });
 

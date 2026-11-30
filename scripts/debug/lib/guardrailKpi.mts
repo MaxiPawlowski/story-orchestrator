@@ -20,6 +20,7 @@ export const GUARDRAILS = {
   failedKept: 'A reply did not arrive, its empty message was left in place',
   noteEcho: 'A reply opened with a time and place note; the note was taken out',
   questionsTrimmed: 'A line meant to ask you one thing asked more; only its last question was kept',
+  strayScript: 'A reply carried a stray word in another script inside English prose; it was taken out, its English gloss kept',
 } as const;
 
 export const GUARDRAIL_SOURCES: Record<keyof typeof GUARDRAILS, string> = {
@@ -27,13 +28,13 @@ export const GUARDRAIL_SOURCES: Record<keyof typeof GUARDRAILS, string> = {
   crossVoiceKept: 'src/runtime/crossVoicePass.ts', ownName: 'src/runtime/ownNamePass.ts', thoughtLeak: 'src/runtime/replyEffortHost.ts',
   emptyAsked: 'src/runtime/emptyReply.ts', emptyLeft: 'src/runtime/emptyReply.ts', emptyNotAsked: 'src/runtime/emptyReply.ts', emptyPromoted: 'src/runtime/emptyReply.ts',
   refused: 'src/runtime/failedReply.ts', failedRemoved: 'src/runtime/failedReply.ts', failedKept: 'src/runtime/failedReply.ts',
-  noteEcho: 'src/runtime/historyNotes.ts', questionsTrimmed: 'src/runtime/keepLastQuestionPass.ts',
+  noteEcho: 'src/runtime/historyNotes.ts', questionsTrimmed: 'src/runtime/keepLastQuestionPass.ts', strayScript: 'src/runtime/strayScriptPass.ts',
 };
 
 type GuardrailId = keyof typeof GUARDRAILS;
 const BY_SUMMARY = new Map<string, GuardrailId>(Object.entries(GUARDRAILS).map(([id, summary]) => [summary, id as GuardrailId]));
 
-export const KPI_RATES = ['crossVoiceTrims', 'crossVoiceKept', 'ownName', 'thoughtLeak', 'emptyReplies', 'refusals', 'failedReplies', 'noteEcho', 'questionsTrimmed', 'polishCalls'] as const;
+export const KPI_RATES = ['crossVoiceTrims', 'crossVoiceKept', 'ownName', 'thoughtLeak', 'emptyReplies', 'refusals', 'failedReplies', 'noteEcho', 'questionsTrimmed', 'strayScript', 'polishCalls'] as const;
 export type KpiRate = (typeof KPI_RATES)[number];
 
 const ROLLUP: Record<KpiRate, GuardrailId[]> = {
@@ -46,6 +47,7 @@ const ROLLUP: Record<KpiRate, GuardrailId[]> = {
   failedReplies: ['failedRemoved', 'failedKept'],
   noteEcho: ['noteEcho'],
   questionsTrimmed: ['questionsTrimmed'],
+  strayScript: ['strayScript'],
   polishCalls: [],
 };
 
