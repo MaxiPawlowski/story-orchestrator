@@ -147,6 +147,12 @@ export const SETTING_COPY = {
     "In a group chat, SillyTavern's Regenerate stops at a system row. When the last rows are the story's own scene note or picture, Regenerate removes them first, "
       + "so the reply above them is regenerated instead of a new round being added under them. Rows you or other extensions posted are left alone.",
   ),
+  "display.strayScriptRepair": copy(
+    "Take stray words in another script out of English replies",
+    "Right after a reply arrives, a short run of Chinese, Japanese or Korean characters inside otherwise English prose is removed. "
+      + "When the model followed it with an English meaning in brackets, that meaning stays, without the brackets. "
+      + "A reply mostly in another script and the model's thinking are never changed.",
+  ),
   "display.compactThoughts": copy(
     "Show the model's thinking as a small pill",
     "SillyTavern's \"Thought for …\" bar above a reply becomes a small rounded label at its top left. Click it to open or close the thinking as before; "

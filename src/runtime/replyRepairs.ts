@@ -1,8 +1,8 @@
 import { log } from "@utils/log";
 
-export type ReplyRepairId = "thought-leak" | "cross-voice" | "own-name" | "history-note" | "keep-last" | "gaze" | "dash";
+export type ReplyRepairId = "thought-leak" | "cross-voice" | "own-name" | "history-note" | "keep-last" | "gaze" | "dash" | "stray-script";
 
-export const REPLY_REPAIR_ORDER: readonly ReplyRepairId[] = ["thought-leak", "cross-voice", "own-name", "history-note", "keep-last", "gaze", "dash"];
+export const REPLY_REPAIR_ORDER: readonly ReplyRepairId[] = ["thought-leak", "cross-voice", "own-name", "history-note", "keep-last", "gaze", "dash", "stray-script"];
 
 export type ReplyRepair = (messageId: number) => void;
 

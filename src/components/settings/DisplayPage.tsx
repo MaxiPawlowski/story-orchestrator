@@ -31,6 +31,7 @@ export const DisplayPage = ({ snapshot, manager, deviceStore: injected }: Displa
   const thoughts = useDeviceSetting<boolean>("display.compactThoughts", snapshot.ui.compactThoughts !== false, (on) => manager.setUiSettings({ compactThoughts: on }), notify, deviceStore);
   const error = hud.error ?? yourMove.error ?? thoughts.error;
   const [regenerate, setRegenerate] = useState(() => getGlobalSettings().display.regenerateOwnRows);
+  const [strayScript, setStrayScript] = useState(() => getGlobalSettings().display.strayScriptRepair);
   return <div className="so-settings-page" id="so-display-header">
     <header className="so-page-head"><h2>Display</h2>
       <p className="so-section-desc">What shows in the chat. Affects every chat; a row marked This device uses its own value in this browser only.</p></header>
@@ -51,6 +52,8 @@ export const DisplayPage = ({ snapshot, manager, deviceStore: injected }: Displa
     <Section title="In the replies" level={3}>
       <CheckRow id="so-compact-thoughts" setting="display.compactThoughts" checked={snapshot.ui.compactThoughts !== false} scope={thoughts.overridden ? "device" : undefined}
         extra={<DeviceChip setting={thoughts} label="Thinking pill" />} onChange={thoughts.write} />
+      <CheckRow id="so-stray-script-repair" setting="display.strayScriptRepair" checked={strayScript}
+        onChange={(on) => { setGlobalSettings({ display: { strayScriptRepair: on } }); setStrayScript(getGlobalSettings().display.strayScriptRepair); notify(); }} />
     </Section>
     <Section title="Behind the chat" level={3}>
       <BackdropControls deviceStore={deviceStore} notify={notify} />

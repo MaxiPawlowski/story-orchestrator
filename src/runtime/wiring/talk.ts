@@ -90,6 +90,9 @@ export const startKeepLastQuestion = (disposers: Disposers) => {
   const prose = { stop: null as (() => void) | null, disposed: false };
   disposers.push(() => { prose.disposed = true; prose.stop?.(); });
   void import("../proseRepairLive").then(({ startLiveProseRepairs }) => { if (!prose.disposed) prose.stop = startLiveProseRepairs(); });
+  const script = { stop: null as (() => void) | null, disposed: false };
+  disposers.push(() => { script.disposed = true; script.stop?.(); });
+  void import("../strayScriptLive").then(({ startLiveStrayScript }) => { if (!script.disposed) script.stop = startLiveStrayScript(); });
 };
 
 const trials = {

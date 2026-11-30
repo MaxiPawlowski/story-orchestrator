@@ -138,6 +138,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Playing | Branched chats | A chat branched from a story keeps going from where the branch ends. |  |
 | Playing | Tension and pacing | Measures the scene's tension and nudges replies toward the story's intended shape. |  |
 | Playing | Regenerate past story rows | In a group chat, Regenerate removes the story's own note or picture left last, then regenerates the reply above it. |  |
+| Playing | Stray script repair | A short run of Chinese, Japanese or Korean characters inside an English reply is taken out; an English meaning in brackets after it stays. |  |
 | Playing | Scene and time dividers | A labelled line between messages where the story's clock moves on or a new scene starts. |  |
 | Playing | "Because you…" lines | Under the reply where your choice made a story step happen, a short line says so. |  |
 | Playing | Next-move chips | Under the last reply: the story's suggestions for your next move, one click puts one in the box where you type. |  |
