@@ -77,7 +77,8 @@ const FEATURE_EXTRAS: Record<string, StoryFeatureId> = {
 };
 const SETTINGS_PAGES: Array<[RegExp, WorkspacePage, string?]> = [
   [/^(so-entry-|so-open-studio|so-new-story|so-getting-started|so-continue)/, "library"],
-  [/^(so-presence-|so-hud-|so-your-move-|so-inline-|so-briefing-|so-player-setup|so-announce-transitions|so-compact-thoughts|so-regenerate-own-rows|so-stray-script-repair|so-in-chat-|so-device-display)/, "display"],
+  [/^(so-presence-|so-hud-|so-your-move-|so-inline-|so-briefing-|so-player-setup|so-announce-transitions|so-compact-thoughts|so-regenerate-own-rows|so-in-chat-|so-device-display)/, "display"],
+  [/^so-stray-script-repair/, "display"],
   [/^so-backdrop-/, "display"],
   [/^so-judge/, "judge"],
   [/^so-image-route/, "images", "picture-types"],
