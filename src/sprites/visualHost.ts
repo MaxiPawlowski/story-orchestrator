@@ -10,6 +10,7 @@ import { visualRoot, publishVisualLook, lookSignature, type VisualAsset, type Vi
 import { visualSourceAccepted } from "./visualChanges";
 import { bustBox } from "./builder/headBox";
 import { VisualFreshness } from "./visualFreshness";
+import { forgetStaleArtwork } from "@runtime/artworkHealth";
 
 export async function cardFingerprint(path: string, signal: AbortSignal): Promise<string> {
   signal.throwIfAborted();
@@ -66,6 +67,7 @@ export function createVisualPreparation(ownership: RunOwnership): VisualPreparat
       if (!run.stillOwns()) throw new Error("The draft changed before this source could be accepted.");
       const settings = getGlobalSettings().sprites;
       setGlobalSettings({ sprites: { visualSources: { ...settings.visualSources, [source.character]: source } } });
+      forgetStaleArtwork(source.character);
       visualSourceAccepted();
     },
   });

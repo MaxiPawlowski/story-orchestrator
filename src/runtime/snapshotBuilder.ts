@@ -73,7 +73,6 @@ import { buildPresence } from "./presence";
 import { deriveTurn } from "./yourMove";
 import { readPlaysIndex } from "./playsIndexHost";
 import { imageHealth } from "./imageHealth";
-import { staleArtworkIn } from "./artworkHealth";
 import { cardSurface } from "./cardLedger";
 import { busyWork } from "./busy";
 import type { PlaysIndex } from "./playsIndex";
@@ -471,8 +470,7 @@ export function buildRuntimeSnapshot(sources: SnapshotSources): RuntimeSnapshot 
     storyDescription: story?.description ?? null,
     publicStoryIntro: publishedIntro(story),
     imageStory: story?.illustrations ? { checkpoints: story.illustrations.checkpoints === true, scenes: story.illustrations.scenes === true } : null,
-    imageHealth: imageHealth(), imageRetired: getGlobalSettings().image.retired,
-    staleArtwork: staleArtworkIn(getGlobalSettings().sprites.visualSources), judgeRouteGaps: routeGaps(),
+    imageHealth: imageHealth(), imageRetired: getGlobalSettings().image.retired, judgeRouteGaps: routeGaps(),
     activeCheckpointId: active?.id ?? null,
     activeCheckpointName: active?.name ?? null,
     activeObjective: active?.objective ?? null,

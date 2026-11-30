@@ -46,8 +46,8 @@ jest.mock("@runtime/settingsStore", () => ({
   setGlobalSettings: (patch: { image: Partial<ImageSettings> }) => { host.settings = { ...host.settings, ...patch.image }; return { image: host.settings }; },
 }));
 jest.mock("@runtime/worldInfoGates", () => ({ worldInfoPlan: () => [] }));
-const checkArtwork = jest.fn(async () => ({ stale: [] as string[], changed: false }));
-jest.mock("./artworkGateHost", () => ({ checkArtwork: (...args: unknown[]) => checkArtwork(...(args as [])) }));
+const artworkSkip = jest.fn(async (_manager: unknown, _route: string, _signal: AbortSignal, _report: (note: string) => void) => false);
+jest.mock("./artworkGateHost", () => ({ artworkSkip: (...args: unknown[]) => artworkSkip(...(args as Parameters<typeof artworkSkip>)) }));
 const judgePicture = jest.fn(async () => true);
 jest.mock("./judgePicture", () => ({ judgePicture: (...args: unknown[]) => judgePicture(...(args as [])) }));
 const workflowHost = { listed: ["Mine.json", "SO-Portrait.json"] as string[], text: "{\"6\":{\"class_type\":\"CLIPTextEncode\",\"inputs\":{\"text\":\"%prompt%\"}}}", swaps: [] as string[] };
@@ -142,12 +142,12 @@ describe("v3.0 71 C45: stale prepared artwork skips the picture before any model
     host.roster = [{ id: "arin", name: "Arin" }];
     host.messages = spoke;
     host.director = jest.fn(async () => "");
-    checkArtwork.mockResolvedValue({ stale: ["arin"], changed: true });
+    artworkSkip.mockImplementation(async (_manager, _route, _signal, report) => { report("No picture was planned: prepared artwork changed for arin."); return true; });
     const { director, fire, stop } = harness();
     await director.onReply(1, "normal");
     fire();
     await settle();
-    expect(checkArtwork).toHaveBeenCalledWith(host.roster, "auto", "chat-1:1", expect.anything());
+    expect(artworkSkip).toHaveBeenCalledWith(expect.anything(), "auto", expect.anything(), expect.any(Function));
     expect(judgePicture).not.toHaveBeenCalled();
     expect(host.director).not.toHaveBeenCalled();
     expect(renderStImage).not.toHaveBeenCalled();
@@ -160,7 +160,7 @@ describe("v3.0 71 C45: stale prepared artwork skips the picture before any model
     host.stReady = true;
     host.roster = [{ id: "arin", name: "Arin" }];
     host.messages = spoke;
-    checkArtwork.mockResolvedValue({ stale: [], changed: false });
+    artworkSkip.mockResolvedValue(false);
     const { director, stop } = harness();
     await director.onReply(1, "normal");
     await settle();

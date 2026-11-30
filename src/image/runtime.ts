@@ -21,7 +21,6 @@ import { pickImageCheckpoint, resolveImageRoute, withCheckpointFile, type ImageA
 import { automationAllowsCues, messageAlreadyDrawn, sanitizeImageChatState, sanitizeImageOverride, type AutomaticRoute, type ImageOverride, type ImageSettings } from "./settings";
 import { chooseRoute, qwenPrompt, refused, visibleNames, type QwenReadiness, type QwenReady, type RenderRoute, type RouteReason } from "./autoScene";
 import { setGlobalSettings } from "@runtime/settingsStore";
-import { pictureTurn } from "./artworkGate";
 import { worldInfoPlan } from "@runtime/worldInfoGates";
 import { firedLoreKeys, visualLore } from "./lore";
 import { log } from "@utils/log";
@@ -71,8 +70,6 @@ export interface ImageCandidate { path: string; seed: number; width: number; hei
 interface Routing { setting: AutomaticRoute | null; blocked?: RouteReason; check: ((names: string[]) => QwenReadiness) | null }
 export interface ImageStatus { jobs: ReturnType<ImageQueue["snapshot"]>; lastError: string | null; lastPlan: ImagePlan | null; workflowNote: string | null }
 export type ImageReviewer = (plan: ImagePlan, candidates: ImageCandidate[], rerender: (index: number) => Promise<ImageCandidate>) => Promise<number | null>;
-
-export const STALE_ARTWORK_SKIP = "No picture was planned: prepared artwork changed after its presentation was accepted. Review presentation again for";
 
 const current = (storyId?: string | null) => sanitizeImageChatState(imageChatSettings(), imageChat()?.id ?? "", storyId);
 
@@ -179,8 +176,9 @@ export class StoryImageDirector {
     this.manager.touch?.();
     this.notify();
   }
-  private serviceReady(settings: ImageSettings): Promise<boolean> {
-    return imageServiceReady(settings.backend, { st: stImageReadiness, media: mediaStatus });
+  private async serviceReady(settings: ImageSettings, gate?: AbortSignal): Promise<boolean> {
+    return await imageServiceReady(settings.backend, { st: stImageReadiness, media: mediaStatus })
+      && !(gate && await (await artworkKit()).artworkSkip(this.manager, settings.automaticRoute, gate, (note) => { this.lastError = note; this.notify(); }));
   }
   override(): ImageOverride { return current().override; }
   async setOverride(override: ImageOverride): Promise<void> {
@@ -221,8 +219,8 @@ export class StoryImageDirector {
     const key = `${chat.id}:${snapshot.storyId}:${kind}:${name}:${snapshot.boundary}`;
     if (this.pending.has(key) || current(snapshot.storyId).emitted.includes(key)) return;
     const run = beginRun(this.manager.getOwnership(), at === null ? null : { from: at, to: at });
-    if (!(await this.serviceReady(settings)) || !run.stillOwns() || imageChat()?.id !== chat.id) return;
-    if (messageAlreadyDrawn(chat, at) || await this.artworkStale(chat, run.signal) || !run.stillOwns()) return;
+    if (!(await this.serviceReady(settings, run.signal)) || !run.stillOwns() || imageChat()?.id !== chat.id) return;
+    if (messageAlreadyDrawn(chat, at)) return;
     const target = at === null ? null : `${chat.id}:${at}`;
     if (target && this.pendingTargets.has(target)) return;
     this.pending.add(key);
@@ -278,11 +276,9 @@ export class StoryImageDirector {
     const run = beginRun(this.manager.getOwnership(), { from: messageId, to: messageId });
     const replyText = message.mes;
     try {
-      if (!run.stillOwns() || messageAlreadyDrawn(chat, messageId) || !(await this.serviceReady(settings)) || !run.stillOwns()) return;
+      if (!run.stillOwns() || messageAlreadyDrawn(chat, messageId) || !(await this.serviceReady(settings, run.signal)) || !run.stillOwns()) return;
       const cadence = settings.automation.mode === "everyN" && count % settings.automation.everyN === 0;
       const judge = this.manager.getJudge();
-      if (!cadence && !judge?.active("pictureCue")) return;
-      if (await this.artworkStale(chat, run.signal) || !run.stillOwns()) return;
       const pick = judge?.active("pictureCue") ? await (await import("./judgePicture")).judgePicture(judge, replyText).catch(() => null) : null;
       if (!run.stillOwns() || replyText !== imageChat()?.messages[messageId]?.mes) return;
       if (pick === false || (!cadence && pick !== true)) return;
@@ -298,18 +294,6 @@ export class StoryImageDirector {
       } catch { this.notify(); }
       finally { this.pendingTargets.delete(target); }
     } finally { run.release(); }
-  }
-
-  private async artworkStale(chat: { id: string; messages: ReadonlyArray<{ is_user?: boolean }> }, signal: AbortSignal): Promise<boolean> {
-    const roster = this.manager.getStory()?.roster, route = this.settings().automaticRoute;
-    if (!roster?.length || route === "sdxl") return false;
-    const result = await (await artworkKit()).checkArtwork(roster, route, pictureTurn(chat.id, chat.messages), signal);
-    if (result.changed) this.manager.touch?.();
-    if (!result.stale.length) return false;
-    traceLog.begin({ kind: "image", name: "picture", startedAt: Date.now(), chatId: chat.id }).end({ outcome: "skipped" });
-    this.lastError = `${STALE_ARTWORK_SKIP} ${result.stale.join(", ")}.`;
-    this.notify();
-    return true;
   }
 
   async plan(request: ImageRequest, args: ImageArgs = {}, signal: AbortSignal = NEVER_ABORTS, waiting: (on: boolean) => void = () => undefined): Promise<ImagePlan> {

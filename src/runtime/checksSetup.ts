@@ -153,8 +153,8 @@ export const MODEL_ROLE_CHECK = story("model-role", "model-role", "player", (sna
   const problems = (snapshot.roleRoutes ?? []).filter((entry) => ROLE_PROBLEM_STATES.has(entry.state));
   const route = problems[0];
   if (!route) return null;
-  const voiced = problems.find((entry) => ROLE_PLAYER_COPY[entry.role]);
-  return { consequence: ROLE_CONSEQUENCES[route.role], detail: route.detail, target: { kind: "setting", id: roleProfileTargetId(route.role) }, player: voiced ? ROLE_PLAYER_COPY[voiced.role] as string : null };
+  const player = problems.map((entry) => ROLE_PLAYER_COPY[entry.role]).find(Boolean) ?? null;
+  return { consequence: ROLE_CONSEQUENCES[route.role], detail: route.detail, target: { kind: "setting", id: roleProfileTargetId(route.role) }, player };
 }, "models-per-task");
 
 export const ROLE_OUTAGE_CONSEQUENCES: Record<PassRole, string> = {

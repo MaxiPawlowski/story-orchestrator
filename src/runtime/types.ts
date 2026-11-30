@@ -453,9 +453,7 @@ export interface RuntimeSnapshot {
   judgeRouteGaps?: import("@judge/index").JudgeRouteGap[];
   spriteLookIssues?: SpriteLookIssue[];
   spriteStage?: SpriteStageHealth;
-  spriteRecipe?: SpriteRecipeHealth | null;
-  /** Visual sources whose card, base or bust no longer match what the author accepted: automatic pictures skip until reviewed again. */
-  staleArtwork?: string[];
+  spriteRecipe?: SpriteRecipeHealth | null; staleArtwork?: string[];
   activeCheckpointId: string | null;
   activeCheckpointName: string | null;
   activeObjective: string | null;

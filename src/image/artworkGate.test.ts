@@ -1,10 +1,8 @@
 import { pictureSources, pictureTurn, staleArtworkFor } from "./artworkGate";
 import { VisualFreshness } from "../sprites/visualFreshness";
 import { visualFixture } from "../sprites/visualFixtures";
-import { publishStaleArtwork, staleArtworkIn } from "@runtime/artworkHealth";
+import { forgetStaleArtwork, publishStaleArtwork, staleArtwork } from "@runtime/artworkHealth";
 import type { RosterMember } from "@engine/index";
-
-jest.mock("@runtime/settingsStore", () => ({ getGlobalSettings: jest.fn() }));
 
 const arin = { ...visualFixture(), character: "arin" };
 const belle = { ...visualFixture(), character: "belle", card: { path: "/characters/Belle.png", sha256: "e".repeat(64) } };
@@ -29,16 +27,22 @@ describe("v3.0 71 C45: prepared artwork is checked before a picture is planned",
     expect(await staleArtworkFor(input)).toEqual({ stale: ["belle"], changed: true });
     expect(await staleArtworkFor(input)).toEqual({ stale: ["belle"], changed: false });
     expect(fresh).toHaveBeenCalledTimes(2);
-    expect(staleArtworkIn(sources)).toEqual(["belle"]);
+    expect(staleArtwork()).toEqual(["belle"]);
     await staleArtworkFor({ ...input, turn: "c1:2" });
     expect(fresh).toHaveBeenCalledTimes(4);
   });
 
-  it("a re-accepted source (new revision) is no longer stale, and a fetch error counts as stale", async () => {
+  it("an accepted review clears the row, a new revision is fetched again, and a fetch error counts as stale", async () => {
     const freshness = new VisualFreshness(async (source) => { if (source.character === "arin") throw new Error("404"); return true; });
     expect((await staleArtworkFor({ roster, route: "qwen", turn: "t", signal: live, cast, sources, freshness })).stale).toEqual(["arin"]);
-    expect(staleArtworkIn(sources)).toEqual(["arin"]);
-    expect(staleArtworkIn({ ...sources, arin: { ...arin, revision: 2 } })).toEqual([]);
+    expect(staleArtwork()).toEqual(["arin"]);
+    forgetStaleArtwork("arin");
+    expect(staleArtwork()).toEqual([]);
+    const fresh = jest.fn(async () => true);
+    const again = new VisualFreshness(fresh);
+    await staleArtworkFor({ roster, route: "auto", turn: "t", signal: live, cast, sources: { arin }, freshness: again });
+    await staleArtworkFor({ roster, route: "auto", turn: "t", signal: live, cast, sources: { arin: { ...arin, revision: 2 } }, freshness: again });
+    expect(fresh).toHaveBeenCalledTimes(2);
   });
 
   it("an aborted check is forgotten so the next caller fetches again, and never reports stale", async () => {
