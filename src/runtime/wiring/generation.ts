@@ -155,6 +155,7 @@ export const subscribeGenerationEvents = (live: LiveParts, generation: Generatio
     { eventName: "MESSAGE_SENT", handler: (messageId) => {
       if (!isPlayerSend(hostMessageId(messageId), getContext().chat as unknown[] | undefined)) return;
       live.talk?.onPlayerMessage();
+      void runtimeManager.innerPlayerLine().catch((error) => log.warn("inner beat failed", error));
       return lore?.onMessageSent();
     } },
     { eventName: "GENERATION_ENDED", handler: (...args: unknown[]) => { live.loudGate.release(); apply(generation.ended(args)); } },

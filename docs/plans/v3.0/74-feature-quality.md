@@ -152,3 +152,64 @@ Scripts only (`scripts/debug/so-ablate.mts` `pack2|rate2|score2|power`, pure par
 - Opus path probe (one `claude -p` call): argv accepted, answer refused "OAuth session expired": the CLI on this PC needs a
   `claude` login before `rate2` can run Opus. Sol path unchanged from W-G.
 - Remote gate: `vast-gates.mjs --remote-only -- --skip=test:debug,test:plugin`, run 20261130T182942-0xn8zd, all green in 271.8 s (build, typecheck, test:replay, typecheck:test, lint, test:release, debug:typecheck, test, test-storybook:ci); test:debug and test:plugin skipped (remote-only, per owner rule; the touched node:test files were run locally above).
+
+## C-inner. Inner voice refinement (Claude 2026-11-30, branch v3.0-74-inner, unmerged)
+
+Inner voice stays on (owner); this is a quality refinement, no default switched off.
+
+### Audit input (owner playtest 2026-11-29, counts only)
+- 869 inner calls for 328 reply prompts. 669 of 869 inner prompts ended on a member reply: the beat was built before the
+  player's newest line. 34 hand-read beat/reply pairs: 18 follow the player's new line, 6 partial, 7 ignore, 3 contradict.
+- Repetition: one member's beats 59 of 76 the same combat move; narrator 46 of 58 "escalate the threat"; 2 invented threats.
+- Narrator beats: 15 of 58 name a member who speaks for themselves, 19 of 58 first-person GM; the narrator then voiced them.
+- Coverage: 50% of reply prompts carried a fresh beat, 12% a carried thought, 38% none; 76 beats unused (built on one reply,
+  stale after another member replied). Carried thoughts generic or meta, one truncated.
+- `DraftedBeat` journaled "stale" before `prepare` ran.
+
+### Changes (in the asked order)
+1. Anchor: a turn's beats start at the player's newest line (`innerRender.turnAnchor`, `playerLineId`); a beat built before
+   it is never used. `MESSAGE_SENT` (player send only, not awaited) starts `InnerCoordinator.playerLine()`, which builds the
+   round's beats on that line. The boundary pass (`run`) now builds only before any player line (an opener round); after the
+   player spoke it asks nothing (it could only guess before a line it cannot see, and a member drafted right after a reply
+   gets the same head start from the draft-time fill).
+2. Narrator (`view: "omniscient"`): its prompt asks about the world only, names the self-voiced members as off limits, third
+   person; `beatViolation` refuses a first-person beat or one naming an enabled self-voiced member (`nameMatcher`, aliases);
+   one repair with the reason when the budget allows, else dropped and journaled "Inner beat dropped".
+3. Rotation: each prompt carries the member's last two beats ("Choose a different kind of move") and a rule against inventing
+   a danger the transcript does not show (personal, low-key move when none); a beat whose content words overlap one of the last
+   two by 0.6 or more is a repeat (repair once, else dropped).
+4. Coverage: the player-line pass covers the round's likeliest speakers (`innerFanOut` lead = 2, top2 = 3; was 1/2), skips a
+   member already holding a fresh beat or one in flight; a beat stays fresh for the whole round, so other members' replies no
+   longer stale it. Budget: speculative calls a player turn = members + 1 repair (3 lead, 4 top2; was 2 per turn plus draft
+   fills); the draft-time fill stays one call per drafted member per turn. Carried thoughts: an aim with fewer than 2 content
+   words ("survive", "stay alive") or over 200 characters is refused, never cut mid-thought.
+5. Journal: `beatFor` (called at every apply) is silent; `InnerBeatHost.prepare` journals once after the draft wait: used, late
+   (still in flight, serves the next swipe), stale, none, plus the carry outcome.
+- Prompt layout unchanged: the beat still lands in the drafted member's private block, same position.
+- Guide (`inner-voice` topic, settings copy for `memory.innerBeat` / `memory.innerFanOut`) updated; `sidePassCost` counts
+  dropped/late/stale.
+
+### Decisions
+- C-inner D1 (Claude 2026-11-30): repeat rule = content-word overlap >= 0.6 against the member's last two beats (same chat).
+- C-inner D2 (Claude 2026-11-30): `innerFanOut` keeps its two values but now means the round's two or three likeliest.
+- C-inner D3 (Claude 2026-11-30): no boundary prefetch after a player line; the draft-time fill covers members the guess missed.
+
+### Evidence (jest, mock model)
+- Recorded T3-1 turn order (28 drafts): boundary pass alone 0 calls, 0 drafts served (no beat built before the player's line
+  reaches a draft); player-line pass + draft fill 28 of 28 drafts served, 0 pre-line beats, 44 calls (old design 37 calls, 28
+  hits counting beats built before the player's line).
+- Tests: `innerCoordinator.test.ts` (anchor, opener round, budget bound, narrator rules, rotation, journal once),
+  `innerVoice.test.ts` (anchor, `beatViolation`, `beatOverlap`, prompt), `innerBeat.recorded.test.ts`,
+  `thoughtCarry.review.test.ts` (generic, over-long), `playerSend.review.test.ts` (player send starts the pass, notes do not).
+
+### Owed
+- W-G2 inner arm on this branch against master (in-character intent, follows the player's newest line, initiative, no repeat).
+- Real-model live check: journal shares used / late / stale / dropped / none over a session; the first drafted member's beat is
+  often late (median call 14 s vs the 3 s draft wait), measure before changing the wait.
+
+### Gate record (C-inner, 2026-11-30)
+- `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-74-inner --remote-only -- --skip=test:debug,test:plugin`:
+  run 20261130T185714-rbvc6n on 5c27d366d, all green in 487.2 s (Storybook included). First run on 7f7c57306 RED at `test`:
+  `faultMatrix.guard` cited two renamed inner tests; citations fixed in 5c27d366d.
+- `test:debug` / `test:plugin` skipped (owner: no gates on the PC); `node --test scripts/debug/sidePassCost.test.mts` 6/6 locally.
+- Real-model live gate NOT run (no ST, lanes or GPU touched by this task): owed, see Owed above.

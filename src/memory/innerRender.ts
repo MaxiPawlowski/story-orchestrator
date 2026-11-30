@@ -223,8 +223,12 @@ export interface BeatAnchor {
   upTo?: number;
 }
 
-export const turnAnchor = (chatId: string | null, checkpointId: string | null, rows: unknown[]): BeatAnchor =>
-  ({ chatId, checkpointId, basedOn: beatAnchorId(rows), upTo: rows.length - 1 });
+export const playerLineId = (rows: unknown[]): number => (rows as ChatRow[]).map((row) => Boolean(row?.is_user)).lastIndexOf(true);
+
+export const turnAnchor = (chatId: string | null, checkpointId: string | null, rows: unknown[]): BeatAnchor => {
+  const player = playerLineId(rows);
+  return { chatId, checkpointId, basedOn: player >= 0 ? player : beatAnchorId(rows), upTo: rows.length - 1 };
+};
 
 export const freshBeat = (beats: InnerBeat[] | undefined, memberId: string, anchor: BeatAnchor): InnerBeat | null =>
   (beats ?? []).filter((beat) => beat.memberId === memberId && beat.chatId === anchor.chatId && beat.checkpointId === anchor.checkpointId
@@ -246,20 +250,21 @@ export interface BeatPorts {
   chatId: string;
   checkpointId: string | null;
   rows: unknown[];
-  name: string;
-  journal: (summary: string, note?: string) => void;
   setBeats: (next: InnerBeat[]) => void;
 }
 
-export const takeBeat = (rosterId: string, ports: BeatPorts): string => {
+export type BeatOutcome = { kind: "fresh"; beat: InnerBeat } | { kind: "stale" } | { kind: "none" };
+
+export const beatOutcome = (rosterId: string, ports: Omit<BeatPorts, "setBeats">): BeatOutcome => {
   const anchor = turnAnchor(ports.chatId, ports.checkpointId, ports.rows);
   const beat = freshBeat(ports.beats, rosterId, anchor);
-  if (!beat) {
-    const held = ports.beats.some((entry) => entry.memberId === rosterId && entry.chatId === anchor.chatId);
-    ports.journal(held ? `Inner beat stale for ${ports.name}` : `No inner beat for ${ports.name}`, held ? "built on an older reply, another checkpoint or another chat" : undefined);
-    return "";
-  }
-  if (!beat.used) ports.setBeats(ports.beats.map((entry) => (entry === beat ? { ...entry, used: true } : entry)));
-  ports.journal(`Inner beat used for ${ports.name}`);
-  return beat.beat;
+  if (beat) return { kind: "fresh", beat };
+  return ports.beats.some((entry) => entry.memberId === rosterId && entry.chatId === anchor.chatId) ? { kind: "stale" } : { kind: "none" };
+};
+
+export const takeBeat = (rosterId: string, ports: BeatPorts): string => {
+  const outcome = beatOutcome(rosterId, ports);
+  if (outcome.kind !== "fresh") return "";
+  if (!outcome.beat.used) ports.setBeats(ports.beats.map((entry) => (entry === outcome.beat ? { ...entry, used: true } : entry)));
+  return outcome.beat.beat;
 };

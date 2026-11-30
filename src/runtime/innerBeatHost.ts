@@ -1,5 +1,5 @@
 import { agencyForCheckpoint } from "@engine/index";
-import { takeBeat } from "@memory/innerRender";
+import { beatOutcome, takeBeat, type BeatPorts } from "@memory/innerRender";
 import { getSteeringHint } from "@pacing/index";
 import { InnerCoordinator, type InnerCoordinatorDeps } from "./coordinators/innerCoordinator";
 import type { MemoryCoordinator } from "./coordinators/memoryCoordinator";
@@ -18,6 +18,7 @@ export interface InnerBeatHostDeps extends InnerCoordinatorDeps {
 
 export interface InnerBeatHost {
   run: () => Promise<number>;
+  playerLine: () => Promise<number>;
   prepare: (rosterId: string) => Promise<void>;
   beatFor: (rosterId: string) => string;
 }
@@ -30,26 +31,47 @@ const within = async (work: Promise<unknown>, ms: number): Promise<void> => {
   clearTimeout(timer);
 };
 
-const carried = (deps: InnerBeatHostDeps, rosterId: string): string => {
-  if (!spikeSeams.carry || deps.harvest?.() !== true) return "";
-  const name = deps.memberName(rosterId);
+const carryFor = (deps: InnerBeatHostDeps, rosterId: string) => {
+  if (!spikeSeams.carry || deps.harvest?.() !== true) return null;
   const rows = withoutStaleReasoning(deps.chatRows());
   const started = deps.getState()?.checkpointStartedMessageId ?? -1;
-  const result = spikeSeams.carry({ rosterId, name, rows, players: deps.personas?.() ?? [], from: Math.max(0, started + 1) });
-  if (result.line) deps.journal(`Inner thought carried for ${name}`, `from message ${String(result.messageId)}`);
-  else if (result.reason !== "off") deps.journal(`No thought to carry for ${name}`, result.reason);
-  return result.line;
+  return spikeSeams.carry({ rosterId, name: deps.memberName(rosterId), rows, players: deps.personas?.() ?? [], from: Math.max(0, started + 1) });
+};
+
+const ports = (deps: InnerBeatHostDeps): BeatPorts => ({
+  beats: deps.getBeats() ?? [], chatId: deps.chatId() ?? "", checkpointId: deps.getState()?.activeCheckpointId ?? null, rows: deps.chatRows(), setBeats: deps.setBeats,
+});
+
+const STALE_NOTE = "built before the player's newest line, in another checkpoint or another chat";
+const LATE_NOTE = `still being written after ${INNER_DRAFT_WAIT_MS / 1000} s; it serves the next swipe`;
+
+const journalOutcome = (deps: InnerBeatHostDeps, coordinator: InnerCoordinator, rosterId: string): void => {
+  const name = deps.memberName(rosterId);
+  const outcome = beatOutcome(rosterId, ports(deps));
+  if (outcome.kind === "fresh") {
+    deps.journal(`Inner beat used for ${name}`);
+    return;
+  }
+  if (coordinator.building(rosterId)) deps.journal(`Inner beat late for ${name}`, LATE_NOTE);
+  else if (outcome.kind === "stale") deps.journal(`Inner beat stale for ${name}`, STALE_NOTE);
+  else deps.journal(`No inner beat for ${name}`);
+  const carry = carryFor(deps, rosterId);
+  if (carry?.line) deps.journal(`Inner thought carried for ${name}`, `from message ${String(carry.messageId)}`);
+  else if (carry && carry.reason !== "off") deps.journal(`No thought to carry for ${name}`, carry.reason);
 };
 
 export function createInnerBeatHost(deps: InnerBeatHostDeps): InnerBeatHost {
   const coordinator = new InnerCoordinator(deps);
+  const live = () => deps.enabled() && deps.group();
   return {
     run: () => coordinator.run(),
-    prepare: (rosterId) => (deps.enabled() && deps.group() ? within(coordinator.ensureFor(rosterId), INNER_DRAFT_WAIT_MS) : Promise.resolve()),
-    beatFor: (rosterId) => (deps.enabled() ? takeBeat(rosterId, {
-      beats: deps.getBeats() ?? [], chatId: deps.chatId() ?? "", checkpointId: deps.getState()?.activeCheckpointId ?? null,
-      rows: deps.chatRows(), name: deps.memberName(rosterId), journal: deps.journal, setBeats: deps.setBeats,
-    }) || carried(deps, rosterId) : ""),
+    playerLine: () => (live() ? coordinator.playerLine() : Promise.resolve(0)),
+    prepare: async (rosterId) => {
+      if (!live()) return;
+      await within(coordinator.ensureFor(rosterId), INNER_DRAFT_WAIT_MS);
+      journalOutcome(deps, coordinator, rosterId);
+    },
+    beatFor: (rosterId) => (deps.enabled() ? takeBeat(rosterId, ports(deps)) || carryFor(deps, rosterId)?.line || "" : ""),
   };
 }
 

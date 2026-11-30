@@ -349,9 +349,9 @@
       "status": "delegate",
       "note": "awaits syncMemoryMirror (v2.6 final review follow-up 2026-10-03). The body moved out of MemoryCoordinator.syncWorldInfo (now a one-line delegate) into this serialized runner, so a held-secret re-sync and a consolidation sync never interleave writes into one book. It awaits syncMemoryMirror, which owns the check (its own RunGuard, checked before each host write, null when the world moved), and commits the writes only when the result is non-null. A re-sync started by MemoryCoordinator.applyEpistemic carries the read's RunGuard and is dropped before anything runs when that world is gone (secretMirrorRecall.review.test.ts \"a chat switch before the re-sync writes nothing into the book\")."
     },
-    "src/runtime/coordinators/innerCoordinator.ts#InnerCoordinator.run": {
+    "src/runtime/coordinators/innerCoordinator.ts#InnerCoordinator.fill": {
       "status": "checked",
-      "note": "v2.6 plan 06 C: mints over the reply the beat reads (window = that message) before the first inner call and checks after EACH call, inside the per-candidate loop, immediately before the ring write; the persist after the loop is gated on the same check (innerCoordinator.test.ts)."
+      "note": "v3.0 74 C-inner: the one prefetch loop, shared by run() (an opener round, before any player line) and playerLine() (the player's newest line). v2.6 plan 06 C: mints over the reply the beat reads (window = that message) before the first inner call and checks after EACH call, inside the per-candidate loop, immediately before the ring write; the persist after the loop is gated on the same check (innerCoordinator.test.ts)."
     },
     "src/runtime/coordinators/innerCoordinator.ts#InnerCoordinator.write": {
       "status": "checked",

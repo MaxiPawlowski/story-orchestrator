@@ -209,6 +209,7 @@ function wireInner(port: ManagerPort, memory: MemoryCoordinator, pacing: () => P
   const inner = {
     due: () => port.extras().memory.settings.innerBeat === true && Boolean(port.view.getStory()),
     run: () => track((async () => (await loadInner()).run())()),
+    playerLine: () => (inner.due() ? track((async () => (await loadInner()).playerLine())()) : Promise.resolve(0)),
     prepare: (rosterId: string) => track((async () => {
       if (!inner.due()) return false;
       await (await loadInner()).prepare(rosterId);

@@ -256,9 +256,10 @@ export const SETTING_COPY = {
     "When a reply carries the character's reasoning, it is also read for what that character means to do. Needs knowledge tracking. Not measured yet.",
   ),
   "memory.innerBeat": copy(
-    "Prepare a private inner beat for the next speaker",
-    "After a reply, the memory model writes a short private note of what the likely next speaker wants, handed only to that character. "
-      + "At most two extra calls per turn, never while you wait for a reply. Not measured yet.",
+    "Prepare a private inner beat for each speaker",
+    "When you send a line, the memory model writes a short private note of what each likely speaker wants, built on your line and handed only to "
+      + "that character; one the guess missed gets its note when its turn comes. A narrator's note is about the world only. At most three extra "
+      + "calls a turn before the replies, plus one for each character drafted without a note. Not measured yet.",
   ),
   "characters.delivery": copy(
     "Tell each character how they word things",
@@ -375,7 +376,7 @@ export const SETTING_COPY = {
   ),
   "memory.innerFanOut": copy(
     "Inner beats for",
-    "Prepare the beat for the likeliest speaker only, or for the two likeliest. Two costs one more call per turn.",
+    "Prepare beats for the round's two likeliest speakers, or its three likeliest. Three costs one more call per turn.",
   ),
   "talk.enabled": copy(
     "Speaker direction in group chats",
