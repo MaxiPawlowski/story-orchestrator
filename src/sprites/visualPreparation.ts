@@ -14,6 +14,7 @@ export interface VisualPreparationDeps {
   read(character: string): VisualManifest | undefined;
   present(character: string, card: string): boolean;
   fingerprint(path: string, signal: AbortSignal): Promise<string>;
+  cardFingerprint(path: string, signal: AbortSignal): Promise<string>;
   crop(path: string, box: HeadBox, signal: AbortSignal): Promise<{ data: string; sha256: string }>;
   hash(value: string): Promise<string>;
   save(review: VisualReview, signal: AbortSignal): Promise<VisualAsset>;
@@ -47,7 +48,7 @@ export class VisualPreparation {
     const copy = structuredClone(input);
     try {
       this.guard(run, copy, revision);
-      const [card, base] = await Promise.all([this.deps.fingerprint(copy.card.path, signal), this.deps.fingerprint(copy.base.path, signal)]);
+      const [card, base] = await Promise.all([this.deps.cardFingerprint(copy.card.path, signal), this.deps.fingerprint(copy.base.path, signal)]);
       this.guard(run, copy, revision);
       if (card !== copy.card.sha256 || base !== copy.base.sha256) throw new Error("The source artwork changed. Choose and review it again.");
       const bust = await this.deps.crop(copy.base.path, copy.box, signal);
@@ -66,7 +67,7 @@ export class VisualPreparation {
     const { run, revision, value } = pending, { input } = value;
     const signal = anySignal([run.signal, this.controller?.signal ?? AbortSignal.abort()]);
     this.guard(run, input, revision);
-    const [card, base] = await Promise.all([this.deps.fingerprint(input.card.path, signal), this.deps.fingerprint(input.base.path, signal)]);
+    const [card, base] = await Promise.all([this.deps.cardFingerprint(input.card.path, signal), this.deps.fingerprint(input.base.path, signal)]);
     this.guard(run, input, revision);
     if (card !== input.card.sha256 || base !== input.base.sha256) throw new Error("The source changed during review. Prepare it again.");
     const bust = servedAsset(await this.deps.save(value, signal)), kept = servedAsset(input.base);

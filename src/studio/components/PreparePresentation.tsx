@@ -3,7 +3,7 @@ import { getGlobalSettings } from "@runtime/settingsStore";
 import { spriteManifest, spriteFileFingerprint } from "@services/stHost/media";
 import { draftOwnership } from "../agentHost";
 import type { HeadBox } from "../../sprites/builder/pixels";
-import { createVisualPreparation } from "../../sprites/visualHost";
+import { cardFingerprint, createVisualPreparation } from "../../sprites/visualHost";
 import { subscribeVisualSources } from "../../sprites/visualChanges";
 import type { VisualReview } from "../../sprites/visualPreparation";
 import PresentationReview from "./PresentationReview";
@@ -37,7 +37,7 @@ export default function PreparePresentation({ character, card, reference, box, b
       const hash = await spriteFileFingerprint(reference, run.signal);
       guard();
       if (row.sha256 !== hash) throw new Error("Select this set's neutral base, not an expression or another candidate.");
-      const cardHash = await spriteFileFingerprint(card, run.signal);
+      const cardHash = await cardFingerprint(card, run.signal);
       guard();
       const result = await preparation.prepare({ character, card: { path: card, sha256: cardHash }, baseSet: config.baseSet,
         base: { path: reference, sha256: hash, key: row.key, recipe: row.recipe }, box });

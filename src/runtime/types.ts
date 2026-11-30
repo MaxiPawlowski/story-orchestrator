@@ -454,6 +454,8 @@ export interface RuntimeSnapshot {
   spriteLookIssues?: SpriteLookIssue[];
   spriteStage?: SpriteStageHealth;
   spriteRecipe?: SpriteRecipeHealth | null;
+  /** Visual sources whose card, base or bust no longer match what the author accepted: automatic pictures skip until reviewed again. */
+  staleArtwork?: string[];
   activeCheckpointId: string | null;
   activeCheckpointName: string | null;
   activeObjective: string | null;

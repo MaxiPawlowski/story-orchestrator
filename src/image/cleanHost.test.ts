@@ -9,6 +9,7 @@ const host = {
   generating: false,
   profiles: [] as Array<{ id: string }>,
   director: async () => "",
+  roster: [] as Array<{ id: string; name: string }>,
   messages: [{ name: "Narrator", mes: "The gate opens.", is_user: false, is_system: false }] as Array<{ name: string; mes: string; is_user: boolean; is_system: boolean }>,
 };
 
@@ -45,6 +46,10 @@ jest.mock("@runtime/settingsStore", () => ({
   setGlobalSettings: (patch: { image: Partial<ImageSettings> }) => { host.settings = { ...host.settings, ...patch.image }; return { image: host.settings }; },
 }));
 jest.mock("@runtime/worldInfoGates", () => ({ worldInfoPlan: () => [] }));
+const checkArtwork = jest.fn(async () => ({ stale: [] as string[], changed: false }));
+jest.mock("./artworkGateHost", () => ({ checkArtwork: (...args: unknown[]) => checkArtwork(...(args as [])) }));
+const judgePicture = jest.fn(async () => true);
+jest.mock("./judgePicture", () => ({ judgePicture: (...args: unknown[]) => judgePicture(...(args as [])) }));
 const workflowHost = { listed: ["Mine.json", "SO-Portrait.json"] as string[], text: "{\"6\":{\"class_type\":\"CLIPTextEncode\",\"inputs\":{\"text\":\"%prompt%\"}}}", swaps: [] as string[] };
 jest.mock("@services/stHost/comfyWorkflows", () => ({
   listComfyWorkflows: async () => workflowHost.listed,
@@ -67,10 +72,10 @@ const harness = (ownership: unknown = { mint: () => ({}), check: () => ({ ok: tr
     activeCheckpointId: "cp2", blackboard: {}, scene: null, lore: { fired: [] },
   };
   const story = { illustrations: { checkpoints: true, scenes: true, workflows: { portrait: "SO-Portrait.json", scene: "SO-Missing.json" } },
-    checkpointById: { cp2: { player_name: "The gate" } }, checkpoints: [], roster: [], requirements: {} };
+    checkpointById: { cp2: { player_name: "The gate" } }, checkpoints: [], roster: host.roster, requirements: {} };
   const manager = {
     getEffectiveSettings: () => ({ image: host.settings }),
-    getJudge: () => null,
+    getJudge: () => (host.roster.length ? { active: () => true } : null),
     getSnapshot: () => snapshot, getStory: () => story, getEngineState: () => ({ visitedPath: [] }), ownsImageChat: () => true,
     getOwnership: () => ownership, touch: () => undefined,
     subscribe: () => () => undefined, onBoundary: (callback: Boundary) => { boundaries.push(callback); return () => undefined; },
@@ -93,6 +98,7 @@ beforeEach(() => {
   host.profiles = [];
   host.director = async () => "";
   host.messages = [{ name: "Narrator", mes: "The gate opens.", is_user: false, is_system: false }];
+  host.roster = [];
   jest.clearAllMocks();
   workflowHost.swaps = [];
 });
@@ -123,6 +129,42 @@ describe("opening pictures: the greeting is never drawn by the reply cadence", (
     host.messages = [{ name: "Player", mes: "We go in.", is_user: true, is_system: false }, { name: "Narrator", mes: "The gate opens.", is_user: false, is_system: false }];
     await director.onReply(1, "normal");
     await settle();
+    expect(renderStImage).toHaveBeenCalledTimes(1);
+    stop();
+  });
+});
+
+describe("v3.0 71 C45: stale prepared artwork skips the picture before any model, judge or GPU call", () => {
+  const spoke = [{ name: "Player", mes: "We go in.", is_user: true, is_system: false }, { name: "Narrator", mes: "The gate opens.", is_user: false, is_system: false }];
+
+  it("a stale source stops the reply picture and the story cue up front and says why", async () => {
+    host.stReady = true;
+    host.roster = [{ id: "arin", name: "Arin" }];
+    host.messages = spoke;
+    host.director = jest.fn(async () => "");
+    checkArtwork.mockResolvedValue({ stale: ["arin"], changed: true });
+    const { director, fire, stop } = harness();
+    await director.onReply(1, "normal");
+    fire();
+    await settle();
+    expect(checkArtwork).toHaveBeenCalledWith(host.roster, "auto", "chat-1:1", expect.anything());
+    expect(judgePicture).not.toHaveBeenCalled();
+    expect(host.director).not.toHaveBeenCalled();
+    expect(renderStImage).not.toHaveBeenCalled();
+    expect(reserveGpu).not.toHaveBeenCalled();
+    expect(director.status().lastError).toMatch(/prepared artwork changed.*arin/);
+    stop();
+  });
+
+  it("control: fresh artwork lets the judged picture through", async () => {
+    host.stReady = true;
+    host.roster = [{ id: "arin", name: "Arin" }];
+    host.messages = spoke;
+    checkArtwork.mockResolvedValue({ stale: [], changed: false });
+    const { director, stop } = harness();
+    await director.onReply(1, "normal");
+    await settle();
+    expect(judgePicture).toHaveBeenCalledTimes(1);
     expect(renderStImage).toHaveBeenCalledTimes(1);
     stop();
   });

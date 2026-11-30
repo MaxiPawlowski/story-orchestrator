@@ -29,6 +29,10 @@ When a story directs a stage and a character it shows has no pack, no sprites in
 or set a turning point asks for, the author's Setup list names it (*stage-pack-missing*), and Studio warns about a
 face or set that the installed packs do not have.
 
+When a character's accepted presentation no longer matches its files (a new card picture, base or bust; editing only the
+card's text does not count), automatic story pictures are skipped before anything is planned or drawn, and the Setup
+list shows *picture-artwork-stale* to the player too. Review presentation again in Studio, Sprites, to clear it.
+
 1. Choose an existing transparent PNG or upload a reference PNG.
 2. Choose a separate output set name, using lowercase letters, digits and underscores.
 3. Adjust the red head box to cover the face. Its coordinates are pixels in the reference, not the preview.

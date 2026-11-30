@@ -3,20 +3,37 @@ import type { RunGuard, RunOwnership } from "@runtime/runToken";
 import { spriteFileFingerprint, saveGeneratedSprite } from "@services/stHost/media";
 import { spriteVisualCardPresent } from "@services/stHost/sprites";
 import { contentHash } from "./builder/recipes";
-import { decodeImage, encodeImage } from "./builder/images";
+import { decodeImage, encodeImage, pixelFingerprint } from "./builder/images";
 import { validateBox, type HeadBox } from "./builder/pixels";
 import { VisualPreparation } from "./visualPreparation";
 import { visualRoot, publishVisualLook, lookSignature, type VisualAsset, type VisualManifest } from "./visualManifest";
 import { visualSourceAccepted } from "./visualChanges";
 import { bustBox } from "./builder/headBox";
+import { VisualFreshness } from "./visualFreshness";
+
+export async function cardFingerprint(path: string, signal: AbortSignal): Promise<string> {
+  signal.throwIfAborted();
+  const image = await decodeImage(path);
+  signal.throwIfAborted();
+  return pixelFingerprint(image);
+}
+
+export async function visualSourceFresh(source: VisualManifest, signal: AbortSignal): Promise<boolean> {
+  signal.throwIfAborted();
+  if (!spriteVisualCardPresent(source.character, source.card.path)) return false;
+  const [card, base, bust] = await Promise.all([cardFingerprint(source.card.path, signal),
+    spriteFileFingerprint(source.base.path, signal), spriteFileFingerprint(source.bust.path, signal)]);
+  signal.throwIfAborted();
+  return card === source.card.sha256 && base === source.base.sha256 && bust === source.bust.sha256;
+}
 
 export async function verifyVisualSource(source: VisualManifest, signal: AbortSignal): Promise<void> {
   signal.throwIfAborted();
   if (!spriteVisualCardPresent(source.character, source.card.path)) throw new Error("The prepared character card is missing or was replaced.");
-  const hashes = await Promise.all([source.card, source.base, source.bust].map((file) => spriteFileFingerprint(file.path, signal)));
-  signal.throwIfAborted();
-  if (hashes.some((hash, index) => hash !== [source.card, source.base, source.bust][index].sha256)) throw new Error("Prepared artwork changed. Review presentation again.");
+  if (!(await visualSourceFresh(source, signal))) throw new Error("Prepared artwork changed. Review presentation again.");
 }
+
+export const artworkFreshness = new VisualFreshness(visualSourceFresh);
 
 export async function cropBust(path: string, box: HeadBox, signal: AbortSignal): Promise<{ data: string; sha256: string }> {
   signal.throwIfAborted();
@@ -33,7 +50,7 @@ export async function cropBust(path: string, box: HeadBox, signal: AbortSignal):
 export function createVisualPreparation(ownership: RunOwnership): VisualPreparation {
   return new VisualPreparation({
     ownership, read: (character) => getGlobalSettings().sprites.visualSources[character], present: spriteVisualCardPresent,
-    fingerprint: spriteFileFingerprint,
+    fingerprint: spriteFileFingerprint, cardFingerprint,
     hash: (value) => contentHash(new TextEncoder().encode(value)),
     crop: cropBust,
     save: async (review, signal) => {

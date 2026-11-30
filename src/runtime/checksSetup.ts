@@ -31,9 +31,10 @@ export const ROLE_CONSEQUENCES: Record<PassRole, string> = {
   polish: "Reply polish stops; replies stay as written.",
 };
 
-const ROLE_PLAYER_COPY: Partial<Record<PassRole, string>> = {
+export const ROLE_PLAYER_COPY: Partial<Record<PassRole, string>> = {
   read: REPAIR_PLAYER_COPY.read,
   synthesis: REPAIR_PLAYER_COPY.synthesis,
+  authoring: REPAIR_PLAYER_COPY.authoring,
 };
 
 type Requirements = RuntimeSnapshot["requirements"];
@@ -149,9 +150,11 @@ export const MEMORY_MODEL_CHECK = story("memory-model", "memory-model", "player"
 }, "memory");
 
 export const MODEL_ROLE_CHECK = story("model-role", "model-role", "player", (snapshot) => {
-  const route = (snapshot.roleRoutes ?? []).find((entry) => ROLE_PROBLEM_STATES.has(entry.state));
+  const problems = (snapshot.roleRoutes ?? []).filter((entry) => ROLE_PROBLEM_STATES.has(entry.state));
+  const route = problems[0];
   if (!route) return null;
-  return { consequence: ROLE_CONSEQUENCES[route.role], detail: route.detail, target: { kind: "setting", id: roleProfileTargetId(route.role) }, player: ROLE_PLAYER_COPY[route.role] ?? null };
+  const voiced = problems.find((entry) => ROLE_PLAYER_COPY[entry.role]);
+  return { consequence: ROLE_CONSEQUENCES[route.role], detail: route.detail, target: { kind: "setting", id: roleProfileTargetId(route.role) }, player: voiced ? ROLE_PLAYER_COPY[voiced.role] as string : null };
 }, "models-per-task");
 
 export const ROLE_OUTAGE_CONSEQUENCES: Record<PassRole, string> = {
