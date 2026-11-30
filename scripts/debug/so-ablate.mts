@@ -539,7 +539,7 @@ async function rateOne(rater: RaterId, model: string, pairs: PackPairV2[], out: 
   const home = await mkdtemp(join(tmpdir(), `so-ablate-${rater}-`));
   const system = join(home, 'system.txt');
   await writeFile(system, RATER_SYSTEM, 'utf-8');
-  const run = rater === 'opus' ? claudeRunner(options.claude, model, home, system, (path) => readFile(path, 'utf-8')) : opencodeRunner(options.opencode, model, home, system);
+  const run = RATERS[rater].harness === 'claude' ? claudeRunner(options.claude, model, home, system, (path) => readFile(path, 'utf-8')) : opencodeRunner(options.opencode, model, home, system);
   const dir = join(out, 'judge2', rater);
   await mkdir(dir, { recursive: true });
   const queue = pairs.filter((pair) => !existsSync(join(dir, `${pair.id}.json`))).slice(0, options.limit);

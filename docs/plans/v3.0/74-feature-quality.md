@@ -10,6 +10,8 @@ las evaluaciones. Y cuando pidas a sol que evalue, tambien es valido que otra in
 - D2 (owner 2026-11-30): a second blind rater, a Claude Opus instance, rates in parallel with Sol; agreement is reported.
 - D3 (Claude 2026-11-30): plan 70 D2 feature freeze does not block this: it is triage of the owner playtest's findings.
 
+- D4 (owner 2026-11-30): "Usa opencode claude". The Opus rater runs through opencode, model `anthropic/claude-opus-5-5` (probe answered PONG), same runner as Sol; the `claude -p` path stays for a future login but is not used.
+
 ## Why the W-G verdict (plan 73) is not enough
 - One reply at lead 0, rated on one overall score: scene and living pay off over several turns (continuity after a location
   change, a road that answers the player's divergence); inner pays off in character coherence and initiative, not in one line.

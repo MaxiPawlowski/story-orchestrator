@@ -33,9 +33,10 @@ export const RUBRICS: Record<string, Rubric> = {
   },
 };
 
-export const RATERS = Object.freeze({
+export type RaterHarness = 'opencode' | 'claude';
+export const RATERS: Readonly<Record<'sol' | 'opus', { id: 'sol' | 'opus'; harness: RaterHarness; model: string }>> = Object.freeze({
   sol: { id: 'sol', harness: 'opencode', model: 'openai/gpt-6.2-sol' },
-  opus: { id: 'opus', harness: 'claude', model: 'claude-opus-5-5' },
+  opus: { id: 'opus', harness: 'opencode', model: 'anthropic/claude-opus-5-5' },
 });
 export type RaterId = keyof typeof RATERS;
 
