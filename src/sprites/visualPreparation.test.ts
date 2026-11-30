@@ -11,6 +11,7 @@ const fixture = () => {
       check: () => owns ? { ok: true } : { ok: false, reason: "chat", detail: "changed" } },
     read: () => accepted, present: () => present,
     fingerprint: jest.fn(async (path) => path === source.card.path ? source.card.sha256 : source.base.sha256),
+    cardFingerprint: jest.fn(async () => source.card.sha256),
     crop: jest.fn(async () => ({ data: "synthetic-png", sha256: source.bust.sha256 })), hash: async () => source.id,
     save: jest.fn(async () => source.bust), commit: jest.fn((value) => { accepted = value; }),
   };

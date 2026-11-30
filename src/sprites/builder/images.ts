@@ -20,6 +20,13 @@ export async function decodeImage(src: string): Promise<PixelImage> {
   return { width: canvas.width, height: canvas.height, data: context.getImageData(0, 0, canvas.width, canvas.height).data, sha256 };
 }
 
+export function pixelFingerprint(image: PixelImage): Promise<string> {
+  const bytes = new Uint8Array(8 + image.data.length), view = new DataView(bytes.buffer);
+  view.setUint32(0, image.width); view.setUint32(4, image.height);
+  bytes.set(image.data, 8);
+  return contentHash(bytes);
+}
+
 export function encodeImage(image: PixelImage): string {
   const canvas = document.createElement("canvas");
   canvas.width = image.width; canvas.height = image.height;

@@ -37,6 +37,7 @@ import { NEVER_ABORTS } from "@utils/signals";
 import { ImageUnavailable, imageServerWait, LEASE_DEADLINE_MS, WAKE_DEADLINE_MS } from "./serverWait";
 const workflowKit = () => import("./workflowRender");
 const qwenKit = () => import("./autoSceneHost");
+const artworkKit = () => import("./artworkGateHost");
 const visualBridge = () => import("../sprites/packs/bridgeHost").then((kit) => kit.visualBridge());
 const displayedPlace = () => import("@services/stHost/backgrounds").then((kit) => backgroundPlace(kit.getCurrentBackground().name), () => null);
 
@@ -175,8 +176,9 @@ export class StoryImageDirector {
     this.manager.touch?.();
     this.notify();
   }
-  private serviceReady(settings: ImageSettings): Promise<boolean> {
-    return imageServiceReady(settings.backend, { st: stImageReadiness, media: mediaStatus });
+  private async serviceReady(settings: ImageSettings, gate?: AbortSignal): Promise<boolean> {
+    return await imageServiceReady(settings.backend, { st: stImageReadiness, media: mediaStatus })
+      && !(gate && await (await artworkKit()).artworkSkip(this.manager, settings.automaticRoute, gate, (note) => { this.lastError = note; this.notify(); }));
   }
   override(): ImageOverride { return current().override; }
   async setOverride(override: ImageOverride): Promise<void> {
@@ -217,7 +219,7 @@ export class StoryImageDirector {
     const key = `${chat.id}:${snapshot.storyId}:${kind}:${name}:${snapshot.boundary}`;
     if (this.pending.has(key) || current(snapshot.storyId).emitted.includes(key)) return;
     const run = beginRun(this.manager.getOwnership(), at === null ? null : { from: at, to: at });
-    if (!(await this.serviceReady(settings)) || !run.stillOwns() || imageChat()?.id !== chat.id) return;
+    if (!(await this.serviceReady(settings, run.signal)) || !run.stillOwns() || imageChat()?.id !== chat.id) return;
     if (messageAlreadyDrawn(chat, at)) return;
     const target = at === null ? null : `${chat.id}:${at}`;
     if (target && this.pendingTargets.has(target)) return;
@@ -274,7 +276,7 @@ export class StoryImageDirector {
     const run = beginRun(this.manager.getOwnership(), { from: messageId, to: messageId });
     const replyText = message.mes;
     try {
-      if (!run.stillOwns() || messageAlreadyDrawn(chat, messageId) || !(await this.serviceReady(settings)) || !run.stillOwns()) return;
+      if (!run.stillOwns() || messageAlreadyDrawn(chat, messageId) || !(await this.serviceReady(settings, run.signal)) || !run.stillOwns()) return;
       const cadence = settings.automation.mode === "everyN" && count % settings.automation.everyN === 0;
       const judge = this.manager.getJudge();
       const pick = judge?.active("pictureCue") ? await (await import("./judgePicture")).judgePicture(judge, replyText).catch(() => null) : null;

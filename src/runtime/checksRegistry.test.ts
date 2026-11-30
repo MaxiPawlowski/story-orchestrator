@@ -43,6 +43,7 @@ const everything = (overrides: Record<string, unknown> = {}): RuntimeSnapshot =>
   imageHealth: IMAGE_HEALTH,
   imageRetired: [{ where: "background", was: "flux1-dev-fp8.safetensors" }],
   spriteLookIssues: [{ name: "Arin", reason: "Choose a reference expression pack in Studio." }],
+  staleArtwork: ["Arin"],
   spriteRecipe: { status: "missing", problem: "ComfyUI offers no Qwen Image 2.1 edit diffusion model.", source: null, waiting: ["Arin"] },
   spriteStage: { builtInExpressions: true, packIssues: [{ name: "Belle", reason: "no sprite pack on the card (so_sprites)" }], inventory: {} },
   gameAuthor: { quests: [], scopeOverflow: ["met_cartographer"], widgets: [], discoveryOverflow: ["heard_debt"], heldQuests: ["rescue"], consequenceConflicts: ["town_mood"] },
@@ -81,7 +82,7 @@ const REPAIR_ORDER = [
   "cast-absent", "cast-unbound", "lore-absent", "lore-unscanned", "lore-hidden", "persona-absent", "persona-unselected", "memory-slot-taken", "save-unconfirmed", "persona-fit", "persona-lock",
   "model-role-outage", "context-over-server", "cast-muted", "transcript-copiers", "model-not-thinking", "tunnelvision-story-lore", "stepped-thinking-separated", "presence-hides-chat", "prompt-inspector-on", "two-polishers",
   "worldsapart-lore", "deslopper-rewrites-saved", "deep-swipe-rewinds", "echocore-appends", "ejs-template-runs", "persona-switch", "persona-fit-cast", "lore-budget-starved", "library-lost-to-tab", "state-size-large", "chapter-unsummarized", "wi-gating-drift", "story-lore-global", "orphaned-lorebooks", "judge-route-uncalibrated", "styles-missing",
-  "images-on-no-service", "image-model-missing", "image-model-retired", "image-prompt-profile-missing", "story-workflow-missing", "stage-pack-missing", "quest-scope-overflow", "relationship-scope-overflow",
+  "images-on-no-service", "image-model-missing", "image-model-retired", "image-prompt-profile-missing", "story-workflow-missing", "picture-artwork-stale", "stage-pack-missing", "quest-scope-overflow", "relationship-scope-overflow",
   "discovery-scope-overflow", "patterns-unavailable",
 ];
 
@@ -208,8 +209,8 @@ describe("v2.7 plan 04 C: dismissal (decision 4, F34)", () => {
 describe("v2.7 plan 04 C: one surface", () => {
   it("the HUD counts by severity, leaving the save row to its own line and install-scope rows to Settings", () => {
     const counts = setupCounts(everything({ ui: { authorView: true } }));
-    expect(counts).toEqual({ blocks: 13, degrades: 24 });
-    expect(hudSetupText(counts)).toBe("fix setup (37)");
+    expect(counts).toEqual({ blocks: 13, degrades: 25 });
+    expect(hudSetupText(counts)).toBe("fix setup (38)");
     expect(hudSetupText({ blocks: 0, degrades: 2 })).toBe("check setup (2)");
     expect(hudSetupTitle({ blocks: 1, degrades: 2 })).toBe("1 thing stops the story. 2 things weaken it.");
   });
@@ -290,5 +291,29 @@ describe("v2.8 small fixes 2: an absent GPU broker is named only when it matters
     expect(runCheck(gpu, author({ broker: null, localText: false }))).toBeNull();
     expect(runCheck(gpu, author({ broker: null }))).toBeNull();
     expect(runCheck(gpu, author({ broker: null, localText: true, enabled: false }))).toBeNull();
+  });
+});
+
+describe("v3.0 71 C45/C46: playtest silent failures reach the player", () => {
+  const stale = CHECKS.find((check) => check.id === "picture-artwork-stale") as Check;
+  const role = CHECKS.find((check) => check.id === "model-role") as Check;
+  const authoring = { role: "authoring", label: "Authoring", profileId: null, state: "not-configured", detail: "Authoring: opencode openai/gpt-6.1-sol is not offered.", effort: "default" };
+
+  it("stale prepared artwork is a player degrades row pointing at Images & stage, quiet when nothing is stale", () => {
+    expect(stale).toMatchObject({ severity: "degrades", audience: "player", scope: "story" });
+    expect(runCheck(stale, quiet({ staleArtwork: ["Arin", "Belle"] }))).toMatchObject({ targetId: "so-sprite-cast", player: expect.stringMatching(/pictures are paused/) });
+    expect(playFindings(quiet({ staleArtwork: ["Arin"] })).degrades.map((step) => step.check)).toContain("picture-artwork-stale");
+    expect(runCheck(stale, quiet({ staleArtwork: [] }))).toBeNull();
+    expect(runCheck(stale, quiet())).toBeNull();
+  });
+
+  it("an authoring route that is not offered shows player copy in player view, even behind a role with none", () => {
+    const alone = quiet({ roleRoutes: [authoring] });
+    expect(runCheck(role, alone)?.player).toMatch(/road ahead/);
+    expect(viewerRepairStep(alone)).toMatchObject({ check: "model-role", consequence: expect.stringMatching(/road ahead/) });
+    expect(setupAlert(alone)?.check).toBe("model-role");
+    const behind = quiet({ roleRoutes: [{ ...authoring, role: "director", label: "director" }, authoring] });
+    expect(runCheck(role, behind)).toMatchObject({ consequence: expect.stringMatching(/Speaker direction/), player: expect.stringMatching(/road ahead/) });
+    expect(runCheck(role, quiet({ roleRoutes: [{ ...authoring, role: "director", label: "director" }] }))?.player).toBeNull();
   });
 });

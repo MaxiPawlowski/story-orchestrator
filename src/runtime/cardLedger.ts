@@ -3,10 +3,11 @@ import { ledgerKey, type LedgerView } from "@memory/index";
 import { spriteLookIssues } from "./spriteLookHealth";
 import { spriteStageHealth } from "./spriteStageHealth";
 import { spriteRecipeHealth } from "./spriteRecipeHealth";
+import { staleArtwork } from "./artworkHealth";
 
 export const cardSurface = (story: NormalizedStory | null, state: EngineState | null, chatId: string | null, ledger: LedgerView[]) => ({
   ledger: cardLedgerView(story, state, ledger), spriteLookIssues: spriteLookIssues(chatId), spriteStage: spriteStageHealth(chatId),
-  spriteRecipe: spriteRecipeHealth(),
+  spriteRecipe: spriteRecipeHealth(), staleArtwork: staleArtwork(),
 });
 
 export function cardLedgerView(story: NormalizedStory | null, state: EngineState | null, rows: LedgerView[]): LedgerView[] {

@@ -68,6 +68,7 @@
       "surface": "author", "rawError": true, "silentCatch": null, "verdict": "pass", "reason": "Author-only Studio changed-look rebuild refusal before acceptance; never player copy." },
     { "site": "src/studio/components/ChangedLookRebuild.tsx#accept", "kind": 2, "template": "reason instanceof Error ? reason.message : String(reason)",
       "surface": "author", "rawError": true, "silentCatch": null, "verdict": "pass", "reason": "Author-only bust/rig save refusal; neither bust nor rig is published on failure." },
+    {"site": "src/image/artworkGate.ts#staleArtworkFor", "kind": 3, "template": ".catch(() => null)", "surface": "console", "rawError": false, "silentCatch": "probe", "verdict": "pass", "reason": "v3.0 71 C45: a freshness check that was aborted with its run reports nothing stale; the render-time verify still guards the picture; nothing reaches the player."},
     { "site": "src/image/castSceneHost.ts#discardUnplaced>callback", "kind": 2, "template": "reason instanceof Error ? reason.message : String(reason)",
       "surface": "console", "rawError": true, "silentCatch": null, "verdict": "pass", "reason": "A failed removal of an unplaced cast image is logged to the console; the original refusal still surfaces to the caller." },
     { "site": "src/image/imageRowsHost.ts#discard>callback", "kind": 2, "template": "error instanceof Error ? error.message : String(error)",
