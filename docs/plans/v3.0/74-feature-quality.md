@@ -71,3 +71,10 @@ the break message. Guide: `scene-read` topic.
 Not covered: the supersession bridge read (`memoryCoordinator` `supersede:bridge`, deltas only) still enqueues a location without
 the steady rule (memory coordinator at its 560-line budget). Owed: W-G2 scene rubric (continuity across a location change) on this
 branch against master.
+
+### C-scene gate record (2026-11-30)
+- Remote run `20261130T190438-4ml1sf` on ac3fbae22: `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-74-scene --remote-only -- --skip=test:debug,test:plugin`
+  -> `gates: all green in 411.6s` (jest 12722 passed / 30 skipped; Storybook 1220 passed). test:debug and test:plugin skipped (owner rule: no gates on the PC).
+- First run `20261130T185225-locqj2` (c90f7b669) red: extraction coordinator 1 line over its 560 budget, two fixtures with malformed deltas;
+  one Storybook play (`StudioModal` GuideOpensAboveTheStudioFromEveryTab) timed out and passed on the rerun without a change to it.
+- Not run: live real-LLM gate (no lane or GPU use in this task); W-G2 scene rating owed.
