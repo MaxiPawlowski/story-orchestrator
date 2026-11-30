@@ -76,4 +76,4 @@ Scripts only (`scripts/debug/so-ablate.mts` `pack2|rate2|score2|power`, pure par
   -> fake judge files -> `score2` (calibration passed both, N 3 -> insufficient) -> `power`. No lane, no GPU, no real rating.
 - Opus path probe (one `claude -p` call): argv accepted, answer refused "OAuth session expired": the CLI on this PC needs a
   `claude` login before `rate2` can run Opus. Sol path unchanged from W-G.
-- Remote gate: RUNID.
+- Remote gate: `vast-gates.mjs --remote-only -- --skip=test:debug,test:plugin`, run 20261130T182942-0xn8zd, all green in 271.8 s (build, typecheck, test:replay, typecheck:test, lint, test:release, debug:typecheck, test, test-storybook:ci); test:debug and test:plugin skipped (remote-only, per owner rule; the touched node:test files were run locally above).
