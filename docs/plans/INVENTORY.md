@@ -1192,6 +1192,8 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
 - extension-research-2026-11-15/: RESEARCH — 19 files, triaged by 56
 - extension-research-2026-11-27/: RESEARCH — 28 files, triaged by 64 (chami-scene-plugin excluded, SUSPICIOUS)
 
+  - 74/A-C feature quality (owner 2026-11-30): audit inner/scene/living from the owner playtest, refine, W-G2 evaluation (per-feature rubric, multi-turn, Sol + Opus raters, agreement): NOT BUILT — opened 2026-11-30, `docs/plans/v3.0/74-feature-quality.md`
+
 ## Not built, not decided
 
 Ranked by apparent value, then size (judgment). Duplicates across versions merged (v2.5 03 T4 = v2.6 04 T4; v2.8 22 N15 = 49 fold; 74 A12 = 36 A12).
