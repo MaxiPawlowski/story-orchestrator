@@ -45,8 +45,6 @@ import { BACKLOG_READ, PLACE_HELD, sceneBreakRefusal, steadyPlace, summaryRange 
 
 export const TYPED_READ_WINDOW = 3;
 
-// Judged extraction off the LLM lanes. `judged()` answers synchronously whether it took
-// the work; the judge call itself is fire-and-forget.
 export type JudgedExtractionWork =
   | { kind: "typed"; boundary: number; messageId: number }
   | { kind: "stall"; plan: ReconciliationPlan; reread: () => void };
@@ -121,8 +119,6 @@ export class ExtractionCoordinator {
     return this.deps.requestBudget?.(role) ?? { contextLimit: defaultContextLimit("no request budget is wired"), meter: createTokenMeter() };
   }
 
-  // Every row this pass writes says where it came from, so a consumer can tell a
-  // live claim from one whose source message has since been edited away.
   private provenanceFor(window: { to: number }, pass = "shared-read") {
     return provenance({ source: "extractor", messageId: window.to, boundary: this.deps.getState()?.boundary ?? 0, pass });
   }

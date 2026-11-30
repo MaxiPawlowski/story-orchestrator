@@ -59,7 +59,7 @@ function harness() {
     judge: () => null, persist: async () => {}, notify: () => {}, ownership } as never);
   const deliver = async (raw: string, id = "read-3") => {
     const parsed = parseSharedReadResponse(raw, story as never);
-    const audit = { id, createdAt: "t", priority: 0, reason: "cadence", contractHash: "h", scope: [], window: { from: 3, to: 3 }, prompt: "p", rawResponse: raw, acceptedDeltas: [{ q: "step", v: 2 }], rejected: [] };
+    const audit = { id, createdAt: "t", priority: 0, reason: "cadence", contractHash: "h", scope: [], window: { from: 3, to: 3 }, prompt: "p", rawResponse: raw, acceptedDeltas: [{ delta: { q: "step", v: 2, source: "extractor" }, evidence: "x" }], rejected: [] };
     await coordinator.applyAudit(audit as never, parsed.facts, parsed.memory);
   };
   return { deliver, memory: () => memory, extraction, enqueued };
