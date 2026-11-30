@@ -1,4 +1,4 @@
-import type { EngineState, NormalizedStory, NormalizedTransition } from "@engine/index";
+import { PARTY_LOCATION_KEY, type EngineState, type NormalizedStory, type NormalizedTransition } from "@engine/index";
 import { maxTokensForInput } from "@extraction/callBudget";
 import { agedNote, agedWindow, askShortTerm, CompactionAttempts, compactionKey, refusedNote } from "../shortTermVerdict";
 import { defaultContextLimit } from "@extraction/inputBudget";
@@ -41,6 +41,7 @@ import { STALL_TIMEOUT_MS, VERIFY_MAX_LINES_PER_CALL, VERIFY_TIMEOUT_MS } from "
 import { log } from "@utils/log";
 import { withoutStaleReasoning } from "../reasoningRevision";
 import { arcReadOf } from "../arcRead";
+import { BACKLOG_READ, PLACE_HELD, sceneBreakRefusal, steadyPlace, summaryRange } from "../scenePlace";
 
 export const TYPED_READ_WINDOW = 3;
 
@@ -198,7 +199,8 @@ export class ExtractionCoordinator {
     const typedRun = beginRun(this.deps.ownership, { from: window.from, to: window.to });
     const read = await createTypedJudge(() => this.deps.judge?.() ?? null)({ story, state, qualities: hinted.map((entry) => entry.quality), window });
     if (!read || !typedRun.stillOwns() || this.deps.getState()?.lastMessageId !== state.lastMessageId || this.deps.hosts.chat.chatRows().length - 1 !== messageId) return;
-    if (read.deltas.length) this.deps.enqueueExtractorDeltas(read.deltas, { from: window.from, to: window.to }, `judge:typed@${boundary}`);
+    const typed = this.steady(read.deltas, window).deltas;
+    if (typed.length) this.deps.enqueueExtractorDeltas(typed, { from: window.from, to: window.to }, `judge:typed@${boundary}`);
     this.recordJudgedRead({ at: new Date().toISOString(), boundary, kind: "typed", window: { from: window.from,
         to: window.to }, answered: read.answered, deltas: read.deltas.map((entry) => ({ q: entry.delta.q,
         v: entry.delta.v, confidence: entry.judge ?? 0 })), model: read.model,
@@ -206,13 +208,9 @@ export class ExtractionCoordinator {
     await this.save();
   }
 
-  // Direct writes only at STALL_DIRECT_P; nothing shown closes the re-check with the judge's note (the
-  // story simply has not moved, which is not "catching up"); anything else is today's LLM reconcile read.
   private async runStallPrecheck(plan: ReconciliationPlan): Promise<boolean> {
     const judge = this.deps.judge?.() ?? null;
     if (!judge) return true;
-    // A stall verdict is a claim about the messages the plan was built from, and everything below
-    // it — the apply queue, the reconciliation log, the judged-read ring — belongs to that chat.
     const run = beginRun(this.deps.ownership, { from: plan.window.from, to: plan.window.to });
     const window = plan.window.messages.map((message) => ({ id: message.index, speaker: message.speaker, text: message.text }));
     const { buildStallRequest, stallVerdict } = await import("@judge/extraction");
@@ -228,7 +226,7 @@ export class ExtractionCoordinator {
         ...(result.fallback ? { fallback: result.fallback } : {}) };
     if (verdict.kind === "direct") {
       const deltas: ParsedDelta[] = verdict.deltas.map((entry) => ({ delta: { q: entry.q, v: entry.v, source: "extractor" }, evidence: `judge:reconcile p=${entry.p}`, judge: entry.p }));
-      this.deps.enqueueExtractorDeltas(deltas, { from: plan.window.from, to: plan.window.to }, `judge:stall@${plan.descriptor.boundary}`);
+      this.deps.enqueueExtractorDeltas(this.steady(deltas, plan.window).deltas, { from: plan.window.from, to: plan.window.to }, `judge:stall@${plan.descriptor.boundary}`);
       this.markReconciliation(plan.descriptor.targetedKeys, verdict.deltas.map((entry) => `${entry.q}=${String(entry.v)} (judge:reconcile p=${entry.p})`), true);
       this.recordJudgedRead({ ...record, deltas: verdict.deltas.map((entry) => ({ q: entry.q, v: entry.v, confidence: entry.p })), note: "direct" });
     } else {
@@ -249,6 +247,7 @@ export class ExtractionCoordinator {
     if (!this.deps.getStory()) return;
     if (read && !read.stillOwns()) return;
     const boundary = this.deps.getState()?.boundary ?? 0;
+    this.screenPlace(audit);
     this.deps.enqueueExtractorDeltas(audit.acceptedDeltas, audit.window, audit.id);
     const memory = this.deps.memory;
     const holders = storedHolders(this.deps.getStory()?.roster ?? [], memory.injector?.rowAudience !== false);
@@ -262,14 +261,6 @@ export class ExtractionCoordinator {
           messageId: line.messageId ?? audit.window.to, ...rowTags(line) })),
     ];
     const memoryEnabled = memory.enabled;
-    // The main extraction write path. `verifyEntries` is a judge pass, so it can be slow, and
-    // everything after it writes the read's conclusions into the memory tiers, the epistemic and
-    // ledger stores and the audit ring. A read of one chat's window landing in another chat would
-    // deposit the whole result there.
-    //
-    // The window matters as much as the chat: these entries are claims ABOUT the messages that
-    // were read, so an edit inside that span invalidates them, while a reply merely appended after
-    // it does not.
     const intents = epistemicSignals.some((signal) => signal.tag === "intends") ? loadInnerRender() : null;
     const run = beginRun(this.deps.ownership, { from: audit.window.from, to: audit.window.to });
     const verified = await this.verifyEntries(newMemoryEntries, audit.window);
@@ -298,8 +289,24 @@ export class ExtractionCoordinator {
     if (memoryEnabled && audit.sceneBreak) this.deps.emitSceneBreak(audit, sceneWork);
   }
 
-  // Check each new FACT/MEMORY line against the read's own window before it is stored.
-  // Deltas and arc/epistemic/ledger signals never wait on this; a judge failure stores every line.
+  private screenPlace(audit: SharedReadAudit) {
+    const history = audit.reason.startsWith(BACKLOG_READ);
+    const newest = history ? audit.window.to : Math.max(audit.window.to, this.deps.getState()?.lastMessageId ?? -1);
+    const refused = audit.sceneBreak ? sceneBreakRefusal(audit.sceneBreak, this.deps.memory.sceneStart(newest), newest, history) : null;
+    if (refused) audit.rejected = [...audit.rejected, { line: `SCENE_BREAK at=${audit.sceneBreak?.at}`, reason: refused }];
+    if (refused) delete audit.sceneBreak;
+    const steady = this.steady(audit.acceptedDeltas, audit.window, audit.sceneBreak?.at ?? null, audit.unlistedPlace);
+    audit.acceptedDeltas = steady.deltas;
+    if (steady.held.length) audit.rejected = [...audit.rejected, ...steady.held.map((entry) => ({ line: entry.line ?? `location=${String(entry.delta.v)}`, reason: PLACE_HELD }))];
+  }
+
+  private steady(deltas: ParsedDelta[], window: { to: number }, breakAt: number | null = null, unlisted: string | null = null) {
+    if (!unlisted && !deltas.some((entry) => entry.delta.q === PARTY_LOCATION_KEY)) return { deltas, held: [] };
+    const steady = steadyPlace({ track: this.state.places, values: this.deps.getState()?.blackboard.values ?? {}, deltas, unlisted, at: window.to, breakAt });
+    this.state.places = steady.track;
+    return steady;
+  }
+
   private async verifyEntries(entries: MemoryEntry[], window: { from: number; to: number }): Promise<{ kept: MemoryEntry[]; dropped: VerifyDrop[] }> {
     const judge = this.deps.judge?.() ?? null;
     const story = this.deps.getStory();
@@ -324,11 +331,6 @@ export class ExtractionCoordinator {
     return { kept, dropped };
   }
 
-  // `window` names a span the caller has a REASON to read again — the messages two conflicting claims
-  // came from. Without one a manual read means "read the transcript as it is now": the engine's state
-  // lags the chat by design (the boundary for a just-posted message lands on the next flush), and a
-  // read taken from that state had an EMPTY window, so the evidence rule rejected every delta it
-  // produced (found live three corpus scenarios read nothing and failed five steps later).
   async runNow(debugResponse?: string, reason = "manual", window?: { from: number; to: number }) {
     const story = this.deps.getStory();
     const state = this.deps.getState();
@@ -367,8 +369,6 @@ export class ExtractionCoordinator {
     return true;
   }
 
-  // Scene detection is a cursor over blackboard location + enabled cast: only a change since the
-  // previous boundary counts, so the first observation never fires.
   detectSceneBreak() {
     const story = this.deps.getStory();
     if (!story || !this.deps.memory.enabled) return null;
@@ -389,15 +389,13 @@ export class ExtractionCoordinator {
     return detectSceneBreakHeuristic(text, locationChanged, castChanged);
   }
 
-  async closeSceneAt(to: number) { await this.runSceneBreakPass({ sceneBreak: { at: to, reason: "divider" }, window: { from: to, to } }); }
+  async closeSceneAt(to: number) { await this.runSceneBreakPass({ sceneBreak: { at: to + 1, reason: "divider" }, window: { from: to, to } }); }
 
   async runSceneBreakPass(audit: Pick<SharedReadAudit, "sceneBreak" | "window">) {
     const memory = this.deps.memory;
     if (!this.deps.getStory() || !audit.sceneBreak || !memory.enabled) return;
-    // The whole scene since the previous summary, not only the read that detected the
-    // break. The summary describes exactly that span, so an edit inside it makes the summary a
-    // description of messages that no longer exist. A reply appended after it is fine.
-    const range = { from: memory.sceneStart(audit.window.to), to: audit.window.to };
+    const range = summaryRange(memory.sceneStart(audit.sceneBreak.at), audit.sceneBreak);
+    if (!range) return;
     const run = beginRun(this.deps.ownership, range);
     const scene = this.deps.hosts.chat.chatWindow(range.from, range.to);
     const outcome = await summarizeScene({
@@ -414,7 +412,7 @@ export class ExtractionCoordinator {
     const sceneOccurrence = await memory.addSceneSummary(entry, range);
     if (sceneOccurrence === null) return;
     memory.updateInjection();
-    await this.deps.fireSceneBreakReplies(range.to);
+    await this.deps.fireSceneBreakReplies(audit.window.to);
     await this.save();
     await memory.syncWorldInfo();
   }

@@ -61,6 +61,7 @@ import { wireSpeech } from "./speechWiring";
 import { createSkipPort } from "./skipPort";
 import { gameLayer } from "@engine/validate/gameLayer";
 import { readMemoryFor } from "./readMemoryPort";
+import { checkpointAwayLine } from "./scenePlace";
 
 const reconcileWith = (read: () => RuntimeExtras) => (previous: NormalizedStory, next: NormalizedStory): void => {
   const extras = read();
@@ -328,6 +329,8 @@ export function wireCoordinators(port: ManagerPort) {
     getTension: () => port.extras().tension,
     setTension: (next) => { port.extras().tension = next; },
     getPacing: () => port.extras().pacing, ...pacingTrials(view, memory, engagementSources(port, memory)),
+    placeAway: () => checkpointAwayLine(view.getStory(), view.getState()?.activeCheckpointId ?? null, port.extras().extraction.places,
+      view.getState()?.blackboard.values ?? {}, memory.injector.restingFilter()),
     ended: () => storyEnded(port.extras().memory.chapters ?? []),
     onHoldChange: lifecycle.notify,
   });

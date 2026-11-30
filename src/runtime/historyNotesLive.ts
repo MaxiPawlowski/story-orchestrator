@@ -2,6 +2,7 @@ import { getContext, readReplyText, rewriteReplyText } from "@services/STAPI";
 import { historyNoteEchoPass, historyNotesPass, type HistoryNoteDeps, type NoteRow } from "./historyNotes";
 import { replyRepairs } from "./replyRepairsLive";
 import { runtimeManager } from "./runtimeManager";
+import { unlistedAt } from "./scenePlace";
 
 const deps: HistoryNoteDeps = {
   enabled: () => runtimeManager.getEffectiveSettings().memory.historyNotes === true,
@@ -11,6 +12,7 @@ const deps: HistoryNoteDeps = {
   log: () => runtimeManager.getBoundaryLog(),
   live: () => getContext().chat ?? [],
   resting: () => (text: string) => runtimeManager.memoryActions.restingText(text),
+  placeHidden: (messageId) => unlistedAt(runtimeManager.getScenePlaces(), messageId),
 };
 
 const pass = historyNotesPass(deps);

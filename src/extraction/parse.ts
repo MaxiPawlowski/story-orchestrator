@@ -1,4 +1,4 @@
-import { qualityAccepts, readsByStep, resolveStep, stepWord, TENSION_CURRENT_KEY, type NormalizedStory, type PrimitiveValue, type Quality } from "@engine/index";
+import { PARTY_LOCATION_KEY, qualityAccepts, readsByStep, resolveStep, stepWord, TENSION_CURRENT_KEY, type NormalizedStory, type PrimitiveValue, type Quality } from "@engine/index";
 import { parseArcLine, parseEpistemicLine, parseFactFields, parseLedgerLine, parseMemoryLine, parseRelationLine, parseSceneBreakLine, type MemoryLineOptions } from "@memory/parse";
 import { readTagsOf, rowTags, socialAct, splitReadTags } from "@memory/readTags";
 import { isTensionLevel, levelToNumeric } from "@pacing/index";
@@ -122,6 +122,13 @@ const factLine = (line: string, tags: ReadonlyMap<string, string>, clean: boolea
   return fields ? { ...fields, ...rowTags(readTagsOf(tags, fields.entities ?? [])), text: fact[2], evidence: fact[3] } : null;
 };
 const NO_TAGS: ReadonlyMap<string, string> = new Map();
+const UNLISTED_PLACE = /^other\s*:\s*(.{1,60})$/i;
+
+export const unlistedPlace = (quality: Quality, value: unknown): string | null => {
+  if (quality.key !== PARTY_LOCATION_KEY || quality.type !== "enum" || typeof value !== "string") return null;
+  const label = value.trim().match(UNLISTED_PLACE)?.[1]?.trim().replace(/[.,;:]$/, "");
+  return label && label.split(/\s+/).length <= 8 ? label : null;
+};
 
 export function parseSharedReadResponse(raw: string, story: Pick<NormalizedStory, "qualityByKey">, values: Readonly<Record<string, PrimitiveValue>> = {},
   options: MemoryLineOptions = {}): ParsedSharedRead {
@@ -166,6 +173,11 @@ export function parseSharedReadResponse(raw: string, story: Pick<NormalizedStory
       const word = stepWord(value);
       if (word && readsByStep(quality)) {
         pushDelta({ delta: { q, v: resolveStep(quality.step_rule, word, values[q]), source: "extractor" }, evidence: delta[3], line });
+        continue;
+      }
+      const unlisted = unlistedPlace(quality, value);
+      if (unlisted) {
+        result.place = { label: unlisted, evidence: delta[3] };
         continue;
       }
       if (value === undefined || !qualityAccepts(quality, value)) {

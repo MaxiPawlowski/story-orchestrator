@@ -79,7 +79,7 @@ const sceneRanges = () => blob().stories["sun-ruins"].extras.memory.derived
 
 const sceneBreakAt = async (manager: RuntimeManager, to: number) => {
   growChatTo(to + 1);
-  await manager.runSceneBreakPass({ window: { from: Math.max(0, to - 4), to }, sceneBreak: { reason: "location" }, reason: "cadence", acceptedDeltas: [] } as never);
+  await manager.runSceneBreakPass({ window: { from: Math.max(0, to - 4), to }, sceneBreak: { at: to + 1, reason: "location" }, reason: "cadence", acceptedDeltas: [] } as never);
 };
 
 beforeEach(() => {

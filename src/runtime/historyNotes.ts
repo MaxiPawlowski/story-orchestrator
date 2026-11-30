@@ -34,14 +34,14 @@ export function placeName(story: NormalizedStory, values: Values, resting: Resti
   return resting(name).trim() === name.trim() ? name.trim() : null;
 }
 
-export function noteBetween(story: NormalizedStory, before: Values, after: Values, resting: Resting): string | null {
+export function noteBetween(story: NormalizedStory, before: Values, after: Values, resting: Resting, placeHidden = false): string | null {
   const clock = story.life?.clock;
   const timeBefore = readTime(story, before);
   const timeAfter = readTime(story, after);
   const timeMoved = timeAfter !== null && timeAfter !== timeBefore;
   const placeMoved = typeof after[PARTY_LOCATION_KEY] === "string" && after[PARTY_LOCATION_KEY] !== before[PARTY_LOCATION_KEY];
   if (!timeMoved && !placeMoved) return null;
-  const place = placeName(story, after, resting);
+  const place = placeHidden ? null : placeName(story, after, resting);
   if (!timeMoved && !place) return null;
   const time = clock ? timeLabel(clock, story.life?.calendar, currentTime(clock, after)) : null;
   const parts = [time, place].filter((part): part is string => Boolean(part));
@@ -68,7 +68,7 @@ export class HistoryNoteCache {
   private scope: string | null = null;
   private notes = new Map<number, CachedNote>();
 
-  read(scope: string, story: NormalizedStory, log: readonly BoundaryLogEntry[], resting: Resting): Map<number, string> {
+  read(scope: string, story: NormalizedStory, log: readonly BoundaryLogEntry[], resting: Resting, placeHidden: (messageId: number) => boolean = () => false): Map<number, string> {
     if (scope !== this.scope) {
       this.scope = scope;
       this.notes = new Map();
@@ -83,7 +83,7 @@ export class HistoryNoteCache {
     }
     for (const group of live) {
       if (this.notes.has(group.messageId)) continue;
-      const text = noteBetween(story, group.first.before.blackboard.values, group.last.after.blackboard.values, resting);
+      const text = noteBetween(story, group.first.before.blackboard.values, group.last.after.blackboard.values, resting, placeHidden(group.messageId));
       if (text) this.notes.set(group.messageId, { boundary: group.last.boundary, at: group.last.at, text });
     }
     return new Map([...this.notes].map(([messageId, note]) => [messageId, note.text]));
@@ -133,6 +133,7 @@ export interface HistoryNoteDeps {
   log: () => readonly BoundaryLogEntry[];
   live: () => readonly unknown[];
   resting: () => Resting;
+  placeHidden?: (messageId: number) => boolean;
 }
 
 export interface EchoReply {
@@ -171,7 +172,7 @@ export const historyNotesPass = (deps: HistoryNoteDeps, cache = new HistoryNoteC
   apply: (rows: NoteRow[], type: string, withheld: boolean): number => {
     const owned = withheld ? null : scopeOf(deps);
     if (!owned) return 0;
-    const notes = cache.read(owned.scope, owned.story, deps.log(), deps.resting());
+    const notes = cache.read(owned.scope, owned.story, deps.log(), deps.resting(), deps.placeHidden);
     return notes.size ? applyHistoryNotes(rows, liveIds(deps.live()), notes, type === "continue") : 0;
   },
 });
@@ -180,7 +181,7 @@ export const historyNoteEchoPass = (deps: HistoryNoteEchoDeps, cache: HistoryNot
   const owned = scopeOf(deps);
   const reply = owned ? deps.read(messageId) : null;
   if (!owned || !reply || reply.isUser || !reply.name) return;
-  cache.read(owned.scope, owned.story, deps.log(), deps.resting());
+  cache.read(owned.scope, owned.story, deps.log(), deps.resting(), deps.placeHidden);
   const stripped = stripEchoedNote(reply.mes, cache.texts(), noteShape(owned.story));
   if (stripped === null || !deps.write(messageId, { mes: stripped, reasoning: reply.reasoning }).ok) return;
   deps.journal(NOTE_ECHO_STRIPPED, `message ${messageId}`);

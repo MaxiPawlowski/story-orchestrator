@@ -56,7 +56,7 @@ export const oneShotDirectionLine = (member: MemberGuidanceLine): string => `Dir
 
 export const composeGuidanceBlock = (
   checkpoint: Checkpoint | null | undefined, policy: AgencyPolicy, withObjective = false, member: MemberGuidanceLine | null = null, stretch: string | null = null,
-  oneShot: MemberGuidanceLine | null = null, length: string | null = null,
+  oneShot: MemberGuidanceLine | null = null, length: string | null = null, background: string | null = null,
 ): string => {
   const guidance = guidanceShared(checkpoint?.guidance).trim();
   const directed = [
@@ -68,7 +68,7 @@ export const composeGuidanceBlock = (
     withObjective && checkpoint?.objective?.trim() ? objectiveLine(checkpoint, policy) : "",
   ].filter(Boolean);
   return [
-    ...(directed.length ? [GUIDANCE_PREAMBLE, ...directed] : []),
+    ...(directed.length ? [GUIDANCE_PREAMBLE, ...(background ? [background] : []), ...directed] : []),
     policy.player_attempts_only ? PLAYER_ATTEMPTS_CLAUSE : "",
     oneShot && asksPlayerDirection(oneShot.text) ? ONE_QUESTION_CLOSE : "",
   ].filter(Boolean).join("\n");

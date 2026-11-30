@@ -28,6 +28,7 @@ import { rollbackRecap } from "./recapPort";
 import { rollbackTensionHistory } from "./tensionState";
 import type { RuntimeExtras } from "./types";
 import { rollbackObservations } from "./observationRecords";
+import { rollbackPlaces } from "./scenePlace";
 
 // The mutation contract spans every store, so the composition lives in one place
 // rather than in the manager's line budget. What is *not* here: the engine's own restore (it owns
@@ -121,6 +122,7 @@ async function rollbackOnce(deps: RollbackDeps, messageId: number, decoded?: Dec
     if (deferred) extras.deferredOpener = deferred; else delete extras.deferredOpener;
     if (!keepsSelfInjection(extras.lastSelfInjectionMessageId, messageId, kind)) extras.lastSelfInjectionMessageId = null;
     extras.extraction.audits = extras.extraction.audits.filter((audit) => audit.window.to < messageId);
+    if (extras.extraction.places) extras.extraction.places = rollbackPlaces(extras.extraction.places, messageId);
     extras.lore = rollbackLoreFired(extras.lore, messageId);
     if (extras.chance) extras.chance = rollbackChanceDraws(extras.chance, messageId);
     if (extras.checks) extras.checks = rollbackChecks(extras.checks, messageId);

@@ -1,6 +1,6 @@
 import { parseStoryOrThrow, type EngineState } from "@engine/index";
 import { createJudgeRuntime, defaultJudgeSettings, dropJudgeCallsAfter, type JudgeAnswer, type JudgeRequest, type JudgeSettings, type SceneReadRecord } from "@judge/index";
-import { reachableFrom, SceneCoordinator, SCENE_JUDGE_READ_REASON } from "./coordinators/sceneCoordinator";
+import { newestWithin, reachableFrom, SceneCoordinator, SCENE_JUDGE_READ_REASON, type SceneCoordinatorDeps } from "./coordinators/sceneCoordinator";
 import { JudgeRuntime } from "./judge";
 import { testOwnership } from "../../test/findings/testOwnership";
 
@@ -34,7 +34,7 @@ const answers = (breakP: number): Record<string, JudgeAnswer> => ({
   "heading:cp3": { type: "noul", noul: 0.75 },
 });
 
-const setup = (uses: Partial<JudgeSettings["uses"]>, breakP = 0.82) => {
+const setup = (uses: Partial<JudgeSettings["uses"]>, breakP = 0.82, extra: Partial<SceneCoordinatorDeps> = {}) => {
   const settings: JudgeSettings = { ...defaultJudgeSettings(), enabled: true,
     uses: { ...Object.fromEntries(Object.keys(defaultJudgeSettings().uses).map((key) => [key, false])) as JudgeSettings["uses"], ...uses } };
   const requests: JudgeRequest[] = [];
@@ -64,6 +64,7 @@ const setup = (uses: Partial<JudgeSettings["uses"]>, breakP = 0.82) => {
     setScene: (record) => { judgeState = { ...judgeState, scene: record }; },
     inject: (text) => { injected.push(text); return { ok: true as const, changed: true }; },
     now: () => Date.parse("2026-09-19T00:00:00.000Z"),
+    ...extra,
   });
   const run = (heuristicFired = false) => scene.run({ boundary: 3, messageId: 9, heuristicFired, scheduleRead: (reason) => scheduled.push(reason) });
   return {
@@ -152,5 +153,36 @@ describe("SceneCoordinator (v2.2 plan 03)", () => {
     const record: SceneReadRecord | null = await scene.run({ boundary: 3, messageId: 9, heuristicFired: false, scheduleRead: () => undefined });
     expect(record?.facts.location).toBe("desert road");
     expect(env.injected).toEqual([]);
+  });
+});
+
+describe("v3.0 74 C-scene: current place beside the reply, a cheaper tracker", () => {
+  const place = () => "Where the scene is now: guild hall; the party has just left desert road.";
+
+  it("injects the code place line even with every judge use off", () => {
+    const env = setup({}, 0.82, { placeLine: place });
+    env.scene.sync();
+    expect(env.injected).toEqual(["[Where the scene is now: guild hall; the party has just left desert road.]"]);
+  });
+
+  it("drops the judged place from the tracker when the code line names it", async () => {
+    const env = setup({ sceneTracker: true }, 0.82, { placeLine: place });
+    await env.run();
+    expect(env.injected.at(-1)).toBe("[Where the scene is now: guild hall; the party has just left desert road.] [Scene: dawn. Present: Arin.]");
+  });
+
+  it("asks only about places near the checkpoint and members in the group", async () => {
+    const env = setup({ sceneTracker: true }, 0.82, { nearPlaces: () => ["guild hall"], presentCast: () => new Set(["arin"]) });
+    await env.run();
+    const questions = env.requests[0].questions;
+    expect(JSON.stringify(questions.location)).toContain("guild hall");
+    expect(JSON.stringify(questions.location)).not.toContain("desert road");
+    expect(Object.keys(questions).filter((id) => id.startsWith("present:"))).toEqual(["present:arin"]);
+  });
+
+  it("keeps only the newest messages within the character budget", () => {
+    const window = [{ speaker: "A", text: "x".repeat(30) }, { speaker: "B", text: "y".repeat(30) }, { speaker: "C", text: "z".repeat(30) }];
+    expect(newestWithin(window, 70).map((line) => line.speaker)).toEqual(["B", "C"]);
+    expect(newestWithin([{ speaker: "A", text: "w".repeat(100) }], 40)[0].text).toHaveLength(40);
   });
 });

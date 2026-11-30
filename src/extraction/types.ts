@@ -142,6 +142,7 @@ export interface ParsedSharedRead {
   epistemic: ParsedEpistemicSignal[];
   ledger: ParsedLedgerSignal[];
   sceneBreak?: SceneBreakSignal;
+  place?: { label: string; evidence: string };
   rejected: Array<{ line: string; reason: string }>;
   promises?: string[];
   witness?: string[];
@@ -160,6 +161,7 @@ export interface SharedReadAudit {
   acceptedDeltas: ParsedDelta[];
   rejected: Array<{ line: string; reason: string }>;
   sceneBreak?: SceneBreakSignal;
+  unlistedPlace?: string;
   judged?: { keys: string[]; model: string | null; confidences: Record<string, number>; fallback?: string; error?: string };
   budget?: ReadBudgetRecord;
   trimmedFrom?: number;

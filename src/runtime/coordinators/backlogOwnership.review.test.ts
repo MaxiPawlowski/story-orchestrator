@@ -18,7 +18,7 @@ jest.mock("@extraction/sharedRead", () => {
     ...actual,
     runSharedRead: (options: { reason: string; window: { from: number; to: number } }) => new Promise((resolve, reject) => {
       const index = reads.length;
-      const sceneBreak = sceneBreakAt.has(index) ? { sceneBreak: { reason: "location" } } : {};
+      const sceneBreak = sceneBreakAt.has(index) ? { sceneBreak: { at: options.window.to, reason: "location" } } : {};
       const read: { reason: string; release: () => void; fail: (error: Error) => void; done?: boolean } = { reason: options.reason, fail: (error) => { read.done = true; reject(error); }, release: () => { read.done = true; resolve({ audit: { reason: options.reason, window: { from: options.window.from, to: options.window.to }, acceptedDeltas: [], ...sceneBreak }, facts: [{ text: `fact ${reads.length}`, importance: 2, evidence: "x" }], memory: [], arcs: [], epistemic: [], ledger: [] }); } };
       reads.push(read);
     }),
@@ -44,6 +44,7 @@ function harness(emitSceneBreak: (audit: unknown, collect?: SceneJob[]) => void 
     get backfill() { return backfill; },
     setBackfill: (next: typeof backfill) => { backfill = next; },
     getFacts: () => [],
+    sceneStart: () => -1,
     getOpenArcs: () => [],
     getEntities: () => [],
     applyEntries: async (entries: Array<{ text: string }>) => { stored.push(...entries.map((entry) => entry.text)); },
@@ -305,7 +306,7 @@ describe("v2.4 plan 03 live finding: a backlog window's scene passes run before 
   it("control: a scene break outside the backlog is still handed to the scheduler", async () => {
     const collected: Array<SceneJob[] | undefined> = [];
     const h = harness((_audit, collect) => { collected.push(collect); });
-    await h.coordinator.applyAudit({ reason: "cadence", window: { from: 0, to: 3 }, acceptedDeltas: [], sceneBreak: { reason: "location" } } as never, []);
+    await h.coordinator.applyAudit({ reason: "cadence", window: { from: 6, to: 11 }, acceptedDeltas: [], sceneBreak: { at: 10, reason: "location" } } as never, []);
     expect(collected).toEqual([undefined]);
   });
 });

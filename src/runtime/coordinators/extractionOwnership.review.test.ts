@@ -88,7 +88,7 @@ function harness() {
     applyLedger: () => { writes.push("applyLedger"); },
     activeEpistemic: () => [],
     ledgerEntityList: () => [],
-    sceneStart: (to: number) => to,
+    sceneStart: (to: number) => Math.min(0, to),
     shortTermSummaryEnd: -1,
     getEntities: () => [], chapters: { host: { memory: () => ({ settings: { summaryGuard: false }, entries: [], ledger: [], arcs: [] }) } }, shortTermEntry: () => null,
     addSceneSummary: async () => { writes.push("addSceneSummary"); return null; },
@@ -126,7 +126,7 @@ function harness() {
   };
 }
 
-const audit = { sceneBreak: true, window: { from: 0, to: 2 } };
+const audit = { sceneBreak: { at: 3, reason: "location" }, window: { from: 0, to: 3 } };
 
 // The call counter is cumulative across tests, so a control that arms on "call 2" without this
 // fires on its neighbour's leftover count — which is a test that passes while testing nothing.

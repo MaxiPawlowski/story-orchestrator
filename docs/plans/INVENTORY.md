@@ -1193,6 +1193,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
 - extension-research-2026-11-27/: RESEARCH — 28 files, triaged by 64 (chami-scene-plugin excluded, SUSPICIOUS)
 
   - 74/A-C feature quality (owner 2026-11-30): audit inner/scene/living from the owner playtest, refine, W-G2 evaluation (per-feature rubric, multi-turn, Sol + Opus raters, agreement): NOT BUILT — opened 2026-11-30, `docs/plans/v3.0/74-feature-quality.md`
+  - 74/C-scene refine scene (code place line, fresh breaks only, steady location + unlisted place, background direction away from the checkpoint's place, time notes from the confirmed place, cheaper tracker): BUILT on branch `v3.0-74-scene`, not merged; W-G2 scene rating owed — 74 §C-scene
 
 ## Not built, not decided
 

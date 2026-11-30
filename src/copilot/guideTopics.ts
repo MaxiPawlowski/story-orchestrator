@@ -300,7 +300,8 @@ export const GUIDE_TOPICS = {
     title: "Scene places and times",
     fields: "scene_read.locations, times, inject",
     text: "The places and times the scene tracker may pick from. It only picks from a list, so name short places (\"guild hall\", \"north road\"), or make a quality keyed "
-      + "location an enum. inject: false keeps the read out of the prompt.",
+      + "location an enum. inject: false keeps the read out of the prompt. Each reply gets a code line naming the confirmed place; location moves on two "
+      + "agreeing reads or a fresh scene break, and a read writes other: <name> when nothing listed fits.",
   },
   "house-rules": {
     title: "House rules",

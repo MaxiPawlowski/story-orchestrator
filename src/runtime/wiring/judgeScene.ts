@@ -5,11 +5,13 @@ import type { JudgeTransport } from "@judge/index";
 import { SceneCoordinator } from "../coordinators/sceneCoordinator";
 import { JudgeRuntime } from "../judge";
 import { judgeDriftSink } from "../judgeDriftHost";
-import { quietVectorsFor } from "../coordinatorHosts";
+import { coordinatorHosts, quietVectorsFor } from "../coordinatorHosts";
 import { VECTOR_YIELD_MAX_MS } from "../vectorYield";
 import { createTypedJudge } from "../typedRead";
 import { getGlobalSettings } from "../settingsStore";
 import { runtimeManager } from "../runtimeManager";
+import { enabledCharacterIds } from "../roster";
+import { nearPlaces, placeNow, scenePlaceLine } from "../scenePlace";
 import type { Disposers, LiveParts, WindowAccess } from "./types";
 
 const llamaLogprob: JudgeTransport = async (request, options) => (await import("@judge/llamaLogprob")).createLlamaLogprobTransport(judgeLlamaComplete)(request, options);
@@ -32,6 +34,8 @@ export const startJudge = (live: LiveParts, { chatLastId }: WindowAccess) => {
   return judgeRuntime;
 };
 
+const values = () => runtimeManager.getEngineState()?.blackboard.values ?? {};
+
 export const startScene = (live: LiveParts, disposers: Disposers, judgeRuntime: JudgeRuntime, { chatLastId, recentWindow }: WindowAccess) => {
   const tracker = INJECTION_REGISTRY.sceneTracker;
   const scene = new SceneCoordinator({
@@ -48,6 +52,13 @@ export const startScene = (live: LiveParts, disposers: Disposers, judgeRuntime: 
     applied: () => readInjectedPromptBlocks().find((block) => block.key === tracker.key)?.value ?? null,
     withheldFields: () => sceneFieldsInConflict(runtimeManager.getCachedSnapshot().memory.conflicts),
     journal: (summary, note) => runtimeManager.noteRecap(summary, note),
+    placeLine: () => scenePlaceLine(runtimeManager.getStory(), runtimeManager.getScenePlaces(), values(), (text) => runtimeManager.memoryActions.restingText(text), chatLastId()),
+    nearPlaces: (reachable) => {
+      const story = runtimeManager.getStory();
+      const state = runtimeManager.getEngineState();
+      return story && state ? nearPlaces(story, state.activeCheckpointId, reachable, placeNow(runtimeManager.getScenePlaces(), values())) : [];
+    },
+    presentCast: () => new Set(enabledCharacterIds(runtimeManager.getStory(), coordinatorHosts.roster)),
   });
   live.scene = scene;
   runtimeManager.attachScene(scene);
