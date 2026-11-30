@@ -90,7 +90,7 @@ describe("v2.8 22 spoiler property: an unreached generated anchor and a held sec
       attempts: 1, autonomy: "auto" as const, at: "t", draft: draft(UNREACHED_NAME, UNREACHED_OBJECTIVE, "bell_heard"),
     }], epochBumps: 0, passes: 2, lastPass: null };
     const player = livingSlice({ story: run.story, state: run.engine.serialize(), living, authorView: false, enabled: true, branching: true, epoch: null });
-    expect(player).toEqual({ canSave: true, author: null });
+    expect(player).toEqual({ canSave: true, author: null, due: true });
     installLivingAuthorView(livingAuthorView);
     const author = livingSlice({ story: run.story, state: run.engine.serialize(), living, authorView: true, enabled: true, branching: true, epoch: null });
     expect(JSON.stringify(author)).toContain(UNREACHED_NAME);

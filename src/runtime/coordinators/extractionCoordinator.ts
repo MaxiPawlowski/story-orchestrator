@@ -215,16 +215,14 @@ export class ExtractionCoordinator {
     // it — the apply queue, the reconciliation log, the judged-read ring — belongs to that chat.
     const run = beginRun(this.deps.ownership, { from: plan.window.from, to: plan.window.to });
     const window = plan.window.messages.map((message) => ({ id: message.index, speaker: message.speaker, text: message.text }));
-    const { buildStallRequest, fitStallRequest, stallVerdict } = await import("@judge/extraction");
-    const fitted = fitStallRequest(plan.leaves, window);
-    const from = fitted?.window[0]?.id ?? plan.window.from;
-    const result = await judge.ask("stall", fitted?.request ?? buildStallRequest(plan.leaves, window), { timeoutMs: STALL_TIMEOUT_MS,
+    const { stallInput, stallVerdict } = await import("@judge/extraction");
+    const { request, from, trimmed } = stallInput(plan.leaves, window, plan.window.from);
+    const result = await judge.ask("stall", request, { timeoutMs: STALL_TIMEOUT_MS,
         summarize: (answers) => Object.fromEntries(plan.leaves.map((leaf,
         index) => [`${leaf.q}${leaf.op}${JSON.stringify(leaf.v)}`,
         (answers?.[`leaf:${index}`] as { noul?: number } | undefined)?.noul ?? "none"])) });
     if (!run.stillOwns()) return false;
     const verdict = stallVerdict(result.answers, plan.leaves);
-    const trimmed = fitted?.dropped ? `; ${fitted.dropped} older message(s) left out to fit the judge` : "";
     const record = { at: new Date().toISOString(), boundary: plan.descriptor.boundary, kind: "stall" as const,
         window: { from, to: plan.window.to },
         answered: result.answers ? plan.leaves.map((leaf) => leaf.q) : [], model: result.model,

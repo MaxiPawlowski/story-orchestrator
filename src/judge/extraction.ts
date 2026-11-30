@@ -263,6 +263,12 @@ export function fitStallRequest(leaves: StallLeaf[], window: TypedWindowMessage[
   return { request: buildStallRequest(leaves, kept), window: kept, dropped: low };
 }
 
+export function stallInput(leaves: StallLeaf[], window: TypedWindowMessage[], from: number): { request: JudgeRequest; from: number; trimmed: string } {
+  const fitted = fitStallRequest(leaves, window);
+  if (!fitted) return { request: buildStallRequest(leaves, window), from, trimmed: "" };
+  return { request: fitted.request, from: fitted.window[0]?.id ?? from, trimmed: fitted.dropped ? `; ${fitted.dropped} older message(s) left out to fit the judge` : "" };
+}
+
 export const stallDirectValue = (leaf: StallLeaf, p: number): PrimitiveValue | null => {
   const value = leafValue(leaf);
   return value !== null && !leaf.world && (leaf.type === "bool" || leaf.type === "enum") && p >= STALL_DIRECT_P ? value : null;

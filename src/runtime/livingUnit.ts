@@ -30,7 +30,6 @@ export interface DirectNextInput {
   leads?: boolean;
   judgeCritic?: DirectorJudge;
   recent?: string[];
-  enabled?: readonly string[];
 }
 
 const MAX_PLANS = 8;
@@ -98,7 +97,7 @@ export async function directNext(input: DirectNextInput): Promise<DirectorOutcom
   return runDirector({
     story: input.story, raw: input.raw, frontierId: input.frontierId, values: input.state.blackboard.values, latched: input.state.blackboard.latched ?? {},
     sealsOn: input.sealsOn, input: directorInput(input), guard: { playerNames: input.inputs.playerNames, restatesSecret: input.inputs.restatesSecret }, critic: true,
-    absent: absentMembers(input.story, input.state.blackboard.values, input.enabled),
+    absent: absentMembers(input.story, input.state.blackboard.values, input.inputs.enabled),
     ...(input.judgeCritic ? { judgeCritic: input.judgeCritic } : {}),
   }, input.model, { role: "authoring", pass: "living", ...(input.signal ? { signal: input.signal } : {}), debugResponse: input.debugResponse, refuseIncomplete: true });
 }
@@ -118,12 +117,13 @@ export interface BranchNextInput {
   signal?: AbortSignal;
   debugResponse: string | null;
   judgeCritic?: DirectorJudge;
-  enabled?: readonly string[];
 }
 
 export async function branchNext(input: BranchNextInput): Promise<BranchOutcome> {
   const { story, state, sourceId, targetId } = input;
-  const director = directorInput({ story, raw: input.raw, frontierId: sourceId, state, sealsOn: true, inputs: input.inputs, model: input.model, debugResponse: input.debugResponse, recent: input.recent });
+  const director = directorInput({
+    story, raw: input.raw, frontierId: sourceId, state, sealsOn: true, inputs: input.inputs, model: input.model, debugResponse: input.debugResponse, recent: input.recent,
+  });
   const target = story.checkpointById[targetId];
   const context = {
     recent: input.recent, why: input.why, ...(input.prepared ? { prepared: true } : {}), exits: exitDescriptions(story, sourceId).map((exit) => exit.text),
@@ -132,7 +132,7 @@ export async function branchNext(input: BranchNextInput): Promise<BranchOutcome>
   return runBranch({
     story, raw: input.raw, frontierId: sourceId, targetId, branchId: input.branchId, context, values: state.blackboard.values, latched: state.blackboard.latched ?? {},
     input: director, guard: { playerNames: input.inputs.playerNames, restatesSecret: input.inputs.restatesSecret }, critic: true,
-    absent: absentMembers(story, state.blackboard.values, input.enabled),
+    absent: absentMembers(story, state.blackboard.values, input.inputs.enabled),
     ...(input.judgeCritic ? { judgeCritic: input.judgeCritic } : {}),
   }, input.model, { role: "authoring", pass: "living", ...(input.signal ? { signal: input.signal } : {}), debugResponse: input.debugResponse, refuseIncomplete: true });
 }
