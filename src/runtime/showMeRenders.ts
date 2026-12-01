@@ -69,6 +69,7 @@ export const SHOW_ME_CONDITIONAL: Readonly<Record<string, Renders>> = {
   "#so-wi-lore-state": ({ authorView }) => authorView,
   "#so-history-notes": ({ authorView }) => authorView,
   "#so-outward-narration": ({ authorView }) => authorView,
+  "#so-member-world-line": ({ authorView }) => authorView,
   "#so-mention-ledger": ({ authorView }) => authorView,
   "#so-strength-retention": ({ authorView }) => authorView,
   "#so-retrieval-query": ({ authorView }) => authorView,
