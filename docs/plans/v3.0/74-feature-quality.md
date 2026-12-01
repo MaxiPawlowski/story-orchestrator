@@ -328,3 +328,14 @@ to 0 own builds (they share the one cached build). Owed: re-profile on a lane (p
   `Drawer/ImageChatPanel` ChatPrefs play (story fake manager had no `getCachedSnapshot`); fixed with a `snap()` helper and the fakes.
 - Local: `node --test scripts/debug/st-payload.test.mts` 22/22 pass; `npx jest src/runtime/canonMemo.review.test.ts` 4/4.
 - Not run: live lane re-profile (no lane or GPU use in this task).
+
+## F. Fresh playtest chat findings (Claude 2026-11-30, counts only)
+
+- Owner (2026-11-30): play ~5 turns on the old chat, keep it as evidence, then a fresh chat. Old chat unstuck after C-inner/C-living/C-scene: 3 checkpoint changes in ~20 messages (possibly fast now).
+- Inner route: inner role moved to its own profile on GPU1 (Claude, backup note in `C:\dev\backups\story-orchestrator\settings\inner-route-2026-11-30.txt`). Fresh chat first turn: 2 beats used, 4 calls ok, 0 timeouts.
+- Turn wall in the fresh chat ~3-4 min (morning, old chat: 15-20 min).
+- Open: 2 checkpoint transitions fired early (scene still at the previous place / the party chose another course); the entry note then contradicted the scene's time and place.
+- Open: the narrator voiced members' actions 4+ times (fix in build, branch `v3.0-74-narr`).
+- Open: duplicate narrator posts at one checkpoint entry (narration then the authored on-enter line).
+- Minor: 2 knowledge slips by a member (facts the member could not know).
+- Prefix cache: replies diverge at the chat history start (ST trims the oldest messages every turn), so every reply re-prefills ~26k tokens (~28 s). Candidate fix: chunked history trimming; needs the owner's OK and a blind W-G2 rating (prompt layout rule). Waiting on the owner.
