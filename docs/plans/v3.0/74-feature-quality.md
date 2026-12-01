@@ -589,6 +589,15 @@ owner chats (read only), counts only.
 ### Tests (synthetic names)
 - `talk/worldSentences.test.ts`, `talk/retoldSentences.test.ts`, `runtime/crossVoicePass.test.ts` (world cut only with the narrator
   in the speaking cast; re-tell cut only within the round), `runtime/coordinators/innerVoiceInjection.review.test.ts` T1-3.
+### Gate record (K, 2026-12-01)
+- `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-74-world --remote-only -- --skip=test:debug,test:plugin`:
+  run 20261201T082619-wp6xeq on dda5333f8, all green in 287.7 s (test 12812 passed, Storybook 1220 passed). First runs RED:
+  20261201T081111-m7it76 (`showMeRenders` had no rule for `#so-member-world-line`; `suiteCoverage` wanted a plan 24 matrix row),
+  20261201T081946-41iv9o (settings reference stale after the authoring route was added). Fixed; docs regenerated.
+- `test:debug` / `test:plugin` skipped (owner rule). Locally: `npx jest src/talk src/runtime/crossVoicePass.test.ts
+  src/runtime/coordinators/innerVoiceInjection.review.test.ts src/runtime/showMeRenders.test.ts`, `node --test
+  scripts/debug/lib/guardrailKpi.test.mts scripts/release/suiteCoverage.test.mjs` green.
+- Real-model live gate NOT run (owner's ST in use; no lane or GPU touched): offline replay above stands in; live journal count owed.
 ### Unresolved questions
 - Keep or drop the narrator dedupe once live counts show the member trim alone covers it?
 - Quoted reports by members ("three more are coming") are left to the prompt line; worth a trim at all?
