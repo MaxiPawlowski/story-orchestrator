@@ -434,13 +434,51 @@ Owner fresh chat `2026-11-30@20h02m55s311ms` (read only: chat file, `chat_metada
      entry text bridge the skip ("hours later, at dusk ...").
   4. The arrival gate's hint/trigger: seeing the walls from a distance does not count.
 - Owed, not built: generated beats whose gate is already true when generated (case 1) should be refused or re-gated by the expansion
-  critic; new INVENTORY row.
+  critic; new INVENTORY row. Built 2026-12-01, see C-entry D2 below.
 ### Gate record (C-entry, 2026-11-30)
 - `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-74-entry --remote-only -- --skip=test:debug,test:plugin`:
   run 20261201T002902-085o67 on a3515e5e1, all green in 274.8 s (Storybook included). `test:debug` / `test:plugin` skipped (owner rule).
 - Locally only `npx jest src/runtime/historyNotes.test.ts src/runtime/scenePlace.test.ts` (green).
 - Real-model live gate NOT run (owner's ST in use; no lane or GPU touched). Live check owed: next entry boundary with a time or place
   change shows its `[Day N, part, place]` note on the first prompt row after the checkpoint note.
+
+## C-entry D2. Generated beat whose gate already holds before the chain is entered (Claude 2026-12-01, branch `v3.0-74-pretrue`, unmerged)
+Owner approved the batch 2026-12-01. Case 1 above, re-read from the same chat's `extras.expansion` and boundary log (read only, counts
+and shapes): the 2-beat chain was generated at about boundary 2 (entry `blackboardVersionSum` 66), when beat 1's gate key was unset, so
+the generation-time code check (`gatesHeldOnEntry`, T1-5/T1-6) passed it (`codeCheck.ok`, no issues). The key came true at boundary 9
+while play was still at the source; the chain was entered at 11 and beat 1 fired at 12 on that old value. The audit's "second beat"
+is the checkpoint `gen_<stub>_2`, entered through beat 1's outcome gate. So the hole is apply time, not generation: nothing re-ran the
+held-on-entry check between generation and entry.
+### Decision
+- C-entry D2 (Claude 2026-12-01): **refuse at apply time, regenerate; no engine re-gate.** Every boundary's revalidation
+  (`ExpansionCoordinator.revalidateInserted`, before and after the engine commit) runs the generation-time check again on every
+  chain not yet entered (none of its `gen_` ids in `visitedPath`), from the current blackboard plus the entry gate's pins
+  (`heldOnArrival` in `generation/revalidate.ts`, same `gatesHeldOnEntry` walk over every route). A chain with a held beat goes
+  `stale` with `staledAt.held` and the issue text; the merge drops it, so the stub is back as written. On arrival at its source a chain
+  staled as held is generated again (`queue` retryable, `HELD_ATTEMPTS` 3 counting the first), from the current state, whose
+  prompt line "Already true when the chain starts" now names the value and whose critic refuses a repeat. A chain already entered
+  is never staled this way (its own play makes its gates true); rollback restores it through `restoreStaledAfter` and replay
+  stales it again (rollback == replay).
+  Why not re-gate in the engine ("needs a fresh write after entry"): the engine keeps no per-key version at checkpoint entry (new
+  persisted state + rollback detector), a reread that writes the same value would count as fresh or not by accident, and a beat
+  whose value nothing writes again would stall a non-living chain for good (only living chains have the 2-turn pace exit).
+  Refusing reuses the critic's own rule, adds one optional field and no engine state.
+- Residual (not covered): one read that writes the entry gate and a beat gate in the same boundary still enters the chain; the
+  revalidation before that commit cannot see the queued write, and the active chain is never staled (freezes commits). What
+  remains there is the T2-1 hold (a generated beat waits for a player turn). Also: while the new bridge is being written, a
+  player who opens the way in walks into the bare stub, as with a chain still generating the first time.
+### Change
+- `src/generation/revalidate.ts`: `heldOnArrival(story, entry, blackboard)`; entry-gate lookup shared with `revalidateExpansion`.
+- `src/generation/types.ts`: `staledAt.held?: true`.
+- `src/runtime/coordinators/expansionCoordinator.ts`: held check for unentered chains in `revalidateInserted`; `HELD_ATTEMPTS`;
+  `queue` retries a held-staled chain.
+- Guide (checkpoints topic, If wrong): one sentence on a bridge set aside and written again; `npm run docs:guide`.
+- Tests: `src/runtime/coordinators/expansionHeldOnArrival.test.ts` (engine control reproducing the case: entered, beat passes one
+  boundary later; held named for beat 1 and for beat 2 via the entry pins; controls: not held, encounter pool, gates not holding
+  stays inserted and is entered, a played chain is not staled; held-staled re-queued, drift-staled and capped not; rollback
+  restores and revalidation stales again). Planted check: with the coordinator change reverted, 3 of its 9 tests fail.
+  `src/runtime/t61Rollback.review.test.ts` fixture: its two beats shared one gate (`rested`), which the critic has refused since
+  T1-5/T1-6 and the apply-time check now staled at the first boundary; beat 2 now gates on its own key (`packed`).
 
 ## H. Chunked history trimming (branch `v3.0-74-chunk`, Claude 2026-12-01, unmerged)
 Owner 2026-12-01: "Podes hacer el recorte de historial por bloques". Problem (owner playtest 2026-11-29, payloads private): replies

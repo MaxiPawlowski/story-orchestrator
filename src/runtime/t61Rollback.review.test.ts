@@ -28,6 +28,7 @@ const RAW: Story = {
     { key: "camp", type: "bool", source: "extractor", rubric: "Camped?" },
     { key: "arrived", type: "bool", source: "extractor", rubric: "Arrived?" },
     { key: "rested", type: "bool", source: "extractor", rubric: "Rested?" },
+    { key: "packed", type: "bool", source: "extractor", rubric: "Packed?" },
     { key: "location", type: "string", source: "extractor", rubric: "Where?" },
   ],
   checkpoints: [
@@ -42,11 +43,11 @@ const RAW: Story = {
   roster: [],
 } as unknown as Story;
 
-const beat = (id: string, deltas: Array<{ q: string; v: string }> = []) => ({ id, title: `Beat ${id}`, objective: "Keep going.", guidance: "Go.", tension_target: "medium", outcomes: [{ id: `${id}:0`, label: "rest", gate: { q: "rested", op: "==", v: true }, deltas }] });
+const beat = (id: string, deltas: Array<{ q: string; v: string }> = [], q = "rested") => ({ id, title: `Beat ${id}`, objective: "Keep going.", guidance: "Go.", tension_target: "medium", outcomes: [{ id: `${id}:0`, label: "rest", gate: { q, op: "==", v: true }, deltas }] });
 
 const entry = (): ExpansionCacheEntry => ({
   key: "road->on-road->walls", status: "inserted", contract: 2, sourceCheckpointId: "road", stubId: "on-road", targetAnchorId: "walls",
-  basis: { location: "road" }, blackboardVersionSum: 0, beats: [beat("0"), beat("1", [{ q: "location", v: "walls" }])], needsReview: false, verdicts: [], codeCheck: null,
+  basis: { location: "road" }, blackboardVersionSum: 0, beats: [beat("0"), beat("1", [{ q: "location", v: "walls" }], "packed")], needsReview: false, verdicts: [], codeCheck: null,
   insertedCheckpointIds: ["gen_on-road_1", "gen_on-road_2"], lastError: null, attempts: 1, origin: "active", updatedAt: "",
 }) as unknown as ExpansionCacheEntry;
 
