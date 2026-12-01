@@ -775,3 +775,13 @@ owner chats (read only), counts only.
 - Real-model live gate NOT run (owner's ST in use; no lane or GPU touched): offline replay above stands in; live journal count owed.
 - Keep or drop the narrator dedupe once live counts show the member trim alone covers it?
 - Quoted reports by members ("three more are coming") are left to the prompt line; worth a trim at all?
+
+### F live notes, fresh chat #69-#416 (Claude 2026-12-01, counts only)
+
+- C-narrator trim installed at #80: narrator voicing members seen 0 times in ~110 later narrator replies; one narrator re-tell of a member's action (subject was the object, #250) -> K.
+- C-entry history-note fix verified live: the night note reached prompts after install (0 before).
+- Early transition at #114: 2 reads set place-bound fight qualities from one fight elsewhere; fixed in the campaign audit (I). After the audit + hot-swap update (#297, compatible) no early transition seen through #416.
+- Members inventing world events: 3 cases before K; K installed at #307, 0 trims logged by #416 (no case arose).
+- Repetition: one member's stock opener on most turns (J measured 17%); another repeated a phrase/question 2x; J note installed off.
+- Minor: 2 out-of-world oaths by one member, 1 member position slip, 1 stray token at a reply end, 1 odd name splice ("child-X or Y").
+- Chunk W-G2 run 1 INCOMPLETE (H): GPU1 lane server shares one 32k KV across 2 slots (`--kv-unified`); rerun needs per-slot context.
