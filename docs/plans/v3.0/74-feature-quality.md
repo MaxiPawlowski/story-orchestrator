@@ -525,3 +525,30 @@ the depth injections (a few thousand tokens). Measure with `storyOrchestratorPre
   (17 pass), `npx tsc -p scripts/debug/tsconfig.json --noEmit` clean.
 - Real-model live gate NOT run (owner's ST in use; no lane or GPU touched): owed with the W-G2 run above. The offline replay is the
   only prefix-stability evidence so far.
+
+## I. Campaign gate audit (counts only) (owner approved 2026-12-01, Claude executed)
+Input: the C-entry audit (owner fresh chat `2026-11-30@20h02m55s311ms`, read only) and its four proposed campaign changes. Every
+checkpoint of the 9 campaign stories (Saga 157 authored) was read for the same classes. Counts and classes only; the campaign is private.
+### Fixed (campaign `58e7bee`, unpushed like the rest of its master)
+- Reads a distant view or an unrelated fight could satisfy: 5 rubrics tightened (an arrival needs the party at the place, not
+  seeing it from a rise, the road or a camp; a wall fight excludes one met in a street or house elsewhere), 1 arrival read moved
+  from sighting a place to reaching its gates (its entry copy already put the party inside), 4 transition hints aligned.
+- Entry `effects.time` double-counting a journey the chat plays up to the arrival: 3 (1 `advance` dropped, 2 turned into a `to` part
+  the entry copy names). Return trips summarised as "days later" keep or gain an `advance` (the copy states the skip).
+- Entry copy (note, on-enter line, scene entry) stating a time of day or place nothing establishes: 6 neutralised (3 entry texts,
+  3 scene entries), 10 bridged in text ("back in ...", "by nightfall ...", "the day after ..."; 8 entry texts, 2 scene entries),
+  and 30 checkpoints given the `to`/`advance` effect their copy states (11 of them Saga-only: that act keeps no clock), plus 3 act
+  openings Saga-only (`SAGA_TIME`; a story's start checkpoint may not carry `effects.time`). Saga time effects 15 -> 47.
+- Not changed: copy whose time follows directly from the previous checkpoint's effect, deadlines ("before sundown"), and one
+  entry whose read also allows a different approach than its copy shows (flagged, left to the owner).
+- Campaign gates: `sh scripts/check_all.sh --no-cache` ALL GREEN (harness 94/94; 3 lab copies and 1 swipe marker regenerated).
+### Decision
+- I D1 (owner 2026-12-01 "Ataca la próxima tanda ahora"; Claude executed): C-entry proposals 1-4 applied campaign-wide, fix in the
+  story, no engine heuristic (C-entry D1 stands).
+### Rollout
+- Pin bump: `135f3036d` (`scripts/debug/adolion-fresh.pin.json`, `test/sessions/charters.json`, `docs/plans/v2.6/14-cards.md`).
+- Owner ST: `install_st.py` run for the 2 changed checkpoint books only (backups in
+  `C:\dev\backups\story-orchestrator\adolion-install-2026-12-01-gate-audit\`); the other books were left alone because the owner's
+  Chronicle differs from the build (live curator writes) and a full run would overwrite it. Owed, page-side (not done, playtest live):
+  lorebook cache evict and the 9 stories' library re-import; a running chat keeps its pinned copy until "Update to the latest".
+- No engine gates (docs + pin). No lane, GPU or browser touched.

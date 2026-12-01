@@ -1200,6 +1200,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 74/E page cost (memoized held secrets, resting lines/view and canon prose; image runtime and st-payload hook read the cached snapshot): BUILT on branch `v3.0-74-snap`, not merged; gate Vast 20261130T223807-3z5jn8 green; lane re-profile owed — 74 §E
   - 74/C-narrator narrator acts for self-voiced members (narrator-only sentence trim in the cross-voice pass, placement and object mentions kept): BUILT on branch `v3.0-74-narr`, not merged; before/after rating and live check owed — 74 §C-narrator
   - 74/H chunked history trimming (`talk.chunkTrim`: oldest rows leave the reply prompt a chunk at a time on a fixed grid, capacity learned per member from where ST cut, read-covered rows only): BUILT-OFF on branch `v3.0-74-chunk`, not merged; W-G2 `chunk` arm + live prefix check owed — 74 §H
+  - 74/I campaign gate audit (reads a distant view or fight elsewhere satisfied, travel double-count, entry copy time/place): BUILT — campaign 58e7bee, pin 135f3036d; owner library re-import + lorebook cache evict owed (page) — 74 §I
 
 ## Not built, not decided
 
