@@ -30,8 +30,8 @@ export const MECHANICS_FEATURES: readonly Feature[] = [
       + "Right after the reply arrives, before the story reads it, the reply is cut at the first such line. A reply that opens with such a line loses only that line "
       + "and the spoken lines right under it, and keeps the narration after it. A paragraph that gives quoted words to a cast member who is in the group "
       + "and speaks on their own turn (\"Go,\" Name said; Name's voice calls, \"Run!\") is removed as well; in the narrator's reply also a quote that follows that member's own line "
-      + "(Name shrugs. \"Fine,\" he says), together with that lead-in line. The narrator's reply also loses each sentence where that member acts on their own "
-      + "(Name nods and steps onto the road), so their own turn is not pre-empted; a sentence that only places them stays. "
+      + "(Name shrugs. \"Fine,\" he says), together with that lead-in line. It also loses each sentence where that member acts "
+      + "(Name nods), so their turn is not pre-empted; one that only places them stays. "
       + "Your own words echoed back are kept. A reply that would be left nearly empty "
       + "is kept as written and noted in the story log. A reply that opens with the speaker's own name right before its first action (Name *walks in*) "
       + "has the name moved inside the action (*Name walks in*), so it does not show as a stray word. Thinking is never changed. No model call.",
