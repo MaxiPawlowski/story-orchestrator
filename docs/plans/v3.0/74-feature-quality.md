@@ -571,6 +571,38 @@ the depth injections (a few thousand tokens). Measure with `storyOrchestratorPre
   (17 pass), `npx tsc -p scripts/debug/tsconfig.json --noEmit` clean.
 - Real-model live gate NOT run (owner's ST in use; no lane or GPU touched): owed with the W-G2 run above. The offline replay is the
   only prefix-stability evidence so far.
+### W-G2 chunk run 1 (Claude 2026-12-01, 05:55-11:15 UTC): INCOMPLETE, no verdict
+- Lane 35 seeded `--fresh` from the owner's data (owner playtest chat, 494 rows, group 1792043986971), every reply/side
+  profile and ST's llama.cpp URL moved from 18890/18888/18080 to pod 7 (`127.0.0.1:18087`, GPU1 lane server), ComfyUI URL to the closed
+  port, images/sprites off, `talk.chunkTrim` true; bundle frozen `0eee15a6` (staged master with `talk.chunkTrim`), judge lanes 2.
+  Owner ST and lane 0 untouched; the lane copy's chat was put back to 494 rows at the end (`so-ablate restore`).
+- Commands: `so-ablate.mts plan --features chunk --points 24 --seeds 1,2 --lead 0 --group 1792043986971` (96 runs), `run
+  --tokenize-url http://127.0.0.1:18087` through `st-lanes.mts run 35`, `kpi`, `pack2 --planted 6`, `rate2 --raters sol,opus
+  --concurrency 4` (opencode `openai/gpt-6.2-sol`, `anthropic/claude-opus-5-5`), `score2`. Out dir `<so-lanes>/35/debug/ablate/w-g2-chunk`
+  (private); evidence archived `so-evidence.mts archive --label w-g2-chunk --lanes 35 --allow-incomplete` (pod 7 not released: shared,
+  in use by the owner's playtest).
+- Deviations (Claude, during the run):
+  - Lead 0, not 2: a lead-2 run took ~6.5 min (96 runs ~10 h, past the credit deadline); lead 0 ~2.6 min. Chunk is perReply true, so
+    lead 0 is a valid request-time window, but multi-reply consistency was not rated.
+  - Reply budget 16,384, not the owner's 32,768: the GPU1 lane server runs `--ctx-size 32768 --parallel 2 --kv-unified`, so both slots
+    share one 32,768 KV; a reply near 30k plus a concurrent side pass (ours or the owner's inner voice) ran out of context. At 32,768
+    and 30,720 the reply came back "..." ("Context size has been exceeded"); 26,624 still failed. Three aborted starts kept apart
+    (`w-g2-chunk-abort1-ctx`, `-abort2-ctx`, `-abort3-kv`). At 16,384 the chat is still far past the budget (343 rows left the prompt).
+- Result (counts only): 96 runs, 83 ok, 13 runs failed (reply missing or wrong speaker); degenerate replies ("...", empty or < 20
+  chars) on 26 on-arm and 28 off-arm runs. Page log: "Context size has been exceeded" and llama-server "speculative batch index ... is
+  not inside" (MTP) errors. Of 48 cells only 12 had a usable reply on both arms; 18 both degenerate, 8 on-only, 10 off-only.
+- score2: N 37 eligible pairs (13 byte-identical, mostly both degenerate), wins 9, losses 12, same 13, unclear 3, sign p 0.33; pair
+  kappa 0.877 (agreement 0.919); calibration Sol 6/6 and Opus 6/6 planted "same"; items earlier 8/12/13/4, consistency 3/4/21/9, flow
+  8/11/13/5 (win/loss/same/unclear). Decision per rule v2: INSUFFICIENT (N 37 < 48). Not a verdict either way: most decisive pairs had
+  one side failed by the server, so the raters mostly rated server failures, not the trim.
+- kpi (paired median on - off, 37 cells): reply -1.5 s, settle +1.5 s, loud prompt tokens +2, side tokens +2428, model calls +1; final
+  prompt differed in 34/37. At this budget the trimmed prompt is about as long as ST's own cut, at a different place.
+- Live prefix drift (in page `storyOrchestratorPrefixDrift.summary()`, same member, 7 player lines per arm on the lane chat, owed
+  check, INDICATIVE only): on arm 2 reply pairs (1 above the boundary, the first after the switch; last `ok`), chunk floor fixed at 343
+  rows across the turns; 4 of 7 replies degenerate (server), so few prompts were recorded. Off arm 6 reply pairs, 4 above the
+  boundary, last `above-boundary`. Side keys `no-boundary` on both. Not the 10-turn gate (swipe/delete floor check not run).
+- Owed (unchanged): the W-G2 chunk rating needs a model server with its own context per slot (no `--kv-unified` sharing with other
+  traffic, or a single-slot server) and the owner's 32,768 budget, ideally lead 2; then the 10-turn prefix gate. Default stays off.
 
 ## I. Campaign gate audit (counts only) (owner approved 2026-12-01, Claude executed)
 Input: the C-entry audit (owner fresh chat `2026-11-30@20h02m55s311ms`, read only) and its four proposed campaign changes. Every
