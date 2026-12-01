@@ -328,3 +328,60 @@ to 0 own builds (they share the one cached build). Owed: re-profile on a lane (p
   `Drawer/ImageChatPanel` ChatPrefs play (story fake manager had no `getCachedSnapshot`); fixed with a `snap()` helper and the fakes.
 - Local: `node --test scripts/debug/st-payload.test.mts` 22/22 pass; `npx jest src/runtime/canonMemo.review.test.ts` 4/4.
 - Not run: live lane re-profile (no lane or GPU use in this task).
+
+## C-narrator. Narrator acts for self-voiced members (Claude 2026-11-30, branch `v3.0-74-narr`, unmerged)
+
+Owner playtest 2026-11-30 (fresh chat): the narrator (`view: omniscient`) narrates gestures and actions of members who play their
+own turns, often in the round right before that member's reply. Counts only; evidence private (owner chats, read only; payloads in
+`test/sessions/evidence/owner-playtest-2026-11-29`).
+
+### Audit
+- What the narrator is told about members (its request, depth 0 last system line, plan 71 C6 v2): "<A and B> are played separately and
+  answer on their own turns right after you, so leave their words, gestures and decisions to them; at most say where they are." Present
+  in 8 of 8 narrator requests of the fresh chat, listing every enabled member.
+- What pulls the other way: the checkpoint's author direction (campaign text, depth 4 guidance) names what the companions do on this
+  stretch ("let A and B take initiative: A checks tracks ..."); the pacing line asks for "one concrete development: someone acts";
+  the player's line addresses a member by name. The narrator follows these and acts the member out.
+- Who drafted the narrator (fresh chat, first 54 messages, 8 narrator replies): talk `rules` lead-first 6, `sceneBreak` NPC reply 1,
+  chain continuation without a talk row 1. In 1 of 8 the narrated member replied right after (pre-empted); in 1 the narrated member had
+  been addressed by the player and never got a turn that round (the scene-break NPC reply took it; talk-chain finding, not changed here).
+- Counts, narrator replies with at least one narration sentence whose subject is a self-voiced, group-enabled member:
+  - fresh chat `2026-11-30@20h02m55s311ms`: 7 of 8 (4 of them companions, the owner's 4; 3 enabled guild members). 1 of the 7 voices the
+    member with quotes as well, so the reply is the member's (left to the said trim, which keeps it whole).
+  - long chat `2026-11-29@00h56m28s133ms`: 11 of 126 (most on lines mixed with that member's quotes, which the C6 v2 said trim already takes).
+- Prompt rule vs repair: the rule asked for is already in the request, phrased positively and at depth 0 (C6 v2 arm A: quotes 1/20,
+  any voicing 5/10, the rest presence and actions). A stronger prompt line would be another layout/content change needing a rating; a
+  talk-order change (narrator after members) loses the lead's scene-setting on action lines and does not cover the scene-break reply.
+  Chosen: the smallest deterministic change, a narrator-only sentence trim in the existing cross-voice pass.
+
+### Change
+- `talk/actedSentences.ts` `trimActedSentences`: in a narrator reply, on narration lines (no quote marks, plain or wrapped in one `*...*`),
+  drop each sentence whose subject is a self-voiced, group-enabled member: the sentence opens with the member's name (or `Name and Name`),
+  with a possessive body/expression word (`Name's head tilts`), or after a short setting phrase (`Behind the counter, Name ...`); a
+  He/She/They/His/Her/Their sentence right after a dropped one goes with it. Kept: a member as object or possession (`... trots up to Name`,
+  `Rain soaks Name's cloak`, `Name's map shows ...`), inside a clause (`When Name laughs, ...`), a sentence that only places them
+  (`Name stands by the door.`, no comma, position verb: the direction allows "at most say where they are"), the player, strangers,
+  the speaker, lines with quotes, and every member who still holds quoted words in the reply (no dangling "he says"). A line left
+  empty is removed; a reply left under 40 visible characters is kept whole.
+- `runtime/crossVoicePass.ts`: runs after the header and said cuts, narrator (`view: omniscient`) only, same `speakingParties`; one
+  write, journal `CROSS_VOICE_ACTED_TRIMMED`; same switch `talk.crossVoiceTrim` (feature freeze: no new setting). `so-kpi` counts it in
+  `crossVoiceTrims`. Copy (`settingsCopy.ts`, `mechanicsFeatures.ts`), `npm run docs:settings`.
+- Prompt content and layout unchanged: no injected block moved or reworded, so no new W-G2 prompt row; the cut changes the shown reply,
+  so it belongs in the cross-voice-trim before/after rating (section D row: exact pairs, N 40 changed replies).
+- Decision C-narrator D1 (Claude 2026-11-30): a member-led gesture with no quote ("Name leans on the rail.") is now cut in a narrator
+  reply (plan 71 C6 v2 kept it); a placement-only sentence stays.
+
+### Offline replay on the owner's replies (counts; texts read by Claude, not shown here)
+- Fresh chat: 6 of 8 narrator replies trimmed, 15 sentences, 0 kept whole for length; read on every trimmed reply: no dangling pronoun,
+  no cut world sentence, asterisks balanced. Missed on purpose (conservative): a possessive with a non-body word, a setting phrase not in
+  the list; the 7th reply is the member's own voiced turn.
+- Long chat: 2 of 126 trimmed (1 sentence each), both read coherent.
+
+### Tests (synthetic English names)
+- `talk/actedSentences.test.ts` (cut and kept shapes above, object/possession/clause/placement controls, pronoun after a kept sentence,
+  player/stranger/speaker, quote lines, member holding words, too short, CRLF).
+- `runtime/crossVoicePass.test.ts`: narrator act cut + placement kept; member reply and muted member untouched; said + acted in one write.
+
+### Owed
+- Before/after rating of trimmed narrator replies (section D cross-voice row). Live check on the next owner playtest (journal line count).
+- Talk finding, not built: an addressed member lost its turn after a scene-break NPC reply took the round (1 in the fresh chat).

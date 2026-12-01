@@ -1,5 +1,5 @@
 import { parseStoryOrThrow } from "@engine/index";
-import { CROSS_VOICE_KEPT, CROSS_VOICE_LEAD_TRIMMED, CROSS_VOICE_SAID_TRIMMED, CROSS_VOICE_TRIMMED, crossVoicePass, voiceParties, type CrossVoiceDeps, type CrossVoiceReply } from "./crossVoicePass";
+import { CROSS_VOICE_ACTED_TRIMMED, CROSS_VOICE_KEPT, CROSS_VOICE_LEAD_TRIMMED, CROSS_VOICE_SAID_TRIMMED, CROSS_VOICE_TRIMMED, crossVoicePass, voiceParties, type CrossVoiceDeps, type CrossVoiceReply } from "./crossVoicePass";
 import { REPLY_REPAIR_ORDER } from "./replyRepairs";
 
 const story = parseStoryOrThrow({
@@ -131,11 +131,33 @@ describe("cross-voice said lines, measured shapes (plan 71 C6 v2)", () => {
     expect(ids).toEqual([42]);
   });
 
-  it("keeps a member's action that leads into nothing it said", () => {
-    const mes = `${narration}\nBram leans on the rail.\n${after}`;
-    const { pass, writes } = harness({ mes, reasoning: "", isUser: false, name: "Dock Narrator" }, { story: () => narrated, selfVoiced: () => ["bram"] });
+  it("removes a self-voiced member's narrated act from a narrator reply, keeps a member only placed in the scene (plan 74 C-narrator)", () => {
+    const mes = `${narration}\nBram leans on the rail and looks down at the water.\n${after}`;
+    const { pass, writes, journal } = harness({ mes, reasoning: "Plan.", isUser: false, name: "Dock Narrator" }, { story: () => narrated, selfVoiced: () => ["bram"] });
     pass(3);
-    expect(writes).toEqual([]);
+    expect(writes).toEqual([{ messageId: 3, mes: `${narration}\n${after}`, reasoning: "Plan." }]);
+    expect(journal.map(([summary]) => summary)).toEqual([CROSS_VOICE_ACTED_TRIMMED]);
+    const placed = harness({ mes: `${narration}\nBram stands at the rail.\n${after}`, reasoning: "", isUser: false, name: "Dock Narrator" }, { story: () => narrated, selfVoiced: () => ["bram"] });
+    placed.pass(4);
+    expect(placed.writes).toEqual([]);
+  });
+
+  it("never removes a narrated act from a member's own reply, or for a member not in the group's speaking cast", () => {
+    const mes = `${narration}\nBram leans on the rail and looks down at the water.\n${after}`;
+    const member = harness({ mes, reasoning: "", isUser: false, name: "Mara" }, { story: () => narrated, selfVoiced: () => ["bram"] });
+    member.pass(5);
+    expect(member.writes).toEqual([]);
+    const muted = harness({ mes, reasoning: "", isUser: false, name: "Dock Narrator" }, { story: () => narrated, selfVoiced: () => [] });
+    muted.pass(6);
+    expect(muted.writes).toEqual([]);
+  });
+
+  it("applies a said cut and an acted cut in one write and journals both", () => {
+    const mes = `${narration}\n*Bram's head turns toward the bells.*\nMara sets down her lantern.\n"We go now," she says.\n${after}`;
+    const { pass, writes, journal } = harness({ mes, reasoning: "", isUser: false, name: "Dock Narrator" }, { story: () => narrated, selfVoiced: () => ["bram", "mara"] });
+    pass(7);
+    expect(writes).toEqual([{ messageId: 7, mes: `${narration}\n${after}`, reasoning: "" }]);
+    expect(journal.map(([summary]) => summary)).toEqual([CROSS_VOICE_SAID_TRIMMED, CROSS_VOICE_ACTED_TRIMMED]);
   });
 
   it("uses the pronoun and lead shapes only in a narrator's reply", () => {

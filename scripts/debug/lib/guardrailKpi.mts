@@ -8,6 +8,7 @@ export const GUARDRAILS = {
   crossVoiceTrimmed: "A reply went on to write another character's lines; it was cut where they began",
   crossVoiceLeadTrimmed: "A reply opened with another character's lines; only that part was removed",
   crossVoiceSaidTrimmed: 'A reply wrote lines for a character who speaks on their own turn; those lines were removed',
+  crossVoiceActedTrimmed: 'A narrator reply acted for a character who plays their own turn; those sentences were removed',
   crossVoiceKept: "A reply was written under another character's name; it was kept as written",
   ownName: "A reply began with its speaker's name outside the action; the name was moved inside it",
   thoughtLeak: "A reply's thinking ran past its budget; the leaked planning was moved back into the thought",
@@ -25,7 +26,7 @@ export const GUARDRAILS = {
 
 export const GUARDRAIL_SOURCES: Record<keyof typeof GUARDRAILS, string> = {
   crossVoiceTrimmed: 'src/runtime/crossVoicePass.ts', crossVoiceLeadTrimmed: 'src/runtime/crossVoicePass.ts', crossVoiceSaidTrimmed: 'src/runtime/crossVoicePass.ts',
-  crossVoiceKept: 'src/runtime/crossVoicePass.ts', ownName: 'src/runtime/ownNamePass.ts', thoughtLeak: 'src/runtime/replyEffortHost.ts',
+  crossVoiceActedTrimmed: 'src/runtime/crossVoicePass.ts', crossVoiceKept: 'src/runtime/crossVoicePass.ts', ownName: 'src/runtime/ownNamePass.ts', thoughtLeak: 'src/runtime/replyEffortHost.ts',
   emptyAsked: 'src/runtime/emptyReply.ts', emptyLeft: 'src/runtime/emptyReply.ts', emptyNotAsked: 'src/runtime/emptyReply.ts', emptyPromoted: 'src/runtime/emptyReply.ts',
   refused: 'src/runtime/failedReply.ts', failedRemoved: 'src/runtime/failedReply.ts', failedKept: 'src/runtime/failedReply.ts',
   noteEcho: 'src/runtime/historyNotes.ts', questionsTrimmed: 'src/runtime/keepLastQuestionPass.ts', strayScript: 'src/runtime/strayScriptPass.ts',
@@ -38,7 +39,7 @@ export const KPI_RATES = ['crossVoiceTrims', 'crossVoiceKept', 'ownName', 'thoug
 export type KpiRate = (typeof KPI_RATES)[number];
 
 const ROLLUP: Record<KpiRate, GuardrailId[]> = {
-  crossVoiceTrims: ['crossVoiceTrimmed', 'crossVoiceLeadTrimmed', 'crossVoiceSaidTrimmed'],
+  crossVoiceTrims: ['crossVoiceTrimmed', 'crossVoiceLeadTrimmed', 'crossVoiceSaidTrimmed', 'crossVoiceActedTrimmed'],
   crossVoiceKept: ['crossVoiceKept'],
   ownName: ['ownName'],
   thoughtLeak: ['thoughtLeak'],
