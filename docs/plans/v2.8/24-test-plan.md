@@ -487,6 +487,7 @@ real-model carrier, or why none is needed.
 | history-notes | D + RP (off until rated) | historyNotes.test (40/40 cuts, frozen notes, rollback, 200 floor, echo strip) | so-prompt-arms notes, Sol blind 25 pairs (owed, GPU) |
 | outward-narration | D + RP (off until rated) | outwardNarration.test (clause pinned, inner voice untouched) | so-prompt-arms outward, Sol blind 25 pairs (owed, GPU) |
 | swipe-contrast | D + RP (off until rated) | swipeContrast.test (loud swipe only, six clears, newest only, clip) | so-prompt-arms swipe, Sol blind 25 pairs (owed, GPU) |
+| chunk-trim | D + RP (off until rated) | historyChunks.test, historyChunkTrim.test (grid prefix-stable, rollback = replay, read ceiling, per member, stored chat untouched) | W-G2 `chunk` arm, Sol + Opus, N >= 48 (owed, GPU; v3.0 74 §H) |
 | mention-ledger | D + RP | used.test, usedDetector.measure (hold invariant 100%), mentionLedger.review, rollbackMentions | MW1-B2 (GPU, owed) |
 | strength-retention | D + RP | strength.test, rollbackReplay.property (use + cap ops), memory probes b-before/b-after | MW1-B3 (GPU, owed) |
 | recap-outside-window | D + RP | inWindow.test (span start through the short-term chain, pinned and decided kept, margin), promptWindow.test (oldest kept message from a real prompt shape), so-context-savings recap | M43-C1 (GPU, owed) |

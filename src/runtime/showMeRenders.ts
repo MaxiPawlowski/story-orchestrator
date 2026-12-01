@@ -88,6 +88,7 @@ export const SHOW_ME_CONDITIONAL: Readonly<Record<string, Renders>> = {
   "#so-authoring-living-leads": ({ authorView }) => authorView,
   "#so-authoring-living-candidates": ({ authorView }) => authorView,
   "#so-swipe-contrast": ({ authorView }) => authorView,
+  "#so-chunk-trim": ({ authorView }) => authorView,
   "#so-gpu-broker": ({ host }) => host.gpuBroker === true,
   "#so-judge-local-systemone-local": ({ settings }) => judgeProvidersInUse(settings.judge, wardenJudged(settings.stagecraft)).includes("systemone-local"),
   "#so-getting-started": gettingStartedRenders,
