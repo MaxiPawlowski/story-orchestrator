@@ -1,5 +1,5 @@
 import { parseStoryOrThrow } from "@engine/index";
-import { CROSS_VOICE_ACTED_TRIMMED, CROSS_VOICE_KEPT, CROSS_VOICE_LEAD_TRIMMED, CROSS_VOICE_SAID_TRIMMED, CROSS_VOICE_TRIMMED, crossVoicePass, voiceParties, type CrossVoiceDeps, type CrossVoiceReply } from "./crossVoicePass";
+import { CROSS_VOICE_ACTED_TRIMMED, CROSS_VOICE_KEPT, CROSS_VOICE_LEAD_TRIMMED, CROSS_VOICE_RETOLD_TRIMMED, CROSS_VOICE_SAID_TRIMMED, CROSS_VOICE_TRIMMED, CROSS_VOICE_WORLD_TRIMMED, crossVoicePass, voiceParties, type CrossVoiceDeps, type CrossVoiceReply } from "./crossVoicePass";
 import { REPLY_REPAIR_ORDER } from "./replyRepairs";
 
 const story = parseStoryOrThrow({
@@ -158,6 +158,39 @@ describe("cross-voice said lines, measured shapes (plan 71 C6 v2)", () => {
     pass(7);
     expect(writes).toEqual([{ messageId: 7, mes: `${narration}\n${after}`, reasoning: "" }]);
     expect(journal.map(([summary]) => summary)).toEqual([CROSS_VOICE_SAID_TRIMMED, CROSS_VOICE_ACTED_TRIMMED]);
+  });
+
+  it("removes a member's world outcome only while the narrator is in the group's speaking cast (plan 74 K)", () => {
+    const own = "*Mara draws the bowstring back to her cheek and lets the arrow fly across the square.*";
+    const mes = `${own}
+*The arrow strikes the raider's shoulder and the raider collapses against the well.*`;
+    const voiced = harness({ mes, reasoning: "", isUser: false, name: "Mara" }, { story: () => narrated, selfVoiced: () => ["narrator", "mara", "bram"] });
+    voiced.pass(8);
+    expect(voiced.writes).toEqual([{ messageId: 8, mes: own, reasoning: "" }]);
+    expect(voiced.journal.map(([summary]) => summary)).toEqual([CROSS_VOICE_WORLD_TRIMMED]);
+    const alone = harness({ mes, reasoning: "", isUser: false, name: "Mara" }, { story: () => narrated, selfVoiced: () => ["mara", "bram"] });
+    alone.pass(8);
+    expect(alone.writes).toEqual([]);
+  });
+
+  it("removes a narrator sentence retelling a member's outcome from this round, never one from before the player's line (plan 74 K)", () => {
+    const told = "*Bram swings. The hammer smashes the raider's shield and splinters spray across the cobbles of the square.*";
+    const retold = "*Splinters spray across the cobbles as the hammer smashes the raider's shield to pieces.*";
+    const rows: Record<number, CrossVoiceReply> = {
+      5: { mes: told, reasoning: "", isUser: false, name: "Dock Narrator" },
+      6: { mes: "I duck.", reasoning: "", isUser: true, name: "Max" },
+      7: { mes: told, reasoning: "", isUser: false, name: "Bram Holt" },
+      8: { mes: `${retold}
+${narration}`, reasoning: "", isUser: false, name: "Dock Narrator" },
+    };
+    const { pass, writes, journal } = harness(null, { story: () => narrated, selfVoiced: () => ["narrator", "bram"], read: (id) => rows[id] ?? null });
+    pass(8);
+    expect(writes).toEqual([{ messageId: 8, mes: narration, reasoning: "" }]);
+    expect(journal.map(([summary]) => summary)).toEqual([CROSS_VOICE_RETOLD_TRIMMED]);
+    const earlier: Record<number, CrossVoiceReply> = { ...rows, 7: { mes: "I hold.", reasoning: "", isUser: true, name: "Max" } };
+    const before = harness(null, { story: () => narrated, selfVoiced: () => ["narrator", "bram"], read: (id) => earlier[id] ?? null });
+    before.pass(8);
+    expect(before.writes).toEqual([]);
   });
 
   it("uses the pronoun and lead shapes only in a narrator's reply", () => {

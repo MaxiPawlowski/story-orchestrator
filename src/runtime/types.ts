@@ -198,6 +198,7 @@ export interface MemoryRuntimeSettings {
   deferredOutOfPrompt?: boolean;
   historyNotes?: boolean;
   outwardNarration?: boolean;
+  memberWorldLine?: boolean;
   compactionTokens?: boolean;
   summaryGuard?: boolean;
   supersedeVerdicts?: boolean;

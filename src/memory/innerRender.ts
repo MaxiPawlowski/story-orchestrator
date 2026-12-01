@@ -99,6 +99,8 @@ export const NARRATOR_NAMED_FIRST = "Voice anyone else the scene needs, and when
 export const NARRATOR_WRITES = "write the world: the place, the people nobody else plays, and what happens because of the player's action.";
 export const NARRATOR_LEAVES = "are played separately and answer on their own turns right after you, so leave their words, gestures and decisions to them; at most say where they are.";
 export const NARRATOR_YIELDS = "End your reply once the world has answered.";
+export const MEMBER_WORLD_OUTCOMES = "tells the world: who or what arrives, how an attempt turns out and what anything becomes.";
+export const MEMBER_WORLD_OWN = "write your own words, your actions and what you notice, and leave those outcomes to";
 export const NARRATOR_OUTWARD_CLAUSE = "Narrate only what the player could see or hear: other characters' inner lives reach the prose through what they say, do and choose, never as "
   + "reported thoughts, explained motives or emotions named as fact, and no feeling owes a visible tell.";
 
@@ -109,6 +111,13 @@ export const narratorVoicesLine = (voices: CastVoice[], self: string): string =>
   const names = voices.filter((voice) => voice.selfVoiced && voice.id !== self).map((voice) => voice.name);
   if (!own?.omniscient || !names.length) return "";
   return [`${own.name}, ${NARRATOR_WRITES}`, `${listed(names)} ${NARRATOR_LEAVES}`, NARRATOR_NAMED_FIRST, NARRATOR_YIELDS].join(" ");
+};
+
+export const memberWorldLine = (voices: CastVoice[], self: string): string => {
+  const own = voices.find((voice) => voice.id === self);
+  const narrator = voices.find((voice) => voice.omniscient && voice.selfVoiced && voice.id !== self);
+  if (!own || own.omniscient || !narrator) return "";
+  return `${narrator.name} ${MEMBER_WORLD_OUTCOMES} ${own.name}, ${MEMBER_WORLD_OWN} ${narrator.name}.`;
 };
 
 export interface NarratorScope {

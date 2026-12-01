@@ -223,6 +223,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Characters | Private memories stay private | A memory tagged as one character's own reaches only that character. |  |
 | Characters | Time and place notes in the history | Messages where the scene or the time changed carry a short note of the day and place. |  |
 | Characters | Narrate only what can be seen | The narrator shows other characters' feelings through what they say and do. |  |
+| Characters | Members leave the world to the narrator | Group members are told that arrivals and outcomes are the narrator's to tell. | Off by default |
 | Characters | A swipe sees the reply it replaces | A new swipe is told which reply you threw away, so it writes something else. | Off by default |
 | Characters | Skip ahead | Skip travel, waiting or routine: one narrator reply tells the time passing and stops where you are needed. | Off by default |
 | Characters | Cut lines written for someone else | A reply that goes on to write another character's lines, or yours, is cut where those lines begin. |  |

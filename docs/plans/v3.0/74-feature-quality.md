@@ -525,3 +525,70 @@ the depth injections (a few thousand tokens). Measure with `storyOrchestratorPre
   (17 pass), `npx tsc -p scripts/debug/tsconfig.json --noEmit` clean.
 - Real-model live gate NOT run (owner's ST in use; no lane or GPU touched): owed with the W-G2 run above. The offline replay is the
   only prefix-stability evidence so far.
+
+## K. Member world authoring (branch `v3.0-74-world`, Claude 2026-12-01, unmerged)
+Owner 2026-12-01 (approved batch): the inverse of C-narrator. Companions author world events (new enemies, outcomes, what a dead
+creature turns into) before or instead of the narrator, and the narrator then re-tells an outcome the member already wrote. Evidence:
+owner chats (read only), counts only.
+### Audit (counts on recorded replies)
+- Shapes seen: a member's narration line led by a thing that tells the outcome of an attack (its own or another member's), an arrival
+  ("a limb rounds the corner") as a leading or trailing clause of the member's own action, a transformation of a dead creature, and
+  reports inside quotes ("three more in the corridor"). The narrator re-tell (the case reported at ~250) restates the member's told
+  outcome in its own words: the sentence subject is the thing ("the arrow"), so C-narrator's subject rule keeps it.
+- Fresh chat `2026-11-30@20h02m55s311ms` (285 rows; 127 member replies, 71 narrator replies): member replies with at least one
+  world-event sentence or clause found by the detector below: **9 of 127** (17 sentences + 2 clauses). Narrator replies retelling a
+  member outcome from the same round (strict rule below): **1 of 71**; a looser overlap rule finds 4 of 71, and all 4 retell outcomes
+  that the member trim removes.
+- Long chat `2026-11-29@00h56m28s133ms` (494 rows; 213 member, 127 narrator): **13 of 213** member replies (14 sentences + 1 clause);
+  narrator re-tells **0 of 127**.
+- Missed on purpose (conservative): world events inside a line that also holds quoted words (e.g. ~149), quoted reports (~151), a
+  thing-led sentence whose verb is not in the outcome/arrival list ("the axe crashes through"), an "it" subject in a trailing clause.
+### Decision K1 (Claude 2026-12-01)
+- Deterministic member-side trim on by default under the existing `talk.crossVoiceTrim` (as C-narrator): clearly detected world
+  sentences only. The narrator re-tell is fixed at its source: the member trim runs at `MESSAGE_RECEIVED`, before the next member or
+  the narrator is drafted, so the narrator no longer sees the member's outcome and tells it once. A narrator-side dedupe stays as a
+  strict backstop for what the member trim misses.
+- Prompt side ships **off** (`memory.memberWorldLine`, Prompt trials): a member's depth-0 last system line (same slot and lifecycle
+  as the C6 v2 narrator line), positively phrased. Needs the W-G2 rating before any default change; the owner decides.
+### Change
+- `talk/worldSentences.ts` `trimWorldSentences` (member reply, only while an `omniscient` member is in the group's speaking cast):
+  on narration lines (no quote marks, plain or wrapped in one `*...*`) drop a sentence led by a thing (not the speaker, another party,
+  a pronoun or a clause opener) that holds an outcome/arrival/transformation verb (strikes, pierces, bites, erupts, staggers,
+  collapses, rounds, emerges, dissolves, blooms, becomes ...), unless a later clause is led by a party or he/she/they/I/we/you; an
+  It/Its sentence right after a drop goes with it. A party's thing (`Name's arrow pierces`) counts as a thing, a body word (`Name's
+  grip`) does not. Clause cuts: a leading `The moment/When/Where/As ... ,` arrival clause before the member's own action (`The moment a
+  limb rounds the corner, Name releases.` -> `Name releases.`), and a trailing `as/even as/just as/while/before/until ...` clause with a
+  thing subject, a world verb that is not its first word, and no comma (`... ready even as the creature begins to dissolve.` ->
+  `... ready.`). A reply left under 40 visible characters is kept whole.
+- `talk/retoldSentences.ts` `trimRetoldSentences` (narrator reply): drop a narration sentence when one member narration sentence of
+  this round (member replies after the player's last line, as shown, so after their own trims) shares at least 4 content stems, at
+  least half of the narrator sentence's stems, and an outcome verb stem. The looser rule (0.4 of the smaller set) cut new events (an
+  arrival sharing "round the corner"), so it was rejected.
+- `runtime/crossVoicePass.ts`: world cut after header/said/acted for members, re-tell cut for the narrator (round read back through
+  `read`, up to 12 rows, stops at the player's line); journal `CROSS_VOICE_WORLD_TRIMMED`, `CROSS_VOICE_RETOLD_TRIMMED`; same switch.
+  `so-kpi` counts both in `crossVoiceTrims` (`scripts/debug/lib/guardrailKpi.mts`).
+- `memory/innerRender.ts` `memberWorldLine` + `runtime/memoryInjector.ts` `narratorTail`: with `memory.memberWorldLine` on, a drafted
+  non-narrator member whose group has an enabled omniscient member gets "<Narrator> tells the world: who or what arrives, how an attempt
+  turns out and what anything becomes. <Name>, write your own words, your actions and what you notice, and leave those outcomes to
+  <Narrator>." in the `narratorVoices` depth-0 slot; cleared at rest and on withhold like the narrator line.
+- Settings/copy: `memory.memberWorldLine` (default off, Prompt trials, feature `member-world-line`), cross-voice copy updated,
+  `npm run docs:settings`; guide roster sentence + `npm run docs:guide`.
+### Offline replay (texts read by Claude, not shown here)
+- Fresh: 9 trimmed member replies read; every removed sentence is an outcome, arrival or transformation; no dangling pronoun,
+  asterisks balanced. One trailing-clause cut that would have left "... should." (from "should the moment arrive") was fixed before
+  counting. Long: 13 read, same. Narrator: the 1 strict cut is a true re-tell.
+- Narrator re-tells against the shown (trimmed) rounds: fresh **4 -> 0** (loose rule) and **1 -> 0** (strict), long 0 -> 0. Not a live
+  measure: the recorded narrator replies were written after untrimmed member replies.
+### Rating (prepared, not run; GPU + Sol)
+- W-G2 arm `world`: `FEATURES.world` (`off: memory.memberWorldLine false`, perReply true) in `scripts/debug/lib/ablation.mts`, rubric
+  `roles` (own / once / flow) in `scripts/debug/lib/ablationV2.mts`. Shape: lane with an omniscient narrator enabled in the group,
+  `memory.memberWorldLine` **true** before `plan`, `plan --features world --points 24 --seeds 1,2 --lead 2`, `run`, `pack2 --planted 6`,
+  `rate2` (Sol + Opus), `score2`, rule v2. The cross-voice trim runs in both arms, so the arm measures the line on top of the trim.
+- Owed with it: the cross-voice before/after rating (section D row) now also covers member world cuts and narrator re-tell cuts;
+  live journal counts on the next owner playtest.
+### Tests (synthetic names)
+- `talk/worldSentences.test.ts`, `talk/retoldSentences.test.ts`, `runtime/crossVoicePass.test.ts` (world cut only with the narrator
+  in the speaking cast; re-tell cut only within the round), `runtime/coordinators/innerVoiceInjection.review.test.ts` T1-3.
+### Unresolved questions
+- Keep or drop the narrator dedupe once live counts show the member trim alone covers it?
+- Quoted reports by members ("three more are coming") are left to the prompt line; worth a trim at all?

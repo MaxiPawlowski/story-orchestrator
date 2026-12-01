@@ -36,6 +36,10 @@ export const FEATURES: Record<string, AblationFeature> = {
     id: 'chunk', label: 'chunked history', off: { 'talk.chunkTrim': false }, perReply: true,
     note: 'default off: the lane must set talk.chunkTrim true before plan/run so the on arm trims; the on arm keeps up to one chunk less old history in the reply prompt',
   },
+  world: {
+    id: 'world', label: 'member world line', off: { 'memory.memberWorldLine': false }, perReply: true,
+    note: 'default off: the lane must set memory.memberWorldLine true before plan/run; the on arm gives each non-narrator member a depth-0 line leaving arrivals and outcomes to the narrator; needs an omniscient narrator enabled in the group',
+  },
 };
 
 export const DECISION_RULE = Object.freeze({

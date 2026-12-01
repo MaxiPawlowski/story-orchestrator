@@ -3,7 +3,7 @@ import { plantedModel } from "../../../test/support/modelCall";
 import { EPISTEMIC_INJECTION_KEY } from "@constants/defaults";
 import type { InnerBeat } from "@memory/index";
 import { INJECTION_REGISTRY } from "@constants/injectionRegistry";
-import { NARRATOR_HEADER, NARRATOR_LEAVES, NARRATOR_NAMED_FIRST, NARRATOR_WRITES } from "@memory/innerRender";
+import { MEMBER_WORLD_OUTCOMES, MEMBER_WORLD_OWN, NARRATOR_HEADER, NARRATOR_LEAVES, NARRATOR_NAMED_FIRST, NARRATOR_WRITES } from "@memory/innerRender";
 import { loadInnerRender } from "@memory/index";
 import { MemoryCoordinator } from "./memoryCoordinator";
 import { mintToken, tokenMatches, type RunContext, type RunOwnership, type RunToken } from "../runToken";
@@ -23,6 +23,7 @@ interface Setup {
   motives?: boolean;
   disabled?: string[];
   beatFor?: (rosterId: string) => string;
+  memberWorldLine?: boolean;
 }
 
 const DEFAULT_ROSTER = [
@@ -63,7 +64,7 @@ function harness(setup: Setup = {}) {
   const current: RunContext = { chatId: "chat-a", storyId: "s1", storyHash: "h1", sessionEpoch: 1, windowRevision: 0, lowestMutatedMessageId: null };
   const ownership: RunOwnership = { mint: (window = null) => mintToken(current, window), check: (token: RunToken) => tokenMatches(current, token) };
   let memoryState = {
-    settings: { enabled: true, epistemicLedgerCapable: setup.capable !== false, tierTokenBudgets: { facts: 400, session: 400, short_term: 400, scene_history: 400 } },
+    settings: { enabled: true, epistemicLedgerCapable: setup.capable !== false, memberWorldLine: setup.memberWorldLine === true, tierTokenBudgets: { facts: 400, session: 400, short_term: 400, scene_history: 400 } },
     entries: [], conflicts: [], resolvedConflicts: [], writeLog: [], excluded: [], verifyDrops: [], derived: [] as Array<{ kind: string; messageId: number }>,
     sceneCount: 0, shortTermSummaryEnd: 0, arcs: [], epistemic: [], ledger: [], canon: null, updatedAt: "", innerBeats: setup.beats,
   };
@@ -310,6 +311,27 @@ describe("narrator view (v2.6 plan 06 D, block-scoped privacy)", () => {
     expect(tail()).toBe("");
     coordinator.onMemberDrafted(2);
     coordinator.withholdPrivateKnowledge();
+    expect(tail()).toBe("");
+  });
+
+  it("T1-3, plan 74 K: with memory.memberWorldLine a drafted member's last system line leaves arrivals and outcomes to the enabled narrator", () => {
+    const tail = () => prompts.get(INJECTION_REGISTRY.narratorVoices.key) ?? "";
+    const on = harness({ memberWorldLine: true });
+    on.coordinator.updateInjection();
+    on.coordinator.onMemberDrafted(0);
+    expect(tail()).toBe(`DM Narrator ${MEMBER_WORLD_OUTCOMES} Arin, ${MEMBER_WORLD_OWN} DM Narrator.`);
+    on.coordinator.onMemberDrafted(2);
+    expect(tail()).toContain(NARRATOR_LEAVES);
+    on.coordinator.onMemberDrafted(0);
+    on.coordinator.withholdPrivateKnowledge();
+    expect(tail()).toBe("");
+    const muted = harness({ memberWorldLine: true, disabled: ["dm narrator.png"] });
+    muted.coordinator.updateInjection();
+    muted.coordinator.onMemberDrafted(0);
+    expect(tail()).toBe("");
+    const off = harness();
+    off.coordinator.updateInjection();
+    off.coordinator.onMemberDrafted(0);
     expect(tail()).toBe("");
   });
 });
