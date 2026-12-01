@@ -516,3 +516,12 @@ the depth injections (a few thousand tokens). Measure with `storyOrchestratorPre
 - Is "no measured value" (quality neutral, cache gain measured) enough to flip the default, or only "shows value"?
 - Capacity only shrinks within a session (min of samples): a long lore spike keeps the history shorter until reload. Acceptable?
 - The next-turn preview does not count chunk-trimmed rows (same gap as plan 40 compaction).
+### Gate record (H, 2026-12-01)
+- `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-74-chunk --remote-only -- --skip=test:debug,test:plugin`:
+  first run 20261201T054201-0j8n33 red (show-me rule for `#so-chunk-trim` and the plan 24 matrix row missing; fixed in 218f9a3fb),
+  run 20261201T054904-n2aouy on 218f9a3fb all green in 276.5 s (build, typecheck, typecheck:test, lint, test, test:replay,
+  test:release, debug:typecheck, test-storybook:ci). `test:debug` / `test:plugin` skipped (owner rule).
+- Locally: `npx jest src/runtime/historyChunk*` (27 green), `node --test scripts/debug/lib/ablationV2.test.mts scripts/debug/lib/ablation.test.mts`
+  (17 pass), `npx tsc -p scripts/debug/tsconfig.json --noEmit` clean.
+- Real-model live gate NOT run (owner's ST in use; no lane or GPU touched): owed with the W-G2 run above. The offline replay is the
+  only prefix-stability evidence so far.
