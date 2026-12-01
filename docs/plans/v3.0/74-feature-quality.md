@@ -588,3 +588,12 @@ the stock-opener companion, narrator separate.
 - Should the existing phrase line (30 % of named phrases come back next reply) get its own off arm? It names descriptor tics every turn
   and may prime them.
 - Is the opener list worth its ~33 tokens on members that barely repeat (member 1: 2-7 %)? A per-member gate lost coverage in the replay.
+
+### Gate record (J, 2026-12-01)
+- `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-74-repeat --remote-only -- --skip=test:debug,test:plugin`:
+  first run 20261201T080002-67vbcc RED only at `test-storybook:ci` (`Studio/StudioModal › GuideOpensAboveTheStudioFromEveryTab`, the
+  known flake, untouched here); run 20261201T080808-vy11r0 on ce178e85b, no change, all green in 516.2 s (Storybook included).
+  `test:debug` / `test:plugin` skipped (owner rule).
+- Locally: `npx jest src/runtime/delivery src/runtime/deliveryPort.test.ts src/runtime/delivery.review.test.ts` (30 green),
+  `node --test scripts/debug/lib/ablationV2.test.mts scripts/debug/lib/ablation.test.mts` (17 pass).
+- Real-model live gate NOT run (no ST, lane or GPU touched; the switch ships off): owed with the W-G2 `openers` arm.
