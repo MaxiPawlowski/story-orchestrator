@@ -385,3 +385,10 @@ own turns, often in the round right before that member's reply. Counts only; evi
 ### Owed
 - Before/after rating of trimmed narrator replies (section D cross-voice row). Live check on the next owner playtest (journal line count).
 - Talk finding, not built: an addressed member lost its turn after a scene-break NPC reply took the round (1 in the fresh chat).
+
+### Gate record (C-narrator, 2026-11-30)
+- `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-74-narr --remote-only -- --skip=test:debug,test:plugin`:
+  run 20261201T000411-kiun6b on 0ec573fc1, all green in 310.9 s (Storybook included). First run 20261201T000019-gy0uir RED at `test`: the
+  cross-voice feature text passed the 1500-character topic budget (`knowledge.test.ts`); shortened.
+- `test:debug` / `test:plugin` skipped (owner rule); `node --test scripts/debug/lib/guardrailKpi.test.mts` 8/8 locally.
+- Real-model live gate NOT run (no ST, lane or GPU touched): offline replay on the owner replies above stands in; live check owed.
