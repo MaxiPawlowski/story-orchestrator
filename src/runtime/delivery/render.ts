@@ -2,11 +2,14 @@ import { DELIVERY_TOKEN_CAP, type RosterPolish } from "@engine/deliverySchema";
 
 export const DELIVERY_HEADER = "How you speak (wording only; it never changes what you know, want or do):";
 export const REPETITION_LINE_MAX = 3;
+export const OPENERS_LEAD = "Your recent replies began speaking with:";
+export const OPENERS_ASK = "Begin this one some other way.";
 
 export interface DeliveryInput {
   sheet?: RosterPolish;
   mood?: string | null;
   repeated?: readonly string[];
+  openers?: readonly string[];
 }
 
 export interface DeliveryRender {
@@ -28,6 +31,7 @@ interface Parts {
   prefer: string[];
   avoid: string[];
   repeated: string[];
+  openers: string[];
 }
 
 const partsOf = (input: DeliveryInput): Parts => {
@@ -40,6 +44,7 @@ const partsOf = (input: DeliveryInput): Parts => {
     prefer: [...(sheet?.prefer ?? [])],
     avoid: [...(sheet?.avoid ?? [])],
     repeated: [...(input.repeated ?? [])].sort((left, right) => right.length - left.length).slice(0, REPETITION_LINE_MAX),
+    openers: [...(input.openers ?? [])],
   };
 };
 
@@ -52,14 +57,15 @@ const linesOf = (parts: Parts): string[] => {
   ];
   const sheetLines = voice.length || habits.length ? [[DELIVERY_HEADER, ...voice].join(" "), ...(habits.length ? [habits.join(" ")] : [])] : [];
   const repetition = parts.repeated.length ? [`Lately you keep using: ${parts.repeated.map((phrase) => `"${phrase}"`).join(", ")} — vary it.`] : [];
-  return [...sheetLines, ...repetition];
+  const openers = parts.openers.length ? [`${OPENERS_LEAD} ${parts.openers.map((opener) => `"${opener}"`).join(", ")}. ${OPENERS_ASK}`] : [];
+  return [...sheetLines, ...repetition, ...openers];
 };
 
 const tokensOf = (lines: string[]) => deliveryTokens(lines.join("\n"));
 
 type Cut = { label: string; apply: (parts: Parts) => boolean };
 
-const dropLast = (key: "prefer" | "avoid" | "repeated" | "notes", label: string): Cut => ({
+const dropLast = (key: "prefer" | "avoid" | "repeated" | "openers" | "notes", label: string): Cut => ({
   label, apply: (parts) => {
     if (!parts[key].length) return false;
     parts[key] = parts[key].slice(0, -1);
@@ -76,7 +82,7 @@ const dropField = (key: "rhythm" | "mood"): Cut => ({
 });
 
 const CUTS: readonly Cut[] = [
-  dropLast("prefer", "prefer"), dropLast("avoid", "avoid"), dropLast("repeated", "repetition"), dropField("rhythm"), dropLast("notes", "notes"), dropField("mood"),
+  dropLast("prefer", "prefer"), dropLast("avoid", "avoid"), dropLast("repeated", "repetition"), dropLast("openers", "openers"), dropField("rhythm"), dropLast("notes", "notes"), dropField("mood"),
 ];
 
 export const renderDelivery = (input: DeliveryInput, cap: number = DELIVERY_TOKEN_CAP): DeliveryRender => {

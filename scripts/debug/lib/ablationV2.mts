@@ -31,6 +31,14 @@ export const RUBRICS: Record<string, Rubric> = {
       { id: 'flow', question: 'Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?' },
     ],
   },
+  openers: {
+    id: 'voice', focus: 'how each character speaks',
+    items: [
+      { id: 'fresh', question: 'Which continuation has the characters speak in fresh words instead of reusing their own stock lines or openings from earlier replies?' },
+      { id: 'manner', question: 'Which continuation keeps each character sounding like themselves (same voice and manner, nothing forced or out of character)?' },
+      { id: 'flow', question: 'Which continuation follows naturally from the latest lines (answers what was just said or done, keeps the scene moving)?' },
+    ],
+  },
   living: {
     id: 'direction', focus: 'where the story goes',
     items: [

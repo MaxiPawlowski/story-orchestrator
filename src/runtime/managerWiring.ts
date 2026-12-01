@@ -182,7 +182,7 @@ function wireDelivery(port: ManagerPort, memory: MemoryCoordinator) {
     story: () => port.loaded()?.story ?? null, values: () => view.getState()?.blackboard.values ?? null, rows: () => view.hosts.chat.chatRows(),
     switches: () => {
       const feature = resolveFeatures(getGlobalSettings(), port.loaded()?.story ?? null, port.extras().overrides).delivery;
-      return { enabled: feature.enabled, repetition: feature.controls.repetition?.value === true };
+      return { enabled: feature.enabled, repetition: feature.controls.repetition?.value === true, openers: feature.controls.openers?.value === true };
     },
     refresh: () => memory.updateInjection(),
   });

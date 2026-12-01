@@ -12,12 +12,13 @@ export const deliveryKit = (): Kit | null => kit;
 export interface DeliverySwitches {
   enabled: boolean;
   repetition: boolean;
+  openers?: boolean;
 }
 
 export const memberDelivers = (story: NormalizedStory | null | undefined, rosterId: string, switches: DeliverySwitches): boolean => {
   const member = story?.roster.find((entry) => entry.id === rosterId);
   if (!member || !switches.enabled || member.polish?.enabled === false) return false;
-  return polishOn(member.polish) || switches.repetition;
+  return polishOn(member.polish) || switches.repetition || switches.openers === true;
 };
 
 export const hasDeliverySheet = (story: NormalizedStory | null | undefined, switches: DeliverySwitches): boolean =>
@@ -81,7 +82,7 @@ export function createDeliveryPort(deps: DeliveryPortDeps) {
         load();
         return [];
       }
-      return kit.deliveryLines({ story, rosterId, rows: deps.rows(), mood: moodOf(story, rosterId, deps.values() ?? {}), repetition: switches.repetition });
+      return kit.deliveryLines({ story, rosterId, rows: deps.rows(), mood: moodOf(story, rosterId, deps.values() ?? {}), repetition: switches.repetition, openers: switches.openers === true });
     },
     earlyDrafts: () => early,
   };

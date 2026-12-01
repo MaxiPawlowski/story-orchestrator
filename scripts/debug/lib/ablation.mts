@@ -32,6 +32,10 @@ export const FEATURES: Record<string, AblationFeature> = {
     id: 'pacingJudge', label: 'pacing judge uses', off: { 'judge.uses.adversityTrend': false, 'judge.uses.idleCheck': false, 'judge.uses.toneCheck': false }, perReply: false,
     note: 'trend windows feed pacing notes at later boundaries',
   },
+  openers: {
+    id: 'openers', label: 'recent openers note', off: { 'characters.deliveryOpeners': false }, perReply: true,
+    note: 'default off: the lane must set characters.deliveryOpeners true before plan/run so the on arm names each member\'s recent spoken openers',
+  },
   chunk: {
     id: 'chunk', label: 'chunked history', off: { 'talk.chunkTrim': false }, perReply: true,
     note: 'default off: the lane must set talk.chunkTrim true before plan/run so the on arm trims; the on arm keeps up to one chunk less old history in the reply prompt',

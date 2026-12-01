@@ -85,6 +85,7 @@ export const UNMAPPED_CONTROLS: Readonly<Record<string, string>> = {
   "sprites.stage": "Display detail of the character stage.",
   "cardState.enabled": "See cardState in UNMAPPED_STORY_FEATURES.",
   "delivery.repetition": "Part of voice and delivery (repeated-phrase notes), not a feature of its own; Story → Features.",
+  "delivery.openers": "Part of voice and delivery (recent spoken openers), not a feature of its own; Story → Features.",
   "polish.mode": "Shadow or off, a detail of reply polish; Story → Features.",
   "polish.constructions": "Part of reply polish (stock constructions as findings), not a feature of its own; Story → Features.",
 };

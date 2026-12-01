@@ -95,6 +95,7 @@ export interface DiagnosticsSettings {
 export interface CharacterSettings {
   delivery: boolean;
   deliveryRepetition: boolean;
+  deliveryOpeners: boolean;
   polish: boolean;
   polishMode: "shadow" | "off";
   polishConstructions: boolean;
@@ -105,12 +106,13 @@ export interface CharacterSettings {
 }
 
 export const defaultCharacterSettings = (): CharacterSettings => ({
-  delivery: true, deliveryRepetition: true, polish: true, polishMode: "shadow", polishConstructions: true, polishMaxPerHour: 40, cues: true, echoes: true, agendas: true,
+  delivery: true, deliveryRepetition: true, deliveryOpeners: false, polish: true, polishMode: "shadow", polishConstructions: true, polishMaxPerHour: 40, cues: true, echoes: true, agendas: true,
 });
 
 const sanitizeCharacterSettings = (value: unknown): CharacterSettings => ({
   delivery: !(isRecord(value) && value.delivery === false),
   deliveryRepetition: !(isRecord(value) && value.deliveryRepetition === false),
+  deliveryOpeners: isRecord(value) && value.deliveryOpeners === true,
   polish: !(isRecord(value) && value.polish === false),
   polishMode: isRecord(value) && value.polishMode === "off" ? "off" : "shadow",
   polishConstructions: !(isRecord(value) && value.polishConstructions === false),
