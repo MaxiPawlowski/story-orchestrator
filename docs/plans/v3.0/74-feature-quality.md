@@ -480,6 +480,14 @@ held-on-entry check between generation and entry.
   `src/runtime/t61Rollback.review.test.ts` fixture: its two beats shared one gate (`rested`), which the critic has refused since
   T1-5/T1-6 and the apply-time check now staled at the first boundary; beat 2 now gates on its own key (`packed`).
 
+### Gate record (C-entry D2, 2026-12-01)
+- `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-74-pretrue --remote-only -- --skip=test:debug,test:plugin`:
+  run 20261201T080622-t6oci6 on 11ed7e02b, all green in 558.9 s (Storybook included). `test:debug` / `test:plugin` skipped (owner rule).
+  First run 20261201T075905-w4wo6t RED: `codeHealth.guard` S6t (the new coordinator test mocked `@services/STAPI`); mock removed.
+- Locally: `npx jest` on the new test, `t61Rollback.review`, `src/generation`, `src/runtime/coordinators`, `codeHealth.guard`; `npm run typecheck:test` (green).
+- Real-model live gate NOT run (owner's ST in use; no lane or GPU touched). Live check owed: a chain generated before its beat gate
+  comes true is journaled stale with "already holds" and is written again while play is at its source.
+
 ## H. Chunked history trimming (branch `v3.0-74-chunk`, Claude 2026-12-01, unmerged)
 Owner 2026-12-01: "Podes hacer el recorte de historial por bloques". Problem (owner playtest 2026-11-29, payloads private): replies
 run at the 32,768 context; ST's fit loop (`script.js:4875-4925`, newest first, stops at the first message that does not fit) drops the
