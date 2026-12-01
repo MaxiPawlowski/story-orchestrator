@@ -1,6 +1,6 @@
 import type { NormalizedStory, PrimitiveValue } from "@engine/index";
 import { insertedCheckpointIds } from "./merge";
-import { applyOutcome, gatePins, isEncounterPool, outcomePaths } from "./paths";
+import { applyOutcome, gatePins, gatesHeldOnEntry, isEncounterPool, outcomePaths } from "./paths";
 import type { ExpansionCacheEntry, GeneratedBeat, RevalidationResult } from "./types";
 
 const matches = (current: PrimitiveValue | undefined, target: PrimitiveValue, tolerance: number) => {
@@ -31,6 +31,16 @@ const routes = (blackboard: Record<string, PrimitiveValue>, beats: GeneratedBeat
   return open;
 };
 
+const entryGateOf = (story: NormalizedStory, entry: ExpansionCacheEntry) => {
+  const first = insertedCheckpointIds(entry)[0];
+  return story.transitions.find((transition) => transition.from === entry.sourceCheckpointId && (transition.to === entry.stubId || transition.to === first))?.gate;
+};
+
+export function heldOnArrival(story: NormalizedStory, entry: ExpansionCacheEntry, blackboard: Record<string, PrimitiveValue>): string[] {
+  if (isEncounterPool(entry) || !entry.beats.length) return [];
+  return gatesHeldOnEntry({ ...blackboard, ...gatePins(entryGateOf(story, entry)) }, entry.beats);
+}
+
 export function revalidateExpansion(
   story: NormalizedStory,
   entry: ExpansionCacheEntry,
@@ -50,9 +60,7 @@ export function revalidateExpansion(
   // The chain is entered only through its entry transition, so what that gate pins holds
   // on entry, as the planner and the code check already assume. Revalidating from the bare blackboard
   // staled a chain before the player could enter it, at the boundary that would have entered it.
-  const first = insertedCheckpointIds(entry)[0];
-  const entryGate = story.transitions.find((transition) => transition.from === entry.sourceCheckpointId && (transition.to === entry.stubId || transition.to === first))?.gate;
-  const start = { ...blackboard, ...gatePins(entryGate) };
+  const start = { ...blackboard, ...gatePins(entryGateOf(story, entry)) };
   if (!outcomePaths(start, entry.beats).length) {
     return { status: "partial", validBeatCount: 0, issues: ["too many outcome routes to revalidate"] };
   }

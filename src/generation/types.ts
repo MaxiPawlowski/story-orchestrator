@@ -116,7 +116,7 @@ export interface ExpansionCacheEntry {
   origin: "active" | "lookahead";
   headingP?: number;
   variants?: VariantRecord;
-  staledAt?: { boundary: number; from: ExpansionStatus };
+  staledAt?: { boundary: number; from: ExpansionStatus; held?: true };
   updatedAt: string;
 }
 

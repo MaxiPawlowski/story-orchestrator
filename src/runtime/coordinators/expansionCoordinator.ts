@@ -4,7 +4,7 @@ import { collectExpansionGateSources, insertedCheckpointIds, mergeExpansions } f
 import { findEncounterCandidate, findStubExpansionCandidate, findStubExpansionCandidates, planEncounterPool, planExpansion } from "@generation/planner";
 import { isLivingId, offersEncounters } from "@engine/index";
 import { isEncounterPool } from "@generation/paths";
-import { revalidateExpansion } from "@generation/revalidate";
+import { heldOnArrival, revalidateExpansion } from "@generation/revalidate";
 import type { ExpansionCacheEntry, ExpansionRuntimeState, PlannedExpansionInput, StubExpansionCandidate } from "@generation/types";
 import { LOOKAHEAD_PREGEN_P } from "@judge/policy";
 import { isSceneStale, type SceneReadRecord } from "@judge/scene";
@@ -22,6 +22,7 @@ const loadUnit = (): Promise<ExpansionUnit> => import("../expansionUnit");
 
 export const LIVING_STUB_ATTEMPTS = 3;
 export const POOL_ATTEMPTS = 2;
+export const HELD_ATTEMPTS = 3;
 
 export const expansionKey = (
   candidate: Pick<StubExpansionCandidate, "sourceCheckpointId" | "stubId" | "targetAnchorId" | "kind">,
@@ -120,8 +121,11 @@ export class ExpansionCoordinator {
       if (!["inserted", "validated", "cached", "needs_review"].includes(entry.status)) return;
       if (entry.insertedCheckpointIds.includes(state.activeCheckpointId)) return;
       const verdict = revalidateExpansion(story, entry, values);
-      if (verdict.status === "pass") return;
-      this.entries[key] = { ...entry, status: "stale", lastError: verdict.issues.join("; "), staledAt: { boundary: state.boundary, from: entry.status }, updatedAt: new Date().toISOString() };
+      const entered = entry.insertedCheckpointIds.some((id) => state.visitedPath.includes(id));
+      const held = verdict.status === "pass" && !entered ? heldOnArrival(story, entry, values) : [];
+      if (verdict.status === "pass" && !held.length) return;
+      const staledAt = { boundary: state.boundary, from: entry.status, ...(held.length ? { held: true as const } : {}) };
+      this.entries[key] = { ...entry, status: "stale", lastError: (held.length ? held : verdict.issues).join("; "), staledAt, updatedAt: new Date().toISOString() };
       changed = true;
     });
     if (changed) this.rebuildMergedStory();
@@ -191,7 +195,8 @@ export class ExpansionCoordinator {
     const retryable = origin === "active" && Boolean(existing) && (
       (existing?.origin === "lookahead" && ["stale", "failed"].includes(existing.status) && existing.attempts < 2)
       || (isLivingId(candidate.stubId) && existing?.status === "failed" && existing.attempts < LIVING_STUB_ATTEMPTS)
-      || (candidate.kind === "encounters" && existing?.status === "failed" && existing.attempts < POOL_ATTEMPTS));
+      || (candidate.kind === "encounters" && existing?.status === "failed" && existing.attempts < POOL_ATTEMPTS)
+      || (existing?.status === "stale" && Boolean(existing.staledAt?.held) && existing.attempts < HELD_ATTEMPTS));
     const orphaned = Boolean(existing && ["queued", "generating"].includes(existing.status) && !this.hasLiveJob(key));
     if (existing && !retryable && !orphaned) return false;
     const job = beginRun(this.deps.ownership);
