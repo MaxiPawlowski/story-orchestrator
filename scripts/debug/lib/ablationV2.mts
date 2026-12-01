@@ -23,6 +23,14 @@ export const RUBRICS: Record<string, Rubric> = {
       { id: 'repeats', question: 'Which continuation avoids repeating or re-offering what already happened (the same beat, line, item or offer again)?' },
     ],
   },
+  chunk: {
+    id: 'recall', focus: 'how well the reply holds on to the earlier story',
+    items: [
+      { id: 'earlier', question: 'Which continuation gets earlier events right when it refers to them (names, promises, what happened before), with nothing earlier forgotten that this moment needs?' },
+      { id: 'consistency', question: 'Which continuation stays consistent with the whole conversation so far (no contradiction of anything said or done earlier)?' },
+      { id: 'flow', question: 'Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?' },
+    ],
+  },
   living: {
     id: 'direction', focus: 'where the story goes',
     items: [

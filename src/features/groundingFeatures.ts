@@ -55,4 +55,13 @@ export const GROUNDING_FEATURES: readonly Feature[] = [
     where: settingsAt("#so-swipe-contrast", "Authoring › Prompt trials"),
     settings: ["talk.swipeContrast"], doc: "player/playing.md", status: "off-by-default", needs: ["story", "group-chat"],
   },
+  {
+    id: "chunk-trim", name: "Old messages leave in chunks", area: "memory", audience: "author",
+    oneLine: "A full chat drops its oldest messages a chunk at a time, so the prompt start stays cached.",
+    what: "A trial, off until it is rated. Once a chat no longer fits the reply prompt, SillyTavern drops one old message every turn, so the prompt changes "
+      + "right after its opening and a local backend reads the whole chat again for every reply. With this on, the oldest messages leave in one chunk of about "
+      + "a fifth of the context, so the start stays the same until the next chunk. Only messages the story has already read leave early; the memory tiers carry them.",
+    where: settingsAt("#so-chunk-trim", "Authoring › Prompt trials"),
+    settings: ["talk.chunkTrim"], doc: "player/memory.md", status: "off-by-default", needs: ["story", "group-chat"],
+  },
 ];

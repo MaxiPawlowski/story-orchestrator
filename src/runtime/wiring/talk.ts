@@ -21,6 +21,7 @@ import { isThoughtOnlyReply, residueTags } from "../emptyReply";
 import { emptyReplyRetrying } from "../emptyReplyHost";
 import { withholds } from "../generationLifecycle";
 import { readCoverageEnd } from "@extraction/readCursor";
+import type { ChunkTrimLive } from "../historyChunkHost";
 
 const talkHost = (live: LiveParts, judgeRuntime: JudgeRuntime, { chatLastId, recentTurns }: WindowAccess): TalkControlHost => ({
   isGroupChat: () => Boolean(getActiveGroup()),
@@ -101,6 +102,7 @@ const trials = {
   notes: null as ((rows: Array<Record<string, unknown>>, type: string, withheld: boolean) => number) | null,
   history: null as ((rows: Array<Record<string, unknown>>) => number) | null,
   stopEcho: null as (() => void) | null,
+  chunks: null as ChunkTrimLive | null,
 };
 
 export const startPromptTrials = (disposers: Disposers) => {
@@ -109,8 +111,14 @@ export const startPromptTrials = (disposers: Disposers) => {
     trials.disposed = true;
     trials.contrast?.dispose();
     trials.stopEcho?.();
+    trials.chunks?.dispose();
     trials.contrast = null;
     trials.stopEcho = null;
+    trials.chunks = null;
+  });
+  void import("../historyChunkHost").then(({ startChunkTrim }) => {
+    if (trials.disposed) return;
+    trials.chunks = startChunkTrim(() => runtimeManager.getEffectiveSettings().talk.chunkTrim === true);
   });
   void import("../proseRepairLive").then(({ applyLiveProseHistory }) => { if (!trials.disposed) trials.history = applyLiveProseHistory; });
   void import("../historyNotesLive").then(({ applyLiveHistoryNotes, startLiveHistoryNotes }) => {
@@ -133,6 +141,11 @@ const armSwipeContrast = async (type: string) => {
 const cleanHistory = (chat: unknown[]) => {
   const cleaned = trials.history?.(chat.filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === "object")) ?? 0;
   if (cleaned) log.debug("prose repairs on past replies in the prompt", cleaned);
+};
+
+const trimChunks = (chat: unknown[], type: string, contextSize: number) => {
+  const outcome = trials.chunks?.apply(chat as Array<Record<string | symbol, unknown>>, type, contextSize, readCoverageEnd(runtimeManager.getExtractionAudits()));
+  if (outcome?.dropped) log.debug("chunked history: older messages left the prompt in one chunk", outcome);
 };
 
 const noteHistory = (chat: unknown[], type: string) => {
@@ -159,6 +172,7 @@ export const startTalk = (live: LiveParts, judgeRuntime: JudgeRuntime, window: W
     if (folded) runtimeManager.noteFolded(folded.folded);
     if (!aborted && Array.isArray(chat)) await runtimeManager.chapters.primeCompaction(chat, type, contextSize);
     if (!aborted && Array.isArray(chat)) runtimeManager.chapters.compact(chat, type, getContext().chat ?? [], contextSize, readCoverageEnd(runtimeManager.getExtractionAudits()));
+    if (!aborted && Array.isArray(chat)) trimChunks(chat, type, contextSize);
     if (!aborted && Array.isArray(chat)) cleanHistory(chat);
     if (!aborted && Array.isArray(chat)) noteHistory(chat, type);
   }, () => log.warn("speaker direction: a second reply started while one was already being written; it was stopped so the model is asked once"), holdForChat);

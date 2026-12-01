@@ -32,6 +32,10 @@ export const FEATURES: Record<string, AblationFeature> = {
     id: 'pacingJudge', label: 'pacing judge uses', off: { 'judge.uses.adversityTrend': false, 'judge.uses.idleCheck': false, 'judge.uses.toneCheck': false }, perReply: false,
     note: 'trend windows feed pacing notes at later boundaries',
   },
+  chunk: {
+    id: 'chunk', label: 'chunked history', off: { 'talk.chunkTrim': false }, perReply: true,
+    note: 'default off: the lane must set talk.chunkTrim true before plan/run so the on arm trims; the on arm keeps up to one chunk less old history in the reply prompt',
+  },
 };
 
 export const DECISION_RULE = Object.freeze({

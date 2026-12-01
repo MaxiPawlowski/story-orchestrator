@@ -81,6 +81,7 @@ declare global {
   var storyOrchestratorTalk: { chainPending: () => boolean } | undefined;
   var storyOrchestratorCopierFilter: { intercept: () => void } | undefined;
   var storyOrchestratorPrefixDrift: import("./src/runtime/prefixDriftPort").PrefixDriftHandle | undefined;
+  var storyOrchestratorChunkTrim: { last: () => import("./src/runtime/historyChunkTrim").ChunkTrimOutcome | null; capacity: (key: string) => number | null } | undefined;
   var storyOrchestratorAgendaProposals: import("./src/runtime/coordinators/agendaProposalCoordinator").AgendaProposalCoordinator | undefined;
   var storyOrchestratorScheduler: { nextReadWindow: () => import("./src/extraction/scheduler").NextReadWindow | null } | undefined;
   var storyOrchestratorLoreEvidence: import("./src/runtime/worldInfoEvidence").LoreEvidence | undefined;

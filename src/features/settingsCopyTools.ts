@@ -322,6 +322,10 @@ export const SETTING_COPY_TOOLS = {
     "Before pushing a quiet scene on, pacing looks at why it is quiet: a relationship scene or an aftermath is left alone, a question gets information instead of "
       + "pressure, and only a scene repeating itself gets the usual nudge. The strongest pull names a real pressure or the stretch's turn limit, never invented urging. "
       + "No model call. Not rated yet."),
+  "talk.chunkTrim": copy("Drop old messages in chunks to keep the prompt start (trial)",
+    "When a long chat no longer fits, the oldest messages leave the reply prompt in one chunk (about a fifth of the context) instead of one per turn, "
+      + "so the start of the prompt stays the same for many turns and a local backend reuses its cache instead of reading the whole chat again. "
+      + "Only messages the story has already read leave early. No model call. Off until it is rated."),
   "talk.swipeContrast": copy("Swipes see the reply they replace (trial)",
     "When you swipe for a new reply, the visible text of the reply you threw away is shown once, marked as rejected, so the new reply differs. Off until it is rated."),
   "sprites.cardOverlay": copy("Current character state in replies",

@@ -117,6 +117,7 @@ export const SETTING_CONTROLS: Record<string, string> = {
   "memory.cleanContract": "so-clean-contract",
   "memory.constraintRecall": "so-constraint-recall",
   "talk.swipeContrast": "so-swipe-contrast",
+  "talk.chunkTrim": "so-chunk-trim",
   "pacing.pathArc": "so-authoring-path-arc",
   "pacing.stuckLadder": "so-authoring-stuck-ladder",
   "pacing.engagement": "so-authoring-engagement",
@@ -132,7 +133,7 @@ export const SETTING_CONTROLS: Record<string, string> = {
 
 const AUTHOR_SETTINGS: ReadonlySet<string> = new Set(["worldInfo.lorePins", "worldInfo.seededChance", "worldInfo.budgetEvidence", "worldInfo.lexicalFallback",
   "worldInfo.lexicalPrefilter", "worldInfo.lexicalTiebreak", "worldInfo.holdRound", "worldInfo.preferKnown",
-  "worldInfo.loreLifetime", "worldInfo.loreWhile", "worldInfo.loreState", "worldInfo.loreAliases", "memory.historyNotes", "memory.outwardNarration", "talk.swipeContrast",
+  "worldInfo.loreLifetime", "worldInfo.loreWhile", "worldInfo.loreState", "worldInfo.loreAliases", "memory.historyNotes", "memory.outwardNarration", "talk.swipeContrast", "talk.chunkTrim",
   "memory.mentionLedger", "memory.strengthRetention", "memory.retrievalQuery", "memory.recapOutsideWindow", "pacing.pathArc",
   "pacing.stuckLadder", "pacing.engagement", "stagecraft.livingLeads", "stagecraft.livingCandidates",
   "memory.neighbourRead", "memory.readKeys", "memory.relationRows", "memory.socialActs", "memory.durableField", "memory.focusedPasses", "memory.permanentFacts",

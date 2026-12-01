@@ -338,6 +338,8 @@ const AuthoringPage = ({ snapshot, manager, navigate }: PageProps) => (
         read={(settings) => settings.stagecraft.livingCandidates !== false} write={(on) => setGlobalSettings({ stagecraft: { livingCandidates: on } })} />
       <GlobalCheck id="so-swipe-contrast" setting="talk.swipeContrast" manager={manager}
         read={(settings) => settings.talk.swipeContrast} write={(on) => setGlobalSettings({ talk: { swipeContrast: on } })} />
+      <GlobalCheck id="so-chunk-trim" setting="talk.chunkTrim" manager={manager}
+        read={(settings) => settings.talk.chunkTrim} write={(on) => setGlobalSettings({ talk: { chunkTrim: on } })} />
     </Section>}
   </div>
 );

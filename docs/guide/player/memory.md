@@ -108,6 +108,17 @@ change back. The characters still see a put-off thread for now: leaving it out o
 (**Leave put-off threads out of the prompt**), off until its replies are rated. Switch the feature off in **This chat →
 Story settings → Threads you put off** (or for every chat in **Settings → Features**).
 
+## Old messages leaving the prompt in chunks
+
+Once a long chat no longer fits the reply prompt, SillyTavern drops the oldest message on every reply, so the prompt changes
+right after its opening and a local backend reads the whole chat again before each reply. **Drop old messages in chunks to
+keep the prompt start** (Settings → Authoring → Prompt trials, off until it is rated) drops them a chunk at a time instead:
+about a fifth of the reply context in one step, on fixed points counted from the start of the chat, so the start of the
+prompt stays the same until the next chunk and the backend reuses its cache. Each character learns how much history fits
+their own prompt from where SillyTavern last had to cut. Only messages the story has already read leave early, and the
+memory tiers carry them; quiet and impersonate prompts are left alone. Nothing is stored: a swipe, edit or delete gives the
+same cut as replaying the chat, and the saved chat never changes.
+
 ## Memory upkeep switches
 
 Six switches under **This chat → Story settings → Prompt memory** (or **Settings → Features**) tune how memory looks after

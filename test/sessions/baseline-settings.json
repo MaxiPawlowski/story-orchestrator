@@ -168,6 +168,7 @@
       "dashRepair": true,
       "historyRepair": true,
       "swipeContrast": false,
+      "chunkTrim": false,
       "skipAhead": false
     },
     "stagecraft": {

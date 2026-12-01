@@ -441,3 +441,78 @@ Owner fresh chat `2026-11-30@20h02m55s311ms` (read only: chat file, `chat_metada
 - Locally only `npx jest src/runtime/historyNotes.test.ts src/runtime/scenePlace.test.ts` (green).
 - Real-model live gate NOT run (owner's ST in use; no lane or GPU touched). Live check owed: next entry boundary with a time or place
   change shows its `[Day N, part, place]` note on the first prompt row after the checkpoint note.
+
+## H. Chunked history trimming (branch `v3.0-74-chunk`, Claude 2026-12-01, unmerged)
+Owner 2026-12-01: "Podes hacer el recorte de historial por bloques". Problem (owner playtest 2026-11-29, payloads private): replies
+run at the 32,768 context; ST's fit loop (`script.js:4875-4925`, newest first, stops at the first message that does not fit) drops the
+oldest message every turn, so each member's prompt diverges from its previous one right after the head and the RAM member cache
+re-prefills ~26k tokens (~28 s) per reply, blocking side passes on the shared server.
+### Decisions
+- H1 (owner 2026-12-01): build it.
+- H2 (Claude 2026-12-01): ships **default off** (`talk.chunkTrim`), as plan 40 did for `memory.chapters.compact`: it changes what the
+  reply prompt holds (prompt layout is quality-rated). It flips on only after its W-G2 arm below; the owner decides the default.
+- H3 (Claude 2026-12-01): a new switch next to plan 40's compaction, not a retune of it. Compaction (75 % / 50 % of the context,
+  ceiling `min(read end, short-term summary end)`, chapter kit) never learns how much of the budget the non-chat blocks take, so ST
+  still trims every turn above its high mark, and its ceiling clamp moves the cut every turn while the short-term summary lags. Both
+  may be on: the chapter fold and compaction mark rows first, chunk trim works on what is left.
+- H4 (Claude 2026-12-01): no persisted state. The cut is a pure function of the prompt rows, a capacity and the chunk size, so
+  rollback = replay. The capacity is an environmental measurement (how much history fits one member's prompt), kept in memory per
+  chat x member x reply budget, never in the chat.
+- H5 (Claude 2026-12-01): the switch lives under `talk` (reply prompt shape, Authoring > Prompt trials, next to swipe contrast), not a
+  new `history` section. No `story-guide.md` topic: it is an install switch, not a story field (plan 40 precedent); documented in the
+  generated settings reference and `docs/guide/player/memory.md`.
+### What was built
+- `src/runtime/historyChunks.ts` (pure, no imports): row cost = chars/4 estimate + 8. `chunkGrid` = fixed points counted from the
+  first prompt row, one each time the cumulative cost passes a multiple of the chunk (chunk = 20 % of ST's reply budget
+  `this_max_context`), snapped forward to a player row within half a chunk; a point exists only once its snap window is complete, so
+  appending rows never moves an earlier point, and already-ignored rows still count (fold/compaction do not move the grid).
+  `planChunks` = the earliest grid point whose kept remainder fits the capacity, never past the first row the story read has not
+  covered (`readCoverageEnd`); if none fits there, the last allowed point (ST trims the rest, as today). `firstMissing` /
+  `overflowSample`: which kept rows ST dropped (ordered backward walk over the history block; refused when an older row is still
+  present), the kept cost then = a capacity sample. Capacity = min of the last 6 samples x 0.97.
+- `src/runtime/historyChunkTrim.ts` (`ChunkTrim`, injected deps): marks rows before the floor `Symbol.for("ignore")` on the
+  interceptor's prompt copy (new row objects; the stored chat never changes; ST honours the flag in `formatMessageHistoryItem`
+  `script.js:5841` and `openai.js:584`). A key with no sample is seeded from ST's `chat_metadata.lastInContextMessageId`
+  (`script.js:6100`), so the first reply after a reload already trims. Samples under 2 chunks are refused; `continue` never samples
+  (its last row is not in the history block); quiet/impersonate are untouched.
+- `src/runtime/historyChunkHost.ts` (lazy chunk, loaded with the prompt trials in `wiring/talk.ts`): member = `characterId`
+  (`st-context.js:123`, set per drafted member at `group-chats.js:1054`); history block = `mesSendString` of
+  `GENERATE_BEFORE_COMBINE_PROMPTS` (Text Completion, `script.js:5194-5243`, history only, so the vectors block at its in-prompt
+  position cannot fake a match), or the user/assistant messages of `GENERATE_AFTER_DATA` (Chat Completion); dry runs ignored. Debug
+  handle `globalThis.storyOrchestratorChunkTrim` (`last()`, `capacity(key)`).
+- Interceptor order (`wiring/talk.ts`): recall, fold, compaction, **chunk trim**, prose repair, history notes. Depth injections (lore
+  late placement, warden note, inner beats, pacing) count from the newest row and are unaffected; ignored rows keep their slot, so a
+  deep injection lands at the top of the kept history at a stable place. Vector Storage and Summarize keep reading the whole chat.
+- Memory coverage: only rows the shared read has covered leave early (the facts, arcs, short-term summary and story so far carry
+  them); no read yet, or memory off, means nothing leaves early. At most one chunk more than ST itself would drop.
+- Setting `talk.chunkTrim` (default false), copy, feature `chunk-trim` (memory, off-by-default), settings index, session baseline,
+  `docs:settings`, `docs:guide`, player memory page.
+- Tests: `historyChunks.test.ts` (grid prefix stability, snap, ignored rows, floor fixed for many turns then one chunk, rollback =
+  replay, read ceiling, per-member capacity, observation and samples), `historyChunkTrim.test.ts` (unit with fakes: learn then trim,
+  first row fixed across 30 turns with the stored chat untouched, per-member keys, off/quiet/impersonate/other chat, continue, seed,
+  small sample refused; host wiring with a mocked STAPI for both APIs and dry runs).
+### Offline prefix-stability evidence (CPU, no model; owner playtest payloads, private input, counts only)
+Replay of the recorded Text Completion reply prompts (783 reply prompts, 773 same-member consecutive pairs) through `planChunks`
+(capacity learned as the unit does, read lag 4 messages, reply budget 31,368): the chunked arm removes the leading `floor - k`
+message turns from each recorded prompt (k = ST's first kept message). Over the 296 pairs where ST trimmed:
+- pairs diverging within 200 chars of the history start: ST 158, chunked 94 (the rest: each member's first prompt before a sample,
+  chapter folds and chat resets the replay cannot model as rows);
+- prefill per reply (chars after the first divergence / 4): ST 17,646, chunked 9,711 estimated tokens (-45 %); over all 773 pairs
+  10,820 -> 7,297 (-33 %); common-prefix share 0.601 -> 0.695;
+- cost: the kept history is shorter, prompt per trimmed reply 33,551 -> 27,662 estimated tokens (-17 %, about half a chunk on average).
+Expected live: on a trimmed turn that keeps its floor, prefill drops from the whole history (~26k tokens, ~28 s) to the new tail plus
+the depth injections (a few thousand tokens). Measure with `storyOrchestratorPrefixDrift.summary()` per member (verdict `ok` instead of
+`above-boundary`) and `so-payload-golden.mts prefix <payloads.jsonl>` over a lane's armed payload tail.
+### Rating (owed, GPU; prepared, not run)
+- W-G2 arm `chunk`: `FEATURES.chunk` (`off: talk.chunkTrim false`, perReply true) in `scripts/debug/lib/ablation.mts`, rubric `recall`
+  (earlier / consistency / flow) in `scripts/debug/lib/ablationV2.mts`; packLeaks keeps the label out of the pack.
+- Shape: a chat already past the reply budget (the owner playtest chat on a lane copy, or a lane chat grown past an 8K reply context),
+  `talk.chunkTrim` **true** on the lane before `plan` (the harness's on arm = settings as found), `plan --features chunk --points 24
+  --seeds 1,2 --lead 2`, `run`, `pack2 --planted 6`, `rate2` (Sol + Opus via opencode), `score2`. Rule v2 unchanged (N >= 48, both
+  raters calibrated, kappa >= 0.2, sign p <= 0.05). A loss keeps it off.
+- Live gate owed with the rating: on a model lane, prefix drift per member `ok` across 10 trimmed turns, one chunk move in the debug
+  log, a swipe or delete of the newest reply gives the same floor.
+### Unresolved questions
+- Is "no measured value" (quality neutral, cache gain measured) enough to flip the default, or only "shows value"?
+- Capacity only shrinks within a session (min of samples): a long lore spike keeps the history shorter until reload. Acceptable?
+- The next-turn preview does not count chunk-trimmed rows (same gap as plan 40 compaction).

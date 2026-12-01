@@ -175,7 +175,7 @@ export const RUNTIME_GLOBALS = [
   "storyOrchestratorScheduler", "storyOrchestratorLoreEvidence", "storyOrchestratorLore", "storyOrchestratorJudge",
   "storyOrchestratorLiveSuite", "storyOrchestratorScanGating", "storyOrchestratorStoryLore",
   "storyOrchestratorSpikes", "storyOrchestratorTalk", "storyOrchestratorAgendaProposals", "storyOrchestratorPrefixDrift",
-  "storyOrchestratorCopierFilter",
+  "storyOrchestratorCopierFilter", "storyOrchestratorChunkTrim",
 ] as const;
 
 export function startRuntime() {

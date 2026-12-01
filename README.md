@@ -181,6 +181,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Memory | Models per task | Send each kind of background work to its own model. |  |
 | Memory | Threads you put off | A topic you put off in your own words stops being pushed until you bring it up again. |  |
 | Memory | Who heard what | After each story read, notes in code which characters heard each message. |  |
+| Memory | Old messages leave in chunks | A full chat drops its oldest messages a chunk at a time, so the prompt start stays cached. | Off by default |
 | Memory | Real token counts for chunked dropping | Chunked dropping of old messages measures them with the model's own tokenizer. |  |
 | Memory | Recent summary keeps its names | A rolling summary that loses a name or collapses is refused and the previous one kept. |  |
 | Memory | Story so far from cited memories | The story so far is a short list of statements, each naming the memories it rests on. |  |
