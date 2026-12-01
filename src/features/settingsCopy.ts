@@ -398,6 +398,8 @@ export const SETTING_COPY = {
       + "A reply that opens with such a line loses only that line and the spoken lines right under it; the rest stays. "
       + "A paragraph where the reply puts quoted words in the mouth of a cast member who is in the group and speaks on their own turn is removed too; "
       + "in the narrator's reply that includes a quote right after that member's own line (Name shrugs. \"Fine,\" he says), with the line that leads into it. "
+      + "The narrator's reply also loses a sentence where such a member acts (Name nods and steps onto the road; Name's head turns), with a He or She sentence that goes on with it; "
+      + "a sentence that only says where they are, or where someone else acts on them, stays. "
       + "A reply the cut would leave nearly empty is kept as written, and thinking is never changed. "
       + "A reply that opens with its speaker's own name just before the action, as in Name *walks in*, gets the name moved inside the action.",
   ),
