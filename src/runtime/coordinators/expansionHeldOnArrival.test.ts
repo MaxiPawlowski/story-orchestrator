@@ -1,8 +1,3 @@
-jest.mock("@services/STAPI", () => ({
-  settingsAreLoaded: () => true,
-  settingsReady: async () => {},
-}));
-
 import { StoryEngine, type EngineState, type NormalizedStory, type Story } from "@engine/index";
 import { mergeExpansions } from "@generation/merge";
 import { heldOnArrival } from "@generation/revalidate";
