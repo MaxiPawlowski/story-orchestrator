@@ -418,7 +418,7 @@ Owner fresh chat `2026-11-30@20h02m55s311ms` (read only: chat file, `chat_metada
   narration was never told, and the scene kept the old time (0 prompts in the payload tail carry the day-6 night note).
 ### Change (engine)
 - `runtime/historyNotes.ts`: `promptVisible(live)` resolves a note's message to the first row at or after it that is not `is_system`
-  (or the next message when none exists yet); `HistoryNoteCache.read` groups boundaries by that row, so a checkpoint note (or a picture
+  (or the next message when none exists yet); `HistoryNoteCache.read` groups boundaries by that row, so a checkpoint note (any system
   row) passes the time/place note on to the next kept message, merged with that message's own note. Same notes, same text, same switch
   (`memory.historyNotes`); no layout change beyond the note now reaching the prompt it was meant for.
 - Guide sentence (time and place notes) updated, `npm run docs:guide`.
