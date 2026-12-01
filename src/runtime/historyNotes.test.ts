@@ -1,6 +1,6 @@
 import type { BoundaryLogEntry } from "@engine/index";
 import {
-  HistoryNoteCache, NOTE_ECHO_STRIPPED, applyHistoryNotes, historyNoteEchoPass, historyNotesPass, liveIds, noteBetween, noteShape, stripEchoedNote,
+  HistoryNoteCache, NOTE_ECHO_STRIPPED, applyHistoryNotes, historyNoteEchoPass, historyNotesPass, liveIds, noteBetween, noteShape, promptVisible, stripEchoedNote,
   type HistoryNoteDeps, type NoteRow,
 } from "./historyNotes";
 import { sanitizeGlobalSettings } from "./settingsModel";
@@ -130,6 +130,23 @@ describe("v3.0 34 S1 history notes: the prompt copy", () => {
     }
     const folded = copyOf(rows).map((row) => ({ ...row, extra: {} }));
     expect(applyHistoryNotes(folded, liveIds(rows), new Map([[2, "[x]"]]), false)).toBe(0);
+  });
+
+  test("74 C-entry: a note whose message is a system row (the checkpoint note) lands on the next row the prompt keeps", () => {
+    const rows = live(12).map((row, index) => (index === 6 || index === 7 ? { ...row, is_system: true } : row));
+    const copy = copyOf(rows).filter((row) => row.is_system !== true);
+    expect(historyNotesPass(deps({}, rows)).apply(copy, "normal", false)).toBe(3);
+    expect(copy.filter((row) => String(row.mes).startsWith("[")).map((row) => row.mes)).toEqual([
+      "[Day 1, morning, The harbor]\nmessage 2", "[Day 1, evening, The harbor]\nmessage 8", "[Day 1, evening, market]\nmessage 10",
+    ]);
+  });
+
+  test("74 C-entry: a system row with nothing after it holds its note for the next message", () => {
+    const rows = live(7).map((row, index) => (index === 6 ? { ...row, is_system: true } : row));
+    const notes = new HistoryNoteCache().read("chat", story, engine.stateLog, plain, () => false, promptVisible(rows));
+    expect(notes.get(7)).toBe("[Day 1, evening, The harbor]");
+    expect(notes.has(6)).toBe(false);
+    expect(promptVisible(rows)(3)).toBe(3);
   });
 
   test("a continue leaves the message being continued alone", () => {

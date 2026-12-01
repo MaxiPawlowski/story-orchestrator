@@ -395,3 +395,43 @@ own turns, often in the round right before that member's reply. Counts only; evi
   cross-voice feature text passed the 1500-character topic budget (`knowledge.test.ts`); shortened.
 - `test:debug` / `test:plugin` skipped (owner rule); `node --test scripts/debug/lib/guardrailKpi.test.mts` 8/8 locally.
 - Real-model live gate NOT run (no ST, lane or GPU touched): offline replay on the owner replies above stands in; live check owed.
+## C-entry. Checkpoint entry notes vs the live scene (Claude 2026-11-30, branch `v3.0-74-entry`, unmerged)
+Owner fresh chat `2026-11-30@20h02m55s311ms` (read only: chat file, `chat_metadata.story_orchestrator` boundary log, journal
+`transition-audit` rows). Counts and shapes only.
+### Audit (three reported cases)
+- 6 transitions fired in the chat; each posts a checkpoint note (system row) right after its boundary.
+- Case 1 (note names travel while the party is still in the starting place): a living-director stub expanded into a 2-beat generated
+  chain; the second beat's gate was a quality already true 3 boundaries before the chain existed, so it fired 1 boundary after entry.
+  The engine's own audit tagged it `early: early-in-checkpoint` (the entry before it `early: no-player-evidence`). Cause: generated gate
+  already satisfied at generation, no new evidence. Not fixed here (generation/expansion change, own row).
+- Case 2 (note says the party stands at a shut gate past midday; the party had chosen to camp out of sight at dusk): the gate's boolean was
+  set by a read from a companion's line seeing the place from a distance (hint asks for standing before it). Entry effect then advanced the
+  clock 2 days on top of 12 parts the reads had already moved (travel counted twice): clock `day` while the read said `dusk`. The
+  note's text asserts a time of day the gate does not check.
+- Case 3 (note says night; scene is morning): the gate was correct (let in, evidence 2 messages before). The checkpoint's entry effect
+  jumps the clock to the next `night` part (+2 parts, same day) and the note's text assumes night; the party entered at first light
+  because the player chose to wait out the night before. (b) `story_time` says night (day 6, night) only because of that entry effect;
+  the last time read said `day`.
+- Engine defect found (all cases): the `[Day N, part, place]` history note of a boundary lands on message `lastMessageId + 1`, which on a
+  checkpoint entry is our own system note; ST drops system rows from the prompt, so the note never reached a model. In this chat 3 of 6
+  entry boundaries carried a time or place change and all 3 notes were lost, including both entry time jumps: the clock moved, the
+  narration was never told, and the scene kept the old time (0 prompts in the payload tail carry the day-6 night note).
+### Change (engine)
+- `runtime/historyNotes.ts`: `promptVisible(live)` resolves a note's message to the first row at or after it that is not `is_system`
+  (or the next message when none exists yet); `HistoryNoteCache.read` groups boundaries by that row, so a checkpoint note (or a picture
+  row) passes the time/place note on to the next kept message, merged with that message's own note. Same notes, same text, same switch
+  (`memory.historyNotes`); no layout change beyond the note now reaching the prompt it was meant for.
+- Guide sentence (time and place notes) updated, `npm run docs:guide`.
+- Tests: `runtime/historyNotes.test.ts` (system row passes its note on and merges; system row at the chat end holds it for the next message).
+### Decisions
+- C-entry D1 (Claude 2026-11-30): no engine heuristic that rewrites or holds an authored note or `effects.time` by matching time words or
+  places in its text: the engine cannot tell an authored skip ("two days later") from an assumption; the fix belongs in the story.
+  With the notes now delivered, an authored time skip at least reaches the narration.
+- Campaign changes proposed, not made (owner decides; would need a pin bump and a library re-import):
+  1. Entry text that asserts a time of day only where the entering gate or the entry effect establishes it.
+  2. Drop the travel `advance` on the arrival checkpoint (reads already move the clock), or turn it into `to` a part.
+  3. The night-siege checkpoint: gate on being inside and night (`is_night`/`time_of_day`), or keep the `to: night` jump and make the
+     entry text bridge the skip ("hours later, at dusk ...").
+  4. The arrival gate's hint/trigger: seeing the walls from a distance does not count.
+- Owed, not built: generated beats whose gate is already true when generated (case 1) should be refused or re-gated by the expansion
+  critic; new INVENTORY row.

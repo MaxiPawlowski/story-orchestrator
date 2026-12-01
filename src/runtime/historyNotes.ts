@@ -54,10 +54,12 @@ interface NoteGroup {
   last: BoundaryLogEntry;
 }
 
-const groups = (log: readonly BoundaryLogEntry[]): NoteGroup[] => {
+type Visible = (messageId: number) => number;
+
+const groups = (log: readonly BoundaryLogEntry[], visible: Visible): NoteGroup[] => {
   const byMessage = new Map<number, NoteGroup>();
   for (const entry of log) {
-    const messageId = entry.context.lastMessageId + 1;
+    const messageId = visible(entry.context.lastMessageId + 1);
     const held = byMessage.get(messageId);
     byMessage.set(messageId, held ? { ...held, last: entry } : { messageId, first: entry, last: entry });
   }
@@ -68,13 +70,16 @@ export class HistoryNoteCache {
   private scope: string | null = null;
   private notes = new Map<number, CachedNote>();
 
-  read(scope: string, story: NormalizedStory, log: readonly BoundaryLogEntry[], resting: Resting, placeHidden: (messageId: number) => boolean = () => false): Map<number, string> {
+  read(
+    scope: string, story: NormalizedStory, log: readonly BoundaryLogEntry[], resting: Resting,
+    placeHidden: (messageId: number) => boolean = () => false, visible: Visible = (messageId) => messageId,
+  ): Map<number, string> {
     if (scope !== this.scope) {
       this.scope = scope;
       this.notes = new Map();
     }
     const floor = log.length ? log[0].boundary : Number.POSITIVE_INFINITY;
-    const live = groups(log);
+    const live = groups(log, visible);
     const kept = new Map(live.map((group) => [group.messageId, group]));
     for (const [messageId, note] of this.notes) {
       const group = kept.get(messageId);
@@ -167,13 +172,21 @@ export const liveIds = (live: readonly unknown[]): ((row: NoteRow) => number | n
   return (row) => ids.get(row.extra) ?? null;
 };
 
+export const promptVisible = (live: readonly unknown[]): Visible => (messageId) => {
+  for (let index = Math.max(0, messageId); index < live.length; index += 1) {
+    if ((live[index] as { is_system?: unknown } | null)?.is_system !== true) return index;
+  }
+  return Math.max(messageId, live.length);
+};
+
 export const historyNotesPass = (deps: HistoryNoteDeps, cache = new HistoryNoteCache()) => ({
   cache,
   apply: (rows: NoteRow[], type: string, withheld: boolean): number => {
     const owned = withheld ? null : scopeOf(deps);
     if (!owned) return 0;
-    const notes = cache.read(owned.scope, owned.story, deps.log(), deps.resting(), deps.placeHidden);
-    return notes.size ? applyHistoryNotes(rows, liveIds(deps.live()), notes, type === "continue") : 0;
+    const live = deps.live();
+    const notes = cache.read(owned.scope, owned.story, deps.log(), deps.resting(), deps.placeHidden, promptVisible(live));
+    return notes.size ? applyHistoryNotes(rows, liveIds(live), notes, type === "continue") : 0;
   },
 });
 
@@ -181,7 +194,7 @@ export const historyNoteEchoPass = (deps: HistoryNoteEchoDeps, cache: HistoryNot
   const owned = scopeOf(deps);
   const reply = owned ? deps.read(messageId) : null;
   if (!owned || !reply || reply.isUser || !reply.name) return;
-  cache.read(owned.scope, owned.story, deps.log(), deps.resting(), deps.placeHidden);
+  cache.read(owned.scope, owned.story, deps.log(), deps.resting(), deps.placeHidden, promptVisible(deps.live()));
   const stripped = stripEchoedNote(reply.mes, cache.texts(), noteShape(owned.story));
   if (stripped === null || !deps.write(messageId, { mes: stripped, reasoning: reply.reasoning }).ok) return;
   deps.journal(NOTE_ECHO_STRIPPED, `message ${messageId}`);
