@@ -405,6 +405,8 @@ export const SETTING_COPY = {
       + "in the narrator's reply that includes a quote right after that member's own line (Name shrugs. \"Fine,\" he says), with the line that leads into it. "
       + "The narrator's reply also loses a sentence where such a member acts (Name nods and steps onto the road; Name's head turns), with a He or She sentence that goes on with it; "
       + "a sentence that only says where they are, or where someone else acts on them, stays. "
+      + "When the group has a narrator, a member's reply loses a sentence that tells how the world answers (an arrival, whether a blow lands, what something "
+      + "becomes), which is the narrator's to tell, and the narrator's reply loses a sentence that retells what a member already told since your last message. "
       + "A reply the cut would leave nearly empty is kept as written, and thinking is never changed. "
       + "A reply that opens with its speaker's own name just before the action, as in Name *walks in*, gets the name moved inside the action.",
   ),

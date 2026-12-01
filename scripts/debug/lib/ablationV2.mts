@@ -39,6 +39,14 @@ export const RUBRICS: Record<string, Rubric> = {
       { id: 'flow', question: 'Which continuation follows naturally from the latest lines (answers what was just said or done, keeps the scene moving)?' },
     ],
   },
+  world: {
+    id: 'roles', focus: 'who tells what happens in the world',
+    items: [
+      { id: 'own', question: 'Which continuation has each companion stick to their own words, actions and what they notice, leaving new arrivals and how attacks or attempts turn out to the narrator?' },
+      { id: 'once', question: 'Which continuation tells each event once (no event told by a companion and then told again by the narrator)?' },
+      { id: 'flow', question: 'Which continuation reads better as a scene (clear, vivid, follows the latest lines)?' },
+    ],
+  },
   living: {
     id: 'direction', focus: 'where the story goes',
     items: [

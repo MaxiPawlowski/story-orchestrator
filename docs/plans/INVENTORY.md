@@ -1202,6 +1202,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 74/H chunked history trimming (`talk.chunkTrim`: oldest rows leave the reply prompt a chunk at a time on a fixed grid, capacity learned per member from where ST cut, read-covered rows only): BUILT-OFF on branch `v3.0-74-chunk`, not merged; W-G2 `chunk` arm + live prefix check owed — 74 §H
   - 74/I campaign gate audit (reads a distant view or fight elsewhere satisfied, travel double-count, entry copy time/place): BUILT — campaign 58e7bee, pin 135f3036d; owner library re-import + lorebook cache evict owed (page) — 74 §I
   - 74/J member repetition (`characters.deliveryOpeners`: each member told its own last spoken openers, up to four frames): BUILT-OFF on branch `v3.0-74-repeat`, not merged; W-G2 `openers` arm owed — 74 §J
+  - 74/K member world authoring (member-side trim of world-event sentences/clauses and narrator re-tell trim under `talk.crossVoiceTrim`, on; member depth-0 line `memory.memberWorldLine`, off): BUILT on branch `v3.0-74-world`, not merged; W-G2 `world` arm, cross-voice rating and live check owed — 74 §K
 
 ## Not built, not decided
 
@@ -1539,6 +1540,7 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 69/format ratings x3 + claim-kind precision: SOL — 69 §8, §10 step 5
 - v3.0 74/H chunked history W-G2 arm (`chunk`, 24 points x 2 seeds, lead 2, Sol + Opus) + model-lane prefix drift check: GPU+SOL — 74 §H Rating
 - v3.0 74/J recent-openers W-G2 arm (`openers`, 24 points x 2 seeds, lead 2, Sol + Opus) + frame-repeat rate per arm: GPU+SOL — 74 §J Rating
+- v3.0 74/K member world line W-G2 arm (`world`, 24 points x 2 seeds, lead 2, Sol + Opus, omniscient narrator enabled) + live journal count of world/re-tell cuts: GPU+SOL — 74 §K Rating
 
 ### Owner (playtest, human eval, decision) (55)
 - v2.1 08/player human-eval session (≥30 msgs, J3 rubric, flags triage): OWNER — never run — 08 §Not done; now subsumed by v2.9 owner playtest C1

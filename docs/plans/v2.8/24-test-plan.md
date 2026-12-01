@@ -487,6 +487,7 @@ real-model carrier, or why none is needed.
 | history-notes | D + RP (off until rated) | historyNotes.test (40/40 cuts, frozen notes, rollback, 200 floor, echo strip) | so-prompt-arms notes, Sol blind 25 pairs (owed, GPU) |
 | outward-narration | D + RP (off until rated) | outwardNarration.test (clause pinned, inner voice untouched) | so-prompt-arms outward, Sol blind 25 pairs (owed, GPU) |
 | swipe-contrast | D + RP (off until rated) | swipeContrast.test (loud swipe only, six clears, newest only, clip) | so-prompt-arms swipe, Sol blind 25 pairs (owed, GPU) |
+| member-world-line | D + RP (off until rated) | innerVoiceInjection.review.test T1-3 (line only for a drafted non-narrator member with an enabled omniscient narrator, cleared at rest and on withhold) | W-G2 `world` arm, Sol + Opus, N >= 48 (owed, GPU; v3.0 74 §K) |
 | chunk-trim | D + RP (off until rated) | historyChunks.test, historyChunkTrim.test (grid prefix-stable, rollback = replay, read ceiling, per member, stored chat untouched) | W-G2 `chunk` arm, Sol + Opus, N >= 48 (owed, GPU; v3.0 74 §H) |
 | mention-ledger | D + RP | used.test, usedDetector.measure (hold invariant 100%), mentionLedger.review, rollbackMentions | MW1-B2 (GPU, owed) |
 | strength-retention | D + RP | strength.test, rollbackReplay.property (use + cap ops), memory probes b-before/b-after | MW1-B3 (GPU, owed) |

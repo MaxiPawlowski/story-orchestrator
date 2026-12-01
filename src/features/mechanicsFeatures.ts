@@ -26,15 +26,14 @@ export const MECHANICS_FEATURES: readonly Feature[] = [
   {
     id: "cross-voice-trim", name: "Cut lines written for someone else", area: "characters", audience: "player",
     oneLine: "A reply that goes on to write another character's lines, or yours, is cut where those lines begin.",
-    what: "Characters in a group sometimes keep writing after their own part, adding a line headed with another character's name or yours. "
-      + "Right after the reply arrives, before the story reads it, the reply is cut at the first such line. A reply that opens with such a line loses only that line "
-      + "and the spoken lines right under it, and keeps the narration after it. A paragraph that gives quoted words to a cast member who is in the group "
-      + "and speaks on their own turn (\"Go,\" Name said; Name's voice calls, \"Run!\") is removed as well; in the narrator's reply also a quote that follows that member's own line "
-      + "(Name shrugs. \"Fine,\" he says), together with that lead-in line. It also loses each sentence where that member acts "
-      + "(Name nods), so their turn is not pre-empted; one that only places them stays. "
-      + "Your own words echoed back are kept. A reply that would be left nearly empty "
-      + "is kept as written and noted in the story log. A reply that opens with the speaker's own name right before its first action (Name *walks in*) "
-      + "has the name moved inside the action (*Name walks in*), so it does not show as a stray word. Thinking is never changed. No model call.",
+    what: "Right after a reply arrives, before the story reads it, the reply is cut at the first line headed with another character's name or yours; "
+      + "a reply that opens with such a line loses only that line and the spoken lines under it. A paragraph that gives quoted words to a cast member "
+      + "who is in the group and speaks on their own turn (\"Go,\" Name said) is removed too; in the narrator's reply also a quote after that member's own line "
+      + "(Name shrugs. \"Fine,\" he says), with that lead-in. The narrator's reply also loses each sentence where such a member acts (Name nods); "
+      + "one that only places them stays. With a narrator in the group, a member's reply loses a sentence telling how the world answers "
+      + "(the arrow strikes, more foes round the corner), and the narrator's reply one that retells what a member already told this round. "
+      + "Your own words echoed back are kept. A reply that would be left nearly empty is kept as written and noted in the story log. "
+      + "A reply that opens with its speaker's name before its first action (Name *walks in*) has the name moved inside it. Thinking is never changed. No model call.",
     where: settingsAt("#so-cross-voice-trim", "Speaker direction › Cut lines written for someone else"),
     settings: ["talk.crossVoiceTrim"], doc: "setup/settings-reference.md", status: "shipped", needs: ["group-chat", "story"],
   },

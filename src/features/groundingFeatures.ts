@@ -48,6 +48,15 @@ export const GROUNDING_FEATURES: readonly Feature[] = [
     settings: ["memory.outwardNarration"], guideTopic: "roster", doc: authorGuideDoc("roster"), status: "shipped", needs: ["story"],
   },
   {
+    id: "member-world-line", name: "Members leave the world to the narrator", area: "characters", audience: "author",
+    oneLine: "Group members are told that arrivals and outcomes are the narrator's to tell.",
+    what: "A trial, off until it is rated. With a narrator in the group, each other member is told last in its prompt that the narrator tells who or what "
+      + "arrives, how an attempt turns out and what anything becomes, so the member writes its own words, actions and what it notices. The reply repair "
+      + "that removes such sentences from a member's reply runs either way.",
+    where: settingsAt("#so-member-world-line", "Authoring › Prompt trials"),
+    settings: ["memory.memberWorldLine"], guideTopic: "roster", doc: authorGuideDoc("roster"), status: "off-by-default", needs: ["story", "group-chat"],
+  },
+  {
     id: "swipe-contrast", name: "A swipe sees the reply it replaces", area: "characters", audience: "author",
     oneLine: "A new swipe is told which reply you threw away, so it writes something else.",
     what: "A trial, off until it is rated. When you swipe for a new reply in a story chat, the swiped-away reply is shown to the model once, marked as rejected, "

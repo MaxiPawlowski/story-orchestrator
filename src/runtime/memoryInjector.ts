@@ -336,7 +336,9 @@ export class MemoryInjector {
 
   private narratorTail(story: NormalizedStory, rosterId: string | null): string {
     const render = innerRender();
-    return render && rosterId && !this.withheld ? render.narratorVoicesLine(this.voices(story), rosterId) : "";
+    if (!render || !rosterId || this.withheld) return "";
+    const voices = this.voices(story);
+    return render.narratorVoicesLine(voices, rosterId) || (this.deps.memory().settings.memberWorldLine === true ? render.memberWorldLine(voices, rosterId) : "");
   }
 
   private setPrivateBlocks(shared: SharedBlocks | null, epistemic: string, tail = "") {
