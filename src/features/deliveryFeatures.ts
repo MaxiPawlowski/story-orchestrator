@@ -10,7 +10,7 @@ export const DELIVERY_FEATURES: readonly Feature[] = [
       + "Only that character is told it, before they speak. Phrases a character keeps repeating in their own recent replies, and the model habits the author lists, "
       + "are named back to that character alone as something to vary. It changes wording only, never what happens or what anyone knows. No model call.",
     where: featureAt("delivery", "enabled", "Voice and delivery"),
-    settings: ["characters.delivery", "characters.deliveryRepetition"], guideTopic: "roster-polish", doc: authorGuideDoc("roster-polish"), status: "shipped",
+    settings: ["characters.delivery", "characters.deliveryRepetition", "characters.deliveryOpeners"], guideTopic: "roster-polish", doc: authorGuideDoc("roster-polish"), status: "shipped",
     needs: ["story", "group-chat"],
   },
 ];

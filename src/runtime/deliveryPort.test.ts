@@ -1,7 +1,7 @@
 import { readFileSync } from "fs";
 import { join } from "path";
 import { parseStoryOrThrow } from "@engine/index";
-import { createDeliveryPort, deliveryKit } from "./deliveryPort";
+import { createDeliveryPort, deliveryKit, memberDelivers } from "./deliveryPort";
 
 const FERRY = parseStoryOrThrow(JSON.parse(readFileSync(join(process.cwd(), "test/fixtures/delivery.story.json"), "utf8")));
 
@@ -28,5 +28,13 @@ describe("v2.9 plan 02 S2: the delivery port loads its chunk on demand", () => {
     expect(port.active()).toBe(false);
     expect(port.delivers("tamsin")).toBe(false);
     expect(port.lines("tamsin")).toEqual([]);
+  });
+});
+
+describe("v3.0 74 J: the openers switch alone makes a sheetless member deliver", () => {
+  it("delivers for the narrator only when repetition or openers is on", () => {
+    expect(memberDelivers(FERRY, "narrator", { enabled: true, repetition: false })).toBe(false);
+    expect(memberDelivers(FERRY, "narrator", { enabled: true, repetition: false, openers: true })).toBe(true);
+    expect(memberDelivers(FERRY, "narrator", { enabled: false, repetition: false, openers: true })).toBe(false);
   });
 });

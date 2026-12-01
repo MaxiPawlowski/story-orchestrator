@@ -80,7 +80,7 @@ const FEATURE_COPY: Record<StoryFeatureId, FeatureCopy> = {
   delivery: { name: "Voice and delivery",
     area: "Characters",
     description: "Tells each character privately how they word things, and steers them off phrases they keep repeating. Never changes what happens.",
-    labels: { repetition: "Steer away from repeated phrases" } },
+    labels: { repetition: "Steer away from repeated phrases", openers: "Name each character's recent spoken openers" } },
   polish: { name: "Reply polish",
     area: "Characters",
     description: "Checks off-voice wording in replies; records only.",

@@ -337,6 +337,7 @@
     "characters": {
       "delivery": true,
       "deliveryRepetition": true,
+      "deliveryOpeners": false,
       "polish": true,
       "polishMode": "shadow",
       "polishConstructions": true,

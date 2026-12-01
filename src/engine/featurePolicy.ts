@@ -23,7 +23,7 @@ export const FEATURE_POLICY_FIELDS = {
   speakers: { enabled: toggle },
   voices: { enabled: toggle, max: count(1, 6) },
   inner: { enabled: toggle, fanOut: choice("next", "top2"), harvestReasoning: toggle },
-  delivery: { enabled: toggle, repetition: toggle },
+  delivery: { enabled: toggle, repetition: toggle, openers: toggle },
   polish: { enabled: toggle, mode: choice("shadow", "off"), constructions: toggle },
   cues: { enabled: toggle },
   promises: { enabled: toggle },

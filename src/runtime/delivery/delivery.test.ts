@@ -1,7 +1,7 @@
 import { readFileSync } from "fs";
 import { join } from "path";
 import { parseStoryOrThrow, type NormalizedStory } from "@engine/index";
-import { DELIVERY_HEADER, deliveryTokens, renderDelivery } from "./render";
+import { DELIVERY_HEADER, OPENERS_ASK, OPENERS_LEAD, deliveryTokens, renderDelivery } from "./render";
 import { deliveryResolver, mineRepetitionBy, repliesBy, repeatedPhrases } from "./mine";
 import { deliveryLines } from "./kit";
 
@@ -102,6 +102,25 @@ describe("v2.9 plan 02 S3: per-speaker repetition", () => {
     expect(orrin.join("\n")).not.toContain("smirks");
     expect(deliveryLines({ story: STORY, rosterId: "tamsin", rows, mood: null, repetition: false }).join("\n")).not.toContain("Lately");
     expect(repeatedPhrases(undefined)).toEqual([]);
+  });
+
+  it("v3.0 74 J: names the drafted member's own recent openers when the switch is on, never the narrator's", () => {
+    const rows = [reply("Tamsin", '"I am ready." She waits.'), reply("Orrin", '"Hold the rope."'), reply("Tamsin", '"I will steer."'), user('"Go."')];
+    const on = deliveryLines({ story: STORY, rosterId: "tamsin", rows, mood: null, repetition: false, openers: true });
+    expect(on.at(-1)).toBe(`${OPENERS_LEAD} "I will steer.", "I am ready.". ${OPENERS_ASK}`);
+    expect(on.join("\n")).not.toContain("Hold the rope");
+    expect(deliveryLines({ story: STORY, rosterId: "tamsin", rows, mood: null, repetition: false }).join("\n")).not.toContain(OPENERS_LEAD);
+    expect(deliveryLines({ story: STORY, rosterId: "orrin", rows, mood: null, repetition: false, openers: true }).join("\n")).not.toContain(OPENERS_LEAD);
+    const narration = [reply("River Narrator", 'The ferryman calls, "Board now."'), reply("River Narrator", 'A gull cries. "Board now," he repeats.')];
+    expect(deliveryLines({ story: STORY, rosterId: "narrator", rows: narration, mood: null, repetition: false, openers: true })).toEqual([]);
+  });
+
+  it("drops the openers line before the voice notes when the line is over its cap", () => {
+    const openers = ["One two three four five six seven eight…", "Nine ten eleven twelve thirteen fourteen fifteen sixteen…"];
+    const sheet = { notes: "Dry and careful. ".repeat(12).trim() };
+    const { lines, cut } = renderDelivery({ sheet, openers }, 60);
+    expect(cut).toContain("openers");
+    expect(lines.join("\n")).not.toContain(OPENERS_LEAD);
   });
 
   it("gives a member without a sheet only the repetition line, and a switched-off member nothing", () => {

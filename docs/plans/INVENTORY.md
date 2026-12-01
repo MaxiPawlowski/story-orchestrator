@@ -1200,6 +1200,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 74/E page cost (memoized held secrets, resting lines/view and canon prose; image runtime and st-payload hook read the cached snapshot): BUILT on branch `v3.0-74-snap`, not merged; gate Vast 20261130T223807-3z5jn8 green; lane re-profile owed — 74 §E
   - 74/C-narrator narrator acts for self-voiced members (narrator-only sentence trim in the cross-voice pass, placement and object mentions kept): BUILT on branch `v3.0-74-narr`, not merged; before/after rating and live check owed — 74 §C-narrator
   - 74/H chunked history trimming (`talk.chunkTrim`: oldest rows leave the reply prompt a chunk at a time on a fixed grid, capacity learned per member from where ST cut, read-covered rows only): BUILT-OFF on branch `v3.0-74-chunk`, not merged; W-G2 `chunk` arm + live prefix check owed — 74 §H
+  - 74/J member repetition (`characters.deliveryOpeners`: each member told its own last spoken openers, up to four frames): BUILT-OFF on branch `v3.0-74-repeat`, not merged; W-G2 `openers` arm owed — 74 §J
 
 ## Not built, not decided
 
@@ -1536,6 +1537,7 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 66/instrument-fixed re-measure (control, K4a, 69 C / C+P / C+K4a x3 + live suites): GPU+SOL — ~5-6 box hours — 66 §Instrument fix §Next GPU rows
 - v3.0 69/format ratings x3 + claim-kind precision: SOL — 69 §8, §10 step 5
 - v3.0 74/H chunked history W-G2 arm (`chunk`, 24 points x 2 seeds, lead 2, Sol + Opus) + model-lane prefix drift check: GPU+SOL — 74 §H Rating
+- v3.0 74/J recent-openers W-G2 arm (`openers`, 24 points x 2 seeds, lead 2, Sol + Opus) + frame-repeat rate per arm: GPU+SOL — 74 §J Rating
 
 ### Owner (playtest, human eval, decision) (55)
 - v2.1 08/player human-eval session (≥30 msgs, J3 rubric, flags triage): OWNER — never run — 08 §Not done; now subsumed by v2.9 owner playtest C1

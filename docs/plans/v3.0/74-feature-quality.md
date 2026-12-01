@@ -525,3 +525,66 @@ the depth injections (a few thousand tokens). Measure with `storyOrchestratorPre
   (17 pass), `npx tsc -p scripts/debug/tsconfig.json --noEmit` clean.
 - Real-model live gate NOT run (owner's ST in use; no lane or GPU touched): owed with the W-G2 run above. The offline replay is the
   only prefix-stability evidence so far.
+
+## J. Member repetition (branch `v3.0-74-repeat`, Claude 2026-12-01, unmerged)
+Owner batch 2026-12-01: one companion opens most turns with the same stock line ("I am ready." / "I will ..."), another repeats her own
+lines from 10-16 messages earlier. Evidence: owner chats `2026-11-30@20h02m55s311ms` (fresh) and `2026-11-29@00h56m28s133ms` (long), read
+only; payloads `test/sessions/evidence/owner-playtest-2026-11-29`. Counts only; member 1 = the companion with phrase repeats, member 2 =
+the stock-opener companion, narrator separate.
+### Measure (last 150 replies of each chat; offline, no model)
+- Opener frame (first two words of the first spoken sentence) repeating one in the member's own previous 6 replies: member 2 17 % fresh
+  (7 of 42 spoken), 9 % long (4 of 43), 17 % over the whole long chat (17 of 100); member 1 2 % / 5 %. Same frame in own previous 10:
+  member 2 18 % in both chats, member 1 2 % / 7 %. Most common member-2 frame: 8 of 44 openers in the fresh chat.
+- Word 4-gram self-overlap with the member's own previous 20 replies: member 1 5.3 % fresh / 6.1 % long, member 2 6.0 % / 5.8 %,
+  narrator 3.6 % / 3.3 %. 6-grams: 1.0-1.3 % for both companions. The repeats are descriptor tics in narration (voice, eyes, weapon,
+  stance), not lines.
+- Near-verbatim sentences (word Jaccard >= 0.6 against the own previous 20): 0.8-1.2 % per member in both chats; exact repeats of a quoted
+  sentence within the own previous 10: 1-8 per member per chat, mostly one-word acknowledgements; the owner's "signature sentence" is one
+  of them (16 messages apart).
+- Fresh vs long: same rates, so this is a stable trait of the model and cards, not a regression of a recent build.
+### What already exists
+- `characters.deliveryRepetition` (on, v2.9 02): "Lately you keep using: ... — vary it." in the member's private block, phrases of 3-8
+  words of the newest reply that appear in 2 of the 5 replies before it, at least two content words. In the payloads it rode 363 drafts
+  of these two chats; 155 of 525 listed phrases (30 %) came back in that member's very next reply (no off arm, so no causal number).
+  Its content-word rule can never name a stock opener ("I am ready", "I will lead" have one content word).
+- Polish (`src/polish/`): shadow only, records findings, changes nothing in the chat. Sampler: DRY in `Artemis v1.1 RP` is not touched
+  (memory: `dry_penalty_last_n=0` was part of a past garbage/loop failure; a sampler change needs its own measured run). Inner beats:
+  intent, not wording. Swipe contrast: only on a swipe.
+### Decisions
+- J1 (Claude 2026-12-01): the fix is a prompt line, not a post-reply repair. A deterministic repair has little to cut: exact repeated
+  quoted sentences are ~1 % and mostly "Understood." / "Got it." (cutting them leaves a dangling speech tag), and the opener problem is a
+  repeated frame with new words ("I will lead." / "I will cover you."), which no exact match catches. Phrase tics are already named by
+  `deliveryRepetition`.
+- J2 (Claude 2026-12-01): `characters.deliveryOpeners` names the member's own last spoken openers (first sentence of the first quote of
+  each of its last 6 replies, newest first, one per two-word frame, at most 4, clipped to 8 words) whenever 2 or more exist, with "Begin
+  this one some other way." It rides the existing delivery line in the drafted member's private block (same position, no layout move),
+  read from the chat each time (swipe/edit/rollback safe, no state). A narrator (`view: omniscient`) gets none (its quotes are other
+  people's). Listing always, not only after a repeat: listing only frames already used twice in the window named 3 of 7 (fresh) and
+  0 of 4 (long, last 150) later repeats; always listing names 5 of 7 and 3 of 4.
+- J3 (Claude 2026-12-01): ships **default off**: it adds text to every drafted member's prompt (prompt content is quality-rated, W-G2
+  rule). The owner decides the default from the W-G2 `openers` arm below. Sub-control of the delivery feature (story `delivery.openers`),
+  no new feature id (same as `delivery.repetition`).
+### What was built
+- `src/runtime/delivery/openers.ts` (pure): `openerOf`, `openerFrame`, `recentOpeners`. `render.ts` line `Your recent replies began
+  speaking with: "...", "...". Begin this one some other way.` (cut after the repetition phrases when over the 120-token cap).
+  `kit.ts`/`deliveryPort.ts`/`managerWiring.ts` pass the switch; an openers-only member delivers without a sheet.
+- Setting `characters.deliveryOpeners` (default false), story control `delivery.openers`, copy, guide sentence (`roster-polish`),
+  `docs:guide`, `docs:settings`, session baseline.
+- Tests: `delivery/openers.test.ts` (opener anywhere in the reply, comma/dash ends, clip, no speech, frames, window/cap/order, under 2),
+  `delivery/delivery.test.ts` (own openers only, off = none, narrator none, cut order), `deliveryPort.test.ts` (openers-only delivers).
+### Offline replay (`recentOpeners` on the recorded replies; counts only)
+- Note in the prompt: 43 of 44 member-2 drafts (fresh, last 150), ~34 tokens on average; member 1 45 of 46, ~31 tokens.
+- Opener-frame repeats the note would have named beforehand: member 2 5 of 7 (fresh, last 150), 7 of 10 (fresh, all), 3 of 4 (long,
+  last 150), 12 of 17 (long, all); member 1 0 of 1, 2 of 2, 6 of 8 (long, all). The rest fell outside the 4 listed frames.
+- Before (baseline to beat, member 2): frame repeat within own previous 6 replies 17 % (fresh), 9 % (long, last 150). After: owed, needs
+  generation (W-G2 below); the replay only shows the note reaches the repeats it targets.
+### Rating (owed, GPU; prepared, not run)
+- W-G2 arm `openers`: `FEATURES.openers` (`off: characters.deliveryOpeners false`, perReply true) in `scripts/debug/lib/ablation.mts`,
+  rubric `voice` (fresh / manner / flow) in `scripts/debug/lib/ablationV2.mts`.
+- Shape: a lane copy of a chat with a stock-opener member, `characters.deliveryOpeners` **true** on the lane before `plan`, `plan
+  --features openers --points 24 --seeds 1,2 --lead 2`, `run`, `pack2 --planted 6`, `rate2` (Sol + Opus), `score2`, rule v2 unchanged.
+  Beside the verdict, the frame-repeat rate per arm (this section's metric) over the generated windows. A loss keeps it off.
+### Unresolved questions
+- Should the existing phrase line (30 % of named phrases come back next reply) get its own off arm? It names descriptor tics every turn
+  and may prime them.
+- Is the opener list worth its ~33 tokens on members that barely repeat (member 1: 2-7 %)? A per-member gate lost coverage in the replay.

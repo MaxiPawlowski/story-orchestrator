@@ -271,6 +271,11 @@ export const SETTING_COPY = {
     "Phrases a character used in several of their own last six replies, and the habits a story lists for them, are named back to that character alone as something to vary. "
       + "Read from the chat each time, so a swipe or edit changes it. No model call.",
   ),
+  "characters.deliveryOpeners": copy(
+    "Name each character's recent spoken openers",
+    "Each character is told privately how their last few replies began speaking (up to four different openings) and asked to begin the next one another way. "
+      + "Read from the chat each time. A prompt change, so off until it is rated. No model call.",
+  ),
   "characters.polish": copy(
     "Check replies for off-voice wording",
     "When a reply uses a word its character would not use or keeps repeating a phrase, one call to the Reply polish model rewrites only those sentences, and code checks "
