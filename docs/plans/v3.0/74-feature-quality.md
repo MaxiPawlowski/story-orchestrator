@@ -785,3 +785,10 @@ owner chats (read only), counts only.
 - Repetition: one member's stock opener on most turns (J measured 17%); another repeated a phrase/question 2x; J note installed off.
 - Minor: 2 out-of-world oaths by one member, 1 member position slip, 1 stray token at a reply end, 1 odd name splice ("child-X or Y").
 - Chunk W-G2 run 1 INCOMPLETE (H): GPU1 lane server shares one 32k KV across 2 slots (`--kv-unified`); rerun needs per-slot context.
+
+### F live notes #417-#465 and stop (Claude 2026-12-01, counts only)
+
+- Climax resolved by a player-chosen approach; companions and narrator stayed in role.
+- After it, the graph caught up 3 transitions in 3 turns; 1 entry note and 1 authored on-enter narrator line placed the scene elsewhere than the party (entry place mismatch + duplicate narrator post at entry). Not fully covered by audit I; also a "graph lags the played story" case for the living director.
+- Box stopped 13:44Z (Vast credit out) mid-round at #465. Tunnels stopped.
+- Owed when the box is back: restart controller + lane server, reopen tunnels; chunk W-G2 rerun with per-slot context; W-G2 for J, K and C-narrator; live counts of K trims.
