@@ -435,3 +435,9 @@ Owner fresh chat `2026-11-30@20h02m55s311ms` (read only: chat file, `chat_metada
   4. The arrival gate's hint/trigger: seeing the walls from a distance does not count.
 - Owed, not built: generated beats whose gate is already true when generated (case 1) should be refused or re-gated by the expansion
   critic; new INVENTORY row.
+### Gate record (C-entry, 2026-11-30)
+- `node scripts/remote/vast-gates.mjs --target root@ssh5.vast.ai:27628 --worktree C:/dev/so-74-entry --remote-only -- --skip=test:debug,test:plugin`:
+  run 20261201T002902-085o67 on a3515e5e1, all green in 274.8 s (Storybook included). `test:debug` / `test:plugin` skipped (owner rule).
+- Locally only `npx jest src/runtime/historyNotes.test.ts src/runtime/scenePlace.test.ts` (green).
+- Real-model live gate NOT run (owner's ST in use; no lane or GPU touched). Live check owed: next entry boundary with a time or place
+  change shows its `[Day N, part, place]` note on the first prompt row after the checkpoint note.
