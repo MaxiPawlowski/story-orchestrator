@@ -402,3 +402,7 @@ Also on the branch: R12 (lore-select leaves keyword-certain and drafted-member e
   - R13, after `requestFile()` (mode `file`, chosen): switch 0 writes; open story chat 1 write (one book); open no-story chat 1 write (the release);
     reopen 1 write; re-apply with the same state 0 writes.
 
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- G7 clean host per README-claimed ST version: not run. Proposed drop (Claude 2026-12-05): the lane half is green x2 (2026-09-26); the clean-host half is release portability, and nothing is released (AGENTS.md: one user, no release). The fixture also needs real generation (`send_generate`), so it is not a no-model row.

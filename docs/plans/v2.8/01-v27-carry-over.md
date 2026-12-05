@@ -373,3 +373,7 @@ refined (actual post-processor, Recast-shaped fixtures, §C step 0), A15 refined
 Sol split items 2, 3, 4, 5 (§A, §B), F15 (tiers per row). Not placed here: K1/K2/K3 and C14's picker (v2.7).
 
 Round 3 (Sol): R3-02 (O15), R3-08, R3-20 (O13; decided by the user 2026-10-03, as recommended) applied.
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- C13-b real curator calibration + C12 CL requests-per-turn: not run, blocked: needs a cloud curator model (DeepSeek, not approved) next to TypeSafe.
