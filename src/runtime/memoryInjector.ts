@@ -6,7 +6,7 @@ import {
   type ScoreContext, castVoices, hasInnerVoice, innerRender, loadInnerRender, withoutLapsedIntents,
   type CastVoice, type EpistemicEntry, type MemoryEntry,
   heldSecrets, keptFrom, ledgerWithoutSecrets, sharedTierView, withoutSecretLines, withoutSecrets, writeMemoryBlocks, type HeldSecret,
-  audienceRows, buildMemoryInjection, heldForMember, leftPlaceIds, raisedBy, recapInWindow, type InjectionOptions, type MentionsState, type OfferedItem,
+  audienceRows, buildMemoryInjection, heldForMember, raisedBy, recapInWindow, type InjectionOptions, type MentionsState, type OfferedItem,
 } from "@memory/index";
 import { promptWindow } from "./promptWindow";
 import { fnv1a } from "@utils/fnv";
@@ -23,6 +23,8 @@ import type { InjectorHosts } from "./hostPorts";
 import { hasNarratedSheet } from "./narratorSheetPort";
 import type { SecretGridInputs } from "./whoKnows";
 import { RestingMemo } from "./restingMemo";
+import { leftPlaceIds, movedAt } from "./leftPlace";
+import type { PlaceTrack } from "./scenePlace";
 
 const storyKey = (story: NormalizedStory): string => story.id ?? story.title;
 
@@ -80,7 +82,7 @@ export class MemoryInjector {
   private injectedIds = new Map<string, string[]>();
   private restIds: string[] = [];
   private mentions: () => MentionsState | null = () => null;
-  private placeMoved: () => number | null = () => null;
+  private places: () => PlaceTrack | undefined = () => undefined;
   private drafted = new Map<string, { at: number; items: OfferedItem[] }>();
   private readonly resting = new RestingMemo();
 
@@ -147,7 +149,7 @@ export class MemoryInjector {
   private options() {
     const settings = this.state.settings;
     const inWindow = settings.recapOutsideWindow === false ? undefined : recapInWindow(this.state.entries, this.state.derived, promptWindow.from());
-    const leftPlace = settings.placeExpiry === false ? undefined : leftPlaceIds(this.state.entries, this.placeMoved());
+    const leftPlace = settings.placeExpiry === false ? undefined : leftPlaceIds(this.state.entries, movedAt(this.places()));
     return { tokenBudgets: settings.tierTokenBudgets, scoreContext: this.scoreContext(), ...(inWindow?.size ? { inWindow } : {}), ...(leftPlace?.size ? { leftPlace } : {}) };
   }
 
@@ -200,8 +202,8 @@ export class MemoryInjector {
     this.mentions = source;
   }
 
-  setPlaceMoved(source: () => number | null): void {
-    this.placeMoved = source;
+  setPlaces(source: () => PlaceTrack | undefined): void {
+    this.places = source;
   }
 
   addDisclosureSource(source: () => ReadonlyArray<{ entryId: string; member: string }>): void {

@@ -124,8 +124,6 @@ export const placeSceneBreak = (steady: { changed?: PlaceRow | null; since?: num
 export const placeBreakOf = (memory: { placeBreaks: boolean; sceneStart: (to: number) => number }, steady: { changed?: PlaceRow | null; since?: number },
   newest: number): SceneBreakSignal | undefined => (memory.placeBreaks ? placeSceneBreak(steady, memory.sceneStart(newest)) ?? undefined : undefined);
 
-export const movedAt = (track: PlaceTrack | undefined): number | null => [...(track?.rows ?? [])].reverse().find((row) => row.by !== "first")?.at ?? null;
-
 export function rollbackPlaces(track: PlaceTrack | undefined, messageId: number): PlaceTrack | undefined {
   if (!track) return track;
   const rows = track.rows.filter((row) => row.at < messageId);

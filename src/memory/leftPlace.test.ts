@@ -1,6 +1,5 @@
 import { buildMemoryInjection } from "./inject";
-import { leftPlaceIds } from "./inWindow";
-import { movedAt } from "../runtime/scenePlace";
+import { leftPlaceIds, movedAt } from "../runtime/leftPlace";
 import type { MemoryEntry, MemoryTier } from "./types";
 
 const entry = (overrides: Partial<MemoryEntry>): MemoryEntry => ({

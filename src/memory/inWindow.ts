@@ -24,12 +24,6 @@ export function recapSpanStart(entry: MemoryEntry, derived: readonly DerivedReco
   return startOf(entry.id, new Set());
 }
 
-export function leftPlaceIds(entries: readonly MemoryEntry[], movedAt: number | null): Set<string> {
-  if (movedAt === null) return new Set();
-  return new Set(entries.filter((entry) => entry.tier === "session_details" && entry.type === "scene" && entry.expiration !== "permanent" && !entry.pinned
-    && !isEstablished(entry) && typeof entry.messageId === "number" && entry.messageId < movedAt).map((entry) => entry.id));
-}
-
 export function recapInWindow(entries: readonly MemoryEntry[], derived: readonly DerivedRecord[], windowFrom: number | null, margin = IN_WINDOW_MARGIN): Set<string> {
   if (windowFrom === null || !Number.isFinite(windowFrom)) return new Set();
   const threshold = Math.max(0, windowFrom) + margin;

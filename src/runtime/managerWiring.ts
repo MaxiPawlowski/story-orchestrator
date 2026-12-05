@@ -38,7 +38,6 @@ import { loadInnerRender, shownRows } from "@memory/index";
 import { currentChatOwner, getPlayerName } from "@services/STAPI";
 import { storyEnded } from "./chapterPort";
 import { createNarratorSheetPort } from "./narratorSheetPort";
-import { movedAt } from "./scenePlace";
 import { createDeliveryPort } from "./deliveryPort";
 import { createCuePort } from "./cuePort";
 import { createEchoPort } from "./echoPort";
@@ -116,7 +115,7 @@ function wireMentions(port: ManagerPort, memory: MemoryCoordinator) {
     refresh: () => memory.updateInjection(), persist: () => { void port.lifecycle.persist(); },
   });
   memory.injector.setMentions(() => mentions.held());
-  memory.injector.setPlaceMoved(() => movedAt(port.extras().extraction.places));
+  memory.injector.setPlaces(() => port.extras().extraction.places);
   return mentions;
 }
 
