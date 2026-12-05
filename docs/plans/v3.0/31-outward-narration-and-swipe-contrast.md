@@ -190,3 +190,8 @@ differs; the next real send's prompt held 0 blocks. Run `runs/2026-11-27T20-30-5
 ## CPU owed runs 2026-12-05 (v3.0 82, Claude)
 
 - S0 copy-rate + interior-sentence baselines: not run. Proposed drop: S0 was the measure-first gate for whether S1/S2 earn a rating window; both were built and rated since (S1 PASS, default on; S2 FAIL, `talk.swipeContrast` stays off). The interior-sentence half also needs Sol labels.
+
+
+## Decisions 2026-12-05 (v3.0 82)
+
+- S0 copy-rate + interior-sentence baselines: DROPPED 2026-12-05 (Claude, coordinator decision on the v3.0 82 proposal). The S1/S2 decisions they gated were made by blind ratings (S1 on, S2 off).

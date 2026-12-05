@@ -150,3 +150,8 @@ Scenarios `test/scenarios/v30-hf-regen.json`, `v30-hf-fold.json`, each run twice
 
 - Small 1 (parse-stage refusals in recorded director runs): counted offline over the chat_metadata (first line) of every recorded group chat under `<so-lanes>/*/data/default-user/group chats`, `test/sessions` and `C:\dev\so-live-lanes` (23,012 files, 213 distinct chats with a story, 66 with living state). Final director refusals by stage: parse 0, ops 39 (in 5 chats). Caveat: only a run's final refusal keeps a stage; a parse retry that later succeeded leaves none. The lattice precondition (frequent parse-stage refusals) is not met in recorded play.
 - Small 2 (lane `so-payload-golden capture`, defaults vs master, for the wiring guards): not run as written. Proposed drop: the branch merged 2026-10-31 and the guarded features (history notes, outward narration) are on by default now, so "defaults vs master" has no second side. A current-master capture exists (v3.0 82, cpu-memory record) for the next comparison.
+
+
+## Decisions 2026-12-05 (v3.0 82)
+
+- Small 2 (payload capture, defaults vs master): DROPPED 2026-12-05 (Claude, coordinator decision on the v3.0 82 proposal). The branch merged 2026-10-31 and its features are on by default, so there is no second side.
