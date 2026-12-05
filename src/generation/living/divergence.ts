@@ -1,4 +1,4 @@
-import { gateLeaves, isLivingId, isOocText, isPlayerLine, PARTY_LOCATION_KEY, type NormalizedStory } from "@engine/index";
+import { gateLeaves, GENERATED_CHECKPOINT_PREFIX, isLivingId, isOocText, isPlayerLine, PARTY_LOCATION_KEY, type NormalizedStory } from "@engine/index";
 import { DIVERGENCE_COMMIT_P, DIVERGENCE_NONE_P, DIVERGENCE_STREAK, DIVERGENCE_SURE_P } from "@judge/policy";
 import { choice, choiceAnswer, noul, noulAnswer } from "@judge/questions";
 import type { JudgeAnswer, JudgeRequest } from "@judge/types";
@@ -155,6 +155,7 @@ export function readDivergence(answers: Record<string, JudgeAnswer> | null | und
 }
 
 export function branchTarget(story: NormalizedStory, activeId: string): string | null {
+  if (activeId.startsWith(GENERATED_CHECKPOINT_PREFIX)) return null;
   const queue = [...(story.outgoingByCheckpoint[activeId] ?? []).map((transition) => transition.to)];
   const seen = new Set<string>([activeId]);
   while (queue.length) {
