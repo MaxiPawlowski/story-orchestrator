@@ -68,6 +68,10 @@ export const FEATURES: Record<string, AblationFeature> = {
     id: 'summaryPrivacy', label: "summaries checked for private tellings", off: { 'memory.tellingCheck': false }, perReply: false,
     note: "default off: the lane must set memory.tellingCheck true before plan/run; the on arm rewrites or trims a summary that restates a private telling, so its value lands after the next summary write: pick chat points after a secret was told in private and a summary followed",
   },
+  holdStepDown: {
+    id: 'holdStepDown', label: "pacing note eased after a long hold", off: { 'pacing.holdStepDown': false }, perReply: true,
+    note: "default off: the lane must set pacing.holdStepDown true before plan/run; the on arm drops the level from the hold note once the last six tension readings at the checkpoint sat near its target, so pick chat points deep in a long anchor holding its target (a peak beat read as critical is the case that prompted it)",
+  },
   toldRetires: {
     id: 'toldRetires', label: "told secrets retired", off: { 'memory.toldRetires': false }, perReply: false,
     note: "default off: the lane must set memory.toldRetires true before plan/run; the on arm retires a hiding/unaware row once a read says its target knows the content, so its value lands at later boundaries: pick chat points after a secret is told aloud",

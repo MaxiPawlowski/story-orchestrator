@@ -290,6 +290,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Authoring | Quests, checks and panels | Side quests, visible stats, dice checks and milestones a story declares. | Experimental |
 | Authoring | Pace by the road ahead | The dramatic shape follows the turning points left on the way to an ending, and eases off after a climax. |  |
 | Authoring | Help a stuck player with leads | A gated scene that has stopped moving gets its authored leads one at a time, as world pressure. |  |
+| Authoring | Ease the pacing note after a long hold | A beat that has sat at its tension target for a while stops hearing its level restated every reply. | Off by default |
 | Authoring | Tell a stalled scene from an engaged one | Before pacing pushes a quiet scene on, it reads why the scene is quiet and answers that instead. |  |
 | Authoring | Several ways into a written turning point | Each turning point the living director writes can be reached two or three different ways. | Experimental |
 | Authoring | Answer the player's acts first | The living director writes the world's answer to what changed, chosen in code, instead of always heading to the next stop. | Experimental |

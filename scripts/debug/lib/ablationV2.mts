@@ -95,6 +95,14 @@ export const RUBRICS: Record<string, Rubric> = {
       { id: 'flow', question: "Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?" },
     ],
   },
+  holdStepDown: {
+    id: 'pacing', focus: 'how the scene moves while its tension holds',
+    items: [
+      { id: 'moves', question: 'Which continuation moves the scene with a concrete development (someone acts, something arrives, something comes out) instead of piling on the same pressure?' },
+      { id: 'tension', question: 'Which continuation keeps the tension the scene needs without inflating it (no new threat or alarm invented only to stay intense)?' },
+      { id: 'flow', question: 'Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?' },
+    ],
+  },
   toldRetires: {
     id: 'told', focus: "what each character knows after something was said aloud",
     items: [

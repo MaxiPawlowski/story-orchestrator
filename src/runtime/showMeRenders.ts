@@ -92,6 +92,7 @@ export const SHOW_ME_CONDITIONAL: Readonly<Record<string, Renders>> = {
   "#so-authoring-path-arc": ({ authorView }) => authorView,
   "#so-authoring-stuck-ladder": ({ authorView }) => authorView,
   "#so-authoring-engagement": ({ authorView }) => authorView,
+  "#so-authoring-hold-step-down": ({ authorView }) => authorView,
   "#so-authoring-living-leads": ({ authorView }) => authorView,
   "#so-authoring-living-candidates": ({ authorView }) => authorView,
   "#so-swipe-contrast": ({ authorView }) => authorView,

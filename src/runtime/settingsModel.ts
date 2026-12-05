@@ -67,7 +67,7 @@ export interface GlobalSettings {
   featureSwitches?: Partial<Record<"agency" | "meanwhile" | "thinking" | "questResolutions" | "storyRecord" | "situations" | "situationPressures"
     | "checkPush" | "checkPending", boolean>>;
   extraction: ExtractionRuntimeSettings;
-  pacing: { hintEnabled: boolean; pathArc: boolean; stuckLadder: boolean; engagement: boolean };
+  pacing: { hintEnabled: boolean; pathArc: boolean; stuckLadder: boolean; engagement: boolean; holdStepDown: boolean };
   display: {
     announceTransitions: boolean; hudEnabled: boolean; yourMove: boolean; compactThoughts: boolean; regenerateOwnRows: boolean; strayScriptRepair: boolean; inChat: ChatElementSettings;
     briefing: boolean; briefingDraft: boolean; playerSetup: boolean; inline: InlineSettings; presence: PresenceSettings; backdrop: BackdropSettings;
@@ -322,7 +322,7 @@ export const defaultStagecraftSettings = (): StagecraftSettings => ({
 
 export const defaultGlobalSettings = (): GlobalSettings => ({
   extraction: defaultExtractionSettings(),
-  pacing: { hintEnabled: true, pathArc: true, stuckLadder: true, engagement: true },
+  pacing: { hintEnabled: true, pathArc: true, stuckLadder: true, engagement: true, holdStepDown: false },
   display: {
     announceTransitions: false, hudEnabled: true, yourMove: true, compactThoughts: true, regenerateOwnRows: true, strayScriptRepair: true, inChat: defaultChatElements(),
     briefing: true, briefingDraft: true, playerSetup: true, inline: defaultInlineSettings(), presence: defaultPresenceSettings(), backdrop: defaultBackdropSettings(),
@@ -427,7 +427,8 @@ export const sanitizeGlobalSettings = (value: unknown): GlobalSettings => {
       ...(isReplyEffort(replyEffort) ? { replyEffort } : {}),
       ...sanitizeReadPrompt({ readLayout, promiseAddressee }),
     },
-    pacing: { hintEnabled: pacing.hintEnabled !== false, pathArc: pacing.pathArc !== false, stuckLadder: pacing.stuckLadder !== false, engagement: pacing.engagement !== false },
+    pacing: { hintEnabled: pacing.hintEnabled !== false, pathArc: pacing.pathArc !== false, stuckLadder: pacing.stuckLadder !== false, engagement: pacing.engagement !== false,
+      holdStepDown: pacing.holdStepDown === true },
     display: {
       announceTransitions: display.announceTransitions === true, hudEnabled: display.hudEnabled !== false, yourMove: display.yourMove !== false, compactThoughts: display.compactThoughts !== false,
       regenerateOwnRows: display.regenerateOwnRows !== false, strayScriptRepair: display.strayScriptRepair !== false,

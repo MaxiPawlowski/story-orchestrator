@@ -341,6 +341,9 @@ export const SETTING_COPY_TOOLS = {
   "pacing.stuckLadder": copy("Help a stuck player with leads (trial)",
     "When no exit of a gated scene has moved for a few of your turns, the narrator gets the scene's authored leads one at a time as world pressure, "
       + "then one general nudge. It never moves the story on for you. No model call. Not rated yet."),
+  "pacing.holdStepDown": copy("Ease the pacing note after a long hold (trial)",
+    "When the tension has sat near a beat's target for six readings in a row at the same checkpoint, the pacing note stops restating the level "
+      + "(\"keep the tension near peak\") and asks for one concrete development instead. No model call. Off until it is rated."),
   "pacing.engagement": copy("Tell a stalled scene from an engaged one (trial)",
     "Before pushing a quiet scene on, pacing looks at why it is quiet: a relationship scene or an aftermath is left alone, a question gets information instead of "
       + "pressure, and only a scene repeating itself gets the usual nudge. The strongest pull names a real pressure or the stretch's turn limit, never invented urging. "

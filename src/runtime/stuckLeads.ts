@@ -15,6 +15,7 @@ interface TrialMemory { injector: { restingFilter: () => (text: string) => strin
 export const pacingTrials = (view: TrialView, memory: TrialMemory, sources?: () => EngagementSources) => ({
   pathArc: () => getGlobalSettings().pacing.pathArc,
   stuckLadder: () => getGlobalSettings().pacing.stuckLadder,
+  holdStepDown: () => getGlobalSettings().pacing.holdStepDown,
   engagement: () => getGlobalSettings().pacing.engagement,
   engagementSignals: () => (sources ? engagementSignalsFrom(sources()) : null),
   leadSafe: (text: string) => stuckLeadSafe(view.getStory(), view.getState(), enabledCharacterIds(view.getStory(), view.hosts.roster), memory.injector.restingFilter())(text),

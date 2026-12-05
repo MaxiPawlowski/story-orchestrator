@@ -30,7 +30,8 @@
       "hintEnabled": true,
       "pathArc": true,
       "stuckLadder": true,
-      "engagement": true
+      "engagement": true,
+      "holdStepDown": false
     },
     "display": {
       "announceTransitions": false,
