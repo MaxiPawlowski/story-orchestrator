@@ -69,15 +69,39 @@ export interface PlainMacroSeam {
   rearm(): number;
 }
 
-export function plainMacroSeam(parser: () => PlainMacroParser, newEngineOn: () => boolean | null): PlainMacroSeam {
+export interface PlainMacroEngine {
+  register?: (name: string, options: { description: string; handler: () => string }) => unknown;
+  registry?: { unregisterMacro?: (name: string) => unknown };
+}
+
+const readValue = (value: PlainMacroValue): string => {
+  try {
+    return typeof value === "function" ? value("") : value;
+  } catch {
+    return "";
+  }
+};
+
+export function plainMacroSeam(parser: () => PlainMacroParser, newEngineOn: () => boolean | null, engine: () => PlainMacroEngine | null = () => null): PlainMacroSeam {
   const live = new Map<string, { value: PlainMacroValue; description?: string; on: boolean | null }>();
+  const direct = () => {
+    const found = newEngineOn() === true ? engine() : null;
+    return typeof found?.register === "function" && typeof found.registry?.unregisterMacro === "function" ? found : null;
+  };
+  const put = (key: string, value: PlainMacroValue, description?: string) => {
+    const host = direct();
+    if (host?.register?.(key, { description: description ?? "", handler: () => readValue(value) })) return;
+    parser().registerMacro(key, value, description);
+  };
   return {
     register(key, value, description) {
-      parser().registerMacro(key, value, description);
+      put(key, value, description);
       live.set(key, { value, description, on: newEngineOn() });
     },
     unregister(key) {
-      parser().unregisterMacro(key);
+      const host = direct();
+      if (host) host.registry?.unregisterMacro?.(key);
+      else parser().unregisterMacro(key);
       live.delete(key);
     },
     rearm() {
@@ -86,7 +110,7 @@ export function plainMacroSeam(parser: () => PlainMacroParser, newEngineOn: () =
       let moved = 0;
       for (const [key, entry] of live) {
         if (entry.on === now) continue;
-        parser().registerMacro(key, entry.value, entry.description);
+        put(key, entry.value, entry.description);
         entry.on = now;
         moved += 1;
       }
