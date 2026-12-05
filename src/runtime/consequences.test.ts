@@ -150,7 +150,8 @@ describe("v2.8 46 C2/C10: player-safe lines only", () => {
       ] }, ...rawOf(POSTING).checkpoints.slice(1)],
     });
     expect(neutralText(checks, { ...at, kind: "check", id: "sneak", to: "success", visible: false })).toBeNull();
-    expect(neutralText(checks, { ...at, kind: "check", id: "climb", to: "success", visible: true })).toBe("Climb: success");
+    expect(neutralText(checks, { ...at, kind: "check", id: "climb", to: "success", visible: true })).toBe("Climb: succeeded");
+    for (const [to, word] of [["miss", "failed"], ["weak", "barely made it"], ["strong", "made it"], ["failure", "failed"]]) expect(neutralText(checks, { ...at, kind: "check", id: "climb", to, visible: true })).toBe(`Climb: ${word}`);
   });
 });
 

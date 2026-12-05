@@ -110,8 +110,11 @@ describe("T0 finding 4: catching up does not outlive the stall it was about (rec
     expect(derivePipelineStatus(recorded.extraction, undefined, null, false, { id: recorded.activeCheckpointId }).state).toBe("idle");
   });
 
-  it("control: an open stall at the active checkpoint still reads as catching up", () => {
-    expect(derivePipelineStatus(recorded.extraction, undefined, null, false, { id: "road-to-wendhope" }).state).toBe("stalled-rechecking");
+  it("control: an open stall at the active checkpoint reads as catching up while its re-read is queued, and not after a reload drops the queue", () => {
+    const queued = { ...recorded.extraction, scheduler: { ...recorded.extraction.scheduler, queueDepth: 1, inFlight: false } };
+    expect(derivePipelineStatus(queued, undefined, null, false, { id: "road-to-wendhope" }).state).toBe("stalled-rechecking");
+    const reloaded = { ...recorded.extraction, scheduler: { ...recorded.extraction.scheduler, queueDepth: 0, inFlight: false } };
+    expect(derivePipelineStatus(reloaded, undefined, null, false, { id: "road-to-wendhope" }).state).toBe("idle");
   });
 });
 

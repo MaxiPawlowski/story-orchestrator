@@ -275,7 +275,9 @@ export const recapReachedText = (name: string): string => `Reached ${name}`;
 
 export const recapMilestoneText = (title: string): string => `Milestone: ${title}`;
 
-export const recapCheckText = (label: string, outcome: string): string => `${label}: ${outcome}`;
+const CHECK_OUTCOME_WORDS: Record<string, string> = { success: "succeeded", failure: "failed", miss: "failed", weak: "barely made it", strong: "made it" };
+
+export const recapCheckText = (label: string, outcome: string): string => `${label}: ${CHECK_OUTCOME_WORDS[outcome] ?? outcome}`;
 
 export const recapBecauseText = (effect: string, clause: string): string => `${effect.replace(/[.!]+$/, "")}, because you ${clause.replace(/[.!]+$/, "")}.`;
 
