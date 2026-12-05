@@ -39,5 +39,14 @@ export const RETENTION_FEATURES: readonly Feature[] = [
     where: settingsAt("#so-recap-outside-window", "Authoring › Prompt trials"),
     settings: ["memory.recapOutsideWindow"], doc: "player/memory.md", status: "shipped", needs: ["story"],
   },
+  {
+    id: "place-expiry", name: "Drop scene details after a move", area: "memory", audience: "author",
+    oneLine: "Details of a place the party left stop reaching the prompt.",
+    what: "A session detail of type scene describes where things stand right now. Such a detail made before the party's last confirmed move to a new "
+      + "place is held back from the prompt, whatever expiration the read gave it, so the characters are not told the party is still somewhere it "
+      + "left. The row stays in memory; a rollback past the move brings it back. Pinned rows and rows you decided always stay. No model call.",
+    where: settingsAt("#so-place-expiry", "Authoring › Prompt trials"),
+    settings: ["memory.placeExpiry"], doc: "player/memory.md", status: "shipped", needs: ["story"],
+  },
   ...READ_CONTRACT_FEATURES,
 ];

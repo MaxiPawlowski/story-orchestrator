@@ -199,6 +199,7 @@ export interface MemoryRuntimeSettings {
   historyNotes?: boolean;
   outwardNarration?: boolean;
   memberWorldLine?: boolean;
+  placeExpiry?: boolean;
   compactionTokens?: boolean;
   summaryGuard?: boolean;
   supersedeVerdicts?: boolean;

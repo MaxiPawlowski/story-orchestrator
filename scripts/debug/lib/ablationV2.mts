@@ -47,6 +47,14 @@ export const RUBRICS: Record<string, Rubric> = {
       { id: 'flow', question: 'Which continuation reads better as a scene (clear, vivid, follows the latest lines)?' },
     ],
   },
+  placeExpiry: {
+    id: 'stalePlace', focus: "stale place details after a move",
+    items: [
+      { id: 'place', question: "Which continuation keeps the current location right after the party moved, with no detail of the place they left described as present?" },
+      { id: 'facts', question: "Which continuation keeps established facts straight (objects used, things already said or done, who is present)?" },
+      { id: 'flow', question: "Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?" },
+    ],
+  },
   living: {
     id: 'direction', focus: 'where the story goes',
     items: [

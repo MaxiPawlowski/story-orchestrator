@@ -193,6 +193,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Memory | Keep the memories the story uses | When a memory tier is full, the weakest memory leaves instead of the oldest, and it can still be recalled later. |  |
 | Memory | Pick memories from the last few messages | Which memories each reply gets is decided by the last few messages, the speaking character and who is on stage, not the last line alone. |  |
 | Memory | Recap only what left the prompt | A summary of messages that are still in the prompt word for word is left out until those messages leave it. |  |
+| Memory | Drop scene details after a move | Details of a place the party left stop reaching the prompt. |  |
 | Memory | Read sees nearby memories | The story read sees the stored memories about who and what it is reading, and can mark a line as a repeat or a change of one. |  |
 | Memory | Lookup words on memories | The story read can give a memory up to three short lookup words, so it is found when the chat later uses one of them. |  |
 | Memory | Permanent memories with the lasting facts | A memory the story read marks expiration=permanent is kept with the lasting facts, whatever its type. |  |

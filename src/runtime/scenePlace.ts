@@ -116,6 +116,8 @@ export function steadyPlace(input: SteadyInput): SteadyResult {
   return { deltas: pass, held: [], track, changed };
 }
 
+export const movedAt = (track: PlaceTrack | undefined): number | null => [...(track?.rows ?? [])].reverse().find((row) => row.by !== "first")?.at ?? null;
+
 export function rollbackPlaces(track: PlaceTrack | undefined, messageId: number): PlaceTrack | undefined {
   if (!track) return track;
   const rows = track.rows.filter((row) => row.at < messageId);

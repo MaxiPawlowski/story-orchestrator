@@ -284,6 +284,7 @@ export const defaultMemorySettings = (): MemoryRuntimeSettings => ({
   historyNotes: true,
   outwardNarration: true,
   memberWorldLine: false,
+  placeExpiry: true,
   compactionTokens: true,
   summaryGuard: true,
   citedCanon: true,
@@ -350,6 +351,7 @@ const sanitizeInnerVoice = (memory: MemoryRuntimeSettings, defaults: MemoryRunti
   memory.historyNotes = memory.historyNotes !== false;
   memory.outwardNarration = memory.outwardNarration !== false;
   memory.memberWorldLine = memory.memberWorldLine === true;
+  memory.placeExpiry = memory.placeExpiry !== false;
   for (const key of ["compactionTokens", "summaryGuard", "citedCanon", "removalEvidence", "shorterRetry", "supersedeVerdicts", "placeFold"] as const) memory[key] = memory[key] !== false;
   memory.recapOutsideWindow = memory.recapOutsideWindow !== false;
   memory.mentionLedger = memory.mentionLedger !== false;

@@ -44,6 +44,10 @@ export const FEATURES: Record<string, AblationFeature> = {
     id: 'world', label: 'member world line', off: { 'memory.memberWorldLine': false }, perReply: true,
     note: 'default off: the lane must set memory.memberWorldLine true before plan/run; the on arm gives each non-narrator member a depth-0 line leaving arrivals and outcomes to the narrator; needs an omniscient narrator enabled in the group',
   },
+  placeExpiry: {
+    id: 'placeExpiry', label: "scene details dropped after a move", off: { 'memory.placeExpiry': false }, perReply: true,
+    note: "on by default: the off arm keeps session scene details made before the last confirmed move in the prompt; pick chat points after a move",
+  },
 };
 
 export const DECISION_RULE = Object.freeze({
