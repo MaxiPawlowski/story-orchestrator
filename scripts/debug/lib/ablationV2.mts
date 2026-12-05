@@ -47,6 +47,14 @@ export const RUBRICS: Record<string, Rubric> = {
       { id: 'flow', question: 'Which continuation reads better as a scene (clear, vivid, follows the latest lines)?' },
     ],
   },
+  meanwhileAway: {
+    id: 'presence', focus: "whether characters act from where they are",
+    items: [
+      { id: 'here', question: "Which continuation has the characters act and speak as someone who is here in this scene, with no claim of having just been somewhere else?" },
+      { id: 'facts', question: "Which continuation keeps established facts straight (objects used, things already said or done, who is present)?" },
+      { id: 'flow', question: "Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?" },
+    ],
+  },
   living: {
     id: 'direction', focus: 'where the story goes',
     items: [

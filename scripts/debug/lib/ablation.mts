@@ -44,6 +44,10 @@ export const FEATURES: Record<string, AblationFeature> = {
     id: 'world', label: 'member world line', off: { 'memory.memberWorldLine': false }, perReply: true,
     note: 'default off: the lane must set memory.memberWorldLine true before plan/run; the on arm gives each non-narrator member a depth-0 line leaving arrivals and outcomes to the narrator; needs an omniscient narrator enabled in the group',
   },
+  meanwhileAway: {
+    id: 'meanwhileAway', label: "off-stage lines only while away", off: { 'memory.meanwhileAway': false }, perReply: true,
+    note: "default off: the lane must set memory.meanwhileAway true before plan/run; the on arm drops a present member's own 'Meanwhile, off stage, you' lines from its private block; needs a story whose members have agendas with landed steps",
+  },
 };
 
 export const DECISION_RULE = Object.freeze({

@@ -216,7 +216,8 @@ export class MemoryInjector {
     const layer = story.life || story.factions?.length ? gameLayer() : null;
     if (!layer) return "";
     const state = this.deps.getState();
-    const lines = layer.life.privateLifeLines(story, state?.blackboard.values ?? {}, id, this.deps.meanwhile?.(id) ?? [], state?.boundary ?? 0, agendasOn());
+    const lines = layer.life.privateLifeLines(story, state?.blackboard.values ?? {}, id, this.deps.meanwhile?.(id) ?? [], state?.boundary ?? 0, agendasOn(),
+      this.deps.memory().settings.meanwhileAway === true);
     return withoutSecretLines(lines, this.secrets(story), namesForRosterId(story, id));
   }
 

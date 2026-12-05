@@ -39,5 +39,14 @@ export const RETENTION_FEATURES: readonly Feature[] = [
     where: settingsAt("#so-recap-outside-window", "Authoring › Prompt trials"),
     settings: ["memory.recapOutsideWindow"], doc: "player/memory.md", status: "shipped", needs: ["story"],
   },
+  {
+    id: "meanwhile-away", name: "Off-stage lines only while away", area: "memory", audience: "author",
+    oneLine: "A character who is with the party is not told what they did off stage.",
+    what: "A trial, off until it is rated. A character's private block lists what they did off stage toward their plan, which contradicts the scene "
+      + "when that character has been with the party all along. With this on, those lines reach a character only while the story's schedule puts them "
+      + "somewhere other than the party. Public steps everyone knows are unchanged. No model call.",
+    where: settingsAt("#so-meanwhile-away", "Authoring › Prompt trials"),
+    settings: ["memory.meanwhileAway"], doc: "player/memory.md", status: "off-by-default", needs: ["story"],
+  },
   ...READ_CONTRACT_FEATURES,
 ];
