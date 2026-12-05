@@ -79,21 +79,27 @@ export const SHEET_PEEK = 56;
 export interface SheetDock {
   width: number;
   overlay: boolean;
+  right: number;
 }
 
-export const sheetDock = (viewportWidth: number, chatRight: number, wanted: number): SheetDock => {
-  const room = Math.max(0, Math.round(viewportWidth - chatRight));
+export const sheetDock = (viewportWidth: number, chatRight: number, wanted: number, rightEdge = viewportWidth): SheetDock => {
+  const edge = rightEdge >= SHEET_WIDTH.min && rightEdge < viewportWidth ? Math.round(rightEdge) : viewportWidth;
+  const right = Math.max(0, Math.round(viewportWidth - edge));
+  const room = Math.max(0, Math.round(edge - chatRight));
   const want = Math.max(SHEET_WIDTH.min, Math.min(SHEET_WIDTH.max, Math.round(wanted)));
-  if (room >= SHEET_WIDTH.min) return { width: Math.min(want, room), overlay: false };
-  return { width: Math.min(want, Math.max(SHEET_WIDTH.min, viewportWidth)), overlay: true };
+  if (room >= SHEET_WIDTH.min) return { width: Math.min(want, room), overlay: false, right };
+  return { width: Math.min(want, Math.max(SHEET_WIDTH.min, edge)), overlay: true, right };
 };
 
 export type SheetSnap = "peek" | "half" | "full";
 
 export const SHEET_SNAPS: readonly SheetSnap[] = ["peek", "half", "full"];
 
-export const sheetSnaps = (viewportHeight: number, formTop: number, chatTop: number, lastReplyHeight: number): Record<SheetSnap, number> => {
-  const area = Math.max(0, Math.round(formTop - chatTop));
+export const sheetCeiling = (chatTop: number, barBottom: number | null, splitStage: boolean): number =>
+  (splitStage && barBottom !== null && Number.isFinite(barBottom) && barBottom < chatTop ? Math.max(0, Math.round(barBottom)) : chatTop);
+
+export const sheetSnaps = (viewportHeight: number, formTop: number, ceiling: number, lastReplyHeight: number): Record<SheetSnap, number> => {
+  const area = Math.max(0, Math.round(formTop - ceiling));
   const full = Math.max(SHEET_PEEK, area);
   const keep = Math.min(Math.max(0, lastReplyHeight), area / 2);
   const half = Math.max(SHEET_PEEK, Math.min(full, Math.round(viewportHeight * 0.4), Math.round(area - keep)));
