@@ -63,8 +63,9 @@ export function deletedChatLabel(book: string, chatId: string, storedTitle?: str
   return `${title ? `the "${title}" chat` : "a chat"}${name ? ` with ${name}` : ""} started ${year}-${month}-${day} ${hour}:${minute}`;
 }
 
-export const reapQuestion = (book: string, chatId: string, title?: string | null): string =>
-  `You deleted ${deletedChatLabel(book, chatId, title)}. Its story memory is still kept in a lorebook. Delete that lorebook too? This cannot be undone.`;
+export const reapQuestion = (book: string, chatId: string, title?: string | null, index?: string | null): string => index
+  ? `You deleted ${deletedChatLabel(book, chatId, title)}. Its story memory is still kept in a lorebook and a recall index. Delete both too? This cannot be undone.`
+  : `You deleted ${deletedChatLabel(book, chatId, title)}. Its story memory is still kept in a lorebook. Delete that lorebook too? This cannot be undone.`;
 
 export type ReapResult = "deleted" | "gone" | "not-ours" | "chat-present" | "declined" | "dismissed" | OrphanReason;
 

@@ -1,5 +1,5 @@
 import type { ChatOwner, ChatPresence, ConfirmAnswer } from "@services/STAPI";
-import type { WriteResult } from "@utils/writeResult";
+import { couldNot, type WriteResult } from "@utils/writeResult";
 import { serialQueue } from "./serialQueue";
 import { beginRun, type RunGuard, type RunOwnership } from "./runToken";
 import {
@@ -11,8 +11,10 @@ export interface MirrorReaperDeps {
   /** The `so-owner` entry's content, or null when the book has none. */
   readMarker: (book: string) => Promise<string | null>;
   probeChat: (owner: Pick<ChatOwner, "chatId" | "groupId" | "avatar">) => Promise<ChatPresence>;
-  confirm: (book: string, chatId: string, title: string | null) => Promise<ConfirmAnswer>;
+  confirm: (book: string, chatId: string, title: string | null, index: string | null) => Promise<ConfirmAnswer>;
   deleteLorebook: (name: string, guard?: RunGuard) => Promise<WriteResult<{ name: string }>>;
+  recallIndexOf?: (chatId: string) => string;
+  purgeIndex?: (collection: string, guard: RunGuard) => Promise<WriteResult<{ name: string }>>;
   notify: () => void;
   record?: (decision: ReapDecision) => void;
   now?: () => string;
@@ -78,6 +80,13 @@ export class MirrorReaper {
     return { book, result: "gone" };
   }
 
+  private async dropIndex(index: string, book: string, chatId: string, title: string | null, run: RunGuard) {
+    const label = deletedChatLabel(book, chatId, title);
+    const purged = this.deps.purgeIndex && run.stillOwns() ? await this.deps.purgeIndex(index, run) : couldNot("the extension stopped before it could be deleted");
+    if (purged.ok) this.journal(`Deleted the recall index of ${label}.`, book, chatId, "deleted");
+    else this.journal(`Left the recall index ${index} of ${label}: ${purged.reason}.`, book, chatId, "delete-failed");
+  }
+
   private async reap(book: string, chatId: string, run: RunGuard): Promise<ReapOutcome> {
     const marker = parseOwnerMarker(await this.deps.readMarker(book));
     const goneAfterRead = this.gone(book);
@@ -87,7 +96,8 @@ export class MirrorReaper {
     const presence = await this.deps.probeChat(marker);
     if (presence === "present") return { book, result: "chat-present" };
     if (presence !== "absent") return this.orphan(book, chatId, "unverifiable", "the chat's deletion could not be confirmed", marker.title);
-    const answer = await this.deps.confirm(book, chatId, marker.title);
+    const index = this.deps.recallIndexOf?.(marker.chatId) ?? null;
+    const answer = await this.deps.confirm(book, chatId, marker.title, index);
     const goneAfterConfirm = this.gone(book);
     if (goneAfterConfirm) return goneAfterConfirm;
     if (answer !== "confirmed") return this.kept(book, chatId, answer, marker.title);
@@ -96,6 +106,7 @@ export class MirrorReaper {
     if (!deleted.ok) return this.orphan(book, chatId, "delete-failed", deleted.reason, marker.title);
     this.registry.forget(book);
     this.journal(`Deleted the story-memory lorebook of ${deletedChatLabel(book, chatId, marker.title)}.`, book, chatId, "deleted");
+    if (index) await this.dropIndex(index, book, chatId, marker.title, run);
     this.deps.notify();
     return { book, result: "deleted" };
   }

@@ -42,7 +42,9 @@ Prompt trials**, and none calls a model.
   message brings it back at once if it names it. The other characters keep it.
 - **Keep the memories the story uses.** A memory a reply used gets stronger; strength fades over turns. When a group is
   full, the weakest memory moves to the archive instead of the oldest being deleted, and the archive brings it back when
-  the chat names it ("Recalled from earlier: …"). Pinned, locked and edited memories never move.
+  the chat names it ("Recalled from earlier: …"). Pinned, locked and edited memories never move. The archive search
+  keeps a small vector index per chat; when you delete the chat, the question that offers to delete its memory lorebook
+  offers that index too, and a yes deletes both. Another chat's index is never touched.
 - **Recap only what left the prompt.** A session detail, the recent-events summary or a scene summary stays out while
   every message it sums up is still in the prompt word for word (with a four-message margin); once SillyTavern trims
   those messages, it comes back. Pinned and decided memories always stay. The Memory tab shows such a row as held back.
