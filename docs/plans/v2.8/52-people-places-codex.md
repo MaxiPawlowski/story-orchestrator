@@ -477,3 +477,7 @@ Design question
 
 - G15 people met (option B); N20/A13 codex supersede.
 - Source: `docs/plans/v2.9/01-triage-sol.md`. Not built; each item is scheduled with this plan's next build pass.
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- C5 payload goldens: already PASS (Gate record 2026-10-15: 31 of 31 captures `same` pre-52 vs post-52). The INVENTORY row is stale; proposed drop.

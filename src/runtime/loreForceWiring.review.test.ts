@@ -78,6 +78,7 @@ describe("runtime/index.ts lore force point (v2.4 plan 05 T12c)", () => {
   beforeEach(async () => {
     mockHost.addsUserMessage = false;
     await (await import("./lorePort")).loadLoreKit();
+    await (await import("./wiringPort")).loadWiringKit();
     const { startRuntime } = await import("./index");
     startRuntime();
     jest.spyOn(runtimeManager, "onGenerationStarted").mockImplementation(() => {});

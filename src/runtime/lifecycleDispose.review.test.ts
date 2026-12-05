@@ -156,6 +156,7 @@ control("a disposed listener stops receiving boundaries", () => {
 
 control("startRuntime / stopRuntime / startRuntime leaves one listener of each kind", async () => {
   await (await import("./lorePort")).loadLoreKit();
+  await (await import("./wiringPort")).loadWiringKit();
   const { startRuntime, stopRuntime } = await import("./index");
   const manager = probe(runtimeManagerSingleton());
 
