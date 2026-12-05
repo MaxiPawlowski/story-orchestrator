@@ -1,7 +1,7 @@
 import type { EngineState, NormalizedStory } from "@engine/index";
 import { askText, type ModelCall } from "@extraction/modelRoute";
 import { fnv1a } from "../hash";
-import { createAgendaProposals, decideProposal, PROPOSAL_RING_CAP, type AgendaProposalsState, type MeanwhileProposal } from "../agendaProposals";
+import { createAgendaProposals, decideProposal, PROPOSAL_RING_CAP, repeatsHeldLine, type AgendaProposalsState, type MeanwhileProposal } from "../agendaProposals";
 import { buildMeanwhilePrompt, meanwhileTarget, parseMeanwhile, type MeanwhileParse } from "../meanwhilePrompt";
 import { beginRun, type RunOwnership } from "../runToken";
 
@@ -48,11 +48,12 @@ export class AgendaProposalCoordinator {
       reason: "proposed by the meanwhile curator", sourceWindow: window, boundary: state.boundary, status: "proposed",
     }));
     const known = new Set(this.state.proposals.map((proposal) => proposal.id));
-    this.deps.setProposals({ ...this.state, proposals: [...this.state.proposals, ...added.filter((proposal) => !known.has(proposal.id))].slice(-PROPOSAL_RING_CAP) });
+    const fresh = added.filter((proposal) => !known.has(proposal.id) && !repeatsHeldLine(this.state, proposal));
+    this.deps.setProposals({ ...this.state, proposals: [...this.state.proposals, ...fresh].slice(-PROPOSAL_RING_CAP) });
     if (parsed.refused.length) this.deps.journal(`${parsed.refused.length} meanwhile line(s) refused`, parsed.refused.map((entry) => `${entry.reason}: ${entry.line}`).join("\n"));
     await this.deps.persist();
     if (run.stillOwns()) this.deps.notify();
-    return { ok: true, added, refused: parsed.refused };
+    return { ok: true, added: fresh, refused: parsed.refused };
   }
 
   async decide(id: string, status: "accepted" | "rejected", reason = ""): Promise<boolean> {
