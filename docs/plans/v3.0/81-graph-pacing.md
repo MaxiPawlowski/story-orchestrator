@@ -20,3 +20,8 @@ Rows:
 All branches: full `npm run gates` on Vast owed before merge; guide sentences with the merge.
 
 Gate record (81.1, 81.5a, 81.5c; Claude 2026-12-05): local only, per owner rule (no gates on the PC, Vast down): the jest files listed per row, `npm run typecheck`, `npm run typecheck:test`, `npx eslint` on changed src files, all green. Full `npm run gates` owed on Vast for each of `v3.0-81-handover`, `v3.0-81-branchheld`, `v3.0-81-journal`; no ST, lane, GPU or model used.
+
+New rows (Claude 2026-12-05, from the 81 build report):
+- 81.6 Rollback after a kept story update: the history prune remaps snapshots that sat on a dropped generated beat to the story start, so a rollback there lands at the start instead of the last checkpoint still in the graph. NOT BUILT (serious; next).
+- 81.7 Tension steering loop: at a `peak` target with the read stuck at `critical`, every reply got "keep the tension near peak" (2323 times); step the hint down after a long stay near the target. NOT BUILT; reply-prompt change -> default off + W-G2 arm.
+- 81.8 Campaign: the post-siege anchor's dawn jump belongs on the authored transition's effects, not the checkpoint entry. Describe only (campaign change, owner).
