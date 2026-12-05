@@ -32,12 +32,29 @@ const stubExits = (transitions: Transition[], entry: ExpansionCacheEntry): Trans
 
 const turnsGate = (turns: number): GateNode => ({ q: PLAYER_TURNS_KEY, op: ">=", v: turns });
 
-export const handOverGate = (raw: Story, entry: Pick<ExpansionCacheEntry, "stubId" | "targetAnchorId">): GateNode => {
-  const branch = entry.stubId.startsWith(LIVING_BRANCH_PREFIX) && entry.stubId.endsWith(LIVING_STUB_SUFFIX);
+type HandOverEntry = Pick<ExpansionCacheEntry, "stubId" | "targetAnchorId" | "sourceCheckpointId">;
+
+const authoredWay = (id: string) => !isLivingId(id) && !id.startsWith(GENERATED_CHECKPOINT_PREFIX);
+
+export const anchorEntryGate = (raw: Story, entry: HandOverEntry): GateNode | null => {
+  const inbound = raw.transitions.filter((transition) => transition.to === entry.targetAnchorId && transition.from !== entry.targetAnchorId && authoredWay(transition.from));
+  const own = inbound.filter((transition) => transition.from === entry.sourceCheckpointId);
+  const gates = (own.length ? own : inbound).map((transition) => transition.gate);
+  if (!gates.length) return null;
+  return gates.length === 1 ? gates[0] : { any: gates };
+};
+
+const anchorPlaceGate = (raw: Story, entry: HandOverEntry): GateNode | null => {
   const place = raw.checkpoints.find((checkpoint) => checkpoint.id === entry.targetAnchorId)?.state_snapshot?.[PARTY_LOCATION_KEY];
   const places = raw.qualities.find((quality) => quality.key === PARTY_LOCATION_KEY)?.values ?? [];
-  if (!branch || typeof place !== "string" || !places.includes(place)) return turnsGate(LIVING_BEAT_TURNS);
-  return { any: [allGate(turnsGate(LIVING_BEAT_TURNS), { q: PARTY_LOCATION_KEY, op: "==", v: place }), turnsGate(LIVING_BRANCH_LATE_TURNS)] };
+  return typeof place === "string" && places.includes(place) ? { q: PARTY_LOCATION_KEY, op: "==", v: place } : null;
+};
+
+export const handOverGate = (raw: Story, entry: HandOverEntry): GateNode => {
+  const branch = entry.stubId.startsWith(LIVING_BRANCH_PREFIX) && entry.stubId.endsWith(LIVING_STUB_SUFFIX);
+  const conditions = branch ? [anchorPlaceGate(raw, entry), anchorEntryGate(raw, entry)].filter((gate): gate is GateNode => Boolean(gate)) : [];
+  if (!conditions.length) return turnsGate(LIVING_BEAT_TURNS);
+  return { any: [{ all: [turnsGate(LIVING_BEAT_TURNS), ...conditions] }, turnsGate(LIVING_BRANCH_LATE_TURNS)] };
 };
 
 export function mergeExpansions(rawStory: unknown, entries: Record<string, ExpansionCacheEntry>): NormalizedStory {
