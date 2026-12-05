@@ -11,6 +11,8 @@ export const isCueReason = (reason: string): boolean => reason.startsWith(CUE_RE
 
 export const cueReason = (pairs: string[]): string => `${CUE_REASON_PREFIX}${[...new Set(pairs)].join(",")}`;
 
+export const sameJobKind = (left: string, right: string): boolean => left.split(":")[0] === right.split(":")[0];
+
 export const mergeCueReasons = (left: string, right: string): string => cueReason([...cuePairs(left), ...cuePairs(right)]);
 
 export function scheduleForcedCues(story: NormalizedStory | null, activeCheckpointId: string | null, scheduler: ExtractionScheduler, window: SharedReadWindow) {

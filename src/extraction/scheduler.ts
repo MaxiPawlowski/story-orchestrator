@@ -4,7 +4,7 @@ import type { ParsedArcSignal, ParsedEpistemicSignal, ParsedLedgerSignal, Parsed
 import type { ExtraGateSource, TypedJudge } from "./types";
 import type { ScopeSourceContext } from "./scopeSources";
 import { getChatWindow, rereadWindow } from "./chatWindow";
-import { isCueReason, mergeCueReasons } from "./cues";
+import { isCueReason, mergeCueReasons, sameJobKind } from "./cues";
 import { Breaker, DANGLING_PROFILE_DETAIL, failedProfile, failedRetryAt, failureClass, probeTimeoutMs } from "./breaker";
 import type { ExtractionHealth, ProbeResult, ProbeTrigger } from "./breaker";
 import { Failover, recovered, transportHealth, tripped } from "./failover";
@@ -13,7 +13,7 @@ import { isHarnessKey } from "@utils/harness";
 import type { ModelCall } from "./modelRoute";
 import { readPromptOptions, runSharedRead, sharedReadWindow } from "./sharedReadEntry";
 import { ROLLBACK_REREAD_PREFIX, rollbackRereadReason } from "./rereadReason";
-import { CADENCE_WINDOW_FALLBACK, CADENCE_WINDOW_MAX, cadenceWindowFrom } from "./cadenceWindow";
+import { CADENCE_WINDOW_FALLBACK, CADENCE_WINDOW_MAX, cadenceWindowFrom, windowsOverlap } from "./cadenceWindow";
 import type { ReadMemory } from "./readMemory";
 import type { RequestBudget } from "./tokenMeter";
 import type { OpenPromiseRef, ParsedFact, ReadPromptOptions, SharedReadAudit, SharedReadWindow } from "./types";
@@ -101,11 +101,7 @@ export const RESUME_DROPPED_REASON = "resume:dropped";
 export { CADENCE_WINDOW_FALLBACK, CADENCE_WINDOW_MAX, cadenceWindowFrom, ROLLBACK_REREAD_PREFIX, rollbackRereadReason };
 export const REREAD_SETTLE_MAX_MS = 10_000;
 
-const overlaps = (left: { from: number; to: number }, right: { from: number; to: number }) => left.from <= right.to && right.from <= left.to;
-
 const isWindowlessCue = (job: SchedulerJob) => job.priority === 0 && !job.run && !job.window && isCueReason(job.reason);
-
-const jobKind = (reason: string) => reason.split(":")[0];
 
 const errorText = (error: unknown, fallback: string): string => (error instanceof Error ? error.message : fallback);
 
@@ -176,7 +172,7 @@ export class ExtractionScheduler {
     }
     if (job.priority === 2 && this.underPressure()) {
       for (let index = this.queue.length - 1; index >= 0; index -= 1) {
-        if (this.queue[index].priority === 2 && jobKind(this.queue[index].reason) === jobKind(job.reason)) this.queue.splice(index, 1)[0].dropped?.();
+        if (this.queue[index].priority === 2 && sameJobKind(this.queue[index].reason, job.reason)) this.queue.splice(index, 1)[0].dropped?.();
       }
     }
     if (this.mergeRead(job) || this.mergeReread(job) || this.mergeCue(job)) return;
@@ -211,7 +207,7 @@ export class ExtractionScheduler {
   private mergeReread(job: SchedulerJob): boolean {
     const incoming = job.window;
     if (job.priority !== 0 || !incoming) return false;
-    const existing = this.queue.find((entry) => entry.priority === 0 && entry.window && overlaps(
+    const existing = this.queue.find((entry) => entry.priority === 0 && entry.window && windowsOverlap(
       entry.window,
       incoming,
     ) && (entry.reason === REREAD_LAPSED_REASON || job.reason === REREAD_LAPSED_REASON));
