@@ -60,6 +60,14 @@ export const FEATURES: Record<string, AblationFeature> = {
     id: 'placeExpiry', label: "scene details dropped after a move", off: { 'memory.placeExpiry': false }, perReply: true,
     note: "on by default: the off arm keeps session scene details made before the last confirmed move in the prompt; pick chat points after a move",
   },
+  ledgerFlips: {
+    id: 'ledgerFlips', label: "changed state needs the scene", off: { 'memory.ledgerFlipEvidence': false }, perReply: false,
+    note: "default off: the lane must set memory.ledgerFlipEvidence true before plan/run; the on arm keeps a tracked value when the scene does not show the new one, so its value lands at later boundaries: pick chat points after a state change (a move, an injury, an item handed over)",
+  },
+  stepDowns: {
+    id: 'stepDowns', label: "loss needs a real quote", off: { 'memory.stepDownEvidence': false }, perReply: false,
+    note: "default off: the lane must set memory.stepDownEvidence true before plan/run; the on arm holds a relationship step down, mood change or quest failure read on a one-word quote, so its value lands at later boundaries: pick chat points after a falling-out or a setback",
+  },
   toldRetires: {
     id: 'toldRetires', label: "told secrets retired", off: { 'memory.toldRetires': false }, perReply: false,
     note: "default off: the lane must set memory.toldRetires true before plan/run; the on arm retires a hiding/unaware row once a read says its target knows the content, so its value lands at later boundaries: pick chat points after a secret is told aloud",

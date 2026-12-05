@@ -105,6 +105,8 @@
       "meanwhileAway": false,
       "placeExpiry": true,
       "toldRetires": false,
+      "ledgerFlipEvidence": false,
+      "stepDownEvidence": false,
       "compactionTokens": true,
       "summaryGuard": true,
       "citedCanon": true,

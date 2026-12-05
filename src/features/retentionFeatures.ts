@@ -75,5 +75,23 @@ export const RETENTION_FEATURES: readonly Feature[] = [
     where: settingsAt("#so-told-retires", "Authoring › Prompt trials"),
     settings: ["memory.toldRetires"], doc: "player/memory.md", status: "off-by-default", needs: ["story"],
   },
+  {
+    id: "ledger-flip-evidence", name: "A changed state needs the scene", area: "memory", audience: "author",
+    oneLine: "A read that changes a tracked state (a place, alive or dead, what someone carries) keeps the old value unless the scene shows the new one.",
+    what: "A trial, off until it is rated. The tracked states (who is where, hurt, carrying what, allied with whom) change when a read says so. With this on, "
+      + "a change of a value already stored is kept only when one message of the scene holds the new value's words; otherwise the old value stays and the "
+      + "journal says so. A first value is never held. No model call.",
+    where: settingsAt("#so-ledger-flip-evidence", "Authoring › Prompt trials"),
+    settings: ["memory.ledgerFlipEvidence"], doc: "player/memory.md", status: "off-by-default", needs: ["story"],
+  },
+  {
+    id: "step-down-evidence", name: "A loss needs a real quote", area: "memory", audience: "author",
+    oneLine: "A read that lowers a relationship, changes a mood or fails a quest needs a quote of two words or more.",
+    what: "A trial, off until it is rated. Every read quotes the chat for each value it sets; a one-word quote is enough to raise a value. With this on, "
+      + "a relationship step down, a mood change or a value that would fail an open quest needs a quote of at least two words (eight characters); "
+      + "otherwise the reading is held and the journal says so, and a later read can set it again. No model call.",
+    where: settingsAt("#so-step-down-evidence", "Authoring › Prompt trials"),
+    settings: ["memory.stepDownEvidence"], doc: "player/memory.md", status: "off-by-default", needs: ["story"],
+  },
   ...READ_CONTRACT_FEATURES,
 ];

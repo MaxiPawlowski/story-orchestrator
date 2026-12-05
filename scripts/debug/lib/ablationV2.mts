@@ -79,6 +79,22 @@ export const RUBRICS: Record<string, Rubric> = {
       { id: 'flow', question: "Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?" },
     ],
   },
+  ledgerFlips: {
+    id: 'state', focus: "whether tracked states stay right",
+    items: [
+      { id: 'state', question: "Which continuation keeps each character's and object's state right (where they are, whether hurt, what they carry), with no change the scene never showed?" },
+      { id: 'facts', question: "Which continuation keeps established facts straight (objects used, things already said or done, who is present)?" },
+      { id: 'flow', question: "Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?" },
+    ],
+  },
+  stepDowns: {
+    id: 'bonds', focus: "how relationships and moods carry",
+    items: [
+      { id: 'bonds', question: "Which continuation keeps each character's feelings toward the others consistent with what the scenes showed (no cooling or falling-out nothing caused)?" },
+      { id: 'facts', question: "Which continuation keeps established facts straight (objects used, things already said or done, who is present)?" },
+      { id: 'flow', question: "Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?" },
+    ],
+  },
   toldRetires: {
     id: 'told', focus: "what each character knows after something was said aloud",
     items: [

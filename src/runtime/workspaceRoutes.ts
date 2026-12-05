@@ -88,7 +88,7 @@ const SETTINGS_PAGES: Array<[RegExp, WorkspacePage, string?]> = [
   [/^(so-copilot-|so-chapter-budget|so-authoring-|so-prompt-trials|so-history-notes|so-outward-narration|so-member-world-line|so-swipe-contrast|so-mention-ledger)/, "authoring"],
   [/^(so-strength-retention|so-retrieval-query|so-recap-outside-window|so-neighbour-read|so-read-keys|so-relation-rows|so-social-acts)/, "authoring"],
   [/^(so-durable-field|so-focused-passes|so-permanent-facts|so-constraint-recall|so-clean-contract)/, "authoring"],
-  [/^(so-place-scene-break|so-meanwhile-away|so-place-expiry|so-told-retires)/, "authoring"],
+  [/^(so-place-scene-break|so-meanwhile-away|so-place-expiry|so-told-retires|so-ledger-flip-evidence|so-step-down-evidence)/, "authoring"],
   [/^(so-capabilities|so-host-|so-engine-status|so-diagnostics|so-copy-diagnostics|so-context-limit)/, "diagnostics"],
   [/^so-help-/, "help"],
 ];

@@ -355,8 +355,9 @@ export class MemoryCoordinator {
     if (this.state.wiBook && this.injector.heldSecretsKey() !== held) void this.syncWorldInfo(beginRun(this.deps.ownership));
   }
 
-  applyLedger(signals: ParsedLedgerSignal[], messageId: number) {
-    const folded = foldLedgerSignals(nameIndexOf(this.deps.getStory(), this.state.settings.placeFold), signals);
+  applyLedger(signals: ParsedLedgerSignal[], messageId: number, window?: { from: number; to: number }) {
+    const all = foldLedgerSignals(nameIndexOf(this.deps.getStory(), this.state.settings.placeFold), signals);
+    const folded = (window && this.state.settings.ledgerFlipEvidence && trialsKit()?.keptFlips(all, this.state.ledger, window, this.deps)) || all;
     const applied = applyLedgerSignals(this.state.ledger, folded, buildBoundKeySet(this.ledgerBindings()), { boundary: this.boundaryStamp(), messageId });
     this.patch({ ledger: capLedger(applied, undefined, undefined, this.deps.historyFloor?.() ?? null) }); this.updateInjection();
   }

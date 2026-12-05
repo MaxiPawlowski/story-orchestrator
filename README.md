@@ -197,6 +197,8 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Memory | Off-stage lines only while away | A character who is with the party is not told what they did off stage. | Off by default |
 | Memory | Drop scene details after a move | Details of a place the party left stop reaching the prompt. |  |
 | Memory | A secret told is no longer kept | A secret a read shows was told to its target stops being kept from that target. | Off by default |
+| Memory | A changed state needs the scene | A read that changes a tracked state (a place, alive or dead, what someone carries) keeps the old value unless the scene shows the new one. | Off by default |
+| Memory | A loss needs a real quote | A read that lowers a relationship, changes a mood or fails a quest needs a quote of two words or more. | Off by default |
 | Memory | Read sees nearby memories | The story read sees the stored memories about who and what it is reading, and can mark a line as a repeat or a change of one. |  |
 | Memory | Lookup words on memories | The story read can give a memory up to three short lookup words, so it is found when the chat later uses one of them. |  |
 | Memory | Permanent memories with the lasting facts | A memory the story read marks expiration=permanent is kept with the lasting facts, whatever its type. |  |
