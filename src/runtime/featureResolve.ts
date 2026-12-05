@@ -97,7 +97,7 @@ export const featureSettings = (global: GlobalSettings, features: ResolvedFeatur
       if (id === "agency") writeSettingPath(result, "stagecraft.agencyAcceptMode", "off");
       if (id === "meanwhile") writeSettingPath(result, "stagecraft.meanwhileAcceptMode", "off");
       if (id === "inner") writeSettingPath(result, "memory.harvestReasoning", false);
-      if (id === "chapters") for (const field of ["seal", "storySoFar", "fold"]) writeSettingPath(result, `memory.chapters.${field}`, false);
+      if (id === "chapters") for (const field of ["seal", "recap", "storySoFar", "fold"]) writeSettingPath(result, `memory.chapters.${field}`, false);
     }
   }
   if (!features.branching.enabled) writeSettingPath(result, "stagecraft.prefetchEnabled", false);
