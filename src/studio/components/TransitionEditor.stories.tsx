@@ -81,6 +81,25 @@ export const ProgressEffect: Story = {
   },
 };
 
+export const TimeEffectKeepsProgress: Story = {
+  beforeEach: () => {
+    const story = sampleStory();
+    seedDraft({ ...story, clock: { times: ["dawn", "day", "dusk", "night"] } });
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByLabelText("Progress effect"));
+    await userEvent.selectOptions(canvas.getByLabelText("Transition time effect"), "to");
+    await userEvent.selectOptions(canvas.getByLabelText("Transition time part"), "dawn");
+    await userEvent.click(canvas.getByLabelText("Transition time next day"));
+    const effects = useDraftStore.getState().draft.transitions[0].effects;
+    await expect(effects?.time).toEqual({ to: { part: "dawn", next_day: true } });
+    await expect(effects?.progress?.anchor).toBe("cache");
+    await userEvent.selectOptions(canvas.getByLabelText("Transition time effect"), "");
+    await expect(useDraftStore.getState().draft.transitions[0].effects).toEqual({ progress: effects?.progress });
+  },
+};
+
 export const MarksAnExitUrgent: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

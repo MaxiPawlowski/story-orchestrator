@@ -287,7 +287,7 @@ export class StoryEngine {
       this.visitedPath.push(fired.to);
       effects = checkpoint?.effects ?? null;
       applyCardEntry(story, this.activeCheckpointId, blackboard, this.boundary + 1);
-      this.entryPass(this.boundary + 1, normalizedContext.lastMessageId);
+      this.entryPass(this.boundary + 1, normalizedContext.lastMessageId, fired);
       this.latchPass(this.boundary + 1, "after-entry");
       this.advanceCallbacks.forEach((callback) => callback(fired));
     }
@@ -498,12 +498,12 @@ export class StoryEngine {
     applyQuestResolutions(story, blackboard, boundary, this.questSwitch());
   }
 
-  private entryPass(boundary: number, lastMessageId: number): void {
+  private entryPass(boundary: number, lastMessageId: number, fired?: NormalizedTransition): void {
     const writers = gameLayer()?.entryWriters;
     if (!writers?.length) return;
     const story = this.requireStory();
     const blackboard = this.requireBlackboard();
-    const view: EntryView = { boundary, lastMessageId, activeCheckpointId: this.activeCheckpointId, values: blackboard.entries() };
+    const view: EntryView = { boundary, lastMessageId, activeCheckpointId: this.activeCheckpointId, values: blackboard.entries(), fired };
     for (const writer of writers) for (const delta of writer(story, view)) blackboard.applyDelta({ q: delta.q, v: delta.v, source: "code" });
   }
 

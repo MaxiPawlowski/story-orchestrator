@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
 import { mkdtemp, rm, readdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, relative, resolve, sep } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { JEV_USD_PER_MTOK_INPUT } from './limitProbe.mts';
 
@@ -59,7 +59,8 @@ const jsonHash = async (file: string) => sha256(JSON.stringify(await readJson(fi
 export function refusePublicPrivate(source: string, out: string): void {
   if (source !== 'private') return;
   const target = resolve(out);
-  const inRepo = !relative(REPO_ROOT, target).startsWith('..');
+  const fromRepo = relative(REPO_ROOT, target);
+  const inRepo = !fromRepo.startsWith('..') && !isAbsolute(fromRepo);
   const inPrivate = target.startsWith(PRIVATE_DIR + sep);
   if (inRepo && !inPrivate) throw new Error(`refused: private E0 output inside the public repo (${out}); write under test/sessions/e0/ (gitignored, so-sessions) or outside the repo`);
 }
