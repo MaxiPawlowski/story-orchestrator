@@ -51,3 +51,7 @@ Local checks: `npx jest` on panelGeometry, hereNow, preloaded, playerVoice, `--f
 2,925 tests) and the architecture / styleTokens / kitAdoption / lazyHarness / codeHealth / oneBuild / ownership guards: green.
 `npm run typecheck`, `npm run typecheck:test`, eslint on changed src: clean. **Gates owed** (`npm run gates` on Vast, Storybook
 included) before merge.
+
+New rows (Claude 2026-12-05, from the 79 build report):
+- 79.7 Story load cost: 1,006 quality macros registered through ST's deprecated macro call (a warning each, ~0.9 s per story load); sprites load while switched off (~0.4 s); memory injection update ~1.2 s on the second story load; save watcher parses the whole chat on every save. NOT BUILT.
+- 79.8 Phone + VN mode: story card cut off (ST limits the chat column to 40% height). NOT BUILT.
