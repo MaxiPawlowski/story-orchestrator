@@ -43,7 +43,7 @@ describe("v3.0 61 E2b: a flip of a stored ledger value needs the scene to show t
     const journal = jest.fn();
     const deps = { getMemory: () => ({ settings: { removalHold: true } }), hosts: { chat: { chatWindow: () => ({ messages: SCENE.map((text) => ({ text })) }) } }, journal };
     const kept = keptFlips(parseLedgerLine("[state:Odric:character] location=the harbour | injuries=bleeding left arm"), stored, { from: 0, to: 1 }, deps);
-    const after = applyLedgerSignals(stored, kept, new Set(), { boundary: 2, messageId: 2 });
+    const after = applyLedgerSignals(stored, kept ?? [], new Set(), { boundary: 2, messageId: 2 });
     const live = (field: string) => after.filter((entry) => ledgerKey(entry.entity, entry.field) === ledgerKey("Odric", field)).at(-1)?.value;
     expect([live("location"), live("injuries")]).toEqual(["the old mill", "bleeding left arm"]);
     expect(journal).toHaveBeenCalledTimes(1);
