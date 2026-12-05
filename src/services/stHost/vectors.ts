@@ -39,6 +39,13 @@ export async function vectorQuery(collectionId: string, searchText: string, topK
   return matches;
 }
 
+export async function vectorList(collectionId: string, source: string = DEFAULT_VECTOR_SOURCE): Promise<number[]> {
+  const response = await post("/api/vector/list", { collectionId, source });
+  if (!response.ok) throw new Error(`vector list failed: ${response.status}`);
+  const data = await response.json() as unknown;
+  return Array.isArray(data) ? data.map(Number).filter(Number.isFinite) : [];
+}
+
 export async function vectorPurge(collectionId: string): Promise<void> {
   const response = await post("/api/vector/purge", { collectionId });
   if (!response.ok) throw new Error(`vector purge failed: ${response.status}`);

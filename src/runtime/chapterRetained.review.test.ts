@@ -316,7 +316,7 @@ const folded = (id: string, text: string, entities: string[]) => row(id, "facts"
 interface RecallOptions {
   chapters?: Record<string, unknown>;
   current?: string;
-  vectors?: { present: boolean; match?: number[]; onInsert?: () => void };
+  vectors?: { present: boolean; match?: number[]; onInsert?: () => void; indexed?: { saved: number[]; fail?: boolean } };
   entries?: MemoryEntry[];
 }
 
@@ -342,6 +342,7 @@ const recallPort = (options: RecallOptions = {}) => {
     vectorInsert: jest.fn(async () => { options.vectors?.onInsert?.(); }),
     vectorQuery: jest.fn(async () => (options.vectors?.match ?? []).map((index) => ({ index }))),
     vectorPurge: jest.fn(async () => {}),
+    ...(options.vectors?.indexed ? { vectorList: jest.fn(async () => { if (options.vectors?.indexed?.fail) throw new Error("list failed"); return options.vectors?.indexed?.saved ?? []; }) } : {}),
   };
   const key = memoryExtensionKey("scene_history");
   const port = {
@@ -417,6 +418,24 @@ describe("AS-14 D10: archive recall rides the scene-history block for one genera
     (r.port.host.memory().entries as MemoryEntry[]).push(folded("f5", "Ronan fears the guild", ["Ronan"]));
     await recall(r.port, turn("Ronan, tell me of the oath."), "normal");
     expect(r.vectors.vectorQuery.mock.calls.length).toBeGreaterThan(second);
+  });
+
+  it("plan 75 D1: with a listable vector store each archived memory is embedded once per chat, members after the first only query, and a store failure falls back to keyword overlap", async () => {
+    const r = recallPort({ current: "x", vectors: { present: true, indexed: { saved: [] } } });
+    r.vectors.vectorQuery.mockImplementation(async () => [{ index: 0, text: "Ronan swore an oath to the guild" }]);
+    expect(await recall(r.port, turn("Ronan, how did you lose your hand to the wyrm?"), "normal")).toBe(2);
+    expect(r.prompt.setStoryExtensionPrompt.mock.calls[0][1].split("\n")[1]).toBe("Recalled from Arrival: Ronan swore an oath to the guild");
+    expect(r.vectors.vectorInsert).toHaveBeenCalledTimes(1);
+    expect((r.vectors.vectorInsert.mock.calls as unknown as string[][])[0][0]).toMatch(/^so_recall_/);
+    const queried = r.vectors.vectorQuery.mock.calls.length;
+    commitBridge(r.port, true);
+    await recall(r.port, [...turn("Ronan, how did you lose your hand to the wyrm?"), { is_user: false, mes: "Ronan looks at his hand." }], "normal");
+    expect(r.vectors.vectorInsert).toHaveBeenCalledTimes(1);
+    expect(r.vectors.vectorQuery.mock.calls.length).toBe(queried + 1);
+    expect(r.vectors.vectorPurge).not.toHaveBeenCalled();
+    const failing = recallPort({ current: "x", vectors: { present: true, indexed: { saved: [], fail: true } } });
+    expect(await recall(failing.port, turn("Ronan, how did you lose your hand to the wyrm?"), "normal")).toBe(2);
+    expect(failing.vectors.vectorInsert).not.toHaveBeenCalled();
   });
 
   it("T2-3: the message fold turns recall on, because a folded chapter leaves the prompt nothing else to recall from", async () => {

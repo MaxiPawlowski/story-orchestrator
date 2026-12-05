@@ -12,6 +12,7 @@ import { sealAtState, type ChapterHost, type ChapterPort } from "./chapterPort";
 import { withholds } from "./generationLifecycle";
 import { carriesInto, INJECTION_REGISTRY } from "@constants/injectionRegistry";
 import type { PromptHost, VectorHost } from "./hostPorts";
+import { indexedRecallBand, recallCollectionOf } from "./recallIndex";
 import { commitRecordBridge, markRecapSeen, pendingBridge, pushSealSkip, unfoldAt } from "@memory/chapterUnfold";
 import { restingRecord, restingRecords, type Resting } from "@memory/chapterInput";
 
@@ -144,6 +145,24 @@ export async function recallBand(host: VectorHost, query: string | readonly Quer
   }
 }
 
+async function bandFor(port: ChapterPort, query: string | readonly QueryPart[], candidates: readonly MemoryEntry[]): Promise<Map<string, number> | null> {
+  const vectors = port.host.deps.hosts.vectors;
+  const chatId = port.host.deps.ownership.mint(null).chatId;
+  const vectorList = vectors.vectorList;
+  if (!vectorList || !chatId) return recallBand(vectors, query, candidates);
+  if (!candidates.length || (await vectors.capabilityState("vectors")) === "absent") return null;
+  const parts = typeof query === "string" ? [{ text: query, weight: 1 }] : query;
+  try {
+    const { band, index } = await indexedRecallBand({ ...vectors, vectorList }, port.recallIndex, recallCollectionOf(chatId, vectors.source), parts, candidates);
+    port.recallIndex = index;
+    return band;
+  } catch (error) {
+    port.recallIndex = null;
+    log.warn("chapters: archive recall vectors unavailable, using keyword overlap", error);
+    return null;
+  }
+}
+
 export function releaseRecall(port: ChapterPort) {
   if (!port.recalled) return;
   port.recalled = false;
@@ -167,7 +186,7 @@ export async function recall(port: ChapterPort, chat: readonly unknown[], type: 
   if (!candidates.length) return 0;
   const run = beginRun(host.deps.ownership);
   const bandKey = JSON.stringify([story.id, host.deps.hosts.vectors.source, text, candidates.map((entry) => [entry.id, entry.text])]);
-  const semantic = port.recallBand?.key === bandKey ? port.recallBand.band : await recallBand(host.deps.hosts.vectors, parts ?? text, candidates);
+  const semantic = port.recallBand?.key === bandKey ? port.recallBand.band : await bandFor(port, parts ?? text, candidates);
   if (!run.stillOwns()) return 0;
   port.recallBand = { key: bandKey, band: semantic };
   const live = host.memory();

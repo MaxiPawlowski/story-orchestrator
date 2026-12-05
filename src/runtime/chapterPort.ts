@@ -49,6 +49,7 @@ export class ChapterPort {
   bridgeHeld = false;
   recalled = false;
   recallBand: { key: string; band: Map<string, number> | null } | null = null;
+  recallIndex: import("./recallIndex").RecallIndex | null = null;
   compactedTo: number | null = null;
   compactMeter: CompactionMeter | null = null;
 
