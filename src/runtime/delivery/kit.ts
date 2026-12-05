@@ -18,7 +18,7 @@ export interface DeliveryDraft {
 export const deliveryLines = (draft: DeliveryDraft): string[] => {
   const member = draft.story.roster.find((entry) => entry.id === draft.rosterId);
   if (!member || member.polish?.enabled === false) return [];
-  const repeated = draft.repetition ? repeatedPhrases(mineRepetitionBy(draft.rows, draft.story).get(member.id)) : [];
+  const repeated = draft.repetition ? repeatedPhrases(mineRepetitionBy(draft.rows, draft.story, member.id).get(member.id)) : [];
   const openers = draft.openers ? recentOpeners(repliesBy(draft.rows, draft.story).get(member.id) ?? []) : [];
   return renderDelivery({ sheet: polishOn(member.polish) ? member.polish : undefined, mood: draft.mood, repeated, openers }).lines;
 };

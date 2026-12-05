@@ -791,3 +791,17 @@ describe("sprite stage: on-demand looks with poses on", () => {
     expect(mockLookRequests).toContainEqual({ folder: "Ellie", fields: { coat: "yellow oilskin coat" } });
   });
 });
+
+describe("sprites switched off load no cast (v3.0 79.7)", () => {
+  it("lists no sprite folder while off, and loads the cast once switched on", async () => {
+    settings = { ...defaultSpriteSettings(), enabled: false, explicit: true };
+    const sprites = await started();
+    expect(list).not.toHaveBeenCalled();
+    expect(sprites.view().actors).toEqual([]);
+    settings = { ...defaultSpriteSettings(), enabled: true, explicit: true };
+    storyListeners.forEach((listener) => listener());
+    await flush();
+    expect(list).toHaveBeenCalled();
+    expect(sprites.view().actors.length).toBeGreaterThan(0);
+  });
+});

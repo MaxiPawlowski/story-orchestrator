@@ -1,5 +1,7 @@
 # v3.0 38 — Side-pass hygiene bundle
 
+**H4 BUILT 2026-12-05** on `v3.0-x-offunseen` (unmerged; §H4 off means unseen, built 2026-12-05): 5 leaks fixed; payload goldens owed.
+
 **Status: PLANNED 2026-10-30** (harvest 2026-10-30, index `30-harvest-index.md`). Nothing built. Size: S each, M total.
 **Measured 2026-11-28** (cost and value of every side pass, offline): rows R1-R8 below, ranked.
 **R1-R5 built 2026-11-28** on `v3.0-38-build` (unmerged; §Build R1-R5): offline replays done; GPU rows 2026-11-29: R1 forced-lost PASS, R2 j5 x2 PASS, R4 TTFT MISS (-2.5 % vs -30 %); R3/R5 floors and goldens owed. H1-H7 and R6-R8 not built.
@@ -401,3 +403,37 @@ the lore-name scan live in lazy chunks).
   **the real-LLM gate is not green**.
 - Offline replays: scratch scripts over the private session evidence (counts above), not committed.
 - Not merged, pushed, staged or installed.
+
+## H4 off means unseen, built 2026-12-05 (branch `v3.0-x-offunseen`, Claude)
+
+Owner 2026-12-05: continue with GPU-free rows while the Vast box is down. Built as a deterministic jest review test, not as payload
+goldens (decision Claude 2026-12-05: goldens need an ST lane and capture ST's dry run; the same question is answered per consumer
+without a page, and the goldens stay owed below).
+
+- `src/runtime/offMeansUnseenChat.review.test.ts`: a guard over `STORY_FEATURE_IDS` (`engine/featurePolicy.ts`): every feature id is
+  either covered by an off-means-unseen case or listed out of scope with a reason (no stored memory slice, not a prompt/player
+  surface, witness has no consumer), never both; a new feature fails the guard until classified. Each covered feature first resolves
+  off for the chat (`resolveFeatures` chat override, source `chat`) while the install keeps it on.
+- Covered (9), each case seeded with a marker word, positive control on, then the same stored slice with the chat override off:
+  memory (resting prompt, staged blocks, ledger block, the read's facts list, the player's Memory tab, every drafted member, the WI
+  mirror), chapters (story-so-far text in macro mode, `story_previously`, the Previously recap switch), inner (a fresh stored beat),
+  promises (promisee block, the read's open list, hooks, player list), deferrals (the player's thread list), rumors (member block,
+  disclosures, author rows, no new spread), agendas (a plan with ways pauses, inter-character promises dropped; aim and landed steps
+  stay by the feature's own copy, "Off pauses plans"), patterns (player projection and recap lines), memory lore (memory blocks
+  injected unscanned).
+- Leaks found and fixed (defects, fix-now):
+  1. memory off still listed stored rows in the player's Memory tab (`snapshotBuilder` `memoryShown`; now `shownMemory`, empty when
+     memory is off);
+  2. memory off still handed stored facts to the read prompt and the warden (`MemoryCoordinator.getFacts`);
+  3. chapters off still answered `{{story_so_far}}` / `{{story_previously}}` (a story with `memory.story_so_far: "macro"`) and kept the
+     Previously recap on (`chapterKit` `shows`; `featureSettings` now switches `recap` off with the feature);
+  4. deferrals off still marked a thread "(put off)" in the player's thread list.
+  5. chapters off still showed the player the sealed chapter list (owner decision below).
+- Main bundle: about +230 B over master d52438731 (1,299,771 B); full gates wait for the bundle-trim branch (coordinator 2026-12-05).
+- Owed: payload-golden feature-off cases via `so-payload-golden` on a no-model lane (plan's original form); the patterns narrator hint
+  is gated in `managerWiring.wirePatterns` and not reached by the test.
+
+- Decision (owner 2026-12-05): with chapters off for a chat, the player's already-sealed chapter list hides too (off means unseen);
+  `snapshotBuilder.chapterParts` passes no records while `memory.chapters.seal` is off, the records stay stored. Test: the
+  "already-sealed chapter list" case in `offMeansUnseenChat.review.test.ts`.
+- Gate record 2026-12-05: `npm run gates:quick` on bb60f1112: typecheck, typecheck:test, lint, jest related green; defect replay red on a baseline timing flake (plan 38 R1 lore-budget test, untouched here) while two other gates runs loaded the PC. Full `npm run gates` held until master carries the bundle trim (coordinator 2026-12-05). No ST, page or GPU.

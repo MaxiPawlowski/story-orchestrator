@@ -12,17 +12,15 @@ export function getActiveGroup() {
 }
 
 export function resolveGroupMemberId(identifier: string): string | null {
-  const group = getActiveGroup();
   const search = identifier.trim().toLowerCase();
-  if (!group || !search) return null;
+  const context = getContext();
+  const id = trim(context.groupId);
+  const group = id && search ? context.groups.find((entry) => trim(entry.id) === id) : null;
+  if (!group) return null;
   const byAvatar = group.members.find((member) => member.toLowerCase() === search);
   if (byAvatar) return byAvatar;
-  const characters = getContext().characters ?? [];
-  const found = group.members.find((member) => {
-    const character = characters.find((entry) => entry.avatar === member);
-    return character?.name?.trim().toLowerCase() === search || member.replace(/\.[a-z0-9]+$/i, "").toLowerCase() === search;
-  });
-  return found ?? null;
+  const named = new Set((context.characters ?? []).filter((entry) => entry.name?.trim().toLowerCase() === search).map((entry) => entry.avatar));
+  return group.members.find((member) => named.has(member) || member.replace(/\.[a-z0-9]+$/i, "").toLowerCase() === search) ?? null;
 }
 
 // ST's /trigger reads a numeric argument as a group position and anything else through a fuzzy name
