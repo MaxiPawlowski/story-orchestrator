@@ -102,9 +102,13 @@ export async function runAttempt(page: Page, arm: C2Arm, { guard, solo }: { guar
     const backInSandbox = ctx().groupId === groupId && ctx().chatId === sandboxChatId;
     const healthAfterSwitch = backInSandbox ? JSON.parse(JSON.stringify(rt.extras?.saveHealth ?? null)) : null;
     if (backInSandbox) rt.setUiSettings({});
+    const pendingHealth = backInSandbox ? rt.extras?.saveHealth : undefined;
+    const nextUntil = Date.now() + 30000;
+    while (backInSandbox && Date.now() < nextUntil && rt.extras?.saveHealth === pendingHealth) await sleep(100);
+    const nextSettled = backInSandbox ? rt.extras?.saveHealth !== pendingHealth : null;
     await settle();
     const healthAfterNext = backInSandbox ? JSON.parse(JSON.stringify(rt.extras?.saveHealth ?? null)) : null;
-    return { arm, dialog: dialog(), ringAvailable, wroteSetting, soloBefore, soloAfter, openedAfterGo, refusals, backInSandbox, healthAfterSwitch, healthAfterNext };
+    return { arm, dialog: dialog(), ringAvailable, wroteSetting, soloBefore, soloAfter, openedAfterGo, refusals, backInSandbox, healthAfterSwitch, healthAfterNext, nextSettled };
   }, { arm, groupId: guard.groupId, sandboxChatId: guard.sandboxChatId, solo }) as Promise<C2AttemptResult>;
 }
 
