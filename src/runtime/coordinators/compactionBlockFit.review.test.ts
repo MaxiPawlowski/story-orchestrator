@@ -1,6 +1,6 @@
 import { fakeHosts } from "../../../test/support/fakeHosts";
 import { sendModel } from "../../../test/support/modelCall";
-import { blockRoom } from "../shortTermVerdict";
+import { blockRoom } from "../shortTermAsk";
 
 const reply = { calls: 0, queue: [] as string[], prompts: [] as string[] };
 const CHAT = Array.from({ length: 14 }, (_, index) => ({ name: index % 2 ? "Tess" : "Oren", mes: `line ${index}`, is_user: index % 2 === 0 }));

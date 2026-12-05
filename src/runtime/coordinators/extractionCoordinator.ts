@@ -1,6 +1,6 @@
 import { PARTY_LOCATION_KEY, type EngineState, type NormalizedStory, type NormalizedTransition } from "@engine/index";
 import { maxTokensForInput } from "@extraction/callBudget";
-import { agedNote, agedWindow, askShortTerm, CompactionAttempts, compactionKey, refusedNote } from "../shortTermVerdict";
+import { agedNote, agedWindow, CompactionAttempts, compactionKey, refusedNote } from "../shortTermVerdict";
 import { defaultContextLimit } from "@extraction/inputBudget";
 import { isLapse } from "@extraction/modelError";
 import { askText } from "@extraction/modelRoute";
@@ -443,7 +443,7 @@ export class ExtractionCoordinator {
     const fit = await fitShortTerm(window.messages, previous?.text ?? null, this.budget("synthesis"));
     const key = compactionKey(window, previous?.id ?? null, fit.text);
     if (!run.stillOwns() || !this.compactions.admits(key)) return;
-    const asked = await askShortTerm({ model: this.deps.model, memory, previous: previous?.text ?? null, fit, run, build: buildShortTermSummaryPrompt,
+    const asked = await (await import("../shortTermAsk")).askShortTerm({ model: this.deps.model, memory, previous: previous?.text ?? null, fit, run, build: buildShortTermSummaryPrompt,
       count: (text) => this.budget("synthesis").meter.count(text), aged: agedWindow(anchorEnd, window.to) });
     if (!asked) return;
     const { summary, verdict } = asked;

@@ -13,7 +13,7 @@ export interface VectorMatch {
   text: string;
 }
 
-function post(path: string, body: unknown): Promise<Response> {
+export function post(path: string, body: unknown): Promise<Response> {
   const context = getContext() as unknown as { getRequestHeaders: () => Record<string, string> };
   return fetch(path, {
     method: "POST",
@@ -37,13 +37,6 @@ export async function vectorQuery(collectionId: string, searchText: string, topK
     if (typeof entry.index === "number" && typeof entry.text === "string") matches.push({ index: entry.index, text: entry.text });
   }
   return matches;
-}
-
-export async function vectorList(collectionId: string, source: string = DEFAULT_VECTOR_SOURCE): Promise<number[]> {
-  const response = await post("/api/vector/list", { collectionId, source });
-  if (!response.ok) throw new Error(`vector list failed: ${response.status}`);
-  const data = await response.json() as unknown;
-  return Array.isArray(data) ? data.map(Number).filter(Number.isFinite) : [];
 }
 
 export async function vectorPurge(collectionId: string): Promise<void> {
