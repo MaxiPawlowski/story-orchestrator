@@ -39,5 +39,14 @@ export const RETENTION_FEATURES: readonly Feature[] = [
     where: settingsAt("#so-recap-outside-window", "Authoring › Prompt trials"),
     settings: ["memory.recapOutsideWindow"], doc: "player/memory.md", status: "shipped", needs: ["story"],
   },
+  {
+    id: "place-scene-break", name: "A confirmed move ends the scene", area: "memory", audience: "author",
+    oneLine: "A move to a new place that two reads agree on closes the scene and summarizes it.",
+    what: "A trial, off until it is rated. Scene summaries come from scene breaks the story read reports, and the read often misses a move made over a "
+      + "few small reads. With this on, when a second read confirms a new place and no read reported a break, the scene ends at the message where the "
+      + "move was first seen, so the old scene gets its summary and the next prompts stop carrying details of the place the party left.",
+    where: settingsAt("#so-place-scene-break", "Authoring › Prompt trials"),
+    settings: ["memory.placeSceneBreak"], doc: "player/memory.md", status: "off-by-default", needs: ["story"],
+  },
   ...READ_CONTRACT_FEATURES,
 ];

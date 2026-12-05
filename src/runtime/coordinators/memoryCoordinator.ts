@@ -151,10 +151,10 @@ export class MemoryCoordinator {
   }
 
   get enabled(): boolean { return this.state.settings.enabled; }
-
   get harvestsReasoning(): boolean { return this.capable && this.state.settings.harvestReasoning === true; }
 
   get quotesRetires(): boolean { return this.state.settings.removalEvidence !== false; }
+  get placeBreaks(): boolean { return this.state.settings.placeSceneBreak === true; }
 
   get capable(): boolean {
     return this.state.settings.enabled && this.state.settings.epistemicLedgerCapable;
