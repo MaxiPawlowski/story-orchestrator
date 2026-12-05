@@ -462,3 +462,10 @@ Live re-check owed (lane 2 alone, other lane idle, new bundle, after the A37 re-
 - The v2.6 plan 02 Saga cast disagreement was the effect ledger evicting applied rows; fixed in v2.6 plan 01 (`trimLedger`).
 
 Full record: `docs/plans/v2.6/01-carry-over-proof.md` §Gate record (no-LLM half, 2026-09-30); records under `test/journeys/records/v2.6-01/`.
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- C2 guard + control on a fresh lane (`so-c2-save-race.mts`, lane 31 offline + no-model, bundle 38797d9c frozen, group 1759606632088, `--attempts 2`, x2). On master the script could not run: its own story failed validation (`roster must be an array`); fixed on branch `v3.0-82-c2-roster` `204cfe856` (not merged) and run from that worktree.
+- Run 1 (`C:\dev\so-lanes\31\debug\c2-save-race-fix-run1.json`): RED by the predeclared rule. Guard 2/2 refused the late-bound save and the solo chat kept its rows (2 -> 2); control 2/2 pass. Both refused saves carried 0 rows: the old empty-save case, not the populated shape the rule asks for.
+- Run 2 (`c2-save-race-fix-run2.json`): RED. Guard attempt 1 refused an empty save and the runner reports the next persist in the sandbox chat lost too; guard attempt 2 refused a populated (2-row) late save with the solo chat unchanged (the populated case, reproduced once and guarded); control 2/2 pass. Cleanup clean in both runs.
+- Read: no row loss in any arm, so the guard holds when the race happens; the populated shape is not produced reliably. The "next persist lost" in run 2 is new and worth a look (runs under `C:\dev\so-lanes\31\debug\runs\`).

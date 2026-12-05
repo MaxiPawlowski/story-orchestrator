@@ -146,3 +146,8 @@ arcs 2/2, epistemic 2/3, ledger 2/2, intents 11/14 and 12/14. Against the curren
 intents 11-12/14, rest equal): facts -0.05 (one fixture): **MISS** on the within-0.02 rule; every other tier within 0.02. Vast batch
 3's on arm (2026-11-01, also post-33) read facts 13/20 too. Floor not retuned. Read-prompt payload golden still owed. Full record:
 `gpu-queue-2026-10-30.md` §Vast rows record 2026-11-27.
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- Read-prompt payload golden: captured in the v3.0 82 capture on lane 31 (case `group-story-read`, 4 captures; `C:\dev\so-lanes\31\debug\payload-cpu-owed-2026-12-05b\`).
+- S4 corpus row (LT06 row with a put-off thread): not run. Writing the row is fixture authoring; measuring it needs the live suite on a model lane: waits for Vast.

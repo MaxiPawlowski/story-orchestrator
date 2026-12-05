@@ -506,3 +506,7 @@ below its informational floor; W4 recorder fails every W4 floor and its null con
 
 Deviations: master build instead of F; W4 on arm mixes two builds (first 16 reads older); rows x1; journeys not archived to the
 public records tree (campaign state).
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- Payload golden B vs F diff with declarations: not run. Proposed drop: v2.8 closed unaccepted, superseded by v3.0 (plan 70 D5); B (`6616f2e4`) and F no longer bound any decision. A fresh capture on current master was taken instead (v3.0 82) as the baseline for future diffs.
