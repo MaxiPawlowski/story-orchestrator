@@ -114,3 +114,7 @@ Full record `gpu-queue-2026-10-30.md` §Vast rows record 2026-11-27; frozen bund
   both settings stay off. The A1 read prefill bench and D4's GS6.8 (judge plugin, Sol authoring, campaign group) not run: owed.
 - D2 model part, both arms x1: on 39/40 replies (one empty cue turn), receipts 29/30 cue / 0/10 no-cue; off 40/40, 0 receipts. Sol
   rating owed (dumps archived in so-sessions `evidence/phase-c/vast-rows-2026-11-27/rows/`).
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- Payload golden capture incl. `group-story-read`: done. `so-payload-golden.mts capture --label cpu-owed-2026-12-05` on lane 31 (offline + no-model, bundle 38797d9c frozen = master 6f89edde src): 9 cases, 47 captures (`group-story-read` 4). Out `C:\dev\so-lanes\31\debug\payload-cpu-owed-2026-12-05b\`, run `C:\dev\so-lanes\31\debug\runs\2026-12-05T18-14-44-823Z-so-payload-golden-capture`. A first attempt before `st-lanes no-model` died at `group-delivery`: the tripwire caught a remote authoring chat-completions call (the suite's offline prepare leaves remote authoring on, v3.0 82 H1). No earlier full capture exists to diff against; this one is the baseline for the next diff.

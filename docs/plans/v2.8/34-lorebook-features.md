@@ -236,3 +236,7 @@ card checks and read-back).
      guidance's own effect; this run cannot tell it, because Sol read the topic every time.
   2. The rubric saturates at 4–5 for Sol. Recommended: if re-run, rate pairwise (on vs off for the same task, blind order),
      which a ceiling does not flatten; the 1–5 row stays as recorded.
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- Real lore-select TypeSafe leg (character eligibility): not run. Cheap in calls (one judge chunk a turn), but `v28-34-lore-member-eligibility.json` scripts the judge; a judge-on variant fixture is owed first (fixture work on a branch).

@@ -145,3 +145,8 @@ Scenarios `test/scenarios/v30-hf-regen.json`, `v30-hf-fold.json`, each run twice
   ST's Chat Completion assembly ran against the local server (custom source `http://127.0.0.1:18888/v1`) with the CC send
   blocked: no model call. Seal records ch1 0-7, ch2 8-15, keep_tail 2: one folded block 0-13, holes none, kept 14-19 once each
   and in order, 16 CC messages, no folded marker in the prompt. Lane 41's main API restored to its Text Completion profile.
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- Small 1 (parse-stage refusals in recorded director runs): counted offline over the chat_metadata (first line) of every recorded group chat under `<so-lanes>/*/data/default-user/group chats`, `test/sessions` and `C:\dev\so-live-lanes` (23,012 files, 213 distinct chats with a story, 66 with living state). Final director refusals by stage: parse 0, ops 39 (in 5 chats). Caveat: only a run's final refusal keeps a stage; a parse retry that later succeeded leaves none. The lattice precondition (frequent parse-stage refusals) is not met in recorded play.
+- Small 2 (lane `so-payload-golden capture`, defaults vs master, for the wiring guards): not run as written. Proposed drop: the branch merged 2026-10-31 and the guarded features (history notes, outward narration) are on by default now, so "defaults vs master" has no second side. A current-master capture exists (v3.0 82, cpu-memory record) for the next comparison.

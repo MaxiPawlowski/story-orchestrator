@@ -630,3 +630,8 @@ rating first reached 0.95 at 0.65 (0.875 at 0.5, 11 answered at 0.65).
 - Real-corpus reconstruction refuses on Canon-lite facts that are not archived (592 of 710); archiving them, or a
   canon-free comparison, is plan 12's follow-up.
 - The extractor leg (DeepSeek read model x2) once any real case rebuilds.
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- B4 live real-judge browser checks x2 per consumer + `assert-player-clean`: not run, waits for a model: the consumers (adversity, idle, tone, canon verify, warden notes) judge real replies.
+- Independent J7.4/J7.5 rows and N7 intermediate levels: not run. TypeSafe-only and cheap once fixtures exist, but the non-template fixtures were never written; fixture authoring is the blocker, not CPU.
