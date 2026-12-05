@@ -273,6 +273,9 @@ export const SETTING_COPY_TOOLS = {
   "memory.memberWorldLine": copy("Members leave the world to the narrator (trial)",
     "When a story has a narrator in the group, each other member is told, last in its prompt, that the narrator tells who or what arrives, how an attempt "
       + "turns out and what anything becomes, so the member writes its own words, actions and what it notices. Off until it is rated."),
+  "memory.placeSceneBreak": copy("A confirmed move ends the scene (trial)",
+    "When two story reads agree the party moved to a new place and neither reported a scene break, the scene ends where the move was first seen "
+      + "and gets its summary. No extra model call beyond that summary. Off until it is rated."),
   "memory.recapOutsideWindow": copy("Recap only what left the prompt (trial)",
     "Leaves out a session detail, recent-events or scene summary while every message it sums up is still in the prompt word for word. No model call. Not rated yet."),
   "memory.mentionLedger": copy("Hold back what a character just said (trial)",

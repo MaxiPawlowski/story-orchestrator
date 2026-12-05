@@ -142,12 +142,23 @@ describe("ExtractionScheduler pressure rules", () => {
 
   it("coalesces pending P2 scene passes to the latest under pressure", async () => {
     const scheduler = new ExtractionScheduler(makeHost({ pressureThreshold: 2 }));
-    scheduler.schedule({ priority: 2, reason: "a", run: () => new Promise(() => {}) });
-    scheduler.schedule({ priority: 2, reason: "b", run: () => new Promise(() => {}) });
-    scheduler.schedule({ priority: 2, reason: "c", run: () => new Promise(() => {}) });
+    scheduler.schedule({ priority: 2, reason: "scene-break:a", run: () => new Promise(() => {}) });
+    scheduler.schedule({ priority: 2, reason: "scene-break:b", run: () => new Promise(() => {}) });
+    scheduler.schedule({ priority: 2, reason: "scene-break:c", run: () => new Promise(() => {}) });
     expect(scheduler.getSnapshot().queueDepth).toBe(2);
-    scheduler.schedule({ priority: 2, reason: "d", run: () => new Promise(() => {}) });
+    scheduler.schedule({ priority: 2, reason: "scene-break:d", run: () => new Promise(() => {}) });
     expect(scheduler.getSnapshot().queueDepth).toBe(1);
+  });
+
+  it("keeps a pending scene break when another kind of P2 job arrives under pressure", async () => {
+    const dropped: string[] = [];
+    const scheduler = new ExtractionScheduler(makeHost({ pressureThreshold: 2 }));
+    scheduler.schedule({ priority: 2, reason: "short-term-compaction", run: () => new Promise(() => {}) });
+    scheduler.schedule({ priority: 2, reason: "scene-break:location", run: () => new Promise(() => {}), dropped: () => dropped.push("scene") });
+    scheduler.schedule({ priority: 2, reason: "short-term-compaction", run: () => new Promise(() => {}) });
+    scheduler.schedule({ priority: 2, reason: "epistemic-ledger:location", run: () => new Promise(() => {}) });
+    expect(dropped).toEqual([]);
+    expect(scheduler.getSnapshot().queueDepth).toBe(3);
   });
 
   it("defers P4 while reads are under pressure and resumes once it clears", async () => {

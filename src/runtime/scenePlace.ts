@@ -85,6 +85,7 @@ export interface SteadyResult {
   held: ParsedDelta[];
   track: PlaceTrack;
   changed: PlaceRow | null;
+  since?: number;
 }
 
 const candidateOf = (input: SteadyInput): Candidate | null => {
@@ -111,10 +112,17 @@ export function steadyPlace(input: SteadyInput): SteadyResult {
     return { deltas: others, held: candidate.delta ? [candidate.delta] : [], track, changed: null };
   }
   const changed: PlaceRow = { at: input.breakAt ?? input.at, value: candidate.value, ...(candidate.label ? { label: candidate.label } : {}), by };
+  const since = by === "agree" ? track.pending?.at : undefined;
   delete track.pending;
   track.rows = [...track.rows, changed].slice(-PLACE_ROWS);
-  return { deltas: pass, held: [], track, changed };
+  return { deltas: pass, held: [], track, changed, ...(since !== undefined ? { since } : {}) };
 }
+
+export const placeSceneBreak = (steady: { changed?: PlaceRow | null; since?: number }, sceneStart: number): SceneBreakSignal | null =>
+  steady.changed?.by === "agree" && steady.since !== undefined && steady.since > sceneStart ? { at: steady.since, reason: "location" } : null;
+
+export const placeBreakOf = (memory: { placeBreaks: boolean; sceneStart: (to: number) => number }, steady: { changed?: PlaceRow | null; since?: number },
+  newest: number): SceneBreakSignal | undefined => (memory.placeBreaks ? placeSceneBreak(steady, memory.sceneStart(newest)) ?? undefined : undefined);
 
 export function rollbackPlaces(track: PlaceTrack | undefined, messageId: number): PlaceTrack | undefined {
   if (!track) return track;

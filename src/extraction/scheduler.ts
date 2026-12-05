@@ -105,6 +105,8 @@ const overlaps = (left: { from: number; to: number }, right: { from: number; to:
 
 const isWindowlessCue = (job: SchedulerJob) => job.priority === 0 && !job.run && !job.window && isCueReason(job.reason);
 
+const jobKind = (reason: string) => reason.split(":")[0];
+
 const errorText = (error: unknown, fallback: string): string => (error instanceof Error ? error.message : fallback);
 
 export class ExtractionScheduler {
@@ -174,7 +176,7 @@ export class ExtractionScheduler {
     }
     if (job.priority === 2 && this.underPressure()) {
       for (let index = this.queue.length - 1; index >= 0; index -= 1) {
-        if (this.queue[index].priority === 2) this.queue.splice(index, 1)[0].dropped?.();
+        if (this.queue[index].priority === 2 && jobKind(this.queue[index].reason) === jobKind(job.reason)) this.queue.splice(index, 1)[0].dropped?.();
       }
     }
     if (this.mergeRead(job) || this.mergeReread(job) || this.mergeCue(job)) return;

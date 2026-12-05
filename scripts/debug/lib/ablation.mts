@@ -48,6 +48,10 @@ export const FEATURES: Record<string, AblationFeature> = {
     id: 'world', label: 'member world line', off: { 'memory.memberWorldLine': false }, perReply: true,
     note: 'default off: the lane must set memory.memberWorldLine true before plan/run; the on arm gives each non-narrator member a depth-0 line leaving arrivals and outcomes to the narrator; needs an omniscient narrator enabled in the group',
   },
+  placeBreaks: {
+    id: 'placeBreaks', label: "confirmed move ends the scene", off: { 'memory.placeSceneBreak': false }, perReply: false,
+    note: "default off: the lane must set memory.placeSceneBreak true before plan/run; the on arm closes and summarizes a scene when two reads agree on a move, so its value lands at later boundaries: use --lead to give it turns after a move",
+  },
 };
 
 export const DECISION_RULE = Object.freeze({
