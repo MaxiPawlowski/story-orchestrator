@@ -39,8 +39,15 @@ export const lastReplyAwaitsPlayer = (chat: readonly unknown[], playerNames: rea
 
 export const playerAnsweredSince = (chat: readonly unknown[], at: number): boolean => chat.slice(at + 1).map(rowOf).some((row) => row.is_user && !row.is_system);
 
-export const opensWithLines = (checkpoint: Checkpoint): boolean =>
-  (checkpoint.effects?.npc_replies ?? []).some((reply) => reply.trigger === "onEnter" && reply.enabled !== false && reply.new_chat_only !== true);
+export const openerMembers = (checkpoint: Checkpoint): string[] =>
+  (checkpoint.effects?.npc_replies ?? []).filter((reply) => reply.trigger === "onEnter" && reply.enabled !== false && reply.new_chat_only !== true).map((reply) => reply.member);
+
+export const opensWithLines = (checkpoint: Checkpoint): boolean => openerMembers(checkpoint).length > 0;
+
+export const openerSpokenSince = (chat: readonly unknown[], at: number, members: readonly string[], isMember: (name: string, member: string) => boolean): string | null => {
+  const spoken = chat.slice(at + 1).filter(isRecord).filter((row) => row.is_user !== true && row.is_system !== true && typeof row.name === "string");
+  return members.find((member) => spoken.some((row) => isMember(String(row.name), member))) ?? null;
+};
 
 export const holdOpener = (checkpoint: Checkpoint, chat: readonly unknown[], playerName: string, gate?: number): DeferredOpener | null =>
   opensWithLines(checkpoint) && lastReplyAwaitsPlayer(chat, [playerName])
