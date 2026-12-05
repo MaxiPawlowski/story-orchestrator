@@ -143,15 +143,18 @@ export const checkpointCast = (story: ScopeStory, checkpointId: string | null, e
 };
 
 const NAMED_CACHE_CAP = 512;
-const namedMatchers = new WeakMap<ScopeStory, { match: (text: string) => string[]; seen: Map<string, string[]> }>();
+const namedMatchers = new Map<string, { match: (text: string) => string[]; seen: Map<string, string[]> }>();
 
 const namedIn = (story: ScopeStory): ((text: string) => string[]) => {
-  let memo = namedMatchers.get(story);
+  const candidates = story.roster.map((member) => ({
+    rosterId: member.id, name: castCardName(member), weight: 1, ...(member.aliases?.length ? { aliases: member.aliases } : {}),
+  }));
+  const key = JSON.stringify(candidates);
+  let memo = namedMatchers.get(key);
   if (!memo) {
-    memo = { match: nameMatcher(story.roster.map((member) => ({
-      rosterId: member.id, name: castCardName(member), weight: 1, ...(member.aliases?.length ? { aliases: member.aliases } : {}),
-    }))), seen: new Map() };
-    namedMatchers.set(story, memo);
+    if (namedMatchers.size >= 4) namedMatchers.clear();
+    memo = { match: nameMatcher(candidates), seen: new Map() };
+    namedMatchers.set(key, memo);
   }
   const { match, seen } = memo;
   return (text) => {

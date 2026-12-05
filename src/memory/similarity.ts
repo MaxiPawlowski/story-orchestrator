@@ -7,22 +7,22 @@ export function similarityTokens(text: string): Set<string> {
   return new Set(folded.split(/\s+/).map((token) => token.replace(EDGE_PUNCTUATION, "")).filter(Boolean));
 }
 
-const TOKEN_CACHE_CAP = 4096;
-const tokenCache = new Map<string, ReadonlySet<string>>();
-
-const cachedTokens = (text: string): ReadonlySet<string> => {
-  const key = String(text ?? "");
-  const hit = tokenCache.get(key);
-  if (hit) return hit;
-  if (tokenCache.size >= TOKEN_CACHE_CAP) tokenCache.clear();
-  const made = similarityTokens(key);
-  tokenCache.set(key, made);
-  return made;
+export const boundedMemo = <T>(make: (key: string) => T, cap: number): ((key: string) => T) => {
+  const seen = new Map<string, T>();
+  return (key) => {
+    if (seen.has(key)) return seen.get(key) as T;
+    if (seen.size >= cap) seen.clear();
+    const made = make(key);
+    seen.set(key, made);
+    return made;
+  };
 };
 
+const cachedTokens = boundedMemo<ReadonlySet<string>>(similarityTokens, 4096);
+
 export function jaccardSimilarity(a: string, b: string): number {
-  const setA = cachedTokens(a);
-  const setB = cachedTokens(b);
+  const setA = cachedTokens(String(a ?? ""));
+  const setB = cachedTokens(String(b ?? ""));
   if (setA.size === 0 || setB.size === 0) return 0;
   let overlap = 0;
   for (const word of setA) if (setB.has(word)) overlap += 1;

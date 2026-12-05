@@ -1,4 +1,4 @@
-import { jaccardSimilarity } from "./similarity";
+import { boundedMemo, jaccardSimilarity } from "./similarity";
 import { lastUseBoundary } from "./strength";
 import type { MemoryEntry, MemoryExpiration } from "./types";
 import { contentWords, restatesWords } from "./words";
@@ -86,12 +86,14 @@ export interface PreparedEvidence {
   rows: Array<{ text: string; words: Set<string>; age: number }>;
 }
 
+const wordsOfRow = boundedMemo(contentWords, 1024);
+
 export const prepareEvidence = (evidence: NonNullable<ScoreContext["evidence"]>): PreparedEvidence => {
   const cast = new Set(evidence.cast.map(lower));
   return {
     cast,
     castWords: [...cast].flatMap((name) => [...contentWords(name)]),
-    rows: evidence.rows.map((row) => ({ text: row.text.toLowerCase(), words: contentWords(row.text), age: row.age })),
+    rows: evidence.rows.map((row) => ({ text: row.text.toLowerCase(), words: wordsOfRow(row.text), age: row.age })),
   };
 };
 
