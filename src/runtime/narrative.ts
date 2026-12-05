@@ -151,6 +151,9 @@ export const inPlayerVoice = (text: string, playerName: string | null | undefine
   return name ? text.replace(PLAYER_REFERENCE, (_reference, possessive: string | undefined) => `${name}${possessive ?? ""}`) : text;
 };
 
+export const voicedRows = <T extends { text: string }>(rows: T[], voice: string | null): T[] =>
+  rows.map((row) => { const text = inPlayerVoice(row.text, voice); return text === row.text ? row : { ...row, text }; });
+
 export const sceneHeadline = (parts: { playerName?: string | null; chapterTitle?: string | null; storyTitle?: string | null }): string =>
   [parts.playerName, parts.chapterTitle, parts.storyTitle].map((value) => value?.trim()).find(Boolean) ?? PLAYER_COPY.currentScene;
 
