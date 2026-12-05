@@ -338,12 +338,16 @@ export const readCheckpoint = (value: unknown, path: string, issues: string[]): 
 
 const readTransitionEffects = (value: unknown, path: string, issues: string[]): TransitionEffects | undefined => {
   if (!isRecord(value)) return undefined;
-  if (!isRecord(value.progress)) return undefined;
-  if (typeof value.progress.anchor !== "string" || typeof value.progress.amount !== "number") {
-    issues.push(`${path}.progress: needs { anchor, amount }`);
-    return undefined;
+  const unknown = Object.keys(value).filter((key) => key !== "progress" && key !== "time");
+  if (unknown.length) issues.push(`${path}.effects: a transition effect is progress or time, not ${unknown.join(", ")}`);
+  const effects: TransitionEffects = {};
+  if (isRecord(value.progress)) {
+    if (typeof value.progress.anchor !== "string" || typeof value.progress.amount !== "number") issues.push(`${path}.progress: needs { anchor, amount }`);
+    else effects.progress = { anchor: value.progress.anchor, amount: value.progress.amount };
   }
-  return { progress: { anchor: value.progress.anchor, amount: value.progress.amount } };
+  if (isRecord(value.time)) effects.time = value.time as TransitionEffects["time"];
+  else if (value.time !== undefined) issues.push(`${path}.time: needs {advance: {days?, parts?}} or {to: {part, next_day?}}`);
+  return Object.keys(effects).length ? effects : undefined;
 };
 
 export const readTransitionPatch = (value: Record<string, unknown>, path: string, issues: string[]): Partial<Transition> => {

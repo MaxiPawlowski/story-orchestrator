@@ -3,7 +3,8 @@ import {
   type BoundaryLogEntry, type EngineState, type NormalizedStory, type PrimitiveValue,
 } from "@engine/index";
 import { codexItems, entryKnown, entryName } from "@engine/codex";
-import { clockMoves, timeLabel } from "@engine/life/clock";
+import { timeLabel } from "@engine/life/clock";
+import { clockMoves } from "@engine/life/clockLog";
 import type { SharedReadAudit } from "@extraction/index";
 import { isRecord } from "@utils/guards";
 import { IN_CHAT_COPY } from "@features/inChatCopy";

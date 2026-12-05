@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { renderGateText, type Transition } from "@engine/index";
 import { useDraftStore } from "../draft";
-import { addTransition, removeTransition, setTransitionGate, updateTransition } from "../mutations";
+import { addTransition, removeTransition, setTransitionEffect, setTransitionGate, updateTransition } from "../mutations";
 import GateBuilder from "./GateBuilder";
+import { TransitionProgressEffect, TransitionTimeEffect } from "./TransitionEffectFields";
 import GateReplayPanel from "./GateReplayPanel";
 import { Button } from "@components/ui/Button";
 import { StatusText } from "@components/ui/StatusText";
@@ -56,8 +57,6 @@ const TransitionEditor: React.FC<{ initialIndex?: number }> = ({ initialIndex })
     mutate((current) => removeTransition(current, index));
     setSelectedIndex(transitions.length - 2 >= 0 ? Math.min(index, transitions.length - 2) : -1);
   };
-
-  const progress = selected?.effects?.progress;
 
   return (
     <div className="so-editor-drilldown flex flex-col gap-3 sm:flex-row" data-editing={editing}>
@@ -116,37 +115,11 @@ const TransitionEditor: React.FC<{ initialIndex?: number }> = ({ initialIndex })
               <GateReplayPanel index={selectedIndex} />
             </div>
 
-            <div className="st-subpanel flex flex-col gap-2 p-2">
-              <label className="flex items-center gap-2 text-sm font-medium">
-                <input
-                  type="checkbox"
-                  checked={progress !== undefined}
-                  onChange={(event) => patch({ effects: event.target.checked ? { progress: { anchor: anchors[0]?.id ?? "", amount: 1 } } : undefined })}
-                />
-                Progress effect
-              </label>
-              {progress ? (
-                <div className="grid grid-cols-2 gap-3 pl-6">
-                  <Field label="Anchor">
-                    <select className="text_pole st-input" value={progress.anchor} onChange={(event) => patch({ effects: { progress: { anchor: event.target.value, amount: progress.amount } } })}>
-                      <option value="" disabled>anchor…</option>
-                      {anchors.map((anchor) => <option key={anchor.id} value={anchor.id}>{anchor.name}</option>)}
-                    </select>
-                  </Field>
-                  <Field label="Amount">
-                    <input
-                      type="number"
-                      className="text_pole st-input"
-                      value={progress.amount}
-                      onChange={(event) => {
-                        const parsed = parseFloat(event.target.value);
-                        patch({ effects: { progress: { anchor: progress.anchor, amount: Number.isFinite(parsed) ? parsed : 0 } } });
-                      }}
-                    />
-                  </Field>
-                </div>
-              ) : null}
-            </div>
+            <TransitionProgressEffect value={selected.effects?.progress} anchors={anchors}
+              onChange={(next) => mutate((current) => setTransitionEffect(current, selectedIndex, "progress", next))} />
+
+            <TransitionTimeEffect value={selected.effects?.time} times={draft.clock?.times ?? []}
+              onChange={(next) => mutate((current) => setTransitionEffect(current, selectedIndex, "time", next))} />
 
             <div className="grid grid-cols-2 gap-3">
               <Field label="Extractor trigger">

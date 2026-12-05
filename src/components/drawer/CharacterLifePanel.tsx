@@ -7,7 +7,7 @@ import { Button } from "@components/ui/Button";
 
 const towardLabel = (toward: string, names: Record<string, string>) => (toward === "player" ? "the player" : names[toward] ?? toward);
 
-const WRITER_LABEL = { read: "the reader", checkpoint: "a checkpoint", author: "you" } as const;
+const WRITER_LABEL = { read: "the reader", checkpoint: "a checkpoint", transition: "a transition", author: "you" } as const;
 
 export type MeanwhileDecide = (id: string, status: "accepted" | "rejected") => void;
 

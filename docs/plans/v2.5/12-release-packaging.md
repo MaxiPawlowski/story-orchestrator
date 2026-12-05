@@ -513,3 +513,8 @@ branch: 18 files staged, zip read back by Python `zipfile` and Windows `tar`, de
 ## CPU owed runs 2026-12-05 (v3.0 82, Claude)
 
 - Live rows FR, UN, BR, EG, E3, PS-J 2/3/5/6: not run. Proposed drop (Claude 2026-12-05): release packaging rows; release is not a goal (private plugin, one build, nothing released).
+
+
+## Decisions 2026-12-05 (v3.0 82)
+
+- Live rows FR, UN, BR, EG, E3, PS-J: DROPPED 2026-12-05 (Claude, coordinator decision on the v3.0 82 proposal). Release packaging; nothing is released.

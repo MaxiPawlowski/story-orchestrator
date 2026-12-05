@@ -5,7 +5,7 @@ import type { StoryPolish } from "@engine/polishSchema";
 import type { MemberCue, MemberTopic, StoryNorm, TopicTier } from "@engine/cueSchema";
 import type { StoryEcho } from "@engine/echoSchema";
 import type { BackdropEffect, BackdropLayerEntry } from "@engine/backdropSchema";
-import type { Checkpoint, CheckpointEffects, NpcReplyEffect, Quality, Quest, QuestConsequence, QuestResolution, QuestStep, RosterMember, Story, StoryTalkDefaults, TalkControl, Transition } from "@engine/index";
+import type { Checkpoint, CheckpointEffects, NpcReplyEffect, Quality, Quest, QuestConsequence, QuestResolution, QuestStep, RosterMember, Story, StoryTalkDefaults, TalkControl, Transition, TransitionEffects } from "@engine/index";
 import type { PressureThreshold, QuestPressure, QuestStakeholder } from "@engine/pressureSchema";
 import { GUIDE_TOPICS, type GuideTopicId } from "./guideTopics";
 import { PENDING_GUIDE_TOPICS, readGuide } from "./guideRead";
@@ -36,6 +36,8 @@ const EFFECTS: Record<keyof CheckpointEffects, Covered> = {
   author_note: "author-note", preset: "preset", world_info: "world-info", cast_changes: "cast-changes", npc_replies: "npc-replies",
   background: "background", transition: "stage-transition", reasoning: "experimental-effects", scenario: "scenario", card: "living-cards", stage: "poses", illustrations: "presentation", backdrop: "backdrop",
 };
+
+const TRANSITION_EFFECTS: Record<keyof TransitionEffects, Covered> = { progress: "convergence", time: "story-time" };
 
 const TRANSITION: Record<keyof Transition, Covered> = {
   from: "transitions", to: "transitions", gate: "gates", priority: "transitions", effects: "convergence",
@@ -146,6 +148,7 @@ const TABLES: Array<[string, Record<string, Covered>]> = [
   ["observations[]", OBSERVATION], ["observations[].passive", OBSERVATION_PASSIVE],
   ["poses", POSES], ["pose", POSE], ["pose.keypoints", POSE_KEYS], ["pose.when", POSE_WHEN], ["sprites", MEMBER_POSES], ["stage.member", STAGE_MEMBER], ["card.field", CARD_FIELD], ["card.region", REGION],
   ["story", STORY], ["checkpoints[]", CHECKPOINT], ["checkpoints[].effects", EFFECTS], ["transitions[]", TRANSITION], ["roster[]", ROSTER], ["qualities[]", QUALITY],
+  ["transitions[].effects", TRANSITION_EFFECTS],
 ];
 
 const mentions = (topic: GuideTopicId, field: string): boolean => {

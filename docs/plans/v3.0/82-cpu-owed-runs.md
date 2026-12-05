@@ -109,3 +109,9 @@ Each row: INVENTORY text (short) - class - outcome. Source doc in brackets.
 - K for the intent lapse: write the proxy K (9) or keep 24 until a scripted D1 corpus exists?
 - C2 save race: accept "the guard refuses the late save and the solo chat keeps its rows" as green, or keep the
   populated-shape rule (red until the refused save carries rows in every guard attempt)?
+
+## Decisions 2026-12-05 (v3.0 82)
+
+- Proposed drops accepted (Claude, coordinator), J3 included: rows 1, 3, 5, 10, 19, 21, 22, 28, 29, 30, 33, 36; decision line in each source plan and INVENTORY.
+- K stays 24; the proxy 9 is a note (v2.6 06).
+- C2 keeps the strict rule. H5 "next persist lost" was a harness artefact (health read before the save settled); fixed on `v3.0-82-c2-roster` `88446c201`; run 3 GREEN (v2.5 02).
