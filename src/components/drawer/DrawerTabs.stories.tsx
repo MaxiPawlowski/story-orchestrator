@@ -1284,11 +1284,12 @@ export const AuthorControlsWithoutPlayerDuplicates: Story = {
   },
 };
 
-const catchingUpSnapshot = (): RuntimeSnapshot => {
+const catchingUpSnapshot = (inFlight = true): RuntimeSnapshot => {
   const snapshot = playerSnapshot() as unknown as { extraction: Record<string, unknown> };
   snapshot.extraction = {
     ...snapshot.extraction,
     reconciliationEvents: [{ id: "r1", boundary: 6, checkpointId: "gate", targetedKeys: ["has_key"], scheduledAt: "t", resolvedAt: null, evidence: [] }],
+    scheduler: { queueDepth: inFlight ? 1 : 0, inFlight, lastError: null },
   };
   return derive(snapshot as unknown as RuntimeSnapshot);
 };
@@ -1302,6 +1303,19 @@ export const CatchingUp: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(/re-checking recent scenes/)).toBeInTheDocument();
+    await expect(canvas.queryByText(/has_key/)).toBeNull();
+  },
+};
+
+export const RecheckNotQueued: Story = {
+  render: () => (
+    <div style={{ maxWidth: 360 }}>
+      <PlayerOverview snapshot={catchingUpSnapshot(false)} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByText(/re-checking recent scenes/)).toBeNull();
     await expect(canvas.queryByText(/has_key/)).toBeNull();
   },
 };

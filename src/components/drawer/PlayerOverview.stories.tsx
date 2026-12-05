@@ -119,21 +119,32 @@ export const LongCanonAndManyThreads: Story = {
   },
 };
 
+const openRecheck = {
+  id: "r1",
+  boundary: 6,
+  checkpointId: "gate",
+  targetedKeys: ["has_key"],
+  scheduledAt: "t",
+  resolvedAt: null,
+  evidence: [],
+};
+
 export const CatchingUp: Story = {
-  args: { snapshot: snapshot({ extraction: extraction({ reconciliationEvents: [{
-    id: "r1",
-    boundary: 6,
-    checkpointId: "gate",
-    targetedKeys: ["has_key"],
-    scheduledAt: "t",
-    resolvedAt: null,
-    evidence: [],
-  }] }) }) },
+  args: { snapshot: snapshot({ extraction: extraction({ reconciliationEvents: [openRecheck], scheduler: { queueDepth: 1, inFlight: true, lastError: null } }) }) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(/re-checking recent scenes/)).toBeInTheDocument();
     await expect(canvas.queryByText(/has_key/)).toBeNull();
     await expect(canvas.queryByRole("button", { name: "Try again" })).toBeNull();
+  },
+};
+
+export const RecheckNotQueued: Story = {
+  args: { snapshot: snapshot({ extraction: extraction({ reconciliationEvents: [openRecheck] }) }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByText(/re-checking recent scenes/)).toBeNull();
+    await expect(canvas.queryByText(/has_key/)).toBeNull();
   },
 };
 
