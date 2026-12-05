@@ -24,6 +24,7 @@ export const GUARDRAILS = {
   noteEcho: 'A reply opened with a time and place note; the note was taken out',
   questionsTrimmed: 'A line meant to ask you one thing asked more; only its last question was kept',
   strayScript: 'A reply carried a stray word in another script inside English prose; it was taken out, its English gloss kept',
+  gluedCapital: 'A reply carried a stray capital letter stuck to the end of a word; it was taken out',
 } as const;
 
 export const GUARDRAIL_SOURCES: Record<keyof typeof GUARDRAILS, string> = {
@@ -33,6 +34,7 @@ export const GUARDRAIL_SOURCES: Record<keyof typeof GUARDRAILS, string> = {
   emptyAsked: 'src/runtime/emptyReply.ts', emptyLeft: 'src/runtime/emptyReply.ts', emptyNotAsked: 'src/runtime/emptyReply.ts', emptyPromoted: 'src/runtime/emptyReply.ts',
   refused: 'src/runtime/failedReply.ts', failedRemoved: 'src/runtime/failedReply.ts', failedKept: 'src/runtime/failedReply.ts',
   noteEcho: 'src/runtime/historyNotes.ts', questionsTrimmed: 'src/runtime/keepLastQuestionPass.ts', strayScript: 'src/runtime/strayScriptPass.ts',
+  gluedCapital: 'src/runtime/strayScriptPass.ts',
 };
 
 type GuardrailId = keyof typeof GUARDRAILS;
@@ -51,7 +53,7 @@ const ROLLUP: Record<KpiRate, GuardrailId[]> = {
   failedReplies: ['failedRemoved', 'failedKept'],
   noteEcho: ['noteEcho'],
   questionsTrimmed: ['questionsTrimmed'],
-  strayScript: ['strayScript'],
+  strayScript: ['strayScript', 'gluedCapital'],
   polishCalls: [],
 };
 

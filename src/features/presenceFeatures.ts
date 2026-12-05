@@ -17,6 +17,7 @@ export const PRESENCE_FEATURES: readonly Feature[] = [
     oneLine: "A short run of Chinese, Japanese or Korean characters inside an English reply is taken out; an English meaning in brackets after it stays.",
     what: "Right after a reply arrives in a story chat, a short run of another script inside otherwise English prose is removed and the spacing mended. "
       + "When the model glossed it in brackets (\"a wild,<word> (prayer-like) intensity\"), the English meaning stays without the brackets. "
+      + "A single capital letter stuck to the end of a word by mistake goes too. "
       + "No model call; a reply mostly in another script and the thinking are left alone. Each repair is a line in the session journal.",
     where: settingsAt("#so-stray-script-repair", "Display › Take stray words in another script out of English replies"),
     settings: ["display.strayScriptRepair"], doc: "setup/settings-reference.md", status: "shipped", needs: ["story"],

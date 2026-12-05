@@ -151,6 +151,7 @@ export const SETTING_COPY = {
     "Take stray words in another script out of English replies",
     "Right after a reply arrives, a short run of Chinese, Japanese or Korean characters inside otherwise English prose is removed. "
       + "When the model followed it with an English meaning in brackets, that meaning stays, without the brackets. "
+      + "A single capital letter stuck to the end of a word by mistake is taken out too. "
       + "A reply mostly in another script and the model's thinking are never changed.",
   ),
   "display.compactThoughts": copy(
