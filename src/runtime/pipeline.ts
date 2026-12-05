@@ -198,7 +198,8 @@ function pipelineProblem(extraction: ExtractionRuntimeState, health: ExtractionH
   const rechecking = scheduler.inFlight || scheduler.queueDepth > 0;
   const open = reconciliationEvents.filter(openHere);
   if (rechecking && open.length) {
-    return { state: "stalled-rechecking", text: "Catching up — re-checking recent scenes.", detail: null, needsSetup: false, nextAction: "retry", quietUntil: Date.parse(open[0].scheduledAt) + RECHECK_CHIP_MS };
+    return { state: "stalled-rechecking", text: "Catching up — re-checking recent scenes.", detail: null, needsSetup: false, nextAction: "retry",
+      quietUntil: Date.parse(open[0].scheduledAt) + RECHECK_CHIP_MS };
   }
   return null;
 }
