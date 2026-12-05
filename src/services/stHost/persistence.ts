@@ -53,6 +53,7 @@ const stats = { wraps: 0, reports: 0, refused: 0, unreadable: 0 };
 // an older wrapper still in the chain (a peer wrapped on top of us and we re-wrapped on top of it),
 // and the request is already being reported.
 const minted = new WeakSet<object>();
+let readHead: typeof import("./saveHead").saveTarget | null = null;
 
 const urlOf = (input: unknown): unknown => (typeof input === "string" ? input : input instanceof URL ? input.href : (input as { url?: unknown } | undefined)?.url);
 
@@ -92,7 +93,7 @@ function report(kind: SaveKind, startedAt: number, observation: Omit<SaveObserva
 
 const answered = (status: number) => ({ requested: true, status, ok: status >= 200 && status < 300, timedOut: false, failed: false });
 
-export interface ChatSaveTarget { chatId: string; messages: number; integrity: boolean; slug: string | null }
+export interface ChatSaveTarget { chatId: string; empty: boolean; messages: number; integrity: boolean; slug: string | null }
 
 export interface SaveRefusal { seq: number; at: number; url: string; file: string; rows: number; integrity: string | null; askedFor: string | null; open: string | null; reason: string }
 
@@ -135,7 +136,8 @@ export const chatSaveTarget = (input: unknown, init: RequestInit | undefined): C
     const first = body.chat[0] as { chat_metadata?: { integrity?: unknown } } | undefined;
     const header = Boolean(first) && typeof first === "object" && "chat_metadata" in (first as object);
     const slug = typeof first?.chat_metadata?.integrity === "string" && first.chat_metadata.integrity ? first.chat_metadata.integrity : null;
-    return { chatId, messages: body.chat.length - (header ? 1 : 0), integrity: slug !== null, slug };
+    const messages = body.chat.length - (header ? 1 : 0);
+    return { chatId, empty: messages === 0, messages, integrity: slug !== null, slug };
   } catch {
     return null;
   }
@@ -143,10 +145,10 @@ export const chatSaveTarget = (input: unknown, init: RequestInit | undefined): C
 
 const switchRefusal = (target: ChatSaveTarget | null, startedAt: number) => {
   if (!target) return null;
-  if (target.messages === 0 && !target.integrity) return `an empty save of "${target.chatId}" carried no chat integrity (the metadata a chat switch clears) and was held back`;
+  if (target.empty && !target.integrity) return `an empty save of "${target.chatId}" carried no chat integrity (the metadata a chat switch clears) and was held back`;
   const asked = armedFor(startedAt);
   if (!asked || asked === target.chatId) return null;
-  if (target.messages === 0) return `the open chat changed before the save ran: an empty save of "${target.chatId}" was held back (asked for "${asked}")`;
+  if (target.empty) return `the open chat changed before the save ran: an empty save of "${target.chatId}" was held back (asked for "${asked}")`;
   return openChatId() === target.chatId ? `the open chat changed before the save ran: a save of "${target.chatId}" (${target.messages} messages) was held back (asked for "${asked}")` : null;
 };
 
@@ -163,7 +165,7 @@ const threw = () => ({ requested: true, status: null, ok: false, timedOut: false
 async function observed(original: typeof fetch, input: RequestInfo | URL, init: RequestInit) {
   const startedAt = ++clock;
   const kind = saveKindOf(input);
-  const target = kind === "chat" ? chatSaveTarget(input, init) : null;
+  const target = kind === "chat" ? (readHead && typeof init.body === "string" ? readHead(init.body, () => chatSaveTarget(input, init)) : chatSaveTarget(input, init)) : null;
   const unreadable = kind === "chat" && (init.body != null ? typeof init.body !== "string" : typeof Request !== "undefined" && input instanceof Request && input.body !== null);
   if (unreadable) stats.unreadable += 1;
   const marked = (observation: Omit<SaveObservation, "burst">) => (unreadable ? { ...observation, unreadable: UNREADABLE_SAVE_BODY } : observation);
@@ -200,6 +202,7 @@ async function observed(original: typeof fetch, input: RequestInfo | URL, init: 
  * reported once however many of our wrappers it passes through (`minted`).
  */
 export function installSaveWatcher() {
+  if (!readHead) void import("./saveHead").then((kit) => { readHead = kit.saveTarget; });
   const current = globalThis.fetch;
   if (typeof current !== "function" || current === ours) return;
   stats.wraps += 1;
