@@ -418,9 +418,16 @@ control("a dedup keeps its derived record with the rows it dropped", async () =>
 describe("V3: a supersession bridge enqueues only into the story it read for", () => {
   const bridgeStory = () => parseStoryOrThrow({
     id: "bridge", title: "Bridge", description: "",
-    qualities: [{ key: "crossed", type: "bool", source: "extractor", rubric: "Crossed?" }],
-    checkpoints: [{ id: "bank", name: "Bank", objective: "Cross", type: "anchor", start: true }, { id: "island", name: "Island", objective: "Rest", type: "anchor" }],
-    transitions: [{ id: "cross", from: "bank", to: "island", priority: 0, gate: { q: "crossed", op: "==", v: true } }],
+    qualities: [{ key: "crossed", type: "bool", source: "extractor", rubric: "Crossed?" }, { key: "rested", type: "bool", source: "extractor", rubric: "Rested?" }],
+    checkpoints: [
+      { id: "bank", name: "Bank", objective: "Cross", type: "anchor", start: true },
+      { id: "island", name: "Island", objective: "Rest", type: "anchor" },
+      { id: "shore", name: "Shore", objective: "Leave", type: "anchor" },
+    ],
+    transitions: [
+      { id: "cross", from: "bank", to: "island", priority: 0, gate: { q: "crossed", op: "==", v: true } },
+      { id: "rest", from: "island", to: "shore", priority: 0, gate: { q: "rested", op: "==", v: true } },
+    ],
     roster: [],
   });
 
@@ -447,9 +454,9 @@ describe("V3: a supersession bridge enqueues only into the story it read for", (
     } as never);
     return { coordinator, enqueued, swapStory: () => { current = { ...current, storyId: "other", sessionEpoch: 2 }; } };
   }
-  const superseding = [{ id: "m9", text: "Mira crossed the river at dawn.", messageId: 7 }] as never;
+  const superseding = [{ id: "m9", text: "Mira rested on the bank at dawn.", messageId: 7 }] as never;
 
-  beforeEach(() => { modelGate.reset(); modelGate.answer = 'DELTA crossed value=true evidence="crossed the river"'; });
+  beforeEach(() => { modelGate.reset(); modelGate.answer = 'DELTA rested value=true evidence="rested on the bank"'; });
 
   it("a story swap during the bridge's model call enqueues nothing", async () => {
     const h = bridge();
@@ -462,6 +469,13 @@ describe("V3: a supersession bridge enqueues only into the story it read for", (
     const h = bridge();
     expect(await h.coordinator.runSupersessionBridge(superseding)).toBe(true);
     expect(h.enqueued).toHaveLength(1);
+  });
+
+  it("v3.0 75 B: the bridge never enqueues a key the active checkpoint's exit gates on", async () => {
+    const h = bridge();
+    modelGate.answer = 'DELTA crossed value=true evidence="crossed the river"';
+    expect(await h.coordinator.runSupersessionBridge([{ id: "m9", text: "Mira crossed the river at dawn.", messageId: 7 }] as never)).toBe(false);
+    expect(h.enqueued).toEqual([]);
   });
 });
 

@@ -3,7 +3,7 @@ import { progressQualityForAnchor, type BlackboardDelta, type EngineState, type 
 import { maxTokensForInput } from "@extraction/callBudget";
 import { askText } from "@extraction/modelRoute";
 import { stripChannelNoise } from "@extraction/parse";
-import { deriveScope } from "@extraction/scope";
+import { bridgeScope } from "@extraction/bridgeScope";
 import { runSharedRead } from "@extraction/sharedReadEntry";
 import type { ExtraGateSource, ModelCall, ParsedDelta, ParsedFact, SharedReadWindow } from "@extraction/index";
 import {
@@ -475,7 +475,7 @@ export class MemoryCoordinator {
     const story = this.deps.getStory();
     const state = this.deps.getState();
     if (!story || !state || !supersedingEntries.length) return false;
-    const scope = deriveScope(story, state.activeCheckpointId, state.blackboard, this.deps.getExpansionGateSources());
+    const scope = bridgeScope(story, state, this.deps.getExpansionGateSources());
     if (!scope.length) return false;
     const run = beginRun(this.deps.ownership);
     const messages = supersedingEntries.map((entry, index) => ({
