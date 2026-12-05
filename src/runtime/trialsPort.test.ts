@@ -1,5 +1,3 @@
-jest.mock("@services/STAPI", () => ({ getContext: jest.fn(() => ({ chat: [], extensionSettings: {} })), settingsAreLoaded: () => true }));
-
 import { loadTrialsKit, trialsKit } from "./trialsPort";
 
 describe("plan 75 batch 2: the trials kit loads off the main bundle", () => {

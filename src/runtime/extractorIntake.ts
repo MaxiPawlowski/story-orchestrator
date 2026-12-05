@@ -17,6 +17,7 @@ export interface ExtractorIntakeDeps {
   tension: (accepted: ParsedDelta[], windowTo: number) => { accepted: ParsedDelta[]; levels: TensionLevel[] };
   judge: () => JudgeRuntime | null;
   ownership: () => RunOwnership;
+  removals?: () => boolean;
 }
 
 type ReadWindow = { from: number; to: number };
@@ -46,7 +47,7 @@ export function extractorIntake(deps: ExtractorIntakeDeps) {
     const guarded = story ? applyRatingGrounding(story.qualityByKey, engine.serialize().blackboard.values, committed.accepted,
       (messageId) => windowMessages().find((message) => message.messageId === messageId)?.text ?? null) : committed;
     deps.held(`${guarded.held.length} rating reading(s) held: the evidence did not ground the level`, guarded.held);
-    const kept = trialsKit()?.removalsKept(story, engine, guarded.accepted, deps.held) ?? guarded.accepted;
+    const kept = trialsKit()?.keptRemovals(deps.removals?.() === true, story, engine.serialize().blackboard.values, guarded.accepted, deps.held) ?? guarded.accepted;
     const judge = deps.judge();
     const asks = judge?.active("beatSame") ? beatAsks(story, engine, kept) : [];
     if (!story || !judge || !asks.length) return enqueueFresh(story, kept, window, origin, players);

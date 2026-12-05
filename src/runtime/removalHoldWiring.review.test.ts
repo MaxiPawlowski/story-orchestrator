@@ -1,4 +1,3 @@
-jest.mock("./settingsStore", () => ({ getGlobalSettings: jest.fn() }));
 jest.mock("@services/STAPI", () => ({
   showChoicePopup: jest.fn(), showTextPopup: jest.fn(), registerHostMacro: jest.fn(), unregisterHostMacro: jest.fn(),
   getContext: jest.fn(() => ({ chat: [] })),
@@ -13,7 +12,6 @@ import type { HeldReading } from "./heldJournal";
 import { mintToken, tokenMatches, type RunContext, type RunOwnership } from "./runToken";
 import { sanitizeGlobalSettings } from "./settingsModel";
 import { loadTrialsKit } from "./trialsPort";
-import { getGlobalSettings } from "./settingsStore";
 import type { MemoryRuntimeState } from "./types";
 
 beforeAll(async () => { await loadTrialsKit(); });
@@ -29,7 +27,6 @@ const trust = Object.keys(story.qualityByKey).find((key) => key.startsWith("rel_
 
 describe("v3.0 61 E2c/E2d wiring: the extractor intake holds a weak removal only with the switch on", () => {
   const run = (removals: boolean | undefined) => {
-    (getGlobalSettings as jest.Mock).mockReturnValue(sanitizeGlobalSettings(removals === undefined ? undefined : { memory: { removalHold: removals } }));
     const enqueued: unknown[] = [];
     const held: Array<[string, HeldReading[]]> = [];
     const values: Record<string, PrimitiveValue> = { [trust]: 2, met: false };
@@ -40,6 +37,7 @@ describe("v3.0 61 E2c/E2d wiring: the extractor intake holds a weak removal only
       story: () => story, engine: () => engine, chat: () => ({ chatWindow: () => ({ from: 0, to: 1, messages: [{ messageId: 1, text: "Traitor. You lied to me.", isUser: false, speaker: "Odric" }] }) }) as never,
       held: (summary, rows) => { held.push([summary, rows]); }, tension: (accepted) => ({ accepted, levels: [] }), judge: () => null,
       ownership: () => ({ mint: () => ({}), check: () => true }) as unknown as RunOwnership,
+      ...(removals === undefined ? {} : { removals: () => removals }),
     });
     const readings: ParsedDelta[] = [
       { delta: { q: trust, v: 1, source: "extractor" }, evidence: "Traitor", messageId: 1 },
