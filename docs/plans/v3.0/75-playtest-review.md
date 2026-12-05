@@ -14,4 +14,10 @@ Areas (one file each under `75-playtest-review/`, Claude spawned one agent per a
 - E player surfaces (no model, lane): HUD, story card, Play page, notices, errors, what the player sees during the playtest states.
 
 ## Findings index
-(filled as areas report)
+All 5 areas reported 2026-12-05. Findings split into plans (owner 2026-12-05: split and merge as found):
+- 76 memory freshness (A, E3)
+- 77 curator patches leak between playthroughs (A2)
+- 78 prose quality (C)
+- 79 player surfaces (E)
+- 80 turn cost (D)
+- 81 graph and pacing (B)
