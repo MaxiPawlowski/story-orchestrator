@@ -15,7 +15,7 @@ import { privateLifeLines } from "@engine/life/lines";
 import { EPISTEMIC_INJECTION_KEY } from "@constants/defaults";
 import { windowOf } from "@extraction/chatRows";
 import type { SharedReadAudit } from "@extraction/index";
-import { loadInnerRender, PUT_OFF_LABEL, type ArcEntry, type EpistemicEntry, type InnerBeat, type LedgerEntry, type MemoryEntry } from "@memory/index";
+import { loadInnerRender, playerRows, PUT_OFF_LABEL, type ArcEntry, type EpistemicEntry, type InnerBeat, type LedgerEntry, type MemoryEntry } from "@memory/index";
 import { MemoryCoordinator } from "./coordinators/memoryCoordinator";
 import { previouslySummary, storySoFar } from "./chapterKit";
 import type { ChapterHost, ChapterPort } from "./chapterPort";
@@ -33,8 +33,7 @@ import type { EffectRef } from "./recapPort";
 import { createRumorPort, rumorAuthorSlice } from "./rumorPort";
 import { scanningPromptHost } from "./scanMemory";
 import { sanitizeGlobalSettings, type GlobalSettings } from "./settingsModel";
-import { memoryShownOf } from "./shownMemory";
-import { chapterParts, type SnapshotSources } from "./snapshotBuilder";
+import { chapterParts, shownMemory, type SnapshotSources } from "./snapshotBuilder";
 import { mintToken, tokenMatches, type RunContext, type RunOwnership } from "./runToken";
 import type { LoadedStory, MemoryRuntimeState, RuntimeExtras } from "./types";
 
@@ -177,7 +176,7 @@ describe("v3.0 38 H4: memory off for this chat", () => {
         blocks: Object.values(h.coordinator.injector.blocks()).join("\n"),
         ledger: h.coordinator.getLedgerBlock(),
         readFacts: h.coordinator.getFacts().map((fact) => fact.text).join("\n"),
-        memoryTab: (memoryShownOf(h.memory(), (rows) => h.coordinator.injector.sharedRows(rows), h.coordinator.injector.restingFilter()) ?? []).map((entry) => entry.text).join("\n"),
+        memoryTab: shownMemory(h.memory(), playerRows(h.memory().entries, (rows) => h.coordinator.injector.sharedRows(rows), h.coordinator.injector.restingFilter())).map((entry) => entry.text).join("\n"),
         aria: h.draft("aria"),
         bram: h.draft("bram"),
       };
