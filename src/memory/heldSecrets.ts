@@ -94,6 +94,9 @@ export const shownRows = <T extends { text: string }>(rows: readonly T[], restin
 export const playerRows = <T extends { text: string }>(rows: T[], shared?: (rows: T[]) => T[], resting?: (text: string) => string): T[] =>
   shownRows(shared ? shared(rows) : rows, resting ?? ((text) => text));
 
+export const shownMemory = (memory: { entries: MemoryEntry[]; settings?: { enabled?: boolean } }, shared?: (rows: MemoryEntry[]) => MemoryEntry[],
+  resting?: (text: string) => string): MemoryEntry[] => (memory.settings?.enabled === false ? [] : playerRows(memory.entries, shared, resting));
+
 export const withWithheld = (original: string, shown: string, edited: string): string => {
   if (shown === original) return edited;
   const kept = new Set(sentencesOf(shown));

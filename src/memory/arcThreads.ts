@@ -33,6 +33,7 @@ const historyOf = (arc: ArcEntry): ArcEvent[] => (Array.isArray(arc.history) ? a
 export const lastArcEvent = (arc: ArcEntry): ArcEvent | undefined => historyOf(arc).at(-1);
 
 export const arcDeferred = (arc: ArcEntry): boolean => arc.status === "open" && lastArcEvent(arc)?.kind === "deferred";
+export const shownDeferred = (arc: ArcEntry, settings: { deferrals?: boolean }): boolean => settings.deferrals !== false && arcDeferred(arc);
 
 export const arcThreadState = (arc: ArcEntry): ArcThreadState => (arc.status === "resolved" ? "resolved" : arcDeferred(arc) ? "deferred" : "open");
 
