@@ -3,6 +3,7 @@ export { agedWindow, CompactionAttempts, compactionKey } from "@memory/compactio
 import { judgeSummary, retryNames, type SummaryGuardVerdict, type SummaryLoss } from "@memory/summaryGuard";
 import type { MemoryCoordinator } from "./coordinators/memoryCoordinator";
 import { maxTokensFor } from "@extraction/callBudget";
+import { BLOCK_OVERHEAD_TOKENS } from "@memory/budget";
 import { askReply, type ModelCall } from "@extraction/modelRoute";
 import { stripChannelNoise } from "@extraction/parse";
 import { shorterRetry, type SummaryRetry } from "@memory/summaryRetry";
@@ -59,19 +60,26 @@ export function shortTermRetry(verdict: ShortTermVerdict, draft: ShortTermDraft,
   return verdict.reason === "empty" && draft.finish === "length" ? shorterRetry({ budgetTokens, draft: draft.cut }) : null;
 }
 
+export const blockRoom = (budgets: Partial<Record<string, number>> | undefined): number => {
+  const budget = budgets?.short_term;
+  return typeof budget === "number" && Number.isFinite(budget) ? Math.max(1, budget - BLOCK_OVERHEAD_TOKENS) : Number.POSITIVE_INFINITY;
+};
+
 export async function askShortTerm({ model, memory, previous, fit, run, build, count, aged = false }: ShortTermAsk):
   Promise<{ summary: string; verdict: ShortTermVerdict; retried: boolean; retry?: SummaryRetry["kind"] } | null> {
   const maxTokens = maxTokensFor("shortTerm", fit.tokens);
+  const settings = memory.chapters.host.memory().settings;
+  const budgetTokens = Math.min(maxTokens, blockRoom(settings?.tierTokenBudgets));
   const ask = async (retry: SummaryRetry | null): Promise<ShortTermDraft | null> => {
     const reply = await askReply(model, build(previous, fit.text, retry), { role: "synthesis", pass: "shortTerm", maxTokens, signal: run.signal, refuseIncomplete: true });
     return run.stillOwns() ? { text: stripChannelNoise(reply.text), cut: reply.cut ?? null, finish: reply.finish } : null;
   };
-  const judge = (summary: string) => shortTermVerdict(memory, { summary, previous, window: fit.text, budgetTokens: maxTokens, count }, aged);
+  const judge = (summary: string) => shortTermVerdict(memory, { summary, previous, window: fit.text, budgetTokens, count }, aged);
   const first = await ask(null);
   if (first === null) return null;
   const verdict = judge(first.text);
-  const shorter = memory.chapters.host.memory().settings?.shorterRetry !== false;
-  const retry = shortTermRetry(verdict, first, { budgetTokens: maxTokens, resting: (text) => memory.injector.restingLines(text), shorter });
+  const shorter = settings?.shorterRetry !== false;
+  const retry = shortTermRetry(verdict, first, { budgetTokens, resting: (text) => memory.injector.restingLines(text), shorter });
   if (!retry) return { summary: first.text, verdict, retried: false };
   const second = await ask(retry);
   return second === null ? null : { summary: second.text, verdict: judge(second.text), retried: true, retry: retry.kind };
