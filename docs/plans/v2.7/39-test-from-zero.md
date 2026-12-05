@@ -1179,3 +1179,31 @@ Not run (budget): 35-K5 (R3), B1-EMPTY formal arms (R4), lorebook R5 (R7), v2.8 
 - Every open row moves to the v2.8 final suite: `v2.8/24-test-plan.md` §v2.7 rows carried in (2026-10-14).
 - Gates on master `6642dc50` (audit 2026-10-14): `npm run gates` green, 326 s; jest 698 suites / 8,094 tests,
   Storybook 130 / 790, replay 32/32.
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+Lane 30 (offline + no-model), bundle 38797d9c frozen (master 6f89edde src), `st-lanes batch --repeat 2 --strict --model none --fresh-page --group "Group: Arin, DM Narrator" --bundle <slot>`, batch `C:\dev\so-lanes\30\debug\batch\2026-12-05T18-14-45-770Z\`; env-failed rows re-run once on lane 31 (`2026-12-05T20-12-14-795Z`, harness from branch `v3.0-82-c2-roster`), stopped early when C: filled. The machine sat at ~100 % CPU: "page has no storyOrchestratorRuntime" after a 30 s reload timeout and "no group of that name" are page-load timeouts (environment), not product.
+
+C2 rows (tier-D scenarios for plans 01-10):
+- 01 in-app walk: GREEN x2.
+- 02 C11-F1a: RED x2 at step 11: `open-drawer` lands on the last workspace page the lane browser had open (launcher resume, `runtime/lastPage.ts`), not Play, so `#so-player-overview` is absent. Harness drift; fix on branch `628e1232a` (`so-ui open-drawer` clicks Play in player view), re-run NOT-RUNNABLE (env), so unproven.
+- 02 C13 curator tiers: GREEN x2.
+- 02 C14 role picker: GREEN x1, INCOMPLETE x1 (env).
+- 02 C2-K1: INCOMPLETE x3 (env), not judged.
+- 04 health center: RED x2 at step 10 "snapshot.secretLeaks to name Summarize": since `memory.copierFilter` (on by default) filters ST Summarize per drafted member, Summarize is no longer a leak; fixture expects the old check. Fixture drift by design; owed: assert with the filter off, or the new row.
+- 05 briefing: GREEN x1, RED x1 (reload timeout, env).
+- 06 presence: RED x3 at step 22 "the wand entry to open the story window on This story, Play": the wand launcher also resumes the last page. Same drift as C11-F1a (fixture should navigate to Play).
+- 08 thinking warning: RED x3 (step 20 "Show me" does not land on the inner voice feature page with `#so-inner-harvest-silent` twice; step 17 Setup row once). Needs a look: likely the v3.0 29 FeatureList move (feature rows expand in place), possibly a product regression of the v2.9 fix. Not diagnosed further.
+- 09 commit hold: INCOMPLETE x3 (env).
+- 10 edit catch-up: INCOMPLETE x2 (env).
+
+Sol-finding rows (D parts):
+- S-04 `v27-34-lock-refused`: GREEN x1, INCOMPLETE x1 (env).
+- S-05 `v27-34-switch-during-write`: GREEN x2.
+- S-09 `v27-35-side-exit`: GREEN x1, INCOMPLETE x1 (env).
+- S-11 deterministic `v27-s11d-held-secret-canon`: GREEN x2. S-12 deterministic `v27-s12d-held-secret-chapters`: GREEN x2.
+- S-06 (real request per step), S-07, S-08, S-10, S-11/S-12 CL legs, S-13 (D + CL): not run: cloud reads (DeepSeek, not approved) or a model.
+
+Other rows:
+- S-17 + 37-S17 scope budget CL re-run: not run, blocked: DeepSeek reads (not approved).
+- Manifest evidence lag (B1-PFX, B1-NARR, 37-L6-C into `test/phase-c/manifest.json`): not done. Proposed drop: the Phase C manifest is the v2.7 release verdict; v2.7 closed unaccepted and superseded (plan 70 D5), nothing is released.

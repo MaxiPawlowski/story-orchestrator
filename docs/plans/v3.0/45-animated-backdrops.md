@@ -493,3 +493,7 @@ full render (max 14.95 at frame 57 vs 14.84 recorded, wrap 4.50).
   (one at a time machine-wide); live check in ST (cache hit replays instantly); merge, push, build+stage+plugins:install (media plugin
   changed: ST restart needed, owner's call).
 - My ComfyUI on 8188 was started by me (same args as the controller) and is still running; the controller reuses it.
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- Live ST check of the cinemagraph clock and the MP4 base swap: not run. Branches are merged, but the check needs backdrop stills/loops and image features on, while lane runs keep images, sprites and ComfyUI off: waits for an image-enabled session (GPU/owner).

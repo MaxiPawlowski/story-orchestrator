@@ -279,3 +279,7 @@ Full record: `docs/plans/v3.0/00-overview.md` §End batch 2 2026-10-28.
   which Playwright rewrites as a navigation; `evaluateInST` now runs async evaluations as polled page-side jobs. One J6.7
   fixture race in 6 runs stays open.
 - Freeze: C8 and J6 under the batch runner are now met. Still open: the C1 owner playtest and the final freeze run (one `npm run gates` + `suite:nomodel` on the frozen build).
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- C11 freeze (`npm run gates` + `suite:nomodel` on a frozen commit, status CLOSED): not run. Proposed drop: v2.9 is CLOSED unaccepted, superseded by v3.0 (plan 70 D5), so there is no v2.9 freeze to make. (Full gates are also not run on the PC, owner 2026-11-29.)

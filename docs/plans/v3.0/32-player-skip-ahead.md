@@ -171,3 +171,7 @@ the typed-control reply often came from a non-narrator member. Floors informatio
   (`v30-32-rate-r`) with title and blurb replaced by neutral text; replies, chat and pairing byte-identical otherwise. Owed
   fix: a neutral fixture title.
 - Evidence: `C:/dev/so-lanes/41/debug/v30-32-rate/` (capture), `v30-32-rate-r/` (`rated.jsonl`, `summary.json`).
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- Neutral fixture title for the rating pack: not changed. Proposed drop: the rating ran on the neutral copy `v30-32-rate-r`; renaming the `SO-V3032` title in `v30-32-skip-ahead.json` would drop the `SO-` marker the residue sweep and library cleanup key on. If another pack is ever built, neutralise the title in the pack builder, not the fixture.
