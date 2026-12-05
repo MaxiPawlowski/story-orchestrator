@@ -271,7 +271,7 @@ export const GUIDE_TOPICS = {
       + "Empty list: no writes. exclude [{lorebook, comments}]: entries never seen or written. "
       + "{{// so:protect}} ... {{// so:end}}: words it may never change or switch off. auto applies edits unreviewed, constant too, "
       + "unless one cuts over half the words. A decline holds for that entry 32 turns, any wording. "
-      + "Edits and new entries stay in this chat (an overlay on the scan); the book file keeps the authored text. ST drops these markers from the prompt. "
+      + "Writes stay in this chat; the book file is untouched. ST drops markers from the prompt. "
       + "40+ entries: best 16 in full, rest by title, none edited unseen.",
   },
   "lore-select": {
