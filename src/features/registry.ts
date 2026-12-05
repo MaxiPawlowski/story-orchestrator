@@ -307,7 +307,7 @@ const CORE_FEATURES: readonly Feature[] = [
     id: "curator", name: "Lorebook curator", area: "world", audience: "author",
     oneLine: "Proposes updates to the story's lorebook as play overtakes it.",
     what: "A background helper reads what happened and proposes switching entries on or off, or correcting text. "
-      + "It touches only the lorebooks the story lists, and never progress or memory. "
+      + "It touches only the lorebooks the story lists, never progress or memory, and its changes stay in this chat: the book file keeps the authored text. "
       + "A change to an existing entry applies on its own by default, constant (always-on) entries included; a new entry waits for you.",
     where: featureAt("curator", "enabled", "Lorebook curator"),
     settings: ["stagecraft.curatorEnabled", "stagecraft.acceptMode"], guideTopic: "stagecraft", doc: authorGuideDoc("stagecraft"), status: "shipped",
@@ -318,7 +318,7 @@ const CORE_FEATURES: readonly Feature[] = [
     oneLine: "The curator proposes a new keyed entry for something play has established.",
     what: "When at least two established facts name a person, place, group or thing that no entry covers, the curator drafts a new entry for the story's own lorebook. "
       + "Each one waits for you, can be edited first, names any entry that already reads as the same thing so you can patch that one instead, counts against the story's limit per chat, "
-      + "and a rollback deletes it unless you changed it. A written entry is stamped with its chat; deleting that chat asks whether to delete its entries too. Its model is the Lore creation task.",
+      + "and a rollback deletes it unless you changed it. A written entry exists in this chat only. Its model is the Lore creation task.",
     where: featureAt("curator", "create", "New lorebook entries"),
     settings: ["stagecraft.createEnabled", "stagecraft.createRequireMeasured"], guideTopic: "stagecraft", doc: authorGuideDoc("stagecraft"), status: "shipped",
     needs: ["memory-profile"],

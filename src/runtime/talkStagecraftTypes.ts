@@ -2,6 +2,7 @@ import type { TalkDecisionSource } from "@talk/index";
 import type { SourceRevision } from "@memory/audience";
 import type { CreatedEntry, CuratorDecline, CuratorPassAudit, CuratorProposalRecord, StagecraftAcceptMode } from "@stagecraft/index";
 import type { MeanwhileAcceptMode } from "./agendaProposals";
+import type { LoreOverlayRow } from "@stagecraft/overlayRow";
 
 export interface TalkDecisionAudit {
   at: string;
@@ -53,6 +54,7 @@ export interface StagecraftRuntimeState {
   lastRunBoundary: number;
   lastError: string | null;
   created?: CreatedEntry[];
+  overlay?: LoreOverlayRow[];
   lastCreatePass?: CuratorPassAudit | null;
   lastCreateBoundary?: number;
 }

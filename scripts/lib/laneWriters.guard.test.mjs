@@ -13,6 +13,7 @@ const TOUCHES_LANES = /lanes?Root|LANES_ROOT|lanePaths|default-user|dataRoot/;
 const EXEMPT = {
   "release/inventory.mjs": "reads a data root only (openSync 'r'), writes nothing",
   "debug/so-sprite-copy.mts": "the owner's own copy from a lane into the owner's install, only with --confirm and COPYFILE_EXCL; not a lane writer",
+  "debug/so-lore-overlay.mts": "owner-run plan 77 migration of the owner's own book and chat, only with --write, refused while ST answers, backs both up first; not a lane writer",
   "debug/so-size-budget.mts": "measures data roots read-only; writes only its --out report",
   "local/backup.mjs": "local controller backup: reads the owner's settings, writes the backup outside ST data",
   "local/route-st.mjs": "owner-run routing tool that edits the owner's own ST settings on purpose; not a lane writer",

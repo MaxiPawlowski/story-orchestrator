@@ -1,12 +1,14 @@
 import { deactivateGlobalLorebook, installStoryLoreScan, listGlobalLorebooks, loadScanLorebook, showConfirmPopup } from "@services/STAPI";
 import { getGlobalSettings, setGlobalSettings } from "./settingsStore";
 import { listStoryRecords } from "./storyLibrary";
+import type { LoreOverlayRow } from "@stagecraft/overlayRow";
 import { createStoryLore, globalStoryBooks, globalStoryLore, readGlobalStoryBooksWith, setStoryLoreScanned, type StoryLoreScan } from "./storyLore";
 
 export interface StoryLoreWiring {
   chatId: () => string | null;
   ownedChat: () => string | null;
   story: () => unknown | null;
+  overlay: () => LoreOverlayRow[];
 }
 
 export interface StoryLoreDebug {
@@ -18,6 +20,12 @@ export function startStoryLore(deps: StoryLoreWiring): { reassert: () => void; d
   const lore = createStoryLore({
     owner: () => ({ chatId: deps.chatId(), ownedChat: deps.ownedChat(), story: deps.story() }),
     load: loadScanLorebook,
+    overlay: async (arrays, stillOwned) => {
+      const rows = deps.overlay();
+      if (!rows.length) return;
+      const { applyChatLoreOverlay } = await import("./loreOverlayHost");
+      if (stillOwned()) applyChatLoreOverlay(arrays, rows);
+    },
   });
   const handle = installStoryLoreScan(async (arrays) => { await lore.append(arrays); });
   setStoryLoreScanned(handle.ordered);

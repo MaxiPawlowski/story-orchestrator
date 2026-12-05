@@ -20,6 +20,7 @@ export interface StoryLoreBook {
 export interface StoryLoreSources {
   owner: () => StoryLoreOwner;
   load: (name: string) => Promise<StoryLoreBook | null>;
+  overlay?: (arrays: HostScannableEntry[][], stillOwned: () => boolean) => Promise<void>;
 }
 
 export interface StoryLoreScan {
@@ -117,6 +118,8 @@ export function createStoryLore(sources: StoryLoreSources) {
     async append(arrays: HostScannableEntry[][]): Promise<StoryLoreScan> {
       const result = await appendOwned(arrays);
       withoutForeignCreated(arrays, sources.owner().chatId);
+      const chat = ownedChatOf(sources.owner());
+      if (chat !== null && sources.overlay) await sources.overlay(arrays, () => ownedChatOf(sources.owner()) === chat);
       return result;
     },
     last: (): StoryLoreScan | null => last,

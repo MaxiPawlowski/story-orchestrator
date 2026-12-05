@@ -87,7 +87,7 @@ export const SETTING_COPY_TOOLS = {
   "stagecraft.curatorEnabled": copy(
     "Lorebook curator",
     "A background helper that reads what has happened and proposes changes to the story's own lorebook. It only touches the lorebooks the story lists, "
-      + "proposes rather than writes, and never changes story progress or memory.",
+      + "keeps its changes in this chat (the book file stays as written), and never changes story progress or memory.",
   ),
   "stagecraft.acceptMode": copy(
     "Curator changes",

@@ -47,7 +47,7 @@ export interface StagecraftCoordinatorDeps {
   };
   lore?: LoreCreatorDeps["lore"];
   journal: (summary: string, note?: string) => void;
-  chatOwner?: () => CreatedStampOwner | null;
+  chatOwner?: () => CreatedStampOwner | null; overlay?: import("../loreOverlay").OverlayStore;
   persist: () => Promise<void>;
   notify: () => void;
   ownership: RunOwnership;
@@ -156,10 +156,10 @@ export class StagecraftCoordinator {
   async readScope(): Promise<CuratorEntryView[]> {
     const story = this.deps.getStory();
     const views: CuratorEntryView[] = [];
-    for (const lorebook of curatorLorebooks(story)) {
-      const loaded = await this.deps.hosts.curator.loadLorebook(lorebook);
+    for (const book of curatorLorebooks(story)) {
+      const loaded = await (this.deps.overlay ? (await this.kit()).host : this.deps.hosts.curator).loadLorebook(book);
       if (!loaded?.entries) continue;
-      views.push(...entriesForScope(lorebook, Object.values(loaded.entries), this.deps.chatOwner?.()?.chatId ?? null).filter((view) => !isCuratorHidden(story, view.lorebook, view.comment)));
+      views.push(...entriesForScope(book, Object.values(loaded.entries), this.deps.chatOwner?.()?.chatId ?? null).filter((view) => !isCuratorHidden(story, view.lorebook, view.comment)));
     }
     return views;
   }
@@ -307,10 +307,9 @@ export class StagecraftCoordinator {
     return turn;
   }
 
-  // These ops reach a real lorebook FILE, shared by every chat that uses the book, so a boundary
-  // commit that outlives its chat does not merely record something in the wrong place — it edits
-  // a file another story is reading. `writeOp` checks the run after each of its awaits, before the
-  // write that follows it, and the proposal patch is checked again after the last op.
+  // These ops reach this chat's lore overlay, persisted with the chat, so a boundary commit that
+  // outlives its chat would write another chat's state. `writeOp` checks the run after each of its
+  // awaits, before the write that follows it, and the proposal patch is checked again after the last op.
   private async applyInTurn(run: RunGuard): Promise<number> {
     const story = this.deps.getStory();
     if (!story || !this.state.proposals.some((record) => acceptedOps(record).length)) return 0;

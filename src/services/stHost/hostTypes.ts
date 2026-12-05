@@ -207,6 +207,7 @@ export interface WorldInfoHostModule {
   worldInfoCache: { delete: (name: string) => boolean; get?: (name: string) => unknown; set?: (name: string, data: unknown) => unknown };
   createNewWorldInfo: (worldName: string, options?: { interactive?: boolean }) => Promise<boolean>;
   createWorldInfoEntry: (name: string, data: unknown) => unknown;
+  newWorldInfoEntryTemplate?: Record<string, unknown>;
   saveWorldInfo: (name: string, data: unknown, immediately?: boolean) => Promise<unknown>;
   // world-info.js:4346-4393: false for an unlisted name or a refused request; on success it evicts the
   // cache, unselects the book and refreshes `world_names`.

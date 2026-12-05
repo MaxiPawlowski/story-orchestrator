@@ -160,7 +160,9 @@ export const startLore = (disposers: Disposers, judgeRuntime: JudgeRuntime, gene
   disposers.push(startSamplerOverlay({ chatId, generation: () => generation.snapshot(), journal: (summary, note) => runtimeManager.noteRecap(summary, note) }));
   startReplyEffort(disposers, generation);
   globalThis.storyOrchestratorLoreEvidence = loreEvidence;
-  const storyLore = startStoryLore({ chatId, ownedChat: () => runtimeManager.getLoadedChatId(), story: () => runtimeManager.getStory() });
+  const storyLore = startStoryLore({
+    chatId, ownedChat: () => runtimeManager.getLoadedChatId(), story: () => runtimeManager.getStory(), overlay: () => runtimeManager.getStagecraftState().overlay ?? [],
+  });
   disposers.push(storyLore.dispose);
   disposers.push(readCopiersWith(() => transcriptCopiersOn(getContext().extensionSettings)));
   const conflicts = { release: null as (() => void) | null, stopped: false };
