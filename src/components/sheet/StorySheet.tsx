@@ -4,7 +4,7 @@ import type { RuntimeSnapshot } from "@runtime/types";
 import type { WidgetDrawerTab } from "@engine/index";
 import { pickSheetTab, sheetTabs, type SheetTab } from "@runtime/storySheet";
 import {
-  SHEET_DOCK_KEY, SHEET_WIDTH, SHEET_WINDOW_KEY, docked, nearestSnap, nextSnap, panelFits, panelGeometry, sheetDock, sheetSnaps, type PanelGeometry, type SheetSnap, type Viewport,
+  SHEET_DOCK_KEY, SHEET_WIDTH, SHEET_WINDOW_KEY, docked, nearestSnap, nextSnap, panelFits, panelGeometry, sheetCeiling, sheetDock, sheetSnaps, type PanelGeometry, type SheetSnap, type Viewport,
 } from "@runtime/panelGeometry";
 import type { SuggestionAsk, SuggestionOutcome } from "@runtime/suggestionsHost";
 import type { WriteResult } from "@utils/writeResult";
@@ -21,6 +21,8 @@ export interface SheetRoom {
   chatTop: number;
   formTop: number;
   lastReply: number;
+  rightEdge?: number;
+  ceiling?: number;
 }
 
 export interface StorySheetActions {
@@ -50,14 +52,26 @@ export interface StorySheetProps {
   store?: StorySheetStore;
 }
 
+const RIGHT_PANEL = "right-nav-panel";
+
+const rightPanelLeft = (view: Viewport): number => {
+  const panel = document.getElementById(RIGHT_PANEL);
+  if (!panel?.classList.contains("openDrawer")) return view.width;
+  const box = panel.getBoundingClientRect();
+  return box.width > 0 && box.height > 0 && box.left > view.width / 2 ? box.left : view.width;
+};
+
 const measureRoom = (): SheetRoom => {
   const view = { width: window.innerWidth, height: window.innerHeight };
   const chat = document.getElementById("sheld")?.getBoundingClientRect();
   const form = document.getElementById("form_sheld")?.getBoundingClientRect();
   const log = document.getElementById("chat");
   const last = [...(log?.querySelectorAll<HTMLElement>(".mes") ?? [])].at(-1)?.getBoundingClientRect();
+  const chatTop = log?.getBoundingClientRect().top ?? chat?.top ?? 0;
+  const bar = document.getElementById("top-settings-holder")?.getBoundingClientRect().bottom ?? null;
   return {
-    view, chatRight: chat?.right ?? view.width, chatTop: log?.getBoundingClientRect().top ?? chat?.top ?? 0, formTop: form?.top ?? view.height, lastReply: last?.height ?? 0,
+    view, chatRight: chat?.right ?? view.width, chatTop, formTop: form?.top ?? view.height, lastReply: last?.height ?? 0,
+    rightEdge: rightPanelLeft(view), ceiling: sheetCeiling(chatTop, bar, document.body.classList.contains("waifuMode")),
   };
 };
 
@@ -77,8 +91,13 @@ const useRoom = (fixed?: SheetRoom): SheetRoom => {
     if (log) replies?.observe(log, { childList: true });
     const moved = watching && column ? new MutationObserver(measure) : null;
     if (column) moved?.observe(column, { attributes: true, attributeFilter: ["style"] });
+    const panel = document.getElementById(RIGHT_PANEL);
+    const host = watching ? new MutationObserver(measure) : null;
+    if (panel) host?.observe(panel, { attributes: true, attributeFilter: ["class", "style"] });
+    host?.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    if (panel) resize?.observe(panel);
     window.addEventListener("resize", measure);
-    return () => { resize?.disconnect(); replies?.disconnect(); moved?.disconnect(); window.removeEventListener("resize", measure); };
+    return () => { resize?.disconnect(); replies?.disconnect(); moved?.disconnect(); host?.disconnect(); window.removeEventListener("resize", measure); };
   }, [fixed]);
   return room;
 };
@@ -121,8 +140,9 @@ export function StorySheet({ snapshot, tab, popped, onTab, onPop, onClose, actio
   useEffect(() => { if (!shown) onClose(); }, [shown, onClose]);
   if (!shown) return null;
 
-  const snaps = sheetSnaps(room.view.height, room.formTop, room.chatTop, room.lastReply);
-  const dock = sheetDock(room.view.width, room.chatRight, width);
+  const ceiling = room.ceiling ?? room.chatTop;
+  const snaps = sheetSnaps(room.view.height, room.formTop, ceiling, room.lastReply);
+  const dock = sheetDock(room.view.width, room.chatRight, width, room.rightEdge);
 
   const begin = (kind: Drag["kind"]) => (event: ReactPointerEvent<HTMLElement>) => {
     if (event.button !== 0) return;
@@ -178,7 +198,7 @@ export function StorySheet({ snapshot, tab, popped, onTab, onPop, onClose, actio
   const height = dragHeight ?? snaps[snap];
   const style: CSSProperties = mode === "bottom"
     ? { height, top: Math.max(0, Math.round(room.formTop - height)) }
-    : { width: dock.width, top: Math.max(0, room.chatTop) };
+    : { width: dock.width, top: Math.max(0, ceiling), right: dock.right };
   return (
     <section id="so-sheet" data-so="sheet" data-mode={mode} data-snap={mode === "bottom" ? snap : undefined} data-overlay={mode === "dock" ? dock.overlay : undefined}
       role="complementary" aria-label={SHEET_TEXT.title} className={`so-sheet so-sheet--${mode}`} style={style} onKeyDown={onKey}>
