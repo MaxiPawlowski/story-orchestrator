@@ -144,6 +144,13 @@ export const excerpt = (value: string, max = CANON_EXCERPT_CHARS): string => {
 
 export const midSentence = (name: string): string => name.replace(/^(The|A|An) (?=\S)/, (article) => article.toLowerCase());
 
+const PLAYER_REFERENCE = /\b[Tt]he [Pp]layer(?: [Cc]haracter)?\b(['’]s\b)?/g;
+
+export const inPlayerVoice = (text: string, playerName: string | null | undefined): string => {
+  const name = playerName?.trim();
+  return name ? text.replace(PLAYER_REFERENCE, (_reference, possessive: string | undefined) => `${name}${possessive ?? ""}`) : text;
+};
+
 export const sceneHeadline = (parts: { playerName?: string | null; chapterTitle?: string | null; storyTitle?: string | null }): string =>
   [parts.playerName, parts.chapterTitle, parts.storyTitle].map((value) => value?.trim()).find(Boolean) ?? PLAYER_COPY.currentScene;
 
