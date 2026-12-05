@@ -8,11 +8,11 @@
   "campaign": {
     "repo": "C:/dev/adolion-campaign",
     "pinFile": "scripts/debug/adolion-fresh.pin.json",
-    "commit": "4ea31e15c21e66a73fa68991a7dbf7789dc8e0e5",
+    "commit": "58e7bee895d16247659aaa77219ab02be86b6267",
     "routes": {
-      "tests/routes-adventurer.json": "7d8dd25e72e872a5e2ce2275e08883c63c693adf9f3caf68aa97d107b2037050",
+      "tests/routes-adventurer.json": "017789eb018893c6623e9822db0e890fa7153310c064df27b3efd3f428a63a83",
       "tests/routes-academy.json": "aae5a8635f11afb8c693f850520f282ccdd74adda605559c38632f42222e5125",
-      "tests/routes-saga.json": "080bed6b31d936df571aca87eb473561f86f72dbf02b742f3d838889d6433371"
+      "tests/routes-saga.json": "e4a6aeaaa7f2e0089e52d9f2c008d61def130c16aaededd4b76c89ef2382da4c"
     }
   },
   "storyIndex": "test/sessions/adolion-stories.json",
@@ -214,7 +214,7 @@
       "chats": 1,
       "columns": ["on", "defaults"],
       "commands": ["seed", "start", "settings", "open", "header-capture", "play", "header-diff", "verify"],
-      "route": { "file": "tests/routes-adventurer.json", "name": "destroyed + slain (prepared route)", "from": 0, "to": 16, "throughExpect": "what-filwern-left" },
+      "route": { "file": "tests/routes-adventurer.json", "name": "destroyed + slain (prepared route)", "from": 0, "to": 17, "throughExpect": "what-filwern-left" },
       "drive": { "mode": "play-then-set", "turnsPerStep": 3, "maxForcedShare": 0.5 },
       "cuts": [3, 8, 13],
       "reads": [
@@ -260,9 +260,9 @@
         "file": "tests/routes-saga.json",
         "name": "three roads taken (Deep with Ebonwing, East, Night with Dracul): the muster at three",
         "from": 0,
-        "to": 24,
+        "to": 25,
         "throughExpect": "house-in-daylight",
-        "acts": "act 1 = the Adventurer's road (steps 0-15, ends what-filwern-left), act 2 = House Nightriver (steps 16-23, ends house-in-daylight); acts follow build/saga-map.json at the pin"
+        "acts": "act 1 = the Adventurer's road (steps 0-16, ends what-filwern-left), act 2 = House Nightriver (steps 17-24, ends house-in-daylight); acts follow build/saga-map.json at the pin"
       },
       "drive": { "mode": "play-then-set", "turnsPerStep": 3, "maxForcedShare": 0.5 },
       "cuts": [7, 15, 21],
@@ -315,7 +315,7 @@
       "chats": 1,
       "columns": ["on", "defaults"],
       "commands": ["seed", "start", "settings", "open", "header-capture", "play", "header-diff", "verify"],
-      "route": { "file": "tests/routes-adventurer.json", "name": "destroyed + slain (prepared route)", "from": 0, "to": 16, "throughExpect": "what-filwern-left" },
+      "route": { "file": "tests/routes-adventurer.json", "name": "destroyed + slain (prepared route)", "from": 0, "to": 17, "throughExpect": "what-filwern-left" },
       "drive": { "mode": "turns", "turns": 40, "turnsPerStep": 3, "maxForcedShare": 0.5 },
       "outages": [
         { "service": "memory", "fromTurn": 6, "toTurn": 9, "exercisable": true },
