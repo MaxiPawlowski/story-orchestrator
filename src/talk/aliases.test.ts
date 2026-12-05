@@ -162,3 +162,12 @@ describe("nameMatcher (v2.7 41 P3: who a message names)", () => {
     expect(named("The hound barks.")).toEqual([]);
   });
 });
+
+describe("nameMatcher prefilter (v3.0 79.7)", () => {
+  it("still matches across line breaks, in any case, and never inside a word", () => {
+    const match = nameMatcher([{ rosterId: "kael", name: "Kael Varro", weight: 1, aliases: ["the Old Fox"] }, { rosterId: "mira", name: "Mira", weight: 1 }]);
+    expect(match(["KAEL", "  varro waits"].join(String.fromCharCode(10)))).toEqual(["kael"]);
+    expect(match("old   fox, said Mira")).toEqual(["kael", "mira"]);
+    expect(match("Admiral Miranda")).toEqual([]);
+  });
+});

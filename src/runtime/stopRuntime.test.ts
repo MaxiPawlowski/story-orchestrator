@@ -94,11 +94,12 @@ describe("stopRuntime", () => {
     expect(surface.stopped).toBe(before.stopped + 1);
   });
 
-  it("a start after stop registers each macro once again", () => {
+  it("a start after stop registers each macro once again, even when the lazy macro chunk lands after the restart", async () => {
     startRuntime();
     stopRuntime();
     startRuntime();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(macros.get("story_title")).toBe(1);
-    expect([...macros.values()].every((count) => count === 1)).toBe(true);
+    expect([...macros].filter(([, count]) => count !== 1)).toEqual([]);
   });
 });
