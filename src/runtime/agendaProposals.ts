@@ -130,8 +130,23 @@ export const decideProposal = (state: AgendaProposalsState, id: string, status: 
   return { ...state, proposals: state.proposals.map((entry) => (entry === proposal ? { ...entry, status, ...(reason ? { decision: reason } : {}) } : entry)) };
 };
 
+const lineKey = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+const sameLine = (left: string, right: string): boolean => {
+  const [a, b] = [lineKey(left), lineKey(right)];
+  return Boolean(a && b) && (a === b || a.startsWith(`${b} `) || b.startsWith(`${a} `));
+};
+
+export const repeatsHeldLine = (state: AgendaProposalsState, proposal: Pick<MeanwhileProposal, "memberId" | "agendaId" | "text">): boolean =>
+  state.proposals.some((held) => held.status !== "rejected" && held.memberId === proposal.memberId && held.agendaId === proposal.agendaId && sameLine(held.text, proposal.text));
+
 export const landedMeanwhile = (state: AgendaProposalsState | undefined, memberId: string): string[] =>
-  (state?.proposals ?? []).filter((proposal) => proposal.status === "applied" && proposal.memberId === memberId).map((proposal) => proposal.text);
+  (state?.proposals ?? []).filter((proposal) => proposal.status === "applied" && proposal.memberId === memberId).map((proposal) => proposal.text)
+    .reduce<string[]>((lines, text) => {
+      const at = lines.findIndex((line) => sameLine(line, text));
+      if (at < 0) return [...lines, text];
+      return text.length > lines[at].length ? lines.map((line, index) => (index === at ? text : line)) : lines;
+    }, []);
 
 export const hasOpenAgenda = (story: NormalizedStory | null, values: Readonly<Record<string, PrimitiveValue>>, on = true): boolean =>
   (story?.life?.members ?? []).some((member) => member.agenda.some((agenda) => agendaPlan(member.id, agenda, values, on).moving));
