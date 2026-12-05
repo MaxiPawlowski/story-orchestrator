@@ -1611,4 +1611,4 @@ Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (
 - 78 prose: 78.1 MERGED; 78.2 W-G2 arm MERGED (GPU+SOL owed); 78.4 BUILT in the campaign (pin 10bbcf6, installed); 78.5 accepted as is (owner 2026-12-05); 78.6 watch — 78
 - 79 player surfaces: 79.1 MERGED; 79.3/79.4/79.6 BUILT on branches (batch 3); 79.7 in build; 79.8 NOT BUILT; 79.2 owner decision — 79
 - 80 turn cost: 80.1 MERGED (live check owed); 80.2 = 74 H rerun; 80.3/80.4 owner decision; 80.5 = 73 W-A — 80
-- 81 graph and pacing: 81.1-81.4 MERGED (81.1 via 81-handover); 81.5a MERGED (critic prompt, W-G2 living arm owed); 81.5c MERGED; 81.6 MERGED; 81.7 NOT BUILT (arm needed); 81.8 BLOCKED (no transition time effect in the engine; owner option) — 81
+- 81 graph and pacing: 81.1-81.4 MERGED (81.1 via 81-handover); 81.5a MERGED (critic prompt, W-G2 living arm owed); 81.5c MERGED; 81.6 MERGED; 81.7 NOT BUILT (arm needed); 81.8 MERGED (engine on master; campaign 70d7304, pin 6ddf8e6c2, installed and owner chat updated compatible 2026-12-05) — 81
