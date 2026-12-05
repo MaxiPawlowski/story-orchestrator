@@ -349,3 +349,15 @@ describe("v3.0 74 C-inner: beat anchor and rules", () => {
     expect(narrator).not.toContain("is trying to do next");
   });
 });
+
+describe("narrator scope reuses its name matching (v3.0 79.7)", () => {
+  const story = { roster: [{ id: "kael", name: "Kael Varro" }, { id: "lyria", name: "Lyria" }], checkpointById: {} };
+  it("answers the same scope twice, and a new story object matches its own roster", () => {
+    const rows = [{ name: "DM", mes: "Kael waits." }, { name: "DM", mes: "Lyria and Kael argue." }];
+    const first = narratorScope(story, null, [], rows);
+    expect([...first.lastNamed]).toEqual([["kael", 1], ["lyria", 1]]);
+    expect([...narratorScope(story, null, [], rows).lastNamed]).toEqual([...first.lastNamed]);
+    const renamed = { ...story, roster: [{ id: "kael", name: "Kael Varro" }, { id: "mira", name: "Mira" }] };
+    expect([...narratorScope(renamed, null, [], [{ name: "DM", mes: "Mira and Kael argue." }]).lastNamed]).toEqual([["kael", 0], ["mira", 0]]);
+  });
+});

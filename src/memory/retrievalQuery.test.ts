@@ -75,3 +75,12 @@ describe("v3.0 41 B4: min-max normalised score terms", () => {
     expect((scaled.get("rel") ?? 0) > (scaled.get("loud") ?? 0)).toBe(true);
   });
 });
+
+describe("evidence prepared once per scoring pass (v3.0 79.7)", () => {
+  it("scoreAll answers what each entry scores alone", () => {
+    const entries = [row("a", "Odo owes the smith three crowns", { entities: ["Odo", "smith"] }), row("b", "the wolves came down from the ridge")];
+    const context: ScoreContext = { boundary: 9, turnText: "The smith is angry.", turnEntities: ["smith"], evidence: { rows: [{ text: "The smith is angry.", age: 3 }], cast: ["Odo"] } };
+    const all = scoreAll(entries, context);
+    for (const entry of entries) expect(all.get(entry.id)).toBeCloseTo(scoreEntry(entry, context));
+  });
+});

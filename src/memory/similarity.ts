@@ -7,13 +7,26 @@ export function similarityTokens(text: string): Set<string> {
   return new Set(folded.split(/\s+/).map((token) => token.replace(EDGE_PUNCTUATION, "")).filter(Boolean));
 }
 
+const TOKEN_CACHE_CAP = 4096;
+const tokenCache = new Map<string, ReadonlySet<string>>();
+
+const cachedTokens = (text: string): ReadonlySet<string> => {
+  const key = String(text ?? "");
+  const hit = tokenCache.get(key);
+  if (hit) return hit;
+  if (tokenCache.size >= TOKEN_CACHE_CAP) tokenCache.clear();
+  const made = similarityTokens(key);
+  tokenCache.set(key, made);
+  return made;
+};
+
 export function jaccardSimilarity(a: string, b: string): number {
-  const setA = similarityTokens(a);
-  const setB = similarityTokens(b);
+  const setA = cachedTokens(a);
+  const setB = cachedTokens(b);
   if (setA.size === 0 || setB.size === 0) return 0;
-  const overlap = [...setA].filter((word) => setB.has(word)).length;
-  const union = new Set([...setA, ...setB]).size || 1;
-  return overlap / union;
+  let overlap = 0;
+  for (const word of setA) if (setB.has(word)) overlap += 1;
+  return overlap / (setA.size + setB.size - overlap);
 }
 
 export const STATE_CHANGE_PATTERNS: RegExp[] = [
