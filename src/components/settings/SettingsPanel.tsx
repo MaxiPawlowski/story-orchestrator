@@ -310,6 +310,8 @@ const AuthoringPage = ({ snapshot, manager, navigate }: PageProps) => (
         read={(settings) => settings.memory.placeExpiry === true} write={(on) => manager.setMemorySettings({ placeExpiry: on })} />
       <GlobalCheck id="so-told-retires" setting="memory.toldRetires" manager={manager}
         read={(settings) => settings.memory.toldRetires === true} write={(on) => manager.setMemorySettings({ toldRetires: on })} />
+      <GlobalCheck id="so-summary-privacy-read" setting="memory.summaryPrivacyRead" manager={manager}
+        read={(settings) => settings.memory.summaryPrivacyRead === true} write={(on) => manager.setMemorySettings({ summaryPrivacyRead: on })} />
       <GlobalCheck id="so-mention-ledger" setting="memory.mentionLedger" manager={manager}
         read={(settings) => settings.memory.mentionLedger === true} write={(on) => manager.setMemorySettings({ mentionLedger: on })} />
       <GlobalCheck id="so-strength-retention" setting="memory.strengthRetention" manager={manager}

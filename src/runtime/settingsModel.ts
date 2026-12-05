@@ -288,6 +288,7 @@ export const defaultMemorySettings = (): MemoryRuntimeSettings => ({
   meanwhileAway: false,
   placeExpiry: true,
   toldRetires: false,
+  summaryPrivacyRead: false,
   compactionTokens: true,
   summaryGuard: true,
   citedCanon: true,
@@ -354,7 +355,7 @@ const sanitizeInnerVoice = (memory: MemoryRuntimeSettings, defaults: MemoryRunti
   for (const key of ["historyNotes", "outwardNarration", "placeExpiry", "compactionTokens", "summaryGuard", "citedCanon", "removalEvidence",
     "shorterRetry", "supersedeVerdicts", "placeFold", "recapOutsideWindow", "mentionLedger", "strengthRetention", "retrievalQuery", "neighbourRead",
     "readKeys", "relationRows", "socialActs", "copierFilter", "rowAudience"] as const) memory[key] = memory[key] !== false;
-  for (const key of ["memberWorldLine", "placeSceneBreak", "meanwhileAway", "toldRetires", "durableField", "focusedPasses", "permanentFacts",
+  for (const key of ["memberWorldLine", "placeSceneBreak", "meanwhileAway", "toldRetires", "summaryPrivacyRead", "durableField", "focusedPasses", "permanentFacts",
     "cleanContract", "constraintRecall"] as const) memory[key] = memory[key] === true;
   return memory;
 };

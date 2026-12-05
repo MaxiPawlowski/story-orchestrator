@@ -75,5 +75,15 @@ export const RETENTION_FEATURES: readonly Feature[] = [
     where: settingsAt("#so-told-retires", "Authoring › Prompt trials"),
     settings: ["memory.toldRetires"], doc: "player/memory.md", status: "off-by-default", needs: ["story"],
   },
+  {
+    id: "summary-privacy-read", name: "Summaries checked for private tellings", area: "memory", audience: "author",
+    oneLine: "Before a recent-events or scene summary is stored, the memory model lists what in it was told in private, and that is left out.",
+    what: "A trial, off until it is rated. Every character reads the shared summaries, and a secret only reaches the kept-secret list when a knowledge pass "
+      + "records it, which can miss a private telling. With this on, each summary write asks the memory model one more question: what in this summary was "
+      + "told in private or kept from someone. If the summary restates one of those, or a secret already kept, it is written again without it once, and any "
+      + "sentence that still restates it is dropped. One or two model calls per summary.",
+    where: settingsAt("#so-summary-privacy-read", "Authoring › Prompt trials"),
+    settings: ["memory.summaryPrivacyRead"], doc: "player/memory.md", status: "off-by-default", needs: ["story"],
+  },
   ...READ_CONTRACT_FEATURES,
 ];

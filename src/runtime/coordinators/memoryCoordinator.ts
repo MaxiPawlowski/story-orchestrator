@@ -35,6 +35,7 @@ import { enabledCharacterNames, rosterMemberName } from "../roster";
 import { VERIFY_DROP_LIMIT, type MemoryBackfillState, type MemoryRuntimeState, type VerifyDrop } from "../types";
 import { required } from "@utils/guards";
 import { trialsKit } from "../trialsPort";
+import { summaryPrivacy } from "../summaryPrivacyPort";
 
 export interface MemoryCoordinatorDeps {
   getStory: () => NormalizedStory | null;
@@ -190,7 +191,7 @@ export class MemoryCoordinator {
 
   async addSceneSummary(entry: MemoryEntry, window: { from: number; to: number }): Promise<number | null> {
     const run = beginRun(this.deps.ownership, window);
-    await computeEntryTokens(this.deps.hosts.tokens, [entry]);
+    await computeEntryTokens(this.deps.hosts.tokens, [entry = await summaryPrivacy(this.deps, entry, window)]);
     if (!run.stillOwns()) return null;
     const written = addMemoryEntries(this.state, entry.text ? [entry] : [], window);
     const capped = capAllTiers(expireScoped(written.state, "scene"), this.state.settings.tierBudgets, this.retention(window));
@@ -203,7 +204,7 @@ export class MemoryCoordinator {
 
   async replaceShortTerm(entry: MemoryEntry, window: { from: number; to: number }, place: ShortTermPlacement = rollingShortTerm) {
     const run = beginRun(this.deps.ownership, window);
-    await computeEntryTokens(this.deps.hosts.tokens, [entry]);
+    await computeEntryTokens(this.deps.hosts.tokens, [entry = await summaryPrivacy(this.deps, entry, window)]);
     await fitEntryToBlock(this.deps.hosts.tokens, entry, this.state.settings.tierTokenBudgets.short_term);
     if (!run.stillOwns()) return;
     const limits = () => ({ rows: this.state.settings.tierBudgets.short_term, tokens: this.state.settings.tierTokenBudgets.short_term });

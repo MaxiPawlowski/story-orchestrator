@@ -105,6 +105,7 @@
       "meanwhileAway": false,
       "placeExpiry": true,
       "toldRetires": false,
+      "summaryPrivacyRead": false,
       "compactionTokens": true,
       "summaryGuard": true,
       "citedCanon": true,
