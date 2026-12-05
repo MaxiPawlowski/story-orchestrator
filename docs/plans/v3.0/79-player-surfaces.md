@@ -5,8 +5,53 @@ Source: `75-playtest-review/E-player-surfaces.md`.
 Rows:
 - 79.1 Stale "Recently" (75 E3), false "Retrying." after reload (75 E1/E2), "Still working" copy after the reply (75 E5), raw check degrees in What changed (75 E4), flat trend arrow (75 E7). BUILT on `v3.0-75e-surfaces` b6ccc44a4, gates owed (Storybook too).
 - 79.2 Empty public stats (10/13 "—") and labels foreshadowing unreached arcs (75 E6): campaign `hide_when_empty`, or hide empty stats product-wide (owner decision).
-- 79.3 Docked sheet overlaps ST's pinned right panel, only 3/9 tabs visible; phone VN half snap 111 px (75 E11/E12). NOT BUILT.
-- 79.4 Inline timeline attaches 4.6-9.3 s after opening a long chat (75 E13). NOT BUILT.
+- 79.3 Docked sheet overlaps ST's pinned right panel, only 3/9 tabs visible; phone VN half snap 111 px (75 E11/E12). BUILT on `v3.0-79-sheet` be0991c57 + 5d868b8a8 (worktree `C:\dev\so-79-sheet`), gates owed (Storybook too).
+- 79.4 Inline timeline attaches 4.6-9.3 s after opening a long chat (75 E13). BUILT on `v3.0-79-inline` d68da183f (worktree `C:\dev\so-79-inline`), gates owed (Storybook too).
 - 79.5 HUD names a checkpoint the chat has left (75 E10): graph lag, plan 75 B.
-- 79.6 Canon/Memory say "The player ..." in third person (75 E8); authoring instruction shown as a trait chip (75 E9, campaign). NOT BUILT.
+- 79.6 Canon/Memory say "The player ..." in third person (75 E8): BUILT on `v3.0-79-canon` 7198a7ccd (worktree `C:\dev\so-79-canon`), gates owed. Authoring instruction shown as a trait chip (75 E9): campaign-side, not built here.
 Owner questions: chip for routine re-checks? chip for side work after the reply? hide empty stats until first written?
+
+## 79.3, 79.4, 79.6 build record (Claude, 2026-12-05)
+
+Verified on no-model lane 85 (images/sprites off, owner's fresh chat, 466 messages), frozen bundle of a local merge of the three
+branches (`C:\dev\so-79-verify`, detached, not pushed). Lane stopped and `restore-model 85` run. Screenshots: gitignored
+`test/sessions/evidence/playtest-review-2026-12-05/E2/` (campaign text: owner must not open them).
+
+- 79.3 `runtime/panelGeometry.ts` `sheetDock(..., rightEdge)` returns a `right` offset: the dock sits left of ST's right panel
+  (`#right-nav-panel`, measured by its box, watched by class/style/size), `sheetCeiling`: in VN mode (`body.waifuMode`) snaps and the dock
+  top measure from the top bar, not the chat box in the lower 40 vh. `styles/sheet.css`: tabs wrap in dock and window modes.
+  - Lane, desktop 1898x926, VN + pinned panel: sheet x 1092-1472, panel from 1472 (no overlap), 9 of 9 tabs visible (4 rows).
+  - Lane, 390x844 VN: half snap 338 px (was 111). Phone tabs still scroll behind the fade mask (kept: vertical room).
+  - Not fixed: the story card clipped in VN on the phone (75 E12, 214 px): it lives inside `#sheld`, which VN mode sizes to 40 vh.
+  - Tests: `panelGeometry.test.ts` (E11/E12 cases); stories `DocksLeftOfThePinnedRightPanel`, `DockShowsEveryTab`,
+    `PhoneVnModeMeasuresFromTheTopBar`.
+- 79.4 Profiled (CPU profile + in-page marks, reload then `open-group`). Cause: the layer was a `React.lazy` chunk whose first mount
+  suspends; the retry is a low-priority task queued behind the chat-open work (sprite cast load, backdrop, chat saves, a second story load),
+  so the host attached 2-7 s after the snapshot was ready. Fix: `utils/preloaded.ts` loads the inline and in-chat chunks when the inline
+  root mounts; `components/inline/InlineMount.tsx` (moved out of `index.tsx`, which hit the S3 file budget) reads them and the snapshot
+  with `useSyncExternalStore`, so a ready notify renders the layer at once.
+  - Before (master build): first message -> host 8.0 / 2.7 / 6.2 s; ready -> host 7.2 / 2.0 / 4.8 s; `attachTimes()` tail 6.4-8.8 s.
+  - After: first message -> host 0.84 / 0.80 / 0.84 s; ready -> host 0.07 / 0.06 / 0.06 s; `attachTimes()` tail 0.8-1.9 s.
+  - Main bundle 1,299,435 B (+824 over master; 565 B under the 1,300,000 budget).
+  - Found, not fixed (cost before `ready`, owner call or a later plan): 1,006 quality macros registered through ST's deprecated
+    `MacrosParser.registerMacro` (a console warning per call, ~0.9 s per story load); the sprite cast loads with sprites off (~0.4 s);
+    `memoryInjector.update` ~1.2 s on the second story load; the save watcher `JSON.parse`s every full chat save body.
+- 79.6 `narrative.ts` `inPlayerVoice`: on player surfaces "the player" (with "character", possessive kept) reads as the persona's name:
+  canon ("The story so far"), chapter lines, `memoryShown` (Memory tab, story card, player memory panel). Author view, prompts and
+  stored text unchanged; no persona name = unchanged.
+  - Lane: raw canon has 3 and raw memory 4 rows with "the player"; player canon, chapter lines and 337 shown memory rows have 0.
+
+Decisions (Claude, 2026-12-05):
+- 79.6 uses the persona's name, not "you": "The player is ..." -> "You is ..." breaks agreement; the name keeps the extractor's grammar.
+  Model prompts untouched (brief).
+- 79.3 VN mode measures the sheet from the top bar: the sheet may cover the sprite area; the half snap still keeps the last-reply cap.
+- 79.4 kept the lazy components as the fallback when a preload fails.
+
+Local checks: `npx jest` on panelGeometry, hereNow, preloaded, playerVoice, `--findRelatedTests` narrative + snapshotBuilder (241 suites,
+2,925 tests) and the architecture / styleTokens / kitAdoption / lazyHarness / codeHealth / oneBuild / ownership guards: green.
+`npm run typecheck`, `npm run typecheck:test`, eslint on changed src: clean. **Gates owed** (`npm run gates` on Vast, Storybook
+included) before merge.
+
+New rows (Claude 2026-12-05, from the 79 build report):
+- 79.7 Story load cost: 1,006 quality macros registered through ST's deprecated macro call (a warning each, ~0.9 s per story load); sprites load while switched off (~0.4 s); memory injection update ~1.2 s on the second story load; save watcher parses the whole chat on every save. NOT BUILT.
+- 79.8 Phone + VN mode: story card cut off (ST limits the chat column to 40% height). NOT BUILT.
