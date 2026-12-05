@@ -940,7 +940,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 38/H1 JSON repair in generation/living/copilot parse + `repaired:true` row + count first: PARTIAL — only living parse (`jsonRepair.ts`, small harvest); generation/copilot parse, model-call flag and the 1-in-50 count missing
   - 38/H2 bounded retry feedback (<=16 issues, <=160 chars, quoted): NOT BUILT — `living/prompt.ts:117,184` still joins raw `input.retry`
   - 38/H3 naming hint: DROPPED — Sol review (38 §Items)
-  - 38/H4 off-means-unseen payload golden per chat-overridable feature (featurePolicy enumerated): PARTIAL — only `offMeansUnseen.test.ts` for 8 harvest switches; no payload-golden feature-off cases
+  - 38/H4 off-means-unseen per chat-overridable feature (featurePolicy enumerated): MERGED a78beb83c — `offMeansUnseenChat.review.test.ts` (9 features covered, rest out of scope with reasons, guard on the list); 5 leaks fixed incl. sealed chapter list hidden with chapters off (owner 2026-12-05); deterministic, on, no W-G2 owed — 38 §record
   - 38/H5 no empty labels assertion: NOT BUILT — no such assertion in src/test/scripts
   - 38/H6 conflict rows: PARTIAL — TavernOS `generation-body-rewriter` built (`stHost/tavernOs.ts`); `reply-tracker-footer` (Simply-LoreAndTracker) not in `extensionConflicts.ts`
   - 38/H7 nested vector thresholds + self-filter: NOT BUILT — `consolidationMatches.ts` still 3 queries per row; `createNearDups.ts` unchanged
@@ -1078,12 +1078,12 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 60/C4 accept chip: BUILT — 432d536dc
   - 60/C6 up/down label hold: BUILT — 15ba69422
   - 60/C8 lore on public state: DROPPED — 65 §3 (64 F1/F3 cover it)
-- 61-cited-memory: PARTIAL — E1/E2a/E4 merged (c6695e0f5, 61-e4); E2b-E2d, E3 not built — cited memory
+- 61-cited-memory: PARTIAL — E1/E2a/E4 merged (c6695e0f5, 61-e4); E2b-E2d MERGED a97adc59a (trial off); E3 not built — cited memory
   - 61/E1 cited canon + 64 D2: BUILT — `memory.citedCanon` on (c6695e0f5)
   - 61/E2a knowledge retire needs scene words: BUILT — `memory.removalEvidence` on (c6695e0f5)
-  - 61/E2b ledger value flips need a quote: NOT BUILT — "Next" (61 §E2 split)
-  - 61/E2c relationship steps down/moods need resolving evidence: NOT BUILT — was waiting on v3.0-57b4-64d (merged 642edaebb)
-  - 61/E2d quest closed as failed needs evidence: NOT BUILT — with E2c
+  - 61/E2b ledger value flips need scene evidence: MERGED a97adc59a — `memory.removalHold` off; new value grounded in a scene message (quote bar dropped, E2a probe resolved 0/66 quotes, Claude 2026-12-05); W-G2 `removalHold` rating owed
+  - 61/E2c relationship steps down/moods need resolving evidence: MERGED a97adc59a — same switch, 2-word quote bar; W-G2 `removalHold` rating owed
+  - 61/E2d quest closed as failed needs evidence: MERGED a97adc59a — with E2c; W-G2 `removalHold` rating owed
   - 61/E2e established facts: DROPPED — already held by `memory/conflicts.ts`, "no row" (61 §E2 split)
   - 61/E3 consolidation cites inputs: NOT BUILT — 65 A1 "only if re-targeted"; no retarget written
   - 61/E4 quote folding: BUILT — `utils/foldedFind.ts` (855c1bbf0)
@@ -1113,7 +1113,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 66/stage 0 taxonomy, eval set, replay driver, store replay: BUILT — e74deaade, d7e617fcf
   - 66/arms K1 durableField, K4a focusedPasses, R-perm permanentFacts: BUILT-OFF — `memory.durableField/focusedPasses/permanentFacts:false` (no arm adopted, 66 §Stage 2 record)
   - 66/K3, K3a, memoryVerify-as-guard: DROPPED — "drop" (66 §Stage 2 record)
-  - 66/K2c/K2s summary secret gates: NOT BUILT — candidate only, adoption not decided
+  - 66/K2c/K2s summary secret gates: K2c MERGED eb8a60e95 — `memory.tellingCheck` off (privacy read + re-ask + drop on summary writes); K2s not adopted (Claude 2026-12-05); W-G2 `summaryPrivacy` rating owed — 66 §record
   - 66/S3-0 rescore, S3-2 `memory.rowAudience` (on), S3-3 claim guard (FAIL): PARTIAL — built on branch v3.0-66-s3, unmerged (9e1f69c90, 795ba7d83)
   - 66/S3-4 durability classifier: DROPPED — conditional on S3-3, which failed
   - 66/S3-5 K2 widened + extractive cited selection: NOT BUILT — not run
@@ -1209,10 +1209,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
 Ranked by apparent value, then size (judgment). Duplicates across versions merged (v2.5 03 T4 = v2.6 04 T4; v2.8 22 N15 = 49 fold; 74 A12 = 36 A12).
 
 ### High value
-- v3.0 38/H4 per-feature off-means-unseen goldens: size M, value high — privacy-adjacent proof that switching a feature off removes its data
 - v3.0 43/phase 5 memory wave 3 ("since you last spoke", perspective recap, player memories): size M, value high — memory is the owner's top concern
-- v3.0 61/E2b-E2d removal evidence for ledger/relationship/quest-failed: size M, value high — wrong removals end secrets or facts
-- v3.0 66/K2c/K2s summary secret gate adoption: size M, value high — summaries leak held secrets (14/20 control)
 - v3.0 66/deferred designs (scene-end promotion, entity profiles, Mem0 ops, privacy judge): size M-L, value high
 - v3.0 69/read contract cleanup (one durability signal, one facts format, claim line kind): size M, value high — unattributed claims and tier misfiling cost every memory arm
 
