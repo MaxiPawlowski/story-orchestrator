@@ -13,3 +13,6 @@ export const cadenceWindowFrom = (cursor: number | null, stableTo: number): numb
   const from = cursor !== null && cursor < stableTo ? cursor + 1 : stableTo - CADENCE_WINDOW_FALLBACK + 1;
   return Math.max(0, from, stableTo - CADENCE_WINDOW_MAX + 1);
 };
+
+export const windowsOverlap = (left: { from: number; to: number }, right: { from: number; to: number }) =>
+  left.from <= right.to && right.from <= left.to;

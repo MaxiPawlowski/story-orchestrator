@@ -1,12 +1,12 @@
 import {
-  chainThresholdFor, gateKeys, GENERATED_CHECKPOINT_PREFIX, isLivingId, PARTY_LOCATION_KEY, PLAYER_TURNS_KEY, progressQualityForAnchor,
+  chainThresholdFor, gateKeys, GENERATED_CHECKPOINT_PREFIX, isLivingId, PLAYER_TURNS_KEY, progressQualityForAnchor,
   type GateNode, type NormalizedStory, type Story, type Transition,
 } from "@engine/index";
 import { parseStory } from "@engine/storyParser";
 import type { ExtraGateSource } from "@extraction/types";
 import type { ExpansionCacheEntry } from "./types";
 import { isEncounterPool } from "./paths";
-import { LIVING_BEAT_TURNS, LIVING_BRANCH_LATE_TURNS, LIVING_BRANCH_PREFIX, LIVING_STUB_SUFFIX } from "./living/types";
+import { LIVING_BEAT_TURNS } from "./living/types";
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
@@ -32,12 +32,12 @@ const stubExits = (transitions: Transition[], entry: ExpansionCacheEntry): Trans
 
 const turnsGate = (turns: number): GateNode => ({ q: PLAYER_TURNS_KEY, op: ">=", v: turns });
 
-export const handOverGate = (raw: Story, entry: Pick<ExpansionCacheEntry, "stubId" | "targetAnchorId">): GateNode => {
-  const branch = entry.stubId.startsWith(LIVING_BRANCH_PREFIX) && entry.stubId.endsWith(LIVING_STUB_SUFFIX);
-  const place = raw.checkpoints.find((checkpoint) => checkpoint.id === entry.targetAnchorId)?.state_snapshot?.[PARTY_LOCATION_KEY];
-  const places = raw.qualities.find((quality) => quality.key === PARTY_LOCATION_KEY)?.values ?? [];
-  if (!branch || typeof place !== "string" || !places.includes(place)) return turnsGate(LIVING_BEAT_TURNS);
-  return { any: [allGate(turnsGate(LIVING_BEAT_TURNS), { q: PARTY_LOCATION_KEY, op: "==", v: place }), turnsGate(LIVING_BRANCH_LATE_TURNS)] };
+type HandOver = (raw: Story, entry: ExpansionCacheEntry) => GateNode;
+
+let handOver: HandOver | null = null;
+
+export const installHandOver = (next: HandOver): void => {
+  handOver = next;
 };
 
 export function mergeExpansions(rawStory: unknown, entries: Record<string, ExpansionCacheEntry>): NormalizedStory {
@@ -102,7 +102,7 @@ export function mergeExpansions(rawStory: unknown, entries: Record<string, Expan
         transitions.push(transition);
       });
       exits.forEach((exit, exitIndex) => transitions.push({ ...exit, from, priority: declared + exits.length - exitIndex }));
-      if (paced) transitions.push({ from, to: entry.targetAnchorId, priority: 0, gate: handOverGate(raw, entry) });
+      if (paced) transitions.push({ from, to: entry.targetAnchorId, priority: 0, gate: handOver ? handOver(raw, entry) : turnsGate(LIVING_BEAT_TURNS) });
     });
   });
   const parsed = parseStory({ ...raw, checkpoints, transitions });

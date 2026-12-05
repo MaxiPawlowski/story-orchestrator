@@ -109,7 +109,7 @@ const boundaryEvents = (log: BoundaryLogEntry[]): JournalEvent[] => log.flatMap(
   ].join("; ");
   events.push({ ...base, kind: "boundary", summary, detail: { source: entry.source, applied, discarded } });
   if (entry.fired) {
-    events.push({ ...base, kind: "transition", summary: `${entry.before.activeCheckpointId} → ${entry.after.activeCheckpointId}`, detail: { gate: entry.fired.gate, source: entry.source } });
+    events.push({ ...base, kind: "transition", summary: `${entry.fired.from} → ${entry.fired.to}`, detail: { gate: entry.fired.gate, source: entry.source } });
   }
   if (entry.audit) events.push({ ...base, kind: "transition-audit", summary: transitionAuditSummary(entry.audit), detail: { ...entry.audit } });
   const after = entry.after?.blackboard?.values ?? {};

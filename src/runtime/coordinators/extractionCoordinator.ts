@@ -42,6 +42,7 @@ import { log } from "@utils/log";
 import { withoutStaleReasoning } from "../reasoningRevision";
 import { arcReadOf } from "../arcRead";
 import { BACKLOG_READ, PLACE_HELD, sceneBreakRefusal, steadyPlace, summaryRange } from "../scenePlace";
+import { trialsKit } from "../trialsPort";
 
 export const TYPED_READ_WINDOW = 3;
 
@@ -293,12 +294,13 @@ export class ExtractionCoordinator {
     if (refused) audit.rejected = [...audit.rejected, { line: `SCENE_BREAK at=${audit.sceneBreak?.at}`, reason: refused }];
     if (refused) delete audit.sceneBreak;
     const steady = this.steady(audit.acceptedDeltas, audit.window, audit.sceneBreak?.at ?? null, audit.unlistedPlace);
+    audit.sceneBreak ??= trialsKit()?.placeBreakOf(this.deps.memory, steady, newest);
     audit.acceptedDeltas = steady.deltas;
     if (steady.held.length) audit.rejected = [...audit.rejected, ...steady.held.map((entry) => ({ line: entry.line ?? `location=${String(entry.delta.v)}`, reason: PLACE_HELD }))];
   }
 
   private steady(deltas: ParsedDelta[], window: { to: number }, breakAt: number | null = null, unlisted: string | null = null) {
-    if (!unlisted && !deltas.some((entry) => entry.delta.q === PARTY_LOCATION_KEY)) return { deltas, held: [] };
+    if (!unlisted && !deltas.some((entry) => entry.delta.q === PARTY_LOCATION_KEY)) return { deltas, held: [], changed: null };
     const steady = steadyPlace({ track: this.state.places, values: this.deps.getState()?.blackboard.values ?? {}, deltas, unlisted, at: window.to, breakAt });
     this.state.places = steady.track;
     return steady;

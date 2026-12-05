@@ -48,6 +48,22 @@ export const FEATURES: Record<string, AblationFeature> = {
     id: 'world', label: 'member world line', off: { 'memory.memberWorldLine': false }, perReply: true,
     note: 'default off: the lane must set memory.memberWorldLine true before plan/run; the on arm gives each non-narrator member a depth-0 line leaving arrivals and outcomes to the narrator; needs an omniscient narrator enabled in the group',
   },
+  placeBreaks: {
+    id: 'placeBreaks', label: "confirmed move ends the scene", off: { 'memory.placeSceneBreak': false }, perReply: false,
+    note: "default off: the lane must set memory.placeSceneBreak true before plan/run; the on arm closes and summarizes a scene when two reads agree on a move, so its value lands at later boundaries: use --lead to give it turns after a move",
+  },
+  meanwhileAway: {
+    id: 'meanwhileAway', label: "off-stage lines only while away", off: { 'memory.meanwhileAway': false }, perReply: true,
+    note: "default off: the lane must set memory.meanwhileAway true before plan/run; the on arm drops a present member's own 'Meanwhile, off stage, you' lines from its private block; needs a story whose members have agendas with landed steps",
+  },
+  placeExpiry: {
+    id: 'placeExpiry', label: "scene details dropped after a move", off: { 'memory.placeExpiry': false }, perReply: true,
+    note: "on by default: the off arm keeps session scene details made before the last confirmed move in the prompt; pick chat points after a move",
+  },
+  toldRetires: {
+    id: 'toldRetires', label: "told secrets retired", off: { 'memory.toldRetires': false }, perReply: false,
+    note: "default off: the lane must set memory.toldRetires true before plan/run; the on arm retires a hiding/unaware row once a read says its target knows the content, so its value lands at later boundaries: pick chat points after a secret is told aloud",
+  },
 };
 
 export const DECISION_RULE = Object.freeze({

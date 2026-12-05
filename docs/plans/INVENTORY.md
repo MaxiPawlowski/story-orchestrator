@@ -1603,10 +1603,10 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 
 ## v3.0 plans 76-81 (offline playtest review, plan 75, 2026-12-05)
 
-Built rows are on unmerged branches, full gates owed (Vast down); see each plan for commits.
-- 76 memory freshness: 76.1-76.3 BUILT (branches), 76.4 display BUILT / root cause NOT BUILT, 76.5-76.8 NOT BUILT — 76
+Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (owner 2026-12-05, Vast down). Batch 1 merged at 2f487f043, batch 2 at 6f89edde6. Live real-model checks owed for all.
+- 76 memory freshness: 76.1-76.3 MERGED; 76.4 MERGED (queue fix on, place breaks trial off + W-G2 arm); 76.5 MERGED trial off + arm; 76.6 MERGED (place expiry on; A6 watch); 76.7 MERGED trial off + arm; 76.8 design only (owner OK owed) — 76
 - 77 curator patches leak between playthroughs: NOT BUILT, owner decision (overlay recommended) — 77
-- 78 prose: 78.1 BUILT, 78.2 W-G2 arm PREPARED (GPU+SOL owed), 78.4-78.5 owner decision, 78.6 watch — 78
-- 79 player surfaces: 79.1 BUILT, 79.2 owner decision, 79.3/79.4/79.6 NOT BUILT — 79
-- 80 turn cost: 80.1 BUILT, 80.2 = 74 H rerun, 80.3/80.4 owner decision, 80.5 = 73 W-A — 80
-- 81 graph and pacing: 81.1 PARTLY BUILT, 81.2-81.4 BUILT, 81.5 NOT BUILT — 81
+- 78 prose: 78.1 MERGED; 78.2 W-G2 arm MERGED (GPU+SOL owed); 78.4 BUILT in the campaign (pin 10bbcf6, installed); 78.5 accepted as is (owner 2026-12-05); 78.6 watch — 78
+- 79 player surfaces: 79.1 MERGED; 79.3/79.4/79.6 BUILT on branches (batch 3); 79.7 in build; 79.8 NOT BUILT; 79.2 owner decision — 79
+- 80 turn cost: 80.1 MERGED (live check owed); 80.2 = 74 H rerun; 80.3/80.4 owner decision; 80.5 = 73 W-A — 80
+- 81 graph and pacing: 81.1-81.4 MERGED (81.1 via 81-handover); 81.5a MERGED (critic prompt, W-G2 living arm owed); 81.5c MERGED; 81.6 MERGED; 81.7 NOT BUILT (arm needed); 81.8 BLOCKED (no transition time effect in the engine; owner option) — 81

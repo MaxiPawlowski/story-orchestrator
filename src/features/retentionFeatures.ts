@@ -39,5 +39,41 @@ export const RETENTION_FEATURES: readonly Feature[] = [
     where: settingsAt("#so-recap-outside-window", "Authoring › Prompt trials"),
     settings: ["memory.recapOutsideWindow"], doc: "player/memory.md", status: "shipped", needs: ["story"],
   },
+  {
+    id: "place-scene-break", name: "A confirmed move ends the scene", area: "memory", audience: "author",
+    oneLine: "A move to a new place that two reads agree on closes the scene and summarizes it.",
+    what: "A trial, off until it is rated. Scene summaries come from scene breaks the story read reports, and the read often misses a move made over a "
+      + "few small reads. With this on, when a second read confirms a new place and no read reported a break, the scene ends at the message where the "
+      + "move was first seen, so the old scene gets its summary and the next prompts stop carrying details of the place the party left.",
+    where: settingsAt("#so-place-scene-break", "Authoring › Prompt trials"),
+    settings: ["memory.placeSceneBreak"], doc: "player/memory.md", status: "off-by-default", needs: ["story"],
+  },
+  {
+    id: "meanwhile-away", name: "Off-stage lines only while away", area: "memory", audience: "author",
+    oneLine: "A character who is with the party is not told what they did off stage.",
+    what: "A trial, off until it is rated. A character's private block lists what they did off stage toward their plan, which contradicts the scene "
+      + "when that character has been with the party all along. With this on, those lines reach a character only while the story's schedule puts them "
+      + "somewhere other than the party. Public steps everyone knows are unchanged. No model call.",
+    where: settingsAt("#so-meanwhile-away", "Authoring › Prompt trials"),
+    settings: ["memory.meanwhileAway"], doc: "player/memory.md", status: "off-by-default", needs: ["story"],
+  },
+  {
+    id: "place-expiry", name: "Drop scene details after a move", area: "memory", audience: "author",
+    oneLine: "Details of a place the party left stop reaching the prompt.",
+    what: "A session detail of type scene describes where things stand right now. Such a detail made before the party's last confirmed move to a new "
+      + "place is held back from the prompt, whatever expiration the read gave it, so the characters are not told the party is still somewhere it "
+      + "left. The row stays in memory; a rollback past the move brings it back. Pinned rows and rows you decided always stay. No model call.",
+    where: settingsAt("#so-place-expiry", "Authoring › Prompt trials"),
+    settings: ["memory.placeExpiry"], doc: "player/memory.md", status: "shipped", needs: ["story"],
+  },
+  {
+    id: "told-retires", name: "A secret told is no longer kept", area: "memory", audience: "author",
+    oneLine: "A secret a read shows was told to its target stops being kept from that target.",
+    what: "A trial, off until it is rated. A row saying one character conceals something from another, or that a character is unaware of something, "
+      + "keeps that text away from them until a knowledge pass retires it with words quoted from the chat. With this on, a story read line saying the "
+      + "target now knows the same thing retires the row at once; a rollback past that message brings it back. Pinned rows stay. No model call.",
+    where: settingsAt("#so-told-retires", "Authoring › Prompt trials"),
+    settings: ["memory.toldRetires"], doc: "player/memory.md", status: "off-by-default", needs: ["story"],
+  },
   ...READ_CONTRACT_FEATURES,
 ];

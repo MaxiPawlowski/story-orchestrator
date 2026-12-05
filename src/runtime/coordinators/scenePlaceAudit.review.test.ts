@@ -3,6 +3,9 @@ import { textModel } from "../../../test/support/modelCall";
 import { testOwnership } from "../../../test/findings/testOwnership";
 import { ExtractionCoordinator } from "./extractionCoordinator";
 import { PLACE_HELD, type PlaceTrack } from "../scenePlace";
+import { loadTrialsKit } from "../trialsPort";
+
+beforeAll(() => loadTrialsKit());
 import type { ParsedDelta, SharedReadAudit } from "@extraction/index";
 
 const stapi = {
@@ -16,12 +19,12 @@ const stapi = {
 
 const go = (v: string): ParsedDelta => ({ delta: { q: "location", v, source: "extractor" }, evidence: `to ${v}` });
 
-function harness(lastMessageId: number, summaryEnd: number) {
+function harness(lastMessageId: number, summaryEnd: number, placeBreaks = false) {
   const extraction = { audits: [] as unknown[], reconciliationEvents: [] as unknown[], judgedReads: [] as unknown[], places: { rows: [{ at: 1, value: "harbor", by: "first" }] } as PlaceTrack };
   const enqueued: unknown[][] = [];
   const breaks: SharedReadAudit[] = [];
   const memory = {
-    enabled: true, capable: false,
+    enabled: true, capable: false, placeBreaks,
     applyEntries: async () => {}, recordVerifyDrops: () => {}, applyArcSignals: () => null, applyEpistemic: () => {}, applyLedger: () => {},
     sceneStart: (to: number) => Math.min(summaryEnd + 1, to), updateInjection: () => {},
   };
@@ -78,5 +81,23 @@ describe("v3.0 74 C-scene: the extraction write path", () => {
     await h.coordinator.applyAudit(audit("cadence", { from: 10, to: 18 }, [go("market")]), []);
     await h.coordinator.applyAudit(audit("cadence", { from: 12, to: 20 }, [go("market")]), []);
     expect(h.enqueued).toEqual([[], [go("market")]]);
+  });
+});
+
+describe("v3.0 76.4: a confirmed move ends the scene when the trial is on", () => {
+  test("the agreeing read carries a location break at the first sighting", async () => {
+    const h = harness(20, 5, true);
+    await h.coordinator.applyAudit(audit("cadence", { from: 10, to: 18 }, [go("market")]), []);
+    const agreeing = audit("cadence", { from: 12, to: 20 }, [go("market")]);
+    await h.coordinator.applyAudit(agreeing, []);
+    expect(h.breaks).toHaveLength(1);
+    expect(agreeing.sceneBreak).toEqual({ at: 18, reason: "location" });
+  });
+
+  test("off by default: the same reads end no scene", async () => {
+    const h = harness(20, 5);
+    await h.coordinator.applyAudit(audit("cadence", { from: 10, to: 18 }, [go("market")]), []);
+    await h.coordinator.applyAudit(audit("cadence", { from: 12, to: 20 }, [go("market")]), []);
+    expect(h.breaks).toEqual([]);
   });
 });

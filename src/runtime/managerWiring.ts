@@ -115,6 +115,7 @@ function wireMentions(port: ManagerPort, memory: MemoryCoordinator) {
     refresh: () => memory.updateInjection(), persist: () => { void port.lifecycle.persist(); },
   });
   memory.injector.setMentions(() => mentions.held());
+  memory.injector.setPlaces(() => port.extras().extraction.places);
   return mentions;
 }
 

@@ -59,11 +59,13 @@ const planLines = (story: NormalizedStory, plan: AgendaPlan): string[] => {
 export const openAgendaLines = (story: NormalizedStory, member: LifeMember, values: Values, on = true): string[] =>
   openPlans(member, values, on).flatMap((plan) => planLines(story, plan));
 
-export const privateLifeLines = (story: NormalizedStory, values: Values, memberId: string, accepted: readonly string[] = [], boundary = 0, on = true): string => {
+export const privateLifeLines = (story: NormalizedStory, values: Values, memberId: string, accepted: readonly string[] = [], boundary = 0, on = true,
+  awayOnly = false): string => {
   const members = story.life?.members ?? [];
   const self = members.find((member) => member.id === memberId);
   const mood = self ? effectiveMood(self, values) : null;
-  const own = self ? meanwhileLines(self, values, false).map((text) => `- Meanwhile, off stage, you: ${text}`) : [];
+  const offStage = !awayOnly || (self ? isAway(self, values) : true);
+  const own = offStage ? [...(self ? meanwhileLines(self, values, false) : []), ...accepted] : [];
   const shared = members.filter((member) => member.id !== memberId).flatMap((member) => meanwhileLines(member, values, true))
     .map((text) => `- Meanwhile, as everyone knows: ${text}`);
   const lines = [
@@ -72,7 +74,7 @@ export const privateLifeLines = (story: NormalizedStory, values: Values, memberI
     ...commitmentLines(story, values, memberId, boundary, on),
     ...(mood ? [`- Your mood right now: ${mood}.`] : []),
     ...(self ? openAgendaLines(story, self, values, on) : []),
-    ...own, ...accepted.map((text) => `- Meanwhile, off stage, you: ${text}`), ...shared,
+    ...own.map((text) => `- Meanwhile, off stage, you: ${text}`), ...shared,
   ];
   return lines.length ? [LIFE_BLOCK_HEADER, ...lines].join("\n") : "";
 };

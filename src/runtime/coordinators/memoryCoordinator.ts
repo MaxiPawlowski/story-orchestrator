@@ -34,6 +34,7 @@ import { lastPlayerName, lastPlayerRow } from "../playerTurn";
 import { enabledCharacterNames, rosterMemberName } from "../roster";
 import { VERIFY_DROP_LIMIT, type MemoryBackfillState, type MemoryRuntimeState, type VerifyDrop } from "../types";
 import { required } from "@utils/guards";
+import { trialsKit } from "../trialsPort";
 
 export interface MemoryCoordinatorDeps {
   getStory: () => NormalizedStory | null;
@@ -120,9 +121,7 @@ export class MemoryCoordinator {
     });
   }
 
-  private get state(): MemoryRuntimeState {
-    return this.deps.getMemory();
-  }
+  private get state(): MemoryRuntimeState { return this.deps.getMemory(); }
 
   private patch(next: Partial<MemoryRuntimeState>, touch = true) {
     this.deps.setMemory({ ...this.state, ...next, ...(touch ? { updatedAt: new Date().toISOString() } : {}) });
@@ -150,14 +149,12 @@ export class MemoryCoordinator {
   }
 
   get enabled(): boolean { return this.state.settings.enabled; }
-
   get harvestsReasoning(): boolean { return this.capable && this.state.settings.harvestReasoning === true; }
 
   get quotesRetires(): boolean { return this.state.settings.removalEvidence !== false; }
+  get placeBreaks(): boolean { return this.state.settings.placeSceneBreak === true; }
 
-  get capable(): boolean {
-    return this.state.settings.enabled && this.state.settings.epistemicLedgerCapable;
-  }
+  get capable(): boolean { return this.state.settings.enabled && this.state.settings.epistemicLedgerCapable; }
 
   ledgerBindings(): LedgerBinding[] {
     return ledgerBindings(this.deps.getStory());
@@ -349,7 +346,8 @@ export class MemoryCoordinator {
     const kept = inner && window
       ? inner.admitIntents(common, inner.intentEvidence(this.deps.hosts.chat.chatWindow(window.from, window.to).messages, story?.requirements?.personas ?? []))
       : common.filter((signal) => signal.tag !== "intends");
-    const applied = applyEpistemicSignals(this.state.epistemic, kept, { boundary: this.boundaryStamp(), messageId }, retireIds);
+    const toldAloud = this.state.settings.toldRetires ? trialsKit()?.toldBy(signals) : undefined;
+    const applied = applyEpistemicSignals(this.state.epistemic, kept, { boundary: this.boundaryStamp(), messageId, toldAloud }, retireIds);
     const held = this.injector.heldSecretsKey();
     // Refresh here too, or a pass that lapses after this write injects the member an empty block.
     const entries = inner ? inner.capIntents(applied.entries) : applied.entries;

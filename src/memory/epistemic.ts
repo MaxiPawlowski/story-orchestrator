@@ -37,6 +37,7 @@ export interface EpistemicSignalContext {
   pass?: string;
   /** Where the claim came from. Everything the extraction pipeline writes is extractor-sourced. */
   source?: ProvenanceSource;
+  toldAloud?: (entry: EpistemicEntry) => boolean;
 }
 
 export interface ApplyEpistemicSignalsResult {
@@ -80,6 +81,7 @@ export function applyEpistemicSignals(
   const marker = `retired@${ctx.boundary}`;
   const retired: EpistemicEntry[] = [];
   const kept: EpistemicEntry[] = [];
+  entries.forEach((entry) => { if (ctx.toldAloud && !entry.supersededBy && ctx.toldAloud(entry)) retireSet.add(entry.id); });
   const next = entries.map((entry) => {
     if (retireSet.has(entry.id) && !entry.supersededBy && unretirable(entry, signals)) kept.push(entry);
     else if (retireSet.has(entry.id) && !entry.supersededBy) {

@@ -284,6 +284,10 @@ export const defaultMemorySettings = (): MemoryRuntimeSettings => ({
   historyNotes: true,
   outwardNarration: true,
   memberWorldLine: false,
+  placeSceneBreak: false,
+  meanwhileAway: false,
+  placeExpiry: true,
+  toldRetires: false,
   compactionTokens: true,
   summaryGuard: true,
   citedCanon: true,
@@ -347,20 +351,11 @@ const sanitizeInnerVoice = (memory: MemoryRuntimeSettings, defaults: MemoryRunti
   if (typeof memory.patterns !== "boolean") memory.patterns = defaults.patterns;
   if (typeof memory.deferrals !== "boolean") memory.deferrals = defaults.deferrals;
   if (typeof memory.deferredOutOfPrompt !== "boolean") memory.deferredOutOfPrompt = defaults.deferredOutOfPrompt;
-  memory.historyNotes = memory.historyNotes !== false;
-  memory.outwardNarration = memory.outwardNarration !== false;
-  memory.memberWorldLine = memory.memberWorldLine === true;
-  for (const key of ["compactionTokens", "summaryGuard", "citedCanon", "removalEvidence", "shorterRetry", "supersedeVerdicts", "placeFold"] as const) memory[key] = memory[key] !== false;
-  memory.recapOutsideWindow = memory.recapOutsideWindow !== false;
-  memory.mentionLedger = memory.mentionLedger !== false;
-  memory.strengthRetention = memory.strengthRetention !== false;
-  memory.retrievalQuery = memory.retrievalQuery !== false;
-  for (const key of ["neighbourRead", "readKeys", "relationRows", "socialActs", "copierFilter", "rowAudience"] as const) memory[key] = memory[key] !== false;
-  memory.durableField = memory.durableField === true;
-  memory.focusedPasses = memory.focusedPasses === true;
-  memory.permanentFacts = memory.permanentFacts === true;
-  memory.cleanContract = memory.cleanContract === true;
-  memory.constraintRecall = memory.constraintRecall === true;
+  for (const key of ["historyNotes", "outwardNarration", "placeExpiry", "compactionTokens", "summaryGuard", "citedCanon", "removalEvidence",
+    "shorterRetry", "supersedeVerdicts", "placeFold", "recapOutsideWindow", "mentionLedger", "strengthRetention", "retrievalQuery", "neighbourRead",
+    "readKeys", "relationRows", "socialActs", "copierFilter", "rowAudience"] as const) memory[key] = memory[key] !== false;
+  for (const key of ["memberWorldLine", "placeSceneBreak", "meanwhileAway", "toldRetires", "durableField", "focusedPasses", "permanentFacts",
+    "cleanContract", "constraintRecall"] as const) memory[key] = memory[key] === true;
   return memory;
 };
 

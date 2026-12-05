@@ -23,6 +23,8 @@ import type { InjectorHosts } from "./hostPorts";
 import { hasNarratedSheet } from "./narratorSheetPort";
 import type { SecretGridInputs } from "./whoKnows";
 import { RestingMemo } from "./restingMemo";
+import { trialsKit } from "./trialsPort";
+import type { PlaceTrack } from "./scenePlace";
 
 const storyKey = (story: NormalizedStory): string => story.id ?? story.title;
 
@@ -80,6 +82,7 @@ export class MemoryInjector {
   private injectedIds = new Map<string, string[]>();
   private restIds: string[] = [];
   private mentions: () => MentionsState | null = () => null;
+  private places: () => PlaceTrack | undefined = () => undefined;
   private drafted = new Map<string, { at: number; items: OfferedItem[] }>();
   private readonly resting = new RestingMemo();
 
@@ -146,7 +149,8 @@ export class MemoryInjector {
   private options() {
     const settings = this.state.settings;
     const inWindow = settings.recapOutsideWindow === false ? undefined : recapInWindow(this.state.entries, this.state.derived, promptWindow.from());
-    return { tokenBudgets: settings.tierTokenBudgets, scoreContext: this.scoreContext(), ...(inWindow?.size ? { inWindow } : {}) };
+    const leftPlace = settings.placeExpiry === false ? undefined : trialsKit()?.placeExpired(this.state.entries, this.places());
+    return { tokenBudgets: settings.tierTokenBudgets, scoreContext: this.scoreContext(), ...(inWindow?.size ? { inWindow } : {}), ...(leftPlace?.size ? { leftPlace } : {}) };
   }
 
   /** The read-models the snapshot takes from the injector, fates from the same update that wrote the blocks. */
@@ -198,6 +202,10 @@ export class MemoryInjector {
     this.mentions = source;
   }
 
+  setPlaces(source: () => PlaceTrack | undefined): void {
+    this.places = source;
+  }
+
   addDisclosureSource(source: () => ReadonlyArray<{ entryId: string; member: string }>): void {
     this.disclosureSources = [...this.disclosureSources, source];
   }
@@ -216,7 +224,8 @@ export class MemoryInjector {
     const layer = story.life || story.factions?.length ? gameLayer() : null;
     if (!layer) return "";
     const state = this.deps.getState();
-    const lines = layer.life.privateLifeLines(story, state?.blackboard.values ?? {}, id, this.deps.meanwhile?.(id) ?? [], state?.boundary ?? 0, agendasOn());
+    const lines = layer.life.privateLifeLines(story, state?.blackboard.values ?? {}, id, this.deps.meanwhile?.(id) ?? [], state?.boundary ?? 0, agendasOn(),
+      this.deps.memory().settings.meanwhileAway === true);
     return withoutSecretLines(lines, this.secrets(story), namesForRosterId(story, id));
   }
 

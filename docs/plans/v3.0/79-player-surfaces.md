@@ -46,6 +46,9 @@ Decisions (Claude, 2026-12-05):
   Model prompts untouched (brief).
 - 79.3 VN mode measures the sheet from the top bar: the sheet may cover the sprite area; the half snap still keeps the last-reply cap.
 - 79.4 kept the lazy components as the fallback when a preload fails.
+- 79.4 at integration (Claude, 2026-12-05, batch 3): `InlineMount` is itself the lazy chunk (`index.tsx` `lazyRetry`, rendered when
+  the inline root mounts, before `ready`) and imports both layers statically; `utils/preloaded.ts` removed. Same effect (no suspend at
+  `ready`), main bundle 1,300,708 -> 1,299,763 B with 79.3 and 79.6 merged, budget unchanged. Not re-profiled live (no ST on this run).
 
 Local checks: `npx jest` on panelGeometry, hereNow, preloaded, playerVoice, `--findRelatedTests` narrative + snapshotBuilder (241 suites,
 2,925 tests) and the architecture / styleTokens / kitAdoption / lazyHarness / codeHealth / oneBuild / ownership guards: green.

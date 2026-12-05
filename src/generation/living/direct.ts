@@ -141,12 +141,15 @@ export async function runBranch(run: BranchRun, model: ModelCall, ask: ModelAsk)
   return { status: "refused", issues: retry, refusal: refusalOf(stage, retry), attempts: DIRECTOR_ATTEMPTS, raw };
 }
 
+export const newOpenings = (draft: DirectorDraft): string[] =>
+  [draft.opensWhen, ...(draft.alsoOpensWhen ?? [])].flatMap((opening) => (opening.kind === "new" ? [opening.rubric] : []));
+
 async function judged(run: Pick<DirectorRun, "input" | "guard" | "judgeCritic">, draft: DirectorDraft, player: string): Promise<string[] | null> {
   if (!run.judgeCritic) return null;
   const request = buildDirectorCriticRequest({
     player, cast: run.input.cast.map((member) => member.name), frontier: `"${run.input.frontier.name}" — ${run.input.frontier.objective}`,
     facts: canonFacts(run.input.canon), threads: run.input.openThreads, name: draft.anchor.name, objective: draft.anchor.objective,
-    ...(run.input.recent?.length ? { recent: run.input.recent } : {}),
+    ...(run.input.recent?.length ? { recent: run.input.recent, opensWhen: newOpenings(draft) } : {}),
   });
   const answers = await run.judgeCritic(request).catch(() => null);
   const read = answers ? readDirectorCritic(answers) : null;
@@ -160,7 +163,7 @@ async function critique(run: Pick<DirectorRun, "input" | "guard" | "judgeCritic"
   const prompt = renderDirectorCriticPrompt({
     premise: run.input.premise, canon: run.input.canon, frontier: `"${run.input.frontier.name}" — ${run.input.frontier.objective}`,
     name: draft.anchor.name, objective: draft.anchor.objective,
-    player, cast: run.input.cast.map((member) => member.name), ...(run.input.recent?.length ? { recent: run.input.recent } : {}),
+    player, cast: run.input.cast.map((member) => member.name), ...(run.input.recent?.length ? { recent: run.input.recent, opensWhen: newOpenings(draft) } : {}),
   });
   for (let read = 1; read <= CRITIC_READS; read += 1) {
     const verdict = parseCriticVerdict(await askText(model, prompt, { ...ask, pass: "critic", maxTokens: 384 }));

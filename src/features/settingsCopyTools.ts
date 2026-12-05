@@ -273,6 +273,19 @@ export const SETTING_COPY_TOOLS = {
   "memory.memberWorldLine": copy("Members leave the world to the narrator (trial)",
     "When a story has a narrator in the group, each other member is told, last in its prompt, that the narrator tells who or what arrives, how an attempt "
       + "turns out and what anything becomes, so the member writes its own words, actions and what it notices. Off until it is rated."),
+  "memory.placeSceneBreak": copy("A confirmed move ends the scene (trial)",
+    "When two story reads agree the party moved to a new place and neither reported a scene break, the scene ends where the move was first seen "
+      + "and gets its summary. No extra model call beyond that summary. Off until it is rated."),
+  "memory.meanwhileAway": copy("Off-stage lines only while away (trial)",
+    "A character is told what they did off stage toward their plan only while their schedule puts them somewhere other than the party; a "
+      + "character who is with the party gets none of those lines. Other characters' public steps are unchanged. No model call. Off until it is "
+      + "rated."),
+  "memory.placeExpiry": copy("Drop scene details after a move",
+    "A session detail about the scene (where things stand, the room, the light) made before the party last moved is left out of the prompt; the "
+      + "row stays in memory and comes back if that move is undone. Pinned rows and rows you decided always stay. No model call. On by default."),
+  "memory.toldRetires": copy("A secret told is no longer kept (trial)",
+    "When a story read says a character now knows what another was concealing from them, or what they were marked unaware of, that concealing or "
+      + "unaware row is retired, so the secret stops being kept from them. Pinned rows stay. No model call. Off until it is rated."),
   "memory.recapOutsideWindow": copy("Recap only what left the prompt (trial)",
     "Leaves out a session detail, recent-events or scene summary while every message it sums up is still in the prompt word for word. No model call. Not rated yet."),
   "memory.mentionLedger": copy("Hold back what a character just said (trial)",

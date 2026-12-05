@@ -488,6 +488,10 @@ real-model carrier, or why none is needed.
 | outward-narration | D + RP (off until rated) | outwardNarration.test (clause pinned, inner voice untouched) | so-prompt-arms outward, Sol blind 25 pairs (owed, GPU) |
 | swipe-contrast | D + RP (off until rated) | swipeContrast.test (loud swipe only, six clears, newest only, clip) | so-prompt-arms swipe, Sol blind 25 pairs (owed, GPU) |
 | member-world-line | D + RP (off until rated) | innerVoiceInjection.review.test T1-3 (line only for a drafted non-narrator member with an enabled omniscient narrator, cleared at rest and on withhold) | W-G2 `world` arm, Sol + Opus, N >= 48 (owed, GPU; v3.0 74 §K) |
+| place-scene-break | D + RP (off until rated) | placeSceneBreak.test, scenePlaceAudit.review.test (two agreeing reads end the scene where the move was first seen, trial off = no break) | W-G2 `placeBreaks` arm, Sol + Opus, N >= 48 (owed, GPU; v3.0 76) |
+| meanwhile-away | D + RP (off until rated) | meanwhileAway.test (own off-stage lines only while scheduled away, public steps unchanged) | W-G2 `meanwhileAway` arm, Sol + Opus, N >= 48 (owed, GPU; v3.0 76) |
+| place-expiry | D + RP | leftPlace.test (scene details before the last confirmed move held back, pinned and decided kept, rollback restores) | W-G2 `placeExpiry` arm, Sol + Opus, N >= 48 (owed, GPU; v3.0 76) |
+| told-retires | D + RP (off until rated) | toldRetires.test (knows line for the target retires hiding/unaware rows, pinned kept, rollback restores) | W-G2 `toldRetires` arm, Sol + Opus, N >= 48 (owed, GPU; v3.0 76) |
 | chunk-trim | D + RP (off until rated) | historyChunks.test, historyChunkTrim.test (grid prefix-stable, rollback = replay, read ceiling, per member, stored chat untouched) | W-G2 `chunk` arm, Sol + Opus, N >= 48 (owed, GPU; v3.0 74 §H) |
 | mention-ledger | D + RP | used.test, usedDetector.measure (hold invariant 100%), mentionLedger.review, rollbackMentions | MW1-B2 (GPU, owed) |
 | strength-retention | D + RP | strength.test, rollbackReplay.property (use + cap ops), memory probes b-before/b-after | MW1-B3 (GPU, owed) |

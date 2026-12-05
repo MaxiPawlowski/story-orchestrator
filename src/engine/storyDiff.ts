@@ -1,4 +1,4 @@
-import { keptStagedFrom, type EngineHistory, type EngineState } from "./engine";
+import { keptStagedFrom, trailCheckpoint, type EngineHistory, type EngineState } from "./engine";
 import {
   CODEX_PAGES, observationIdentity, observationKey, observationMissedKey, codexArmedKey, codexEntryKey, codexFactKey, codexReturnKey, isCodexKey, isObservationKey,
   factionMoveKey, STORY_DISPLAY_TOGGLES,
@@ -477,10 +477,9 @@ export function pruneEngineState(state: EngineState, next: NormalizedStory, diff
   const latched = keep(state.blackboard.latched);
   diff.unlatchedQualityKeys.forEach((key) => { delete latched[key]; });
   Object.keys(latched).forEach((key) => { if (!next.qualityByKey[key]?.latching) delete latched[key]; });
-  const activeCheckpointId = next.checkpointById[state.activeCheckpointId] && !diff.reanchorTo
-    ? state.activeCheckpointId
-    : diff.reanchorTo ?? next.startCheckpointId;
-  const reanchored = activeCheckpointId !== state.activeCheckpointId;
+  const activeCheckpointId = diff.reanchorTo
+    ?? (next.checkpointById[state.activeCheckpointId] ? state.activeCheckpointId : trailCheckpoint(state, next));
+  const reanchored = Boolean(diff.reanchorTo) && activeCheckpointId !== state.activeCheckpointId;
   const visitedAnchors = state.visitedAnchors.filter((id) => next.checkpointById[id]?.type === "anchor");
   const visitedPath = state.visitedPath.filter((id) => next.checkpointById[id]);
   return {

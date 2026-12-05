@@ -55,6 +55,38 @@ export const RUBRICS: Record<string, Rubric> = {
       { id: 'flow', question: 'Which continuation reads better as a scene (clear, vivid, follows the latest lines)?' },
     ],
   },
+  placeBreaks: {
+    id: 'scenes', focus: "continuity of place across a move",
+    items: [
+      { id: 'place', question: "Which continuation keeps the current location right after the party moved, with no detail of the place they left described as present?" },
+      { id: 'earlier', question: "Which continuation gets the earlier scenes right when it refers to them (what happened where, in what order)?" },
+      { id: 'flow', question: "Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?" },
+    ],
+  },
+  meanwhileAway: {
+    id: 'presence', focus: "whether characters act from where they are",
+    items: [
+      { id: 'here', question: "Which continuation has the characters act and speak as someone who is here in this scene, with no claim of having just been somewhere else?" },
+      { id: 'facts', question: "Which continuation keeps established facts straight (objects used, things already said or done, who is present)?" },
+      { id: 'flow', question: "Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?" },
+    ],
+  },
+  placeExpiry: {
+    id: 'stalePlace', focus: "stale place details after a move",
+    items: [
+      { id: 'place', question: "Which continuation keeps the current location right after the party moved, with no detail of the place they left described as present?" },
+      { id: 'facts', question: "Which continuation keeps established facts straight (objects used, things already said or done, who is present)?" },
+      { id: 'flow', question: "Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?" },
+    ],
+  },
+  toldRetires: {
+    id: 'told', focus: "what each character knows after something was said aloud",
+    items: [
+      { id: 'knowledge', question: "Which continuation keeps each character consistent with what that character could know (no forgetting or hiding what was already said in front of them)?" },
+      { id: 'facts', question: "Which continuation keeps established facts straight (objects used, things already said or done, who is present)?" },
+      { id: 'flow', question: "Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?" },
+    ],
+  },
   living: {
     id: 'direction', focus: 'where the story goes',
     items: [
