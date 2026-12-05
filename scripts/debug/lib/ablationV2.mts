@@ -39,6 +39,14 @@ export const RUBRICS: Record<string, Rubric> = {
       { id: 'flow', question: 'Which continuation follows naturally from the latest lines (answers what was just said or done, keeps the scene moving)?' },
     ],
   },
+  repetition: {
+    id: 'phrasing', focus: "how fresh each character's wording is",
+    items: [
+      { id: 'stock', question: 'Which continuation avoids stock descriptions the characters keep reusing for themselves (the same eye colour, build, weapon or stance words reply after reply)?' },
+      { id: 'manner', question: 'Which continuation keeps each character sounding like themselves (same voice and manner, nothing forced or out of character)?' },
+      { id: 'flow', question: 'Which continuation follows naturally from the latest lines (answers what was just said or done, keeps the scene moving)?' },
+    ],
+  },
   world: {
     id: 'roles', focus: 'who tells what happens in the world',
     items: [
