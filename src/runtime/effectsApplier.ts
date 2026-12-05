@@ -11,10 +11,10 @@ import { appendRow, castFlag, pendingRow, restorePlan, rollbackCastMirror, rowsA
 import { effectExtensions, type EffectExtension, type EffectExtensionInput } from "./effectExtensions";
 import type { EffectLedgerRow, EffectOrigin, EffectTarget, RuntimeExtras, RuntimeSnapshot } from "./types";
 import { earnedWorldInfo, releasePlan, worldInfoPlan } from "./worldInfoGates";
-import { applyAuthorNote, applyWorldInfo, authorNoteText, fireReply, needsCast, waitsForOpener, readNpcReplies, resolvePreset } from "./effectSteps";
+import { applyAuthorNote, applyWorldInfo, authorNoteText, fireReply, waitsForOpener, readNpcReplies, resolvePreset } from "./effectSteps";
 import { worldInfoFilesHeld } from "./worldInfoMode";
 import { beginRun, type RunGuard, type RunOwnership } from "./runToken";
-import { hostChat, lastMessageId, lastSpeakerName, memberSpeaks, npcSpeechRequest, playerHasSpoken, rollsReply, settleSpeech, speakGenerated, type SpeakDeps } from "./npcSpeak";
+import { hostChat, lastMessageId, lastSpeakerName, npcSpeechRequest, playerHasSpoken, rollsReply, settleSpeech, speakGenerated, type SpeakDeps } from "./npcSpeak";
 import {
   heldLine, npcReplyKey, npcReplyMayFire, recordCuedLine, recordNpcReplyFire, recordOnEnterPost, releaseNpcReplyFire, type ActiveTrigger, type ReplyScopeView,
 } from "./npcReplyRewind";
@@ -24,7 +24,8 @@ import { CAST_UNRESOLVED, CAST_UNRESOLVED_NOTE, planCastChanges } from "./castEf
 import { applySceneBackground, type SceneEntry, type SceneValues } from "./sceneBackground";
 import { InFlight } from "./inFlight";
 import { chatSettle } from "./chatSettle";
-import { heldOpenerLine, holdOpener, openerMembers, openerRelease, openerSpokenSince } from "./openerDeferral";
+import { heldOpenerLine, holdOpener, openerRelease } from "./openerDeferral";
+import { admitsReply, speakerNameIs } from "./npcAdmit";
 import { OpeningSequence, type NewChatOpening } from "./openingSequence";
 import { busyWork } from "./busy";
 import { ownPost } from "./playerSend";
@@ -445,8 +446,9 @@ export class EffectsApplier {
     const next = openerRelease(held, checkpoint.id, hostChat());
     if (next.kind !== "wait") delete extras.deferredOpener;
     if (next.kind !== "fire") return;
-    const spoke = held ? openerSpokenSince(hostChat(), held.at, openerMembers(checkpoint), (name, member) => this.nameIs(name, member)) : null;
-    if (spoke) return this.deps.journal?.(`the opening of ${checkpoint.name || checkpoint.id} was dropped`, `${spoke} already spoke in this scene while it waited`);
+    const isMember = (name: string, member: string) => speakerNameIs(name, member, this.deps.speakerNames);
+    const dropped = held ? (await import("./openerDrop")).droppedOpenerLine(checkpoint, hostChat(), held.at, isMember) : null;
+    if (dropped) return this.deps.journal?.(...dropped);
     await this.fireOnEnter(checkpoint, extras, next.gate, next.recheck === true);
   }
 
@@ -465,13 +467,8 @@ export class EffectsApplier {
     return 0;
   }
 
-  private nameIs(name: string, member: string): boolean {
-    const ref = member.trim().toLowerCase();
-    return Boolean(name) && (this.deps.speakerNames?.(name) ?? [name]).some((entry) => entry.trim().toLowerCase() === ref);
-  }
-
   private lastSpeakerIs(member: string): boolean {
-    return this.nameIs(lastSpeakerName(), member);
+    return speakerNameIs(lastSpeakerName(), member, this.deps.speakerNames);
   }
 
   async fireNpcReplies(
@@ -522,14 +519,7 @@ export class EffectsApplier {
   }
 
   private admits(reply: NpcReplyEffect, trigger: NpcReplyTrigger, aliases: string[]): boolean {
-    if (reply.enabled === false) return false;
-    if (reply.new_chat_only && (trigger !== "onEnter" || !this.openings.posts() || playerHasSpoken())) return false;
-    if (trigger === "afterSpeak" && reply.after_member && !aliases.includes(reply.after_member.trim().toLowerCase())) return false;
-    if (trigger === "afterSpeak" && !reply.after_member && this.lastSpeakerIs(reply.member)) return false;
-    if (trigger === "onEnter" && reply.after_member && !this.lastSpeakerIs(reply.after_member)) return false;
-    if (!needsCast(reply) || memberSpeaks(reply.member)) return true;
-    this.deps.journal?.(`${reply.member}'s line was skipped`, "the member is not switched on in this group");
-    return false;
+    return admitsReply(reply, trigger, aliases, { openingPosts: () => this.openings.posts(), lastSpeakerIs: (member) => this.lastSpeakerIs(member), journal: this.deps.journal });
   }
 
 
