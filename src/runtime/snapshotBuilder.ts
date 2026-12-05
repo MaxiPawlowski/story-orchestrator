@@ -456,7 +456,7 @@ export function buildRuntimeSnapshot(sources: SnapshotSources): RuntimeSnapshot 
   const unreadable = mismatch?.kind === "unreadable" ? mismatch : null;
   return {
     ready: Boolean(loaded),
-    busy: busyWork.view(sources.chatId ?? null),
+    busy: busyWork.view(sources.chatId ?? null), replyPending: sources.generating === true,
     features: resolveFeatures(getGlobalSettings(), story, extras.overrides), featureOverrides: extras.overrides ?? {},
     storyDeclares: { commitments: Boolean(story?.life?.members.some((m) => (m.commitments?.length ?? 0) > 0)) },
     storyId: loaded?.record.id ?? null,

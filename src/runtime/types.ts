@@ -427,6 +427,7 @@ export interface LastFiredTransition {
 
 export interface RuntimeSnapshot {
   busy?: import("./busy").BusyJob[];
+  replyPending?: boolean;
   features?: import("./featureResolve").ResolvedFeatures;
   featureOverrides?: import("@engine/featurePolicy").StoryFeatures;
   storyDeclares?: { commitments: boolean };
