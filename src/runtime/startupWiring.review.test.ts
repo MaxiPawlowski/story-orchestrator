@@ -28,6 +28,7 @@ const mockHost = {
 
 jest.mock("@services/STAPI", () => ({
   listConnectionProfiles: () => [],
+  listGroupChats: () => [],
   readLoreBindings: () => ({ global: [], chat: null, persona: null, characters: [] }),
   settingsAreLoaded: () => true,
   saveSettingsSoon: () => ({ ok: true, queued: true }),

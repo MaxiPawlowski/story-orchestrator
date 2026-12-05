@@ -295,10 +295,8 @@ export interface StoryMemoryOptions {
 }
 
 export interface TransitionEffects {
-  progress?: {
-    anchor: string;
-    amount: number;
-  };
+  progress?: { anchor: string; amount: number };
+  time?: import("./lifeSchema").TimeEffect;
 }
 
 export interface Transition {
