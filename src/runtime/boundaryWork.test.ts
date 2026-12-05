@@ -27,6 +27,8 @@ const manager = {
   getStory: () => null,
   getEngineState: () => null,
   getExtractionSettings: () => ({}),
+  getEffectiveSettings: () => ({ sidePass: { stallBackoff: false } }),
+  getReconciliationEvents: () => [],
   scheduleExpansionForActive: jest.fn(),
   detectSceneBreak: () => null,
   shouldCompactShortTerm: () => false,
@@ -145,6 +147,15 @@ describe("judged extraction (v2.2 plan 06)", () => {
     judged.mockImplementation((work: { kind: string }) => work.kind === "stall");
     runBoundaryWork({ result: result(4, 5), manager, scheduler });
     expect(schedule).not.toHaveBeenCalledWith(expect.objectContaining({ reason: "reconcile:door" }));
+  });
+
+  it("hands the recorded stall attempts to the plan only while the back-off switch is on (plan 80.3)", () => {
+    const events = [{ boundary: 2, checkpointId: "start", targetedKeys: ["door"] }];
+    const on = { ...manager, getEffectiveSettings: () => ({ sidePass: { stallBackoff: true } }), getReconciliationEvents: () => events } as unknown as RuntimeManager;
+    runBoundaryWork({ result: result(5, 6), manager: on, scheduler });
+    expect(planReconciliation).toHaveBeenLastCalledWith(null, null, expect.any(Number), expect.any(Function), events);
+    runBoundaryWork({ result: result(6, 7), manager, scheduler });
+    expect(planReconciliation).toHaveBeenLastCalledWith(null, null, expect.any(Number), expect.any(Function), undefined);
   });
 });
 

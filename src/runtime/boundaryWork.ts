@@ -140,7 +140,8 @@ const WORK_ITEMS: BoundaryWorkItem[] = [
     id: "reconciliation",
     order: 30,
     run: ({ manager, scheduler }) => {
-      const plan = planReconciliation(manager.getStory(), manager.getEngineState(), RECONCILIATION_MULTIPLIER, getChatWindow);
+      const attempts = manager.getEffectiveSettings().sidePass.stallBackoff ? manager.getReconciliationEvents() : undefined;
+      const plan = planReconciliation(manager.getStory(), manager.getEngineState(), RECONCILIATION_MULTIPLIER, getChatWindow, attempts);
       if (!plan) return;
       manager.recordReconciliation(plan.descriptor);
       const reread = () => scheduler.schedule({ priority: 0, reason: plan.reason, window: plan.window });

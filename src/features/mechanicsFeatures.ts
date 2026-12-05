@@ -6,12 +6,13 @@ export const MECHANICS_FEATURES: readonly Feature[] = [
   {
     id: "side-pass-hygiene", name: "Side passes", area: "setup", audience: "author",
     oneLine: "The background model calls around each reply wait less and run only when they can matter.",
-    what: "Six switches, each keeping its feature on: the lore pick waits at most 1.5 seconds a turn; the speaker director's model call runs only "
+    what: "Seven switches, each keeping its feature on: the lore pick waits at most 1.5 seconds a turn; the speaker director's model call runs only "
       + "when the judge and the rules have not chosen, beside the judge rather than after it; a reply never waits twice for the inner voice, "
       + "nor for one still being prepared after its wait has passed; on a plain llama.cpp server with two slots, background calls use their own slot so the reply's cache is kept; "
-      + "passes whose output nobody uses in this chat run less often; and judge calls a reply waits on go ahead of background judge checks.",
+      + "passes whose output nobody uses in this chat run less often; judge calls a reply waits on go ahead of background judge checks; "
+      + "and a stall re-check that keeps finding nothing waits longer each time.",
     where: settingsAt("#so-side-pass-lore-budget", "Models › Side passes"),
-    settings: ["sidePass.loreBudget", "sidePass.directorSkip", "sidePass.innerWait", "sidePass.sideSlot", "sidePass.cadence", "sidePass.judgeLanes"],
+    settings: ["sidePass.loreBudget", "sidePass.directorSkip", "sidePass.innerWait", "sidePass.sideSlot", "sidePass.cadence", "sidePass.judgeLanes", "sidePass.stallBackoff"],
     doc: "setup/settings-reference.md", status: "shipped", needs: ["story"],
   },
   {

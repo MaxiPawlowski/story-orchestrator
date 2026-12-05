@@ -120,7 +120,8 @@ export abstract class CoordinatorDelegates {
   getActiveNudge(): string | null { return this.co.copilot.getActiveNudge(); }
   getExtractionFacts(): ParsedFact[] { return this.co.memory.getFacts(); }
   getExpansionGateSources(): ExtraGateSource[] { return this.co.expansion.getGateSources(); }
-  recordReconciliation(descriptor: { checkpointId: string; boundary: number; targetedKeys: string[] }) { this.co.extraction.recordReconciliation(descriptor); }
+  recordReconciliation(descriptor: { checkpointId: string; boundary: number; targetedKeys: string[]; gateValues?: string }) { this.co.extraction.recordReconciliation(descriptor); }
+  getReconciliationEvents() { return this.co.rollbackDeps.extras().extraction.reconciliationEvents; }
   judgedExtraction(work: JudgedExtractionWork): boolean { return this.co.extraction.judged(work); }
   async applyExtractionAudit(
     audit: SharedReadAudit,
