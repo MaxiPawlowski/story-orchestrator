@@ -36,6 +36,10 @@ export const FEATURES: Record<string, AblationFeature> = {
     id: 'openers', label: 'recent openers note', off: { 'characters.deliveryOpeners': false }, perReply: true,
     note: 'default off: the lane must set characters.deliveryOpeners true before plan/run so the on arm names each member\'s recent spoken openers',
   },
+  repetition: {
+    id: 'repetition', label: 'repeated phrases note', off: { 'characters.deliveryRepetition': false }, perReply: true,
+    note: "on by default: the off arm drops the line naming each member's own repeated phrases; plan 75 C saw named appearance descriptors rise from about a third to two thirds of replies, so this asks whether the line primes them",
+  },
   chunk: {
     id: 'chunk', label: 'chunked history', off: { 'talk.chunkTrim': false }, perReply: true,
     note: 'default off: the lane must set talk.chunkTrim true before plan/run so the on arm trims; the on arm keeps up to one chunk less old history in the reply prompt',
