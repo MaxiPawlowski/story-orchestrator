@@ -19,7 +19,7 @@ const ICON: Record<string, string> = {
   key: "fa-key", gem: "fa-gem", book: "fa-book",
 };
 
-const TREND: Record<NonNullable<SheetItemView["trend"]>, string> = { up: "↑", down: "↓", flat: "→" };
+const TREND: Record<NonNullable<SheetItemView["trend"]>, string> = { up: "↑", down: "↓", flat: "" };
 
 const Bar = ({ value, min = 0, max }: { value: number; min?: number; max: number }) => (
   <span className="so-game-bar" aria-hidden="true">
@@ -41,7 +41,7 @@ const SheetItem = ({ item }: { item: SheetItemView }) => {
     <li data-so="sheet-item" data-as={item.as} className="flex flex-col gap-0.5">
       <div className="so-sheet-stat">
         <span className="so-sheet-stat-label">{item.label}</span>
-        <span data-so="sheet-value" className="so-sheet-stat-value">{item.text}{item.trend ? ` ${TREND[item.trend]}` : ""}</span>
+        <span data-so="sheet-value" className="so-sheet-stat-value">{item.text}{item.trend && TREND[item.trend] ? ` ${TREND[item.trend]}` : ""}</span>
       </div>
       {item.warn && <span data-so="sheet-warn" role="status" className="st-pill self-start px-1.5 text-[10px]">{item.warn}</span>}
       <Ago replies={item.changedAgo} />

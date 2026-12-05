@@ -5,6 +5,8 @@ export interface LatestScene {
   sinceEntry: boolean;
 }
 
+export const RECENT_SCENE_MESSAGES = 40;
+
 const SHOWN_VALIDITIES = new Set(["live", "conflicted"]);
 
 const shownScene = (entry: MemoryEntry, lastMessageId: number) => entry.tier === "scene_history" && !entry.foldedInto && !entry.supersededBy && !entry.contradicted
@@ -13,7 +15,9 @@ const shownScene = (entry: MemoryEntry, lastMessageId: number) => entry.tier ===
 export function latestScene(entries: MemoryEntry[], lastMessageId: number, checkpointStartedBoundary: number): LatestScene | null {
   const newest = entries.filter((entry) => shownScene(entry, lastMessageId))
     .reduce<MemoryEntry | null>((best, entry) => (!best || (entry.messageId ?? -1) >= (best.messageId ?? -1) ? entry : best), null);
-  return newest ? { text: newest.text.trim(), sinceEntry: newest.createdAt >= checkpointStartedBoundary } : null;
+  if (!newest) return null;
+  const sinceEntry = newest.createdAt >= checkpointStartedBoundary;
+  return sinceEntry || (newest.messageId ?? -1) >= lastMessageId - RECENT_SCENE_MESSAGES ? { text: newest.text.trim(), sinceEntry } : null;
 }
 
 export function currentThreads(arcs: ArcEntry[], checkpointStartedBoundary: number, boundary: number): string[] {

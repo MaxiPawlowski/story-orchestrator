@@ -11,7 +11,7 @@ export const busyText = (jobs: readonly BusyJob[], now = Date.now()): string | n
   const notice = jobs.find((job) => job.kind === "notice" && job.note);
   if (notice?.note) return notice.note;
   const oldest = jobs.reduce<BusyJob | null>((found, job) => job.kind === "notice" || (found && found.startedAt <= job.startedAt) ? found : job, null);
-  return oldest && now - oldest.startedAt >= 10000 ? `Still working · ${Math.floor((now - oldest.startedAt) / 1000)}s` : null;
+  return oldest && now - oldest.startedAt >= 10000 ? `Updating the story · ${Math.floor((now - oldest.startedAt) / 1000)}s` : null;
 };
 import { ROLLBACK_REREAD_PREFIX } from "@extraction/rereadReason";
 import { READ_WAIT_BOUND_MS } from "@extraction/yieldGate";
@@ -200,7 +200,8 @@ function pipelineProblem(extraction: ExtractionRuntimeState, health: ExtractionH
     return { state: "stalled-rechecking", text: TRANSPORT_PLAYER_TEXT, detail: health.detail, needsSetup: false, nextAction: "retry", retryable: true };
   }
   const openHere = (event: { resolvedAt: string | null; checkpointId: string }) => event.resolvedAt === null && (activeCheckpointId === null || event.checkpointId === activeCheckpointId);
-  if (reconciliationEvents.some(openHere)) {
+  const rechecking = scheduler.inFlight || scheduler.queueDepth > 0;
+  if (rechecking && reconciliationEvents.some(openHere)) {
     return { state: "stalled-rechecking", text: "Catching up — re-checking recent scenes.", detail: null, needsSetup: false, nextAction: "retry" };
   }
   return null;

@@ -26,6 +26,17 @@ export const Track: Story = {
   },
 };
 
+const flatSheet = { id: "flat-sheet", title: "Stat sheet", audience: "player" as const, synthesized: true, body: { kind: "meters" as const, groups: [{ label: "Party", items: [
+  { label: "Rank", as: "word" as const, text: "E-rank", trend: "flat" as const }, { label: "Resolve", as: "count" as const, text: "4", trend: "up" as const }] }] } };
+
+export const SheetTrendFlat: Story = {
+  args: { widget: flatSheet },
+  play: async ({ canvasElement }) => {
+    const values = [...canvasElement.querySelectorAll('[data-so="sheet-value"]')].map((node) => node.textContent);
+    await expect(values).toEqual(["E-rank", "4 ↑"]);
+  },
+};
+
 export const Clock: Story = {
   args: { widget: clockWidget },
   play: async ({ canvasElement }) => {

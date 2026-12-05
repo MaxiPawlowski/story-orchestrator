@@ -14,7 +14,7 @@ describe("busy work lifecycle", () => {
     expect(busyText(work.view("a"))).toBe("Setting up the story… 120 of 120 cast");
     expect(busyText(work.view("b"))).toBeNull();
     jest.advanceTimersByTime(11000);
-    expect(busyText(work.view("b"))).toBe("Still working · 11s");
+    expect(busyText(work.view("b"))).toBe("Updating the story · 11s");
     first.end();
     expect(work.view("a")).toEqual([]);
     expect(work.view("b")).toHaveLength(1);

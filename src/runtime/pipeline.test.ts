@@ -97,7 +97,7 @@ describe("expansion activity", () => {
     expect(derivePipelineStatus(broken, { generating: true })).toMatchObject({ state: "not-configured", needsSetup: true });
     const erroring = state({ scheduler: { queueDepth: 0, inFlight: false, lastError: "profile gone" } });
     expect(derivePipelineStatus(erroring, { generating: true }).state).toBe("error");
-    const catching = state({ reconciliationEvents: [pending] });
+    const catching = state({ reconciliationEvents: [pending], scheduler: { queueDepth: 1, inFlight: false, lastError: null } });
     expect(derivePipelineStatus(catching, { generating: true }).state).toBe("stalled-rechecking");
   });
 });
@@ -105,6 +105,17 @@ describe("expansion activity", () => {
 // v2.3 plan 09. The state sentence says what the machine is doing; the next action says whether the
 // player is being asked for something. Getting this wrong is how a stalled story reads as a working
 // one, so the mapping is asserted per state rather than in aggregate.
+describe("playtest 75 E: an open re-check from an earlier page", () => {
+  it("reads as following along when nothing is queued or in flight, and as catching up once the re-read is queued", () => {
+    const stale = derivePipelineStatus(state({ reconciliationEvents: [pending] }));
+    expect(stale).toMatchObject({ state: "idle", nextAction: "wait" });
+    expect(pipelineAction(stale)).not.toBe("Retrying.");
+    const queued = derivePipelineStatus(state({ reconciliationEvents: [pending], scheduler: { queueDepth: 1, inFlight: false, lastError: null } }));
+    expect(queued).toMatchObject({ state: "stalled-rechecking", nextAction: "retry" });
+    expect(derivePipelineStatus(state({ reconciliationEvents: [pending], scheduler: { queueDepth: 0, inFlight: true, lastError: null } })).state).toBe("stalled-rechecking");
+  });
+});
+
 describe("next action", () => {
   it("asks the player for nothing beyond waiting while the machine works", () => {
     expect(pipelineAction(derivePipelineStatus(state()))).toBe("Waiting for the next reply.");
@@ -114,7 +125,7 @@ describe("next action", () => {
   });
 
   it("says retrying while it is re-checking, and open Repair when it is stopped", () => {
-    const catching = derivePipelineStatus(state({ reconciliationEvents: [pending] }));
+    const catching = derivePipelineStatus(state({ reconciliationEvents: [pending], scheduler: { queueDepth: 1, inFlight: false, lastError: null } }));
     expect(catching.nextAction).toBe("retry");
     expect(pipelineAction(catching)).toBe("Retrying.");
     expect(pipelineAction(derivePipelineStatus(state(), undefined, { kind: "config", detail: "The selected memory model profile no longer exists" }))).toBe("Paused — open Repair.");
@@ -128,7 +139,7 @@ describe("next action", () => {
 
   it("keeps the state sentence free of the action and the queue vocabulary", () => {
     // The words a player reads must not carry counts, retries or profile ids: those live in `detail`.
-    const status = derivePipelineStatus(state({ reconciliationEvents: [pending] }));
+    const status = derivePipelineStatus(state({ reconciliationEvents: [pending], scheduler: { queueDepth: 1, inFlight: false, lastError: null } }));
     expect(status.text).not.toContain("Retrying");
     expect(status.detail).toBeNull();
     expect(PIPELINE_ACTION_COPY.retry.length).toBeLessThan(20);
@@ -147,7 +158,7 @@ describe("failure classes", () => {
   });
 
   it("a config problem is not-configured with its detail, and outranks a stall", () => {
-    const status = derivePipelineStatus(state({ reconciliationEvents: [pending] }), { generating: true }, config);
+    const status = derivePipelineStatus(state({ reconciliationEvents: [pending], scheduler: { queueDepth: 1, inFlight: false, lastError: null } }), { generating: true }, config);
     expect(status).toMatchObject({ state: "not-configured", detail: config.detail, needsSetup: true, nextAction: "repair" });
     expect(status.retryable).toBeUndefined();
   });
@@ -158,7 +169,7 @@ describe("failure classes", () => {
   });
 
   it("control: only the transport stall offers Try again", () => {
-    expect(derivePipelineStatus(state({ reconciliationEvents: [pending] })).retryable).toBeUndefined();
+    expect(derivePipelineStatus(state({ reconciliationEvents: [pending], scheduler: { queueDepth: 1, inFlight: false, lastError: null } })).retryable).toBeUndefined();
     expect(derivePipelineStatus(state()).retryable).toBeUndefined();
   });
 

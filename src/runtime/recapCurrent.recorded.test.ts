@@ -2,7 +2,7 @@ import * as recorded from "../../test/fixtures/t2-4-recap.recorded.json";
 import { playerThreadSince, playerThreadTexts, type ArcEntry, type MemoryEntry } from "@memory/index";
 import { AwayRecapController } from "./awayRecap";
 import { buildNarrativeStatus, type NarrativeStatus } from "./narrative";
-import { currentThreads, latestScene } from "./recapCurrent";
+import { currentThreads, latestScene, RECENT_SCENE_MESSAGES } from "./recapCurrent";
 import { derivePipelineStatus } from "./pipeline";
 import type { ExtractionRuntimeState } from "./types";
 
@@ -64,6 +64,24 @@ describe("T2-4: the away recap describes where the player is now (recap-popup.js
 
   it("control: a checkpoint with no thread of its own keeps the window", () => {
     expect(currentThreads(arcs, 60, 61)).toEqual(playerThreadTexts(arcs, playerThreadSince(60, 61)));
+  });
+});
+
+describe("playtest 75 E: a scene summary from long before this checkpoint is not 'Recently'", () => {
+  const newest = scenes.reduce((best, entry) => ((entry.messageId ?? -1) > (best.messageId ?? -1) ? entry : best));
+  const after = (newest.messageId ?? 0) + RECENT_SCENE_MESSAGES + 1;
+
+  it("drops a pre-entry summary older than the window, so Recently keeps only the move and Where you are keeps the arrival text", () => {
+    expect(latestScene(scenes, after, newest.createdAt + 1)).toBeNull();
+    const status = buildNarrativeStatus({ storyTitle: null, lastTransition: recorded.lastTransition, openThreads: [], canon: "", tensionLevel: null, pendingCount: 0, pipeline,
+      checkpointName: "Into Needlehaven", objective: recorded.checkpoint.player_text, latestScene: latestScene(scenes, after, newest.createdAt + 1) });
+    expect(section(status, "recently")).toEqual(["You left What Wendhope Knows behind and moved into Into Needlehaven."]);
+    expect(section(status, "now")).toContain(recorded.checkpoint.player_text);
+  });
+
+  it("control: a pre-entry summary inside the window, or one since entry however old, is still shown", () => {
+    expect(latestScene(scenes, after - 1, newest.createdAt + 1)?.sinceEntry).toBe(false);
+    expect(latestScene(scenes, after + 500, newest.createdAt)?.sinceEntry).toBe(true);
   });
 });
 
