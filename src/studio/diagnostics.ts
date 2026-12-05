@@ -12,7 +12,7 @@ import { KIND_CONSEQUENCES, checkStoryKind } from "./kindDiagnostics";
 import { PLAYER_CONSEQUENCES, checkPlayerProfile } from "./playerDiagnostics";
 import { HOOK_CONSEQUENCES, checkHookDiagnostics } from "./hookDiagnostics";
 import { TALK_PACING_CONSEQUENCES, checkTalkPacing } from "./talkDiagnostics";
-import { LIFE_CONSEQUENCES, checkAgendaPace } from "./lifeDiagnostics";
+import { LIFE_CONSEQUENCES, checkAgendaPace, checkTransitionTime } from "./lifeDiagnostics";
 import { FACTION_CONSEQUENCES, checkFactionDiagnostics } from "./factionDiagnostics";
 import { factionQualities } from "@engine/validate/factions";
 import { compiledQualities } from "./compiledQualities";
@@ -518,6 +518,7 @@ const DIAGNOSTIC_CHECKS = [
   checkPlayerProfile,
   checkHookDiagnostics, checkTalkPacing,
   checkAgendaPace,
+  checkTransitionTime,
   checkFactionDiagnostics,
   checkStageSprites,
   checkWidgets,

@@ -2,7 +2,7 @@ import type { BoundaryLogEntry, EngineState, NormalizedStory } from "@engine/ind
 import type { LifeAuthorRow } from "@engine/life/lines";
 import type { LabelAuthorRow } from "@engine/life/labels";
 import type { AxisStep } from "@engine/life/beats";
-import type { StoryTimeRow } from "@engine/life/clock";
+import type { StoryTimeRow } from "@engine/life/clockLog";
 import type { CommitmentAuthorRow } from "@engine/life/commitments";
 import { gameLayer } from "@engine/validate/gameLayer";
 import { agendasOn } from "./agendaSwitch";

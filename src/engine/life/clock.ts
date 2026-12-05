@@ -1,8 +1,8 @@
 import {
   CALENDAR_KEY_PREFIX, CLOCK_DAY_KEY, CLOCK_MOVED_KEY, CLOCK_NIGHT_KEY, CLOCK_PART_KEY, CLOCK_READ_KEY, CLOCK_SKIP_DAYS_DEFAULT, CLOCK_STORY_TIME_KEY, CLOCK_TIME_KEY,
-  clockStart, timeReachedKey, type NormalizedStory, type PrimitiveValue, type StoryCalendar, type StoryClock, type TimedEffects, type TimeEffect,
+  clockStart, type PrimitiveValue, type StoryCalendar, type StoryClock, type TimeEffect,
 } from "../schema";
-import type { BoundaryLogEntry, DerivedQualityView, EntryView } from "../engine";
+import type { DerivedQualityView } from "../engine";
 import { dateOf, ordinal } from "./calendar";
 
 type Write = { q: string; v: PrimitiveValue };
@@ -96,68 +96,6 @@ const readStep = (clock: StoryClock, view: DerivedQualityView, from: number): nu
   const ahead = (at - partOf(clock, from) + clock.times.length) % clock.times.length;
   const first = clock.start_part === undefined && from === clockStart(clock) && view.versions?.[CLOCK_READ_KEY] === read.writes;
   return from + (first ? ahead : Math.min(1, ahead));
-};
-
-export type ClockWriter = "read" | "checkpoint" | "author";
-
-export interface ClockMove {
-  boundary: number;
-  messageId: number;
-  from: number;
-  to: number;
-  writer: ClockWriter;
-}
-
-export interface StoryTimeRow {
-  time: number;
-  label: string;
-  move: ClockMove | null;
-}
-
-const writerOf = (story: NormalizedStory, entry: BoundaryLogEntry): ClockWriter => {
-  const checkpoint = entry.after.activeCheckpointId !== entry.before.activeCheckpointId ? story.checkpointById[entry.after.activeCheckpointId] : undefined;
-  if ((checkpoint?.effects as TimedEffects | undefined)?.time) return "checkpoint";
-  const reads = entry.queue.applied.some((applied) => applied.source === "extractor" && applied.deltas.some((delta) => delta.q === CLOCK_READ_KEY));
-  const authored = entry.queue.applied.some((applied) => applied.deltas.some((delta) => delta.writer === "manual"));
-  return reads && !authored ? "read" : "author";
-};
-
-export const clockMoves = (story: NormalizedStory, log: readonly BoundaryLogEntry[]): ClockMove[] => {
-  const clock = story.life?.clock;
-  if (!clock) return [];
-  return log.flatMap((entry) => {
-    const before = entry.before.blackboard.values[CLOCK_STORY_TIME_KEY];
-    const after = entry.after.blackboard.values[CLOCK_STORY_TIME_KEY];
-    const from = typeof before === "number" ? before : clockStart(clock);
-    if (typeof after !== "number" || after === from) return [];
-    return [{ boundary: entry.boundary, messageId: entry.context.lastMessageId, from, to: after, writer: writerOf(story, entry) }];
-  });
-};
-
-export const storyTimeRow = (story: NormalizedStory, values: Values, log: readonly BoundaryLogEntry[]): StoryTimeRow | null => {
-  const clock = story.life?.clock;
-  if (!clock) return null;
-  const time = currentTime(clock, values);
-  return { time, label: timeLabel(clock, story.life?.calendar, time), move: clockMoves(story, log).at(-1) ?? null };
-};
-
-export const reachedLabel = (story: NormalizedStory, values: Values, checkpoint: string): string | null => {
-  const clock = story.life?.clock;
-  const time = values[timeReachedKey(checkpoint)];
-  return clock && typeof time === "number" ? timeLabel(clock, story.life?.calendar, time) : null;
-};
-
-export const timeEntry = (story: NormalizedStory, view: EntryView): Write[] => {
-  const clock = story.life?.clock;
-  if (!clock) return [];
-  const effect = (story.checkpointById[view.activeCheckpointId]?.effects as TimedEffects | undefined)?.time;
-  const before = currentTime(clock, view.values);
-  const time = effect ? applyTimeEffect(clock, before, effect) : before;
-  const reached = timeReachedKey(view.activeCheckpointId);
-  return [
-    ...timeWrites(clock, story.life?.calendar, view.values, time, time > before ? view.lastMessageId : undefined),
-    ...(story.qualityByKey[reached] && view.values[reached] === undefined ? [{ q: reached, v: time }] : []),
-  ];
 };
 
 export const clockWrites = (clock: StoryClock, calendar: StoryCalendar | undefined, view: DerivedQualityView): Write[] => {

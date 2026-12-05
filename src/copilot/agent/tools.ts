@@ -345,7 +345,7 @@ export const MUTATIONS_WITHOUT_A_TOOL: Partial<Record<keyof Mutations, string>> 
   nextId: "id helper",
   newQuality: "constructor; addQuality takes the full quality",
   newCheckpoint: "constructor; addCheckpoint takes the full checkpoint",
-  newTransition: "constructor; addTransition takes the full transition",
+  newTransition: "constructor; addTransition takes the full transition", setTransitionEffect: "in updateTransition",
   sameTransitionKey: "predicate; addTransition uses it to refuse a duplicate",
   newRosterMember: "constructor; addRosterMember takes the full member",
   newArcBridge: "constructor; setArcBridges takes the full list",

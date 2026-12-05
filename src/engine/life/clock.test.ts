@@ -11,7 +11,8 @@ import {
 import { deriveLife } from "./derive";
 import { awayMembers } from "./presence";
 import { dateOf, ordinal } from "./calendar";
-import { applyTimeEffect, clockMoves, forwardToPart, reachedLabel, storyTimeRow, timeLabel } from "./clock";
+import { applyTimeEffect, forwardToPart, timeLabel } from "./clock";
+import { clockMoves, reachedLabel, storyTimeRow } from "./clockLog";
 
 const TIMES = ["morning", "afternoon", "evening", "night"];
 const is = (key: string) => ({ q: key, op: "==", v: true });
