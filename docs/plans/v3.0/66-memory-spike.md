@@ -1649,3 +1649,4 @@ merged); K2c/K2s exist only in the replay driver.
   Owed (GPU).
 - Main bundle 1,299,984 B with master d52438731 merged.
 - Gate record 2026-12-05: `npm run gates:quick` on 6fbea951f: typecheck, typecheck:test, lint, defect replay green; jest related red only on `startupWiring.review.test.ts` (green alone on the same tree: load flake). `node --test scripts/debug/memoryReplay.test.mts` 18/18. Full `npm run gates` held until master carries the bundle trim (coordinator 2026-12-05). No ST, page or GPU.
+- Full gates 2026-12-05 (Claude): first `npm run gates` on fbf9d7b20 red at test (the model-call role census in `passProfiles.test.ts` lacked `runtime/summaryPrivacyGate.ts`, role synthesis) and test:debug (stale local campaign story index, recopied); census fixed in eb8a60e95, then `npm run gates` (no --resume) all green in 390.5 s; main bundle 1,225,983 B. Merged to master as eb8a60e95.
