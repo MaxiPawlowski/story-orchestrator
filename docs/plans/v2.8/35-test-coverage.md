@@ -341,3 +341,7 @@ Same branch, lane and gates as plan 69 §Gate record 2026-10-17. One commit per 
 
 - V10 existing-prompt fixtures; E01 interval + no-change fixtures; E02 real-play-model fixture prose + holdout; E03; E04; E05; M09; C01 (G9); G06; G07 fixtures; A04 witness acceptance; A06 thought-carry fresh corpus.
 - Source: `docs/plans/v2.9/01-triage-sol.md`. Not built; each item is scheduled with this plan's next build pass.
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- G3, G4, G4r, G9, G10 CL runs: not run, blocked: cloud model reads (not approved).
