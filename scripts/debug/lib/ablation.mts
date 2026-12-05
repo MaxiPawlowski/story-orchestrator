@@ -44,6 +44,10 @@ export const FEATURES: Record<string, AblationFeature> = {
     id: 'world', label: 'member world line', off: { 'memory.memberWorldLine': false }, perReply: true,
     note: 'default off: the lane must set memory.memberWorldLine true before plan/run; the on arm gives each non-narrator member a depth-0 line leaving arrivals and outcomes to the narrator; needs an omniscient narrator enabled in the group',
   },
+  toldRetires: {
+    id: 'toldRetires', label: "told secrets retired", off: { 'memory.toldRetires': false }, perReply: false,
+    note: "default off: the lane must set memory.toldRetires true before plan/run; the on arm retires a hiding/unaware row once a read says its target knows the content, so its value lands at later boundaries: pick chat points after a secret is told aloud",
+  },
 };
 
 export const DECISION_RULE = Object.freeze({

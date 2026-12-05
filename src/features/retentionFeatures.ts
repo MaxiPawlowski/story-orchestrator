@@ -39,5 +39,14 @@ export const RETENTION_FEATURES: readonly Feature[] = [
     where: settingsAt("#so-recap-outside-window", "Authoring › Prompt trials"),
     settings: ["memory.recapOutsideWindow"], doc: "player/memory.md", status: "shipped", needs: ["story"],
   },
+  {
+    id: "told-retires", name: "A secret told is no longer kept", area: "memory", audience: "author",
+    oneLine: "A secret a read shows was told to its target stops being kept from that target.",
+    what: "A trial, off until it is rated. A row saying one character conceals something from another, or that a character is unaware of something, "
+      + "keeps that text away from them until a knowledge pass retires it with words quoted from the chat. With this on, a story read line saying the "
+      + "target now knows the same thing retires the row at once; a rollback past that message brings it back. Pinned rows stay. No model call.",
+    where: settingsAt("#so-told-retires", "Authoring › Prompt trials"),
+    settings: ["memory.toldRetires"], doc: "player/memory.md", status: "off-by-default", needs: ["story"],
+  },
   ...READ_CONTRACT_FEATURES,
 ];

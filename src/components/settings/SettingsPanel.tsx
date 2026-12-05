@@ -302,6 +302,8 @@ const AuthoringPage = ({ snapshot, manager, navigate }: PageProps) => (
         read={(settings) => settings.memory.outwardNarration === true} write={(on) => manager.setMemorySettings({ outwardNarration: on })} />
       <GlobalCheck id="so-member-world-line" setting="memory.memberWorldLine" manager={manager}
         read={(settings) => settings.memory.memberWorldLine === true} write={(on) => manager.setMemorySettings({ memberWorldLine: on })} />
+      <GlobalCheck id="so-told-retires" setting="memory.toldRetires" manager={manager}
+        read={(settings) => settings.memory.toldRetires === true} write={(on) => manager.setMemorySettings({ toldRetires: on })} />
       <GlobalCheck id="so-mention-ledger" setting="memory.mentionLedger" manager={manager}
         read={(settings) => settings.memory.mentionLedger === true} write={(on) => manager.setMemorySettings({ mentionLedger: on })} />
       <GlobalCheck id="so-strength-retention" setting="memory.strengthRetention" manager={manager}

@@ -183,6 +183,8 @@ export function parseEpistemicRetire(line: string): number[] {
 const ledgerLinePattern = /^\[state:([^\]]+):([^\]]+)\]\s*(.*)$/i;
 const LEDGER_NOISE_VALUES = new Set(["unknown", "none", "n/a", "na", "not mentioned", "not specified", "unspecified", "unclear", "nothing"]);
 
+const NESTED_FIELD = /^[a-z][a-z_ ]*=/i;
+
 export function parseLedgerLine(line: string): ParsedLedgerSignal[] {
   const match = line.match(ledgerLinePattern);
   if (!match) return [];
@@ -191,12 +193,14 @@ export function parseLedgerLine(line: string): ParsedLedgerSignal[] {
   const rest = match[3].trim();
   if (!entity || !entityType || !rest) return [];
   const signals: ParsedLedgerSignal[] = [];
-  for (const chunk of rest.split("|")) {
+  const chunks = rest.split("|");
+  for (const chunk of chunks) {
     const eqIndex = chunk.indexOf("=");
     if (eqIndex === -1) continue;
     const field = chunk.slice(0, eqIndex).trim().toLowerCase().replace(/\s+/g, "_");
     const value = chunk.slice(eqIndex + 1).trim();
-    if (!field || !value) continue;
+    if (NESTED_FIELD.test(value)) chunks.push(value);
+    if (!field || !value || NESTED_FIELD.test(value)) continue;
     if (LEDGER_NOISE_VALUES.has(value.toLowerCase())) continue;
     signals.push({ entity, entityType, field, value });
   }
