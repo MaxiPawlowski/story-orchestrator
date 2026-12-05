@@ -121,9 +121,7 @@ export class MemoryCoordinator {
     });
   }
 
-  private get state(): MemoryRuntimeState {
-    return this.deps.getMemory();
-  }
+  private get state(): MemoryRuntimeState { return this.deps.getMemory(); }
 
   private patch(next: Partial<MemoryRuntimeState>, touch = true) {
     this.deps.setMemory({ ...this.state, ...next, ...(touch ? { updatedAt: new Date().toISOString() } : {}) });
@@ -156,9 +154,7 @@ export class MemoryCoordinator {
   get quotesRetires(): boolean { return this.state.settings.removalEvidence !== false; }
   get placeBreaks(): boolean { return this.state.settings.placeSceneBreak === true; }
 
-  get capable(): boolean {
-    return this.state.settings.enabled && this.state.settings.epistemicLedgerCapable;
-  }
+  get capable(): boolean { return this.state.settings.enabled && this.state.settings.epistemicLedgerCapable; }
 
   ledgerBindings(): LedgerBinding[] {
     return ledgerBindings(this.deps.getStory());
