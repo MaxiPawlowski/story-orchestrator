@@ -1,6 +1,6 @@
 import type { HostScannableEntry } from "@services/STAPI";
 import type { Lorebook, LoreEntry } from "@services/stHost/worldInfoServer";
-import { lapsed, RUN_LAPSED } from "@services/stHost/writeGuard";
+import { RUN_LAPSED } from "@services/stHost/writeGuard";
 import type { LoreOverlayRow } from "@stagecraft/overlayRow";
 import { couldNot, wrote } from "@utils/writeResult";
 import { lorebookFileId } from "@utils/string";
@@ -54,10 +54,10 @@ export function overlayHost(base: CuratorWiHost, store: OverlayStore): CuratorWi
   };
   const fileEntry = async (book: string, uid: number) => (await base.loadLorebook(book))?.entries?.[uid] ?? null;
   const update: CuratorWiHost["updateWIEntryByUid"] = async (target, patch, guard) => {
-    if (lapsed(guard)) return couldNot(RUN_LAPSED);
+    if (guard?.stillOwns() === false) return couldNot(RUN_LAPSED);
     const view = await load(target.lorebookFileId);
     const original = await fileEntry(target.lorebookFileId, target.uid);
-    if (lapsed(guard)) return couldNot(RUN_LAPSED);
+    if (guard?.stillOwns() === false) return couldNot(RUN_LAPSED);
     const entry = view?.entries[target.uid];
     if (!view || !entry) return couldNot(`entry ${String(target.uid)} is no longer in "${target.lorebookFileId}"`);
     const current = store.rows().find((row) => rowKey(row.lorebook, row.uid) === rowKey(target.lorebookFileId, target.uid));
@@ -89,9 +89,9 @@ export function overlayHost(base: CuratorWiHost, store: OverlayStore): CuratorWi
     createWIEntry: async (lorebook, entry, guard) => {
       const comment = entry.comment.trim();
       if (!comment) return couldNot("a new entry needs a title");
-      if (lapsed(guard)) return couldNot(RUN_LAPSED);
+      if (guard?.stillOwns() === false) return couldNot(RUN_LAPSED);
       const view = await load(lorebook);
-      if (lapsed(guard)) return couldNot(RUN_LAPSED);
+      if (guard?.stillOwns() === false) return couldNot(RUN_LAPSED);
       if (!view) return couldNot(`there is no lorebook "${lorebook}"`);
       const entries = Object.values(view.entries);
       if (entries.some((existing) => String(existing.comment ?? "").trim().toLowerCase() === comment.toLowerCase())) return couldNot(`"${comment}" already exists in "${lorebook}"`);
@@ -100,7 +100,7 @@ export function overlayHost(base: CuratorWiHost, store: OverlayStore): CuratorWi
       return wrote({ uid, lorebookFileId: lorebookFileId(lorebook), confirmed: true });
     },
     deleteWIEntryAt: async (target, guard) => {
-      if (lapsed(guard)) return couldNot(RUN_LAPSED);
+      if (guard?.stillOwns() === false) return couldNot(RUN_LAPSED);
       const key = rowKey(target.lorebookFileId, target.uid);
       const row = store.rows().find((candidate) => rowKey(candidate.lorebook, candidate.uid) === key);
       if (!row?.created) return couldNot(NOT_CREATED);

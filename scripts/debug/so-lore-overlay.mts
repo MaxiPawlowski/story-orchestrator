@@ -2,13 +2,13 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameS
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { requireStRoot } from "../lib/stRoot.mjs";
-import { joinChatFile, mergeOverlay, planMigration, splitChatFile, storyOf, type ChatBlob, type WorldBook } from "./lib/loreOverlayMigrate.mts";
+import { joinChatFile, mergeOverlay, planOverlayMove, splitChatFile, storyOf, type ChatBlob, type WorldBook } from "./lib/loreOverlayMove.mts";
 
 const USAGE = `Usage: node scripts/debug/so-lore-overlay.mts migrate --chat <chatId> --book <name> --build <campaign build json>
          [--data-root <dir>] [--story <id>] [--backup-dir <dir>] [--adopt-unstamped] [--write] [--allow-running] [--st-url <url>] [--verbose]
 
 v3.0 plan 77. Curator changes now live in each chat's own overlay; a book the old curator patched in place still
-holds one playthrough's state for every chat. migrate diffs the installed book against the campaign build:
+holds one playthrough's state for every chat. This command diffs the installed book against the campaign build:
 - an entry whose text or on/off switch differs becomes an overlay row of --chat (the chat keeps its state);
 - an entry only in the installed book, stamped {{// so:created <chat>}} for --chat, becomes an overlay entry of it
   (stamp dropped); one stamped for another chat is reported and left out; an unstamped one blocks --write unless
@@ -16,7 +16,7 @@ holds one playthrough's state for every chat. migrate diffs the installed book a
 - with --write: copies the installed book and the chat file to --backup-dir/lore-overlay-<time>/, writes the rows
   into the chat's story state (extras.stagecraft.overlay), then writes the build over the installed book.
 Without --write nothing is written (dry run). --write refuses while SillyTavern answers at --st-url
-(default http://127.0.0.1:8000): an open page would save its old copy of the chat over the migration.
+(default http://127.0.0.1:8000): an open page would save its old copy of the chat over this.
 --data-root defaults to <ST root>/data/default-user; --backup-dir to C:\\dev\\backups\\story-orchestrator.
 Output names entries by uid only; --verbose adds titles.`;
 
@@ -62,7 +62,7 @@ const writeAtomic = (path: string, text: string) => {
   renameSync(temp, path);
 };
 
-async function migrate(argv: string[]) {
+async function moveToOverlay(argv: string[]) {
   const { values } = parseArgs({
     args: argv,
     options: {
@@ -90,7 +90,7 @@ async function migrate(argv: string[]) {
   const record = blob!.stories[story.id];
   const stagecraft = record.extras!.stagecraft!;
   const curatorBooks = (record.pinnedStory?.stagecraft?.lorebooks ?? []).map((name) => name.toLowerCase());
-  const plan = planMigration({ book, chatId, current, build, existing: stagecraft.overlay, adoptUnstamped: values["adopt-unstamped"] === true });
+  const plan = planOverlayMove({ book, chatId, current, build, existing: stagecraft.overlay, adoptUnstamped: values["adopt-unstamped"] === true });
   const titles = (uids: number[]) => (values.verbose ? uids.map((uid) => `${uid} ${String(current.entries[uid]?.comment ?? build.entries[uid]?.comment ?? "")}`) : uids);
   const report = {
     mode: values.write ? "write" : "dry-run",
@@ -127,7 +127,7 @@ async function migrate(argv: string[]) {
 }
 
 const [command, ...rest] = process.argv.slice(2);
-if (command === "migrate") await migrate(rest);
+if (command === "migrate") await moveToOverlay(rest);
 else {
   process.stdout.write(`${USAGE}\n`);
   if (command && command !== "--help" && command !== "-h") process.exit(1);

@@ -20,7 +20,7 @@ export interface StoryLoreBook {
 export interface StoryLoreSources {
   owner: () => StoryLoreOwner;
   load: (name: string) => Promise<StoryLoreBook | null>;
-  overlay?: (arrays: HostScannableEntry[][], stillOwned: () => boolean) => Promise<void>;
+  overlay?: (arrays: HostScannableEntry[][], stillOwns: () => boolean) => Promise<void>;
 }
 
 export interface StoryLoreScan {

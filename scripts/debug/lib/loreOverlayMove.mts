@@ -21,7 +21,7 @@ export interface OverlayRow {
   created?: true;
 }
 
-export interface MigratePlan {
+export interface OverlayMovePlan {
   rows: OverlayRow[];
   patched: number[];
   created: number[];
@@ -32,6 +32,7 @@ export interface MigratePlan {
   replaced: number[];
 }
 
+export const BLOB_VERSION = 7;
 const STAMP = /\{\{\/\/\s*so:created\s+([^}|]*?)\s*(?:\|\s*([^}]*?)\s*)?\}\}/gi;
 const CARRIED = new Set(["content", "disable", "comment", "uid", "displayIndex"]);
 
@@ -45,10 +46,10 @@ const sameValue = (left: unknown, right: unknown) => JSON.stringify(left ?? null
 
 const byUid = (book: WorldBook): Map<number, WorldEntry> => new Map(Object.values(book.entries ?? {}).filter((entry) => typeof entry?.uid === "number").map((entry) => [entry.uid, entry]));
 
-export function planMigration(input: { book: string; chatId: string; current: WorldBook; build: WorldBook; existing?: OverlayRow[]; adoptUnstamped?: boolean }): MigratePlan {
+export function planOverlayMove(input: { book: string; chatId: string; current: WorldBook; build: WorldBook; existing?: OverlayRow[]; adoptUnstamped?: boolean }): OverlayMovePlan {
   const current = byUid(input.current);
   const build = byUid(input.build);
-  const plan: MigratePlan = { rows: [], patched: [], created: [], foreignCreated: [], unstamped: [], restored: [], otherFields: [], replaced: [] };
+  const plan: OverlayMovePlan = { rows: [], patched: [], created: [], foreignCreated: [], unstamped: [], restored: [], otherFields: [], replaced: [] };
   for (const [uid, entry] of [...current].sort((left, right) => left[0] - right[0])) {
     const authored = build.get(uid);
     const comment = String(entry.comment ?? "").trim();
@@ -79,7 +80,7 @@ export function planMigration(input: { book: string; chatId: string; current: Wo
   return plan;
 }
 
-export function mergeOverlay(existing: OverlayRow[] | undefined, plan: MigratePlan, book: string): OverlayRow[] {
+export function mergeOverlay(existing: OverlayRow[] | undefined, plan: OverlayMovePlan, book: string): OverlayRow[] {
   const bookKey = book.toLowerCase();
   const planned = new Set(plan.rows.map((row) => row.uid));
   return [...(existing ?? []).filter((row) => row.lorebook.toLowerCase() !== bookKey || !planned.has(row.uid)), ...plan.rows];
@@ -93,7 +94,7 @@ export interface ChatBlob {
 }
 
 export function storyOf(blob: ChatBlob, chatId: string, storyId?: string): { id: string; problem: string | null } {
-  if (blob.version !== 7) return { id: "", problem: `the chat's story state is version ${String(blob.version)}, not 7` };
+  if (blob.version !== BLOB_VERSION) return { id: "", problem: `the chat's story state is version ${String(blob.version)}, not 7` };
   if (blob.chatId !== chatId) return { id: "", problem: `the chat's story state belongs to chat ${blob.chatId}` };
   const id = storyId ?? blob.selectedStoryId ?? "";
   if (!id || !blob.stories[id]) return { id, problem: `no story state for "${id || "(none selected)"}" in this chat` };

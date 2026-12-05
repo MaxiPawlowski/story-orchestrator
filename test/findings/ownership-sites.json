@@ -621,6 +621,18 @@
       "status": "local",
       "note": "Story-scoped lore (2026-10-02, T5-2-2): writes only into the per-scan ENTRIES_LOADED arrays, which are copies built for this one scan (world-info.js:4590-4604), never a lorebook file, the chat or the settings. The owner (story + the chat it was loaded into) is read before the book loads and read again after the await; when the open chat or its story changed in between, nothing is appended (storyLore.test.ts \"appends nothing when the chat moved while the book loaded\"). Astra v2.8 P0 (2026-10-15): the body moved into appendOwned; append then drops foreign-stamped created entries from the same per-scan arrays, keyed by the owner read after the await (storyLore.test.ts \"a fresh run sharing the book never scans another run's created entry\")."
     },
+    "src/runtime/loreOverlay.ts#overlayHost.createWIEntry": {
+      "status": "checked",
+      "note": "v3.0 77: the curator's create into this chat's overlay. The WriteGuard the writer hands in is checked before the overlaid book load and again after it, immediately before `setRows`, its one write (into the chat's own extras through the injected store); a lapse writes nothing (loreOverlay.test.ts \"a lapsed run writes nothing\")."
+    },
+    "src/runtime/loreOverlay.ts#overlayHost.update": {
+      "status": "checked",
+      "note": "v3.0 77: the curator's edit/restore into this chat's overlay. The WriteGuard is checked before the two book loads and again after them, immediately before `setRows`, its one write (the chat's own extras through the injected store); a lapse writes nothing (loreOverlay.test.ts \"a lapsed run writes nothing\"). The caller (CuratorWriter.writeOp / revert) checks its run around every await as before."
+    },
+    "src/runtime/storyLoreHost.ts#startStoryLore.overlay": {
+      "status": "local",
+      "note": "v3.0 77: lays the chat's overlay rows over the per-scan ENTRIES_LOADED arrays (copies for this one scan, never a file or the chat). Rows are read before the lazy kit import; after the await `stillOwned()` (`stillOwns`) re-reads the owner before `applyChatLoreOverlay` writes (storyLore.test.ts \"a chat that does not own the story gets no overlay\")."
+    },
     "src/runtime/storyLoreHost.ts#startStoryLore>installStoryLoreScan": {
       "status": "local",
       "note": "The first ENTRIES_LOADED observer: its only write is the scan's own arrays, through createStoryLore.append, which re-reads its owner after the load."

@@ -314,8 +314,8 @@ describe("v3.0 77: the chat's lore overlay rides the story scan of that chat onl
   const withOverlay = () => createStoryLore({
     owner,
     load: async (name) => (books[name] ? { name: books[name].name, entries: books[name].entries.map((row) => ({ ...row })) } : null),
-    overlay: async (arrays, stillOwned) => {
-      if (stillOwned()) applyLoreOverlay(arrays, overlays[world.chatId ?? ""] ?? []);
+    overlay: async (arrays, stillOwns) => {
+      if (stillOwns()) applyLoreOverlay(arrays, overlays[world.chatId ?? ""] ?? []);
     },
   });
   const city = (arrays: HostScannableEntry[][]) => arrays.flat().find((row) => row.comment === "The City of Ledgers")?.content;
