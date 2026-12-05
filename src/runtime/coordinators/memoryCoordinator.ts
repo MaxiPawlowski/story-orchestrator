@@ -171,7 +171,7 @@ export class MemoryCoordinator {
   }
 
   getFacts(): ParsedFact[] {
-    return this.injector.sharedRows(this.state.entries).filter((entry) => isLive(entry)).filter((entry) => entry.tier === "facts").map((entry) => ({ text: entry.text,
+    return this.injector.sharedRows(this.state.entries).filter((entry) => this.enabled && isLive(entry)).filter((entry) => entry.tier === "facts").map((entry) => ({ text: entry.text,
         evidence: entry.evidence, importance: entry.importance, boundary: entry.createdAt,
         messageId: entry.messageId }));
   }
@@ -292,7 +292,7 @@ export class MemoryCoordinator {
   markBridgesApplied(applied: ArcEntry[]) {
     if (!applied.length) return;
     const ids = new Set(applied.map((arc) => arc.id));
-    this.patch({ arcs: this.state.arcs.map((arc) => (ids.has(arc.id) ? { ...arc, bridgeApplied: true } : arc)) }, false);
+    this.patch({ arcs: this.state.arcs.map((arc) => ids.has(arc.id) ? { ...arc, bridgeApplied: true } : arc) }, false);
   }
 
   async runArcSummaryPass(arcIds: string[]): Promise<boolean> {
@@ -357,8 +357,9 @@ export class MemoryCoordinator {
     if (this.state.wiBook && this.injector.heldSecretsKey() !== held) void this.syncWorldInfo(beginRun(this.deps.ownership));
   }
 
-  applyLedger(signals: ParsedLedgerSignal[], messageId: number) {
-    const folded = foldLedgerSignals(nameIndexOf(this.deps.getStory(), this.state.settings.placeFold), signals);
+  applyLedger(signals: ParsedLedgerSignal[], messageId: number, window?: { from: number; to: number }) {
+    const all = foldLedgerSignals(nameIndexOf(this.deps.getStory(), this.state.settings.placeFold), signals);
+    const folded = (window && trialsKit()?.keptFlips(all, this.state.ledger, window, this.deps)) || all;
     const applied = applyLedgerSignals(this.state.ledger, folded, buildBoundKeySet(this.ledgerBindings()), { boundary: this.boundaryStamp(), messageId });
     this.patch({ ledger: capLedger(applied, undefined, undefined, this.deps.historyFloor?.() ?? null) }); this.updateInjection();
   }

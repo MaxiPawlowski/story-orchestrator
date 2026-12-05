@@ -84,6 +84,7 @@ const ARMS: Record<string, { renders: ShowMeContext; hidden: ShowMeContext }> = 
   "#so-meanwhile-away": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-place-expiry": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-told-retires": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-authoring-removal-hold": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-authoring-summary-privacy": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-mention-ledger": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-strength-retention": { renders: context(null, { authorView: true }), hidden: context(null) },

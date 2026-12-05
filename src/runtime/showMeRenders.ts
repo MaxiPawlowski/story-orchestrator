@@ -74,6 +74,7 @@ export const SHOW_ME_CONDITIONAL: Readonly<Record<string, Renders>> = {
   "#so-meanwhile-away": ({ authorView }) => authorView,
   "#so-place-expiry": ({ authorView }) => authorView,
   "#so-told-retires": ({ authorView }) => authorView,
+  "#so-authoring-removal-hold": ({ authorView }) => authorView,
   "#so-authoring-summary-privacy": ({ authorView }) => authorView,
   "#so-mention-ledger": ({ authorView }) => authorView,
   "#so-strength-retention": ({ authorView }) => authorView,

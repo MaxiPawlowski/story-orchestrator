@@ -5,7 +5,7 @@ import {
   type ApplyQueueEntry, type BoundaryLogEntry, type EngineState, type NormalizedStory, type StoryEngine,
 } from "@engine/index";
 import type { DriverContext } from "@copilot/index";
-import { arcDeferred, castVoices, PUT_OFF_LABEL, sceneFieldsInConflict, withoutExcludedThreads, playerRows, type LedgerView, type MemoryEntry, type MemoryInjectionView } from "@memory/index";
+import { shownDeferred, castVoices, PUT_OFF_LABEL, sceneFieldsInConflict, withoutExcludedThreads, shownMemory, type LedgerView, type MemoryEntry, type MemoryInjectionView } from "@memory/index";
 import { curatorLorebooks, mineRepetition, replyTexts } from "@stagecraft/index";
 import { judgeRouteGaps } from "@judge/readiness";
 import { confirmedSceneFacts, isSceneStale } from "@judge/scene";
@@ -282,7 +282,8 @@ export const chapterParts = (sources: SnapshotSources, story: NormalizedStory | 
   const { memory } = sources.extras;
   const resting = sources.resting ?? ((text: string) => text);
   const kit = chapterKit();
-  const records = kit ? kit.restingRecords(memory.chapters ?? [], resting) : memory.chapters ?? [];
+  const sealed = memory.settings.chapters?.seal === false ? [] : memory.chapters ?? [];
+  const records = kit ? kit.restingRecords(sealed, resting) : sealed;
   const chapters = kit?.buildChapterView(story, state?.activeCheckpointId, records) ?? { declared: false, current: null, records: [], ended: storyEnded(records), epilogue: null };
   const origins = new Map(records.map((record) => [record.id, record.playerTitle]));
   const playerThreads = sources.openThreads.length ? currentThreads(withoutExcludedThreads(memory.arcs, memory.derived), state?.checkpointStartedBoundary ?? 0, state?.boundary ?? 0) : [];
@@ -290,7 +291,7 @@ export const chapterParts = (sources: SnapshotSources, story: NormalizedStory | 
     const arc = memory.arcs.find((entry) => entry.status === "open" && entry.text === text);
     const shown = resting(text);
     const since = arc?.originChapter && origins.has(arc.originChapter) ? ` (since ${origins.get(arc.originChapter)})` : "";
-    return !shown ? [] : [`${shown}${since}${arc && arcDeferred(arc) ? PUT_OFF_LABEL : ""}`];
+    return !shown ? [] : [`${shown}${since}${arc && shownDeferred(arc, memory.settings) ? PUT_OFF_LABEL : ""}`];
   });
   const now = chapters.current && !chapters.ended ? [`Now: ${chapters.current.playerTitle}`] : [];
   const chapterLines = chapters.records.length ? [...chapters.records.map((record) => `${record.playerTitle} — ${record.short}`), ...now] : [];
@@ -494,7 +495,7 @@ export function buildRuntimeSnapshot(sources: SnapshotSources): RuntimeSnapshot 
     status: sources.status, noChat: noChatView(hasOpenChat()), noGroup: loaded ? null : noGroupOf(), dismissedChecks: getGlobalSettings().help.dismissedChecks,
     extraction: extras.extraction,
     expansion: extras.expansion,
-    memory: extras.memory, memoryShown: voicedRows(playerRows(extras.memory.entries, sources.shared, sources.resting), voice),
+    memory: extras.memory, memoryShown: voicedRows(shownMemory(extras.memory, sources.shared, sources.resting), voice),
     chapters,
     promises: promisesSlice(story, extras, blackboard),
     rumorsAuthor: rumorAuthorSlice(story, extras), ...patternSlices(story, extras, state, sources), cuesAuthor: sources.cuesAuthor, echoesAuthor: sources.echoesAuthor, skip: sources.skip,

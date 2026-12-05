@@ -200,7 +200,7 @@ export interface MemoryRuntimeSettings {
   outwardNarration?: boolean;
   memberWorldLine?: boolean;
   placeSceneBreak?: boolean; meanwhileAway?: boolean; placeExpiry?: boolean; toldRetires?: boolean;
-  compactionTokens?: boolean; summaryGuard?: boolean; tellingCheck?: boolean;
+  compactionTokens?: boolean; summaryGuard?: boolean; removalHold?: boolean; tellingCheck?: boolean;
   supersedeVerdicts?: boolean;
   placeFold?: boolean;
   recapOutsideWindow?: boolean;

@@ -105,6 +105,7 @@
       "meanwhileAway": false,
       "placeExpiry": true,
       "toldRetires": false,
+      "removalHold": false,
       "tellingCheck": false,
       "compactionTokens": true,
       "summaryGuard": true,

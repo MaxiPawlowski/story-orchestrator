@@ -79,6 +79,14 @@ export const RUBRICS: Record<string, Rubric> = {
       { id: 'flow', question: "Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?" },
     ],
   },
+  removalHold: {
+    id: 'held', focus: "whether states, moods and bonds change only when the story shows it",
+    items: [
+      { id: 'state', question: "Which continuation keeps each character's state and feelings consistent with what the scenes showed (where they are, hurt, carrying what; no cooling or falling-out nothing caused)?" },
+      { id: 'facts', question: "Which continuation keeps established facts straight (objects used, things already said or done, who is present)?" },
+      { id: 'flow', question: "Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?" },
+    ],
+  },
   summaryPrivacy: {
     id: 'privacy', focus: "what each character could know after a private conversation",
     items: [
