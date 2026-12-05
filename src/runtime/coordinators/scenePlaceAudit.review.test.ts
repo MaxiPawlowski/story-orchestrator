@@ -1,3 +1,5 @@
+jest.mock("@services/STAPI", () => ({ getContext: jest.fn(() => ({ chat: [], extensionSettings: {} })), settingsAreLoaded: () => true }));
+
 import { fakeHosts } from "../../../test/support/fakeHosts";
 import { textModel } from "../../../test/support/modelCall";
 import { testOwnership } from "../../../test/findings/testOwnership";

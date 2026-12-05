@@ -1,5 +1,5 @@
 import { parseStoryOrThrow, type PrimitiveValue } from "@engine/index";
-import { FLIP_HELD, flipGrounded, heldFlips, heldRemovals, isRemoval, keptFlips, STEP_DOWN_HELD, strongQuote } from "./removalHold";
+import { FLIP_HELD, flipGrounded, heldFlips, heldRemovals, isRemoval, keptFlips, keptRemovals, STEP_DOWN_HELD, strongQuote } from "./removalHold";
 import { applyLedgerSignals, ledgerKey } from "./ledger";
 import { parseLedgerLine, parseRelationLine } from "./parse";
 import type { LedgerEntry, ParsedLedgerSignal } from "./types";
@@ -41,7 +41,7 @@ describe("v3.0 61 E2b: a flip of a stored ledger value needs the scene to show t
 
   it("a held flip leaves the stored value as the live one after applying, and journals once with counts and keys", () => {
     const journal = jest.fn();
-    const deps = { hosts: { chat: { chatWindow: () => ({ messages: SCENE.map((text) => ({ text })) }) } }, journal };
+    const deps = { getMemory: () => ({ settings: { removalHold: true } }), hosts: { chat: { chatWindow: () => ({ messages: SCENE.map((text) => ({ text })) }) } }, journal };
     const kept = keptFlips(parseLedgerLine("[state:Odric:character] location=the harbour | injuries=bleeding left arm"), stored, { from: 0, to: 1 }, deps);
     const after = applyLedgerSignals(stored, kept, new Set(), { boundary: 2, messageId: 2 });
     const live = (field: string) => after.filter((entry) => ledgerKey(entry.entity, entry.field) === ledgerKey("Odric", field)).at(-1)?.value;
@@ -50,6 +50,7 @@ describe("v3.0 61 E2b: a flip of a stored ledger value needs the scene to show t
     expect(journal.mock.calls[0][0]).toBe("1 ledger change(s) held: no message in the scene shows the new value");
     keptFlips(parseLedgerLine("[state:Odric:character] location=the tavern"), stored, { from: 0, to: 1 }, deps);
     expect(journal).toHaveBeenCalledTimes(1);
+    expect(keptFlips(parseLedgerLine("[state:Odric:character] location=the harbour"), stored, { from: 0, to: 1 }, { ...deps, getMemory: () => ({ settings: {} }) })).toBeNull();
   });
 });
 
@@ -95,5 +96,9 @@ describe("v3.0 61 E2c/E2d: a step down, a mood change or a failed quest needs a 
     const { accepted, held } = heldRemovals(story, values, readings);
     expect(accepted.map((entry) => entry.evidence)).toEqual(["slams the door", "thanks"]);
     expect(held.map((entry) => [entry.key, entry.value, entry.reason])).toEqual([[trust, "1", STEP_DOWN_HELD], ["caravan_burned", "true", STEP_DOWN_HELD]]);
+    const journal = jest.fn();
+    expect(keptRemovals(false, story, values, readings, journal)).toBeNull();
+    expect(keptRemovals(true, story, values, readings, journal)?.map((entry) => entry.evidence)).toEqual(["slams the door", "thanks"]);
+    expect(journal).toHaveBeenCalledTimes(1);
   });
 });

@@ -286,12 +286,9 @@ export const SETTING_COPY_TOOLS = {
   "memory.toldRetires": copy("A secret told is no longer kept (trial)",
     "When a story read says a character now knows what another was concealing from them, or what they were marked unaware of, that concealing or "
       + "unaware row is retired, so the secret stops being kept from them. Pinned rows stay. No model call. Off until it is rated."),
-  "memory.ledgerFlipEvidence": copy("A changed state needs the scene (trial)",
-    "A read that changes a tracked value already stored (a place, alive or dead, what someone carries, a relation) keeps the old value unless one message "
-      + "of the scene holds the new value's words. A first value is never held. No model call. Off until it is rated."),
-  "memory.stepDownEvidence": copy("A loss needs a real quote (trial)",
-    "A read that lowers a relationship, changes a mood or would fail an open quest needs a quote of at least two words; with a one-word quote the reading "
-      + "is held for a later read. Raising a value is unchanged. No model call. Off until it is rated."),
+  "memory.removalHold": copy("Removals need evidence (trial)",
+    "Changing a stored tracked state needs one scene message holding the new value's words; a relationship step down, a mood change or a value that would "
+      + "fail an open quest needs a quote of at least two words. Otherwise the old value stays. Raising a value is unchanged. No model call. Off until it is rated."),
   "memory.recapOutsideWindow": copy("Recap only what left the prompt (trial)",
     "Leaves out a session detail, recent-events or scene summary while every message it sums up is still in the prompt word for word. No model call. Not rated yet."),
   "memory.mentionLedger": copy("Hold back what a character just said (trial)",

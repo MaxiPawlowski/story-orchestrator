@@ -199,7 +199,7 @@ export interface MemoryRuntimeSettings {
   historyNotes?: boolean;
   outwardNarration?: boolean;
   memberWorldLine?: boolean;
-  placeSceneBreak?: boolean; meanwhileAway?: boolean; placeExpiry?: boolean; toldRetires?: boolean; ledgerFlipEvidence?: boolean; stepDownEvidence?: boolean;
+  placeSceneBreak?: boolean; meanwhileAway?: boolean; placeExpiry?: boolean; toldRetires?: boolean; removalHold?: boolean;
   compactionTokens?: boolean; summaryGuard?: boolean;
   supersedeVerdicts?: boolean;
   placeFold?: boolean;

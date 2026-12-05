@@ -84,13 +84,25 @@ export function heldRemovals<T extends RemovalReading>(story: NormalizedStory, v
 }
 
 export interface FlipDeps {
+  getMemory: () => { settings: { removalHold?: boolean } };
   hosts: { chat: { chatWindow: (from: number, to: number) => { messages: ReadonlyArray<{ text: string }> } } };
   journal?: (summary: string, note: string) => void;
 }
 
-export function keptFlips(signals: ParsedLedgerSignal[], ledger: readonly LedgerEntry[], window: { from: number; to: number }, deps: FlipDeps): ParsedLedgerSignal[] {
+export function keptFlips(signals: ParsedLedgerSignal[], ledger: readonly LedgerEntry[], window: { from: number; to: number }, deps: FlipDeps): ParsedLedgerSignal[] | null {
+  if (deps.getMemory().settings.removalHold !== true) return null;
   const { kept, held } = heldFlips(signals, ledger, deps.hosts.chat.chatWindow(window.from, window.to).messages.map((message) => message.text));
   const note = held.map((entry) => `${entry.key}: "${entry.evidence}" kept, not "${entry.value}"`).join("; ");
   if (held.length) deps.journal?.(`${held.length} ledger change(s) held: no message in the scene shows the new value`, note);
   return kept;
+}
+
+export const REMOVALS_HELD = "removal reading(s) held: a step down, a mood change or a failed quest needs a quote of two words or more";
+
+export function keptRemovals<T extends RemovalReading>(on: boolean, story: NormalizedStory | null, values: Readonly<Record<string, PrimitiveValue>>, readings: T[],
+  held: (summary: string, rows: HeldFlip[]) => void): T[] | null {
+  if (!on || !story) return null;
+  const result = heldRemovals(story, values, readings);
+  held(`${result.held.length} ${REMOVALS_HELD}`, result.held);
+  return result.accepted;
 }
