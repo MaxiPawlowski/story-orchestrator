@@ -139,9 +139,13 @@ export interface DirectorCriticInput {
   player: string;
   cast: string[];
   recent?: string[];
+  opensWhen?: string[];
 }
 
+const opensOn = (input: DirectorCriticInput): string[] | null => (input.recent?.length && input.opensWhen?.length ? input.opensWhen : null);
+
 export function renderDirectorCriticPrompt(input: DirectorCriticInput): string {
+  const opens = opensOn(input);
   return [
     `Review one generated turning point of a story written ahead of the player.`,
     `Premise: ${input.premise}`,
@@ -151,10 +155,12 @@ export function renderDirectorCriticPrompt(input: DirectorCriticInput): string {
     `The player: ${input.player}. The cast: ${input.cast.join(", ") || "(none named)"}.`,
     `Name: ${input.name}`,
     `Objective: ${input.objective}`,
+    ...(opens ? [list("It opens when", opens)] : []),
     `What the cast and the world do is expected and allowed, and so is a scene that has moved on since the earlier turning point.`,
     `Fail it only when the objective narrates or decides what ${input.player} does, says, chooses or feels (accepting, agreeing, refusing, choosing, going somewhere, `
       + `feeling), when it directly contradicts a line of the canon, when it rests on an object, offer or device the canon or the latest messages show as `
       + `already used, spent or settled (a stale premise), or when the name states how the turning point ends.`,
+    ...(opens ? [`Also fail it when the latest messages already show what it opens when as true: the way in must open on something play has not reached yet.`] : []),
     `Return exact JSON: {"pass":true|false,"issues":["..."]}`,
   ].join("\n");
 }

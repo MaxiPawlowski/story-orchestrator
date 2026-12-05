@@ -141,6 +141,7 @@ export const DIRECTOR_CRITIC_OUTCOME_MAX = 0.7;
 export const DIRECTOR_CRITIC_NEW_PERSON_MAX = 0.7;
 export const DIRECTOR_CRITIC_FOLLOWS_MIN = 0.15;
 export const DIRECTOR_CRITIC_STALE_MAX = 0.8;
+export const DIRECTOR_CRITIC_OPEN_MAX = 0.8;
 export const DIRECTOR_CRITIC_TIMEOUT_MS = 4000;
 export const CHAIN_WEIGHTS = { advances: 1, shape: 1, contradicts: 2, newCharacter: 1 } as const;
 export const LOOKAHEAD_PREGEN_P = 0.7;
