@@ -4,7 +4,7 @@ import {
   ensureLorebook, getActiveGroup, getAllCharacterNames, getCharacterNameById, getContext, getPlayerName,
   hostSystemUserName, listAllLorebooks, listGlobalLorebooks, listGroupCasts, listGroupNames, listPersonas, loadLorebook, loadPersonaWrites, readBackCharacterCard, readInjectedPromptBlocks,
   readWIEntry, readWIEntryAt, resolveGroupMemberId, restoreWIEntryAt, setStoryExtensionPrompt, unbindChatLorebook, updateWIEntryByUid, createWIEntry, deleteWIEntryAt,
-  upsertWIEntry, vectorInsert, vectorPurge, vectorQuery,
+  upsertWIEntry, vectorInsert, vectorList, vectorPurge, vectorQuery,
 } from "@services/STAPI";
 import { inertWhileLoaded, templateHostOf } from "@services/stHost/templateGuard";
 import { getChatWindow, getLastMessageText } from "@extraction/chatWindow";
@@ -47,7 +47,7 @@ export const quietVectorsFor = (quiet: VectorQuiet | null) => {
   vectorQuiet = quiet;
 };
 
-const vectorHost: VectorHost = yieldingVectorHost({ vectorQuery, vectorInsert, vectorPurge, capabilityState, source: DEFAULT_VECTOR_SOURCE }, () => vectorQuiet);
+const vectorHost: VectorHost = yieldingVectorHost({ vectorQuery, vectorInsert, vectorList, vectorPurge, capabilityState, source: DEFAULT_VECTOR_SOURCE }, () => vectorQuiet);
 
 const tokenHost: TokenHost = { countTokens };
 

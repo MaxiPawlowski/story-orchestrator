@@ -31,7 +31,7 @@ export type RosterHost = Pick<typeof Stapi, "getActiveGroup" | "resolveGroupMemb
 
 export type InjectionHost = Pick<typeof Stapi, "readInjectedPromptBlocks" | "getCharacterNameById">;
 
-export type VectorHost = Pick<typeof Stapi, "vectorQuery" | "vectorInsert" | "vectorPurge" | "capabilityState"> & { source: string };
+export type VectorHost = Pick<typeof Stapi, "vectorQuery" | "vectorInsert" | "vectorPurge" | "capabilityState"> & { source: string; vectorList?: typeof Stapi.vectorList };
 
 export type TokenHost = Pick<typeof Stapi, "countTokens">;
 
