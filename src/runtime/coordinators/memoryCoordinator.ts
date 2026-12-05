@@ -169,7 +169,7 @@ export class MemoryCoordinator {
   }
 
   getFacts(): ParsedFact[] {
-    return this.injector.sharedRows(this.state.entries).filter((entry) => isLive(entry)).filter((entry) => entry.tier === "facts").map((entry) => ({ text: entry.text,
+    return this.injector.sharedRows(this.state.entries).filter((entry) => this.enabled && isLive(entry)).filter((entry) => entry.tier === "facts").map((entry) => ({ text: entry.text,
         evidence: entry.evidence, importance: entry.importance, boundary: entry.createdAt,
         messageId: entry.messageId }));
   }
