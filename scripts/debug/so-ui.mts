@@ -1346,7 +1346,7 @@ export async function openStoryDrawer(page) {
   await workspace.waitFor({ state: 'visible', timeout: 10000 });
   await workspace.locator('#so-workspace-context-story').click();
   const author = await evaluateInST(page, () => globalThis.storyOrchestratorRuntime?.getCachedSnapshot().ui.authorView === true);
-  if (author) await workspace.locator('#so-workspace-page-author').click();
+  await workspace.locator(author ? '#so-workspace-page-author' : '#so-workspace-page-play').click();
   return { alreadyOpen };
 }
 
