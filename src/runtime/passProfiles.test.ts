@@ -71,7 +71,7 @@ const CALL_SITE_ROLES: Record<string, string[]> = {
   "runtime/roleSelfTest.ts": ["authoring", "curator", "director", "synthesis", "inner", "lore"],
   "runtime/sceneArmRunner.ts": ["read"],
   "runtime/selfTest.ts": ["read"],
-  "runtime/shortTermVerdict.ts": ["synthesis"],
+  "runtime/shortTermAsk.ts": ["synthesis"],
   "runtime/suggestionsHost.ts": ["read"],
   "runtime/supersedeVerdicts.ts": ["synthesis"],
   "runtime/wiring/talk.ts": ["director"],
