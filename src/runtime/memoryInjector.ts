@@ -23,7 +23,7 @@ import type { InjectorHosts } from "./hostPorts";
 import { hasNarratedSheet } from "./narratorSheetPort";
 import type { SecretGridInputs } from "./whoKnows";
 import { RestingMemo } from "./restingMemo";
-import { leftPlaceIds, movedAt } from "./leftPlace";
+import { trialsKit } from "./trialsPort";
 import type { PlaceTrack } from "./scenePlace";
 
 const storyKey = (story: NormalizedStory): string => story.id ?? story.title;
@@ -149,7 +149,7 @@ export class MemoryInjector {
   private options() {
     const settings = this.state.settings;
     const inWindow = settings.recapOutsideWindow === false ? undefined : recapInWindow(this.state.entries, this.state.derived, promptWindow.from());
-    const leftPlace = settings.placeExpiry === false ? undefined : leftPlaceIds(this.state.entries, movedAt(this.places()));
+    const leftPlace = settings.placeExpiry === false ? undefined : trialsKit()?.placeExpired(this.state.entries, this.places());
     return { tokenBudgets: settings.tierTokenBudgets, scoreContext: this.scoreContext(), ...(inWindow?.size ? { inWindow } : {}), ...(leftPlace?.size ? { leftPlace } : {}) };
   }
 

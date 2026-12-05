@@ -3,6 +3,9 @@ import { textModel } from "../../../test/support/modelCall";
 import { testOwnership } from "../../../test/findings/testOwnership";
 import { ExtractionCoordinator } from "./extractionCoordinator";
 import { PLACE_HELD, type PlaceTrack } from "../scenePlace";
+import { loadTrialsKit } from "../trialsPort";
+
+beforeAll(() => loadTrialsKit());
 import type { ParsedDelta, SharedReadAudit } from "@extraction/index";
 
 const stapi = {

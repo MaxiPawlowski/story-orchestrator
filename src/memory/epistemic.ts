@@ -37,7 +37,7 @@ export interface EpistemicSignalContext {
   pass?: string;
   /** Where the claim came from. Everything the extraction pipeline writes is extractor-sourced. */
   source?: ProvenanceSource;
-  told?: readonly ParsedEpistemicSignal[];
+  toldAloud?: (entry: EpistemicEntry) => boolean;
 }
 
 export interface ApplyEpistemicSignalsResult {
@@ -71,18 +71,6 @@ const restatedBy = (existing: EpistemicEntry, signal: ParsedEpistemicSignal): bo
 
 const unretirable = (entry: EpistemicEntry, signals: ParsedEpistemicSignal[]): boolean => signals.some((signal) => restatedBy(entry, signal));
 
-const nameWords = (name: string): string[] => normalize(name).split(/[^\p{L}\p{N}]+/u).filter((word) => word.length >= 3 && word !== "and");
-
-const sameName = (left: string, right: string): boolean => nameWords(left).some((word) => nameWords(right).includes(word));
-
-const keptFromWhom = (entry: EpistemicEntry): string | null => (entry.tag === "hiding" ? entry.hiddenFrom ?? null : entry.tag === "unaware" ? entry.subject : null);
-
-export const toldAloud = (entry: EpistemicEntry, told: readonly ParsedEpistemicSignal[]): boolean => {
-  const target = keptFromWhom(entry);
-  return Boolean(target) && !entry.pinned && told.some((signal) => signal.tag === "knows" && sameName(target as string, signal.subject)
-    && restatesWords(contentWords(entry.content), contentWords(signal.content)));
-};
-
 export function applyEpistemicSignals(
   entries: EpistemicEntry[],
   signals: ParsedEpistemicSignal[],
@@ -93,7 +81,7 @@ export function applyEpistemicSignals(
   const marker = `retired@${ctx.boundary}`;
   const retired: EpistemicEntry[] = [];
   const kept: EpistemicEntry[] = [];
-  entries.forEach((entry) => { if (ctx.told && !entry.supersededBy && toldAloud(entry, ctx.told)) retireSet.add(entry.id); });
+  entries.forEach((entry) => { if (ctx.toldAloud && !entry.supersededBy && ctx.toldAloud(entry)) retireSet.add(entry.id); });
   const next = entries.map((entry) => {
     if (retireSet.has(entry.id) && !entry.supersededBy && unretirable(entry, signals)) kept.push(entry);
     else if (retireSet.has(entry.id) && !entry.supersededBy) {

@@ -1,5 +1,6 @@
 import { activeEpistemic, applyEpistemicSignals, rollbackEpistemic } from "./epistemic";
 import { parseLedgerLine } from "./parse";
+import { toldBy } from "./told";
 import type { EpistemicEntry, ParsedEpistemicSignal } from "./types";
 
 const row = (id: string, subject: string, tag: EpistemicEntry["tag"], content: string, extra: Partial<EpistemicEntry> = {}): EpistemicEntry => ({
@@ -20,21 +21,21 @@ const stored = [
 describe("v3.0 76.7: a secret told to its target is no longer kept from them (trial)", () => {
   it("a knows line for the target that restates the content retires the hiding and unaware rows", () => {
     const told = [sig("knows", "Oren", "Wren was thrown out of the hill clan, and the reasons."), sig("knows", "Pell", "The bridge at the ford has fallen.")];
-    const applied = applyEpistemicSignals(stored, [], { boundary: 9, messageId: 28, told });
+    const applied = applyEpistemicSignals(stored, [], { boundary: 9, messageId: 28, toldAloud: toldBy(told) });
     expect(applied.retired.map((entry) => entry.id).sort()).toEqual(["hide", "unaware"]);
     expect(activeEpistemic(applied.entries).map((entry) => entry.id)).toEqual(["pinned"]);
     expect(activeEpistemic(rollbackEpistemic(applied.entries, 28)).map((entry) => entry.id)).toEqual(["hide", "unaware", "pinned"]);
   });
 
   it("keeps the row when the knows line names someone else, says something else, or the trial is off", () => {
-    expect(applyEpistemicSignals(stored, [], { boundary: 9, messageId: 28, told: [sig("knows", "Pell", SECRET)] }).retired).toEqual([]);
-    expect(applyEpistemicSignals(stored, [], { boundary: 9, messageId: 28, told: [sig("knows", "Oren", "The clan lives in the hills.")] }).retired).toEqual([]);
+    expect(applyEpistemicSignals(stored, [], { boundary: 9, messageId: 28, toldAloud: toldBy([sig("knows", "Pell", SECRET)]) }).retired).toEqual([]);
+    expect(applyEpistemicSignals(stored, [], { boundary: 9, messageId: 28, toldAloud: toldBy([sig("knows", "Oren", "The clan lives in the hills.")]) }).retired).toEqual([]);
     expect(applyEpistemicSignals(stored, [sig("knows", "Oren", SECRET)], { boundary: 9, messageId: 28 }).retired).toEqual([]);
   });
 
   it("keeps the row when the same read restates the concealment", () => {
     const signals = [sig("hiding", "Wren", SECRET)].map((signal) => ({ ...signal, hiddenFrom: "Oren Vale" }));
-    const applied = applyEpistemicSignals(stored, signals, { boundary: 9, messageId: 28, told: [...signals, sig("knows", "Oren", SECRET)] });
+    const applied = applyEpistemicSignals(stored, signals, { boundary: 9, messageId: 28, toldAloud: toldBy([...signals, sig("knows", "Oren", SECRET)]) });
     expect(applied.retired).toEqual([]);
   });
 });

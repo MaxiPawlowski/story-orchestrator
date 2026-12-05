@@ -1,5 +1,6 @@
 import type { ParsedDelta } from "@extraction/index";
-import { placeSceneBreak, steadyPlace, type PlaceTrack } from "./scenePlace";
+import { placeSceneBreak } from "./placeBreak";
+import { steadyPlace, type PlaceTrack } from "./scenePlace";
 
 const go = (v: string): ParsedDelta => ({ delta: { q: "location", v, source: "extractor" }, evidence: `to ${v}`, line: `DELTA q=location value="${v}"` });
 const settled: PlaceTrack = { rows: [{ at: 10, value: "mill", by: "first" }] };

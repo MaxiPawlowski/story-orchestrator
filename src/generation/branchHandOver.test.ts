@@ -1,5 +1,8 @@
 import { evaluateGate, type GateNode } from "@engine/index";
-import { anchorEntryGate, handOverGate, mergeExpansions } from "@generation/merge";
+import { anchorEntryGate, handOverGate } from "@generation/handOver";
+import { installHandOver, mergeExpansions } from "@generation/merge";
+
+installHandOver(handOverGate);
 
 type Options = { snapshot?: Record<string, string> | null; inbound?: boolean; ferry?: boolean };
 

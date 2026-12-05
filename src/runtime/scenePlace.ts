@@ -118,12 +118,6 @@ export function steadyPlace(input: SteadyInput): SteadyResult {
   return { deltas: pass, held: [], track, changed, ...(since !== undefined ? { since } : {}) };
 }
 
-export const placeSceneBreak = (steady: { changed?: PlaceRow | null; since?: number }, sceneStart: number): SceneBreakSignal | null =>
-  steady.changed?.by === "agree" && steady.since !== undefined && steady.since > sceneStart ? { at: steady.since, reason: "location" } : null;
-
-export const placeBreakOf = (memory: { placeBreaks: boolean; sceneStart: (to: number) => number }, steady: { changed?: PlaceRow | null; since?: number },
-  newest: number): SceneBreakSignal | undefined => (memory.placeBreaks ? placeSceneBreak(steady, memory.sceneStart(newest)) ?? undefined : undefined);
-
 export function rollbackPlaces(track: PlaceTrack | undefined, messageId: number): PlaceTrack | undefined {
   if (!track) return track;
   const rows = track.rows.filter((row) => row.at < messageId);

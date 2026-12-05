@@ -33,6 +33,7 @@ import { loadGameLayer } from "@engine/validate/gameLayer";
 import { loadStoryParser } from "@engine/storyParser";
 import { loadRecapKit } from "@runtime/recapPort";
 import { loadPatternsKit } from "@runtime/patternsPort";
+import { loadTrialsKit } from "@runtime/trialsPort";
 import { loadStylesheet } from "@runtime/stylesheet";
 import { createMountRegistry } from "@utils/mountRegistry";
 import { loadPersistedRuntime } from "@runtime/persistence";
@@ -68,6 +69,7 @@ await loadStylesheet(() => import("./styles.css" as string), (message, error) =>
 await loadGameLayer().catch((error) => log.warn("quests, checks and story panels did not load", error));
 await loadRecapKit().catch((error) => log.warn("the consequences recap did not load", error));
 await loadPatternsKit().catch((error) => log.warn("story patterns did not load", error));
+await loadTrialsKit().catch((error) => log.warn("the memory and branch trials did not load", error));
 await storyParser;
 await repairKit;
 await talkKit;
