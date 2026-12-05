@@ -3,7 +3,6 @@ import { askHost } from "@runtime/askEntry";
 import { traceLog } from "@runtime/traceLog";
 import { Lazy, LAZY_FAILED_TEXT } from "@components/Lazy";
 import { lazyRetry } from "@utils/lazyRetry";
-import { InlineMount, inlineParts } from "./components/inline/InlineMount";
 import {
   currentChatOwner, fillChatInput, getAllCharacterNames, listBackgrounds, listPersonas, mountInlineHosts, openGroupMemberList,
   readProfileContextLimit, readProfilePresetName, showConfirmPopup, subscribeToHostEvents, toggleNavbarDrawer,
@@ -246,6 +245,7 @@ const inlineActions: InlineActions = {
 };
 
 const StudioModal = lazyRetry(() => import("./studio/StudioModal"));
+const InlineMount = lazyRetry(() => import("./components/inline/InlineMount"));
 let chipFilled = "";
 const inChatActions = {
   fill: (text: string) => { const result = fillChatInput(text, chipFilled); if (result.ok) chipFilled = text; return result; },
@@ -473,10 +473,9 @@ const mountInline = () => {
   root.id = "so-inline-root";
   root.hidden = true;
   document.body.appendChild(root);
-  ui.root(root, <InlineMount subscribe={(listener) => manager.subscribe(listener)} read={() => manager.getCachedSnapshot()} hosts={mounted.hosts}
-    actions={inlineActions} inChatActions={inChatActions} />);
   ui.global("storyOrchestratorInline", { attachTimes: () => mounted.hosts.attachTimes() });
-  void inlineParts.load();
+  ui.root(root, <Lazy quiet><InlineMount subscribe={(listener) => manager.subscribe(listener)} read={() => manager.getCachedSnapshot()} hosts={mounted.hosts}
+    actions={inlineActions} inChatActions={inChatActions} /></Lazy>);
   return true;
 };
 
