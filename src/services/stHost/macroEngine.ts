@@ -86,7 +86,7 @@ export function plainMacroSeam(parser: () => PlainMacroParser, newEngineOn: () =
   const live = new Map<string, { value: PlainMacroValue; description?: string; on: boolean | null }>();
   const direct = () => {
     const found = newEngineOn() === true ? engine() : null;
-    return typeof found?.register === "function" && typeof found.registry?.unregisterMacro === "function" ? found : null;
+    return typeof found?.register === "function" ? found : null;
   };
   const put = (key: string, value: PlainMacroValue, description?: string) => {
     const host = direct();
