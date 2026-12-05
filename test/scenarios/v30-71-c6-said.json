@@ -126,7 +126,7 @@
       }
     },
     {
-      "eval": "const ctx = SillyTavern.getContext(); const g = globalThis; g.__v3071raw = []; g.__v3071last = ''; if (!g.__v3071hooked) { g.__v3071hooked = true; ctx.eventSource.on(ctx.eventTypes.STREAM_TOKEN_RECEIVED, (text) => { g.__v3071last = String(text ?? ''); }); ctx.eventSource.on(ctx.eventTypes.GENERATION_STARTED, () => { g.__v3071last = ''; }); ctx.eventSource.on(ctx.eventTypes.MESSAGE_RECEIVED, (id) => { const m = SillyTavern.getContext().chat[id]; if (m && !m.is_user) g.__v3071raw.push({ id, name: m.name, raw: g.__v3071last }); }); } return { hooked: true, mainApi: ctx.mainApi, streaming: ctx.streamingProcessor !== undefined };",
+      "eval": "const ctx = SillyTavern.getContext(); const g = globalThis; globalThis.__v3071raw = []; g.__v3071last = ''; if (!g.__v3071hooked) { g.__v3071hooked = true; ctx.eventSource.on(ctx.eventTypes.STREAM_TOKEN_RECEIVED, (text) => { g.__v3071last = String(text ?? ''); }); ctx.eventSource.on(ctx.eventTypes.GENERATION_STARTED, () => { g.__v3071last = ''; }); ctx.eventSource.on(ctx.eventTypes.MESSAGE_RECEIVED, (id) => { const m = SillyTavern.getContext().chat[id]; if (m && !m.is_user) g.__v3071raw.push({ id, name: m.name, raw: g.__v3071last }); }); } return { hooked: true, mainApi: ctx.mainApi, streaming: ctx.streamingProcessor !== undefined };",
       "log": true
     },
     {

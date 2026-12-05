@@ -20,6 +20,12 @@
       "text": "} from './so-legacy-books.mts';",
       "count": 1,
       "reason": "v2.5 plan 11 step 9 D1 vehicle: the tool is named for the pre-v5 mirror books it moves out of worlds/ (and its predeclared list file); the name, not a legacy code path"
+    },
+    {
+      "file": "scripts/debug/lib/claudeRater.mts",
+      "text": "CLAUDE_CODE_DISABLE_LEGACY_MODEL_REMAP: '1',",
+      "count": 1,
+      "reason": "plan 74 W-G2: an environment flag the Claude Code CLI reads (keeps the rater's model id literal); the flag's name, not a legacy code path"
     }
   ]
 }
