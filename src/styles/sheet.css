@@ -100,6 +100,16 @@
   white-space: nowrap;
 }
 
+#so-panels-root :is(.so-sheet--dock, .so-sheet--window) .so-sheet-head {
+  align-items: flex-start;
+}
+
+#so-panels-root :is(.so-sheet--dock, .so-sheet--window) .so-sheet-tabs {
+  flex-wrap: wrap;
+  overflow: visible;
+  mask-image: none;
+}
+
 #so-panels-root .so-sheet-actions {
   display: flex;
   flex: 0 0 auto;
