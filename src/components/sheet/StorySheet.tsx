@@ -55,9 +55,8 @@ export interface StorySheetProps {
 const RIGHT_PANEL = "right-nav-panel";
 
 const rightPanelLeft = (view: Viewport): number => {
-  const panel = document.getElementById(RIGHT_PANEL);
-  if (!panel?.classList.contains("openDrawer")) return view.width;
-  const box = panel.getBoundingClientRect();
+  const box = document.getElementById(RIGHT_PANEL)?.getBoundingClientRect();
+  if (!box) return view.width;
   return box.width > 0 && box.height > 0 && box.left > view.width / 2 ? box.left : view.width;
 };
 
