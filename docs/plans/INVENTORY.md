@@ -1600,3 +1600,13 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 69/plan review and questions Q1-Q6: OWNER — 69 §12
 - 70-deep-review-2026-11-28: PARTIAL — owner accepted 2026-11-28 (§5); D1 defaults off + D6 gate evaluator merge built (branch v3.0-70-defaults); D2 freeze in force; D3/D4 wait on playtest; D5 status table closed, branch prune + doc archive owed — deep review
   - 74/C-living refine (observable gates + typed judge read, branch retirement op, stall judge input fitted, divergence sees objective + location, `living-route-unavailable` check, recent beats + stale-premise critic, stub talk drops absent members): BUILT — branch v3.0-74-living, unmerged; W-G2 living run owed; 74 §C-living
+
+## v3.0 plans 76-81 (offline playtest review, plan 75, 2026-12-05)
+
+Built rows are on unmerged branches, full gates owed (Vast down); see each plan for commits.
+- 76 memory freshness: 76.1-76.3 BUILT (branches), 76.4 display BUILT / root cause NOT BUILT, 76.5-76.8 NOT BUILT — 76
+- 77 curator patches leak between playthroughs: NOT BUILT, owner decision (overlay recommended) — 77
+- 78 prose: 78.1 BUILT, 78.2 W-G2 arm PREPARED (GPU+SOL owed), 78.4-78.5 owner decision, 78.6 watch — 78
+- 79 player surfaces: 79.1 BUILT, 79.2 owner decision, 79.3/79.4/79.6 NOT BUILT — 79
+- 80 turn cost: 80.1 BUILT, 80.2 = 74 H rerun, 80.3/80.4 owner decision, 80.5 = 73 W-A — 80
+- 81 graph and pacing: 81.1 PARTLY BUILT, 81.2-81.4 BUILT, 81.5 NOT BUILT — 81
