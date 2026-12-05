@@ -24,7 +24,7 @@ import { CAST_UNRESOLVED, CAST_UNRESOLVED_NOTE, planCastChanges } from "./castEf
 import { applySceneBackground, type SceneEntry, type SceneValues } from "./sceneBackground";
 import { InFlight } from "./inFlight";
 import { chatSettle } from "./chatSettle";
-import { heldOpenerLine, holdOpener, openerRelease } from "./openerDeferral";
+import { heldOpenerLine, holdOpener, openerMembers, openerRelease, openerSpokenSince } from "./openerDeferral";
 import { OpeningSequence, type NewChatOpening } from "./openingSequence";
 import { busyWork } from "./busy";
 import { ownPost } from "./playerSend";
@@ -441,9 +441,13 @@ export class EffectsApplier {
   }
 
   private async releaseOpener(checkpoint: Checkpoint, extras: RuntimeExtras) {
-    const next = openerRelease(extras.deferredOpener, checkpoint.id, hostChat());
+    const held = extras.deferredOpener;
+    const next = openerRelease(held, checkpoint.id, hostChat());
     if (next.kind !== "wait") delete extras.deferredOpener;
-    if (next.kind === "fire") await this.fireOnEnter(checkpoint, extras, next.gate, next.recheck === true);
+    if (next.kind !== "fire") return;
+    const spoke = held ? openerSpokenSince(hostChat(), held.at, openerMembers(checkpoint), (name, member) => this.nameIs(name, member)) : null;
+    if (spoke) return this.deps.journal?.(`the opening of ${checkpoint.name || checkpoint.id} was dropped`, `${spoke} already spoke in this scene while it waited`);
+    await this.fireOnEnter(checkpoint, extras, next.gate, next.recheck === true);
   }
 
   async fireActiveReplies(checkpoint: Checkpoint | undefined, extras: RuntimeExtras, trigger: ActiveTrigger, leaving: string | null, breakAt?: number, aliases: string[] = []) {
@@ -461,10 +465,13 @@ export class EffectsApplier {
     return 0;
   }
 
-  private lastSpeakerIs(member: string): boolean {
-    const name = lastSpeakerName();
+  private nameIs(name: string, member: string): boolean {
     const ref = member.trim().toLowerCase();
     return Boolean(name) && (this.deps.speakerNames?.(name) ?? [name]).some((entry) => entry.trim().toLowerCase() === ref);
+  }
+
+  private lastSpeakerIs(member: string): boolean {
+    return this.nameIs(lastSpeakerName(), member);
   }
 
   async fireNpcReplies(
@@ -518,6 +525,7 @@ export class EffectsApplier {
     if (reply.enabled === false) return false;
     if (reply.new_chat_only && (trigger !== "onEnter" || !this.openings.posts() || playerHasSpoken())) return false;
     if (trigger === "afterSpeak" && reply.after_member && !aliases.includes(reply.after_member.trim().toLowerCase())) return false;
+    if (trigger === "afterSpeak" && !reply.after_member && this.lastSpeakerIs(reply.member)) return false;
     if (trigger === "onEnter" && reply.after_member && !this.lastSpeakerIs(reply.after_member)) return false;
     if (!needsCast(reply) || memberSpeaks(reply.member)) return true;
     this.deps.journal?.(`${reply.member}'s line was skipped`, "the member is not switched on in this group");
