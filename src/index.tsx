@@ -6,7 +6,6 @@ import { lazyRetry } from "@utils/lazyRetry";
 import {
   currentChatOwner, fillChatInput, getAllCharacterNames, listBackgrounds, listPersonas, mountInlineHosts, openGroupMemberList,
   readProfileContextLimit, readProfilePresetName, showConfirmPopup, subscribeToHostEvents, toggleNavbarDrawer,
-  type InlineHostSet,
 } from "@services/STAPI";
 import { workspaceNavigation } from "@runtime/workspaceNavigation";
 import { modelsIntent, repairIntent, resumeIntent, storyPlayIntent } from "@runtime/workspaceRoutes";
@@ -16,7 +15,6 @@ import { revealSetting } from "@runtime/settingReveal";
 import { storyPageFor } from "@runtime/drawerTab";
 import { retryPipeline } from "@runtime/failedReplyState";
 import type { WidgetDrawerTab } from "@engine/index";
-import { inlinePresence } from "@runtime/presence";
 import { createPresenceUi, openChatPanel, openPlay, openSheet, setPanel, toggleSheet, useSheet } from "./presenceUi";
 import { castPanelShown } from "@runtime/chatPanels";
 import { sheetTabs, type SheetTab } from "@runtime/storySheet";
@@ -247,8 +245,7 @@ const inlineActions: InlineActions = {
 };
 
 const StudioModal = lazyRetry(() => import("./studio/StudioModal"));
-const InlineLayer = lazyRetry(() => import("./components/inline/InlineLayer"));
-const InChatLayer = lazyRetry(() => import("./components/inchat/InChatLayer"));
+const InlineMount = lazyRetry(() => import("./components/inline/InlineMount"));
 let chipFilled = "";
 const inChatActions = {
   fill: (text: string) => { const result = fillChatInput(text, chipFilled); if (result.ok) chipFilled = text; return result; },
@@ -461,16 +458,6 @@ const mountHud = () => {
   return true;
 };
 
-const InlineMount = ({ hosts }: { hosts: InlineHostSet }) => {
-  const snapshot = useRuntimeSnapshot();
-  if (!snapshot.ready) return null;
-  const presence = inlinePresence(snapshot.inline.level, snapshot.ui.authorView, snapshot.presence, snapshot.rolls);
-  return <Lazy quiet>
-    <InlineLayer view={snapshot.inline} hosts={hosts} actions={inlineActions} presence={presence} />
-    {snapshot.inChat && <InChatLayer view={snapshot.inChat} hosts={hosts} actions={inChatActions} />}
-  </Lazy>;
-};
-
 const presenceUi = createPresenceUi({
   manager, useSnapshot: useRuntimeSnapshot, showFeature: (where) => showFeature(where), openDrawer: openStoryWindow, openLast: resumeStoryWindow,
   jumpToMessage: (messageId) => void jumpToChatMessage(messageId),
@@ -486,8 +473,9 @@ const mountInline = () => {
   root.id = "so-inline-root";
   root.hidden = true;
   document.body.appendChild(root);
-  ui.root(root, <InlineMount hosts={mounted.hosts} />);
   ui.global("storyOrchestratorInline", { attachTimes: () => mounted.hosts.attachTimes() });
+  ui.root(root, <Lazy quiet><InlineMount subscribe={(listener) => manager.subscribe(listener)} read={() => manager.getCachedSnapshot()} hosts={mounted.hosts}
+    actions={inlineActions} inChatActions={inChatActions} /></Lazy>);
   return true;
 };
 
