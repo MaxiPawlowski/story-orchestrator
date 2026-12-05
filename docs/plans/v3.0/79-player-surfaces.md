@@ -55,6 +55,39 @@ Local checks: `npx jest` on panelGeometry, hereNow, preloaded, playerVoice, `--f
 `npm run typecheck`, `npm run typecheck:test`, eslint on changed src: clean. **Gates owed** (`npm run gates` on Vast, Storybook
 included) before merge.
 
+## 79.7 build record (Claude, 2026-12-05)
+
+Commits on `v3.0-79-load`: 7b732500d (macros), c446f7d98 (sprites), 9ecd9f76c + 1de38135d + 786051b17 (memory injection), fd55da33d (save
+watcher), b19ada9a9 (code health), 5fbce1b90 (error-copy inventory), f70c40a6f (lazy runtime macros, start epoch).
+
+Measured on no-model lane 85 (owner's 466-message chat, group 1792043986971, images/sprites off), frozen bundles, reload then
+`open-group`, in-page timing (no profiler) plus CPU profiles for attribution. Lane stopped and `restore-model 85` run.
+- Macros: `stHost/macroEngine.ts` `plainMacroSeam` registers through the new engine's `macros.register` / `macros.registry.unregisterMacro`
+  while `experimental_macro_engine` is on (MacrosParser kept for the legacy engine and the flip re-arm). Before: 1,153 `[DEPRECATED]
+  MacrosParser` warnings per load, `#logDeprecated` 0.4-0.53 s in the profile. After: 0 warnings, registry registration 25 ms; live check:
+  `{{story_title}}` resolves, 1,006 `story_quality_*` and 1,154 `story_*` macros in the registry.
+- Sprites: `sprites/stage.ts` `reload` loads no cast while sprites are inactive and reloads when the activation changes. Before: cast load
+  (content hash, image decode, fingerprints, sprite lists) ~0.4-0.5 s; after: none (ST's own expressions extension still ~0.2 s).
+- Memory injection (5 `update` calls per open): evidence prepared once per scoring pass, cached tokens/row words (`boundedMemo` in
+  `memory/similarity.ts`), narrator name matcher memoised by roster and text, `nameMatcher` skips a pattern whose first word is absent,
+  delivery mines one member, `resolveGroupMemberId` reads the context once. Before (master): 323-435 ms per call, second call 1.07-1.5 s,
+  5 calls 1.8-2.6 s. After (pre-merge build, idle machine): 82-155 ms per call, second call 321-744 ms wall (CPU 100-190 ms in its own
+  profile; the rest was the first narrator scope), 5 calls 0.6-1.1 s. Post-merge runs ran at 100% CPU from other programs (ready 50-90 s),
+  not comparable.
+- Save watcher: lazy `stHost/saveHead.ts` reads the chat id and empty-or-not from the body head/tail; a full parse runs only for an empty
+  save, an unknown shape, a refusal record, or before the chunk loads. On the 11.5 MB body (9.7 MB is the story blob): full parse 85 ms,
+  head read 1.6 ms per save. Defect replay row `save-binds-late-empty-save` points at the new line and is killed.
+- Main bundle: 1,296,657 B after the master merge (master + branch was 1,301,051 before `runtime/macros.ts` went lazy).
+- Gates: `npm run gates` (no --resume) in the worktree: `gates: all green in 1021.6s`. Earlier full runs were red on a real miss
+  (error-copy inventory, fixed 5fbce1b90), an empty lint exit, a GPU-broker test reading this machine's RAM, a stale gitignored campaign
+  story index (refreshed from the main checkout) and one git failure at startup.
+
+Decisions (Claude, 2026-12-05):
+- Runtime macros (`runtime/macros.ts`, quality macros) load as a lazy chunk at start: master had 201 B of budget left. A start epoch drops a
+  late chunk from a stopped start; the same guard now covers the lazy chapter macros, which double-registered on stop+start.
+- A story macro value that throws reads as "" through the new engine, as ST's MacrosParser bridge did.
+- Save head relies on ST's header ending `"user_name":"unused","character_name":"unused"}`; any other shape takes the full parse.
+
 New rows (Claude 2026-12-05, from the 79 build report):
-- 79.7 Story load cost: 1,006 quality macros registered through ST's deprecated macro call (a warning each, ~0.9 s per story load); sprites load while switched off (~0.4 s); memory injection update ~1.2 s on the second story load; save watcher parses the whole chat on every save. NOT BUILT.
+- 79.7 Story load cost: 1,006 quality macros registered through ST's deprecated macro call (a warning each, ~0.9 s per story load); sprites load while switched off (~0.4 s); memory injection update ~1.2 s on the second story load; save watcher parses the whole chat on every save. BUILT on `v3.0-79-load` (worktree `C:\dev\so-79-load`, head f70c40a6f, master merged in at ebd70931f), full `npm run gates` green; not merged. Record below.
 - 79.8 Phone + VN mode: story card cut off (ST limits the chat column to 40% height). NOT BUILT.

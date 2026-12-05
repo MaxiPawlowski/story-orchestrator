@@ -34,3 +34,11 @@ describe("jaccard tokens (plan 69 K7)", () => {
     expect(merges).toEqual([]);
   });
 });
+
+describe("cached tokens (v3.0 79.7)", () => {
+  it("answers the same on a repeated pair and keeps the union in the denominator", () => {
+    expect(jaccardSimilarity("the red fox ran", "the red dog ran")).toBeCloseTo(3 / 5);
+    expect(jaccardSimilarity("the red fox ran", "the red dog ran")).toBeCloseTo(3 / 5);
+    expect(jaccardSimilarity("", "fox")).toBe(0);
+  });
+});

@@ -678,3 +678,7 @@ Commands:
 Owed:
 - Merge to master with the full gates (not done here).
 - The payload tool still reports `ATTENTION` for `GET /api/plugins/story-orchestrator-gpu/status 404` on lane 62: the private ST copy has no GPU plugin installed; not a product fault.
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- F22 so-judge timeouts x2 on one build: not run, waits for a model: the timeouts are measured on C3 real-play runs (warden calls on real replies), so a no-model lane produces nothing to time.

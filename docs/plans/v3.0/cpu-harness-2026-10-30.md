@@ -133,3 +133,8 @@ nothing staged. Recorded here, not in the queue doc, to avoid a conflict with th
   - Reruns alone:
     - `npm run test:debug`: 1687/1687 green.
     - `npm run test-storybook:ci`, once 6006 was free: 169 suites / 1025 tests green.
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- C-H1 repro: `SO_EVAL_JOBS=off DEBUG=pw:protocol node scripts/debug/st-lanes.mts batch --lanes 31 --repeat 3 --strict --fresh-page --model none J6` (bundle 38797d9c frozen; lane offline + no-model): J6 GREEN 3/3 (4 none checks each; 527, 596, 363 s), protocol logged (about 9.4k pw:protocol lines per run), 0 `Promise was collected` in any runner log. Not reproduced with the jobs workaround off, on a machine at ~100 % CPU. Two J6 runs on lane 30 with jobs on were GREEN too. Evidence `C:\dev\so-lanes\31\debug\batch\2026-12-05T18-50-02-383Z\`.
+- C-H4 replay R1 on lanes 36-37: not run, waits for Vast: no recorded store exists to replay (the 11-28 store is box config only; `--record` needs a model lane).
