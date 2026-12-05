@@ -293,3 +293,8 @@ Worktree `agent-a1cfad589a9bc715f`, master `bd61f23f` merged, built together wit
 ## CPU owed runs 2026-12-05 (v3.0 82, Claude)
 
 - K from the D1 corpus: no D1 corpus exists (no scripted-route playthroughs were ever recorded; that is model/GPU work). Proxy measurement, not D1: `so-intent-k.mts measure --corpus proxy-lane-chats-2026-12-05` over the chat_metadata of 7 distinct recorded lane group chats (2026-09-28 .. 2026-11-30, 51 scene gaps): median 3 boundaries per scene, K = 9 (provisional constant 24). Not written (`--write` changes `src/memory/innerVoice.ts`; the recipe asks for the D1 corpus, owner/plan call). Inputs: chat first lines under `<so-lanes>/<n>/data/default-user/group chats/`.
+
+
+## Decisions 2026-12-05 (v3.0 82)
+
+- K stays 24 (Claude, coordinator decision) until a real D1 corpus exists. The proxy K 9 (v3.0 82, 7 lane chats) is a note, not a value; it is not written.

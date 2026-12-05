@@ -510,3 +510,8 @@ public records tree (campaign state).
 ## CPU owed runs 2026-12-05 (v3.0 82, Claude)
 
 - Payload golden B vs F diff with declarations: not run. Proposed drop: v2.8 closed unaccepted, superseded by v3.0 (plan 70 D5); B (`6616f2e4`) and F no longer bound any decision. A fresh capture on current master was taken instead (v3.0 82) as the baseline for future diffs.
+
+
+## Decisions 2026-12-05 (v3.0 82)
+
+- Payload golden B vs F diff: DROPPED 2026-12-05 (Claude, coordinator decision on the v3.0 82 proposal). v2.8 closed and superseded; a current-master capture (v3.0 82, cpu-memory record) is the new baseline.
