@@ -1,6 +1,6 @@
 import type { SillyTavernContext } from "./hostTypes";
 import { importSTModule } from "./modules";
-import { argMacroSeam, plainMacroSeam, type HostArgMacro } from "./macroEngine";
+import { argMacroSeam, plainMacroSeam, type HostArgMacro, type PlainMacroEngine } from "./macroEngine";
 import { inertMacroHandler, inertMacroValue, templateHostOf } from "./templateGuard";
 
 export type StoryOrchestratorHostContext = SillyTavernContext;
@@ -63,7 +63,7 @@ const newMacroEngineOn = (): boolean | null => {
   return typeof flag === "boolean" ? flag : null;
 };
 
-const plainMacros = plainMacroSeam(() => macrosHost.MacrosParser, newMacroEngineOn);
+const plainMacros = plainMacroSeam(() => macrosHost.MacrosParser, newMacroEngineOn, () => (getContext() as unknown as { macros?: PlainMacroEngine } | undefined)?.macros ?? null);
 
 export const rearmHostMacros = (): number => plainMacros.rearm();
 

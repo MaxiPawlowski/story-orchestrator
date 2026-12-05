@@ -132,3 +132,15 @@ describe("v2.9 plan 02 S3: per-speaker repetition", () => {
     expect(deliveryLines({ story: off, rosterId: "tamsin", rows: [reply("Tamsin", "She smirks."), reply("Tamsin", "She smirks.")], mood: null, repetition: true })).toEqual([]);
   });
 });
+
+describe("one member's delivery mines only that member (v3.0 79.7)", () => {
+  it("only names a member and answers the same report as the whole roster", () => {
+    const rows = [
+      reply("Tamsin", "She smirks and checks the old iron rope again."), reply("Orrin", "Strictly speaking, the toll is due."),
+      reply("Tamsin", "She smirks and checks the old iron rope twice."), reply("Orrin", "One must, strictly speaking, pay."),
+    ];
+    const one = mineRepetitionBy(rows, STORY, "tamsin");
+    expect([...one.keys()]).toEqual(["tamsin"]);
+    expect(one.get("tamsin")).toEqual(mineRepetitionBy(rows, STORY).get("tamsin"));
+  });
+});
