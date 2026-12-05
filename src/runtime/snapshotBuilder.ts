@@ -12,7 +12,7 @@ import { confirmedSceneFacts, isSceneStale } from "@judge/scene";
 import { judgeMeterView } from "@judge/settings";
 import { buildConvergenceReadout, buildPendingDeltas, buildStoryIdentity, buildTensionSnapshot, playerLastTransition } from "./snapshot";
 import { currentThreads, latestScene } from "./recapCurrent";
-import { buildNarrativeStatus, playerLocation, sceneHeadline, type NarrativeTransition, type RollbackNotice, type RollbackUnavailable } from "./narrative";
+import { buildNarrativeStatus, inPlayerVoice, playerLocation, voicedRows, sceneHeadline, type NarrativeTransition, type RollbackNotice, type RollbackUnavailable } from "./narrative";
 import { agencyRecovery as agencyRecoveryOf, playerTurnIds, REFUSAL_PLAYER_TEXT, type AgencyRecovery } from "./agencyRecovery";
 import { jumpIndex } from "./messageJump";
 import { firstLines } from "./castInPlay";
@@ -53,7 +53,7 @@ import { effectiveInlineLevel } from "./settingsModel";
 import { readChatIdentity } from "./chatIdentity";
 import { briefingState } from "./briefing";
 import { playerSetupView } from "./playerSetup";
-import { personaRead } from "./playerSetupPort";
+import { personaRead, personaVoice } from "./playerSetupPort";
 import { isRecord } from "@utils/guards";
 import { chapterKit, storyEnded } from "./chapterPort";
 import { composeRolls, createChance, reconstructQualityRolls } from "./rolls";
@@ -429,17 +429,15 @@ export function buildRuntimeSnapshot(sources: SnapshotSources): RuntimeSnapshot 
   });
   const nextTurnForeign = buildForeignRows(sources.promptBlocks.foreign, countOf, cost.budget);
   const nextTurnCost = buildNextTurnCost(nextTurn, nextTurnForeign, cost.budget, cost.lastGenerationBudget);
+  const voice = personaVoice(loaded);
   const narrative = buildNarrativeStatus({
     storyTitle: story?.title ?? null,
     checkpointName: active ? sceneHeadline({ playerName: active.player_name, chapterTitle: chapters.ended ? null : chapters.current?.playerTitle, storyTitle: story?.title }) : null,
     objective: shownPlayerText(active, state, sources.chat),
     publicIntro: publishedIntro(story),
-    lastTransition: playerTransition(story, sources.boundaryLog), latestScene: scene,
-    openThreads,
-    canon: sources.canon,
-    chapters: chapterLines,
-    epilogue: chapters.epilogue,
-    tensionLevel: tension.level,
+    lastTransition: playerTransition(story, sources.boundaryLog), latestScene: scene, openThreads,
+    canon: inPlayerVoice(sources.canon, voice), chapters: chapterLines.map((line) => inPlayerVoice(line, voice)),
+    epilogue: chapters.epilogue, tensionLevel: tension.level,
     pendingCount: playerPendingCount(pendingDeltas),
     pipeline,
     sceneLocation: sceneLocationOf(story, extras),
@@ -496,7 +494,7 @@ export function buildRuntimeSnapshot(sources: SnapshotSources): RuntimeSnapshot 
     status: sources.status, noChat: noChatView(hasOpenChat()), noGroup: loaded ? null : noGroupOf(), dismissedChecks: getGlobalSettings().help.dismissedChecks,
     extraction: extras.extraction,
     expansion: extras.expansion,
-    memory: extras.memory, memoryShown: playerRows(extras.memory.entries, sources.shared, sources.resting),
+    memory: extras.memory, memoryShown: voicedRows(playerRows(extras.memory.entries, sources.shared, sources.resting), voice),
     chapters,
     promises: promisesSlice(story, extras, blackboard),
     rumorsAuthor: rumorAuthorSlice(story, extras), ...patternSlices(story, extras, state, sources), cuesAuthor: sources.cuesAuthor, echoesAuthor: sources.echoesAuthor, skip: sources.skip,

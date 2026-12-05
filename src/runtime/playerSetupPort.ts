@@ -30,6 +30,8 @@ export const personaRead = (): PersonaRead | null => {
   }
 };
 
+export const personaVoice = (loaded: object | null): string | null => (loaded ? personaRead()?.name ?? null : null);
+
 export type PlayerSetupRequest =
   | { choice: "keep" | "skip" | "retry" | "unlocked" }
   | { choice: "pick"; avatarId: string }

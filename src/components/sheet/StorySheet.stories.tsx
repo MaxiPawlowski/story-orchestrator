@@ -91,6 +91,39 @@ export const OverlaysWhenTheRoomIsNarrow: Story = {
   },
 };
 
+export const DocksLeftOfThePinnedRightPanel: Story = {
+  args: { room: { ...DESKTOP, chatRight: 1100, rightEdge: 1460 } },
+  play: async ({ canvasElement }) => {
+    const sheet = canvasElement.querySelector("#so-sheet") as HTMLElement;
+    await expect(sheet).toHaveAttribute("data-overlay", "false");
+    await expect(sheet.style.right).toBe("460px");
+    await expect(sheet.style.width).toBe("360px");
+  },
+};
+
+export const DockShowsEveryTab: Story = {
+  args: { room: { ...DESKTOP, chatRight: 1540 } },
+  play: async ({ canvasElement }) => {
+    const list = canvasElement.querySelector(".so-sheet-tabs") as HTMLElement;
+    const box = list.getBoundingClientRect();
+    for (const tab of list.querySelectorAll<HTMLElement>('[data-so="sheet-tab"]')) {
+      const own = tab.getBoundingClientRect();
+      await expect(own.right).toBeLessThanOrEqual(box.right + 1);
+      await expect(own.left).toBeGreaterThanOrEqual(box.left - 1);
+    }
+  },
+};
+
+export const PhoneVnModeMeasuresFromTheTopBar: Story = {
+  args: { room: { ...PHONE, chatTop: 506, ceiling: 50 } },
+  parameters: { testViewport: { width: 390, height: 844 } },
+  play: async ({ canvasElement }) => {
+    const sheet = canvasElement.querySelector("#so-sheet") as HTMLElement;
+    await expect(sheet).toHaveAttribute("data-snap", "half");
+    await expect(Number.parseFloat(sheet.style.height)).toBeGreaterThan(300);
+  },
+};
+
 export const PoppedOutWindow: Story = {
   args: { popped: true },
   play: async ({ args, canvasElement }) => {
