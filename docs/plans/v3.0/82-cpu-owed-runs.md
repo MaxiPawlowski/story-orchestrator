@@ -19,7 +19,7 @@ proposed drop.
   and harness timeouts under load are called out as environment.
 - Evidence: `C:\dev\so-lanes\30\debug\batch\<stamp>\`, `C:\dev\so-lanes\31\debug\` (runs, payload captures, C2
   records), logs in `C:\dev\so-lanes\cpu-owed-2026-12-05\`; archived with `so-evidence.mts archive --label
-  cpu-owed-2026-12-05`.
+  cpu-owed-2026-12-05` and `cpu-owed-2026-12-05b` (`--records-only`, into `test/sessions/evidence/phase-c/`). `npm run sessions:archive` refused on another session's oversized file (`owner-playtest-2026-11-29/payloads.jsonl.gz`, 160 MB > 99.6 MB cap), so the private repo commit is not made; not touched.
 
 ## Rows
 
@@ -31,9 +31,9 @@ Each row: INVENTORY text (short) - class - outcome. Source doc in brackets.
 4. v2.6 06/K intent lapse from D1 median - A (proxy) + D (real corpus) - no D1 corpus exists; proxy over 7 recorded lane chats: 51 scene gaps, median 3, K 9 (provisional 24); not written. [v2.6 06]
 5. v2.6 04/J3 house rules judge-on arm x2 - D - J13 plays 22 real-model turns per arm (+ TypeSafe); the use is off since 2026-10-01, consider drop. [v2.6 04]
 6. v2.6 04/A4 CC prompt-bucket live check - D - needs a generating Chat Completion route. [v2.6 04]
-7. v2.7 16/C2 tier-D scenarios plans 01-10 - A - run (lane 30 x2 + one rerun on 31): GREEN 01, C13; C14 1 green + 1 env; 05 1 green + 1 env; RED 04 (Summarize no longer a leak under `memory.copierFilter`: fixture drift), 06 and C11-F1a (launchers resume the last page: harness/fixture drift; `open-drawer` fix on branch), 08 (Show me / harvest line, not diagnosed); INCOMPLETE only (env, page loads >30 s at 100 % CPU) C2-K1, 09, 10. [v2.7 39]
+7. v2.7 16/C2 tier-D scenarios plans 01-10 - A - run (lane 30 x2, re-runs on 31): GREEN 01, C13, C14, 05 (x2 or more); GREEN 09, 10 (x1, the other runs env); C11-F1a GREEN x1 only with the `open-drawer` fix (RED x2 before: launcher resumes the last page); RED 04 and C2-K1 (they expect ST Summarize/Vector Storage in `secretLeaks`; under `memory.copierFilter` both are filtered: fixture drift), 06 (wand launcher resumes the last page: fixture drift), 08 x3 (Show me / harvest line, undiagnosed). [v2.7 39]
 8. v2.7 39/S-17 + 37-S17 scope budget CL - C - DeepSeek; blocked. [v2.7 39]
-9. v2.7 39/S-04..S-13 - A for the D parts: S-05 GREEN x2, S-11d GREEN x2, S-12d GREEN x2, S-04 GREEN x1 + 1 env, S-09 GREEN x1 + 1 env; S-06 D, S-07/08/10/11/12 CL legs C, S-13 D + C. [v2.7 39]
+9. v2.7 39/S-04..S-13 - A for the D parts: S-05 GREEN x2, S-09 GREEN x2, S-11d GREEN x2, S-12d GREEN x2, S-04 GREEN x1 + RED x1 (step 18, persona-lock row not found in time; unstable); S-06 D, S-07/08/10/11/12 CL legs C, S-13 D + C. [v2.7 39]
 10. v2.7 39 manifest evidence lag - E - v2.7 release manifest, v2.7 closed unaccepted; propose drop. [v2.7 39]
 11. v2.8 04/C5 suggestions CL rows - C. [v2.8 04]
 12. v2.8 01/C13-b curator calibration + C12 CL - C (cloud curator; TypeSafe part alone is not the row). [v2.8 01]
@@ -75,8 +75,8 @@ Each row: INVENTORY text (short) - class - outcome. Source doc in brackets.
 ## Findings
 
 - H1 `suite:nomodel --prepare` leaves remote authoring paths on (living, branching, prefetch, create, briefing draft, polish), so every `requires.lane: "no-model"` row is NOT-RUNNABLE until `st-lanes no-model <n>` runs, and a payload capture trips on a remote chat-completions call. A full `suite:nomodel` today would report these as not-runnable. Fix candidate: prepare calls the no-model step. Not changed here.
-- H2 Launchers resume the last workspace page: fixtures that open the drawer or the wand and expect Play fail after any row that left another page (v27-d-02-c11-f1a, v27-d-06). `so-ui open-drawer` fix on the branch; the wand step in d-06 still needs its fixture changed.
-- H3 v27-d-04 expects ST Summarize in `secretLeaks`; under `memory.copierFilter` (default on) it is filtered, so the fixture asserts superseded behaviour.
+- H2 Launchers resume the last workspace page: fixtures that open the drawer or the wand and expect Play fail after any row that left another page (v27-d-02-c11-f1a, v27-d-06, maybe v27-34-lock-refused step 18). `so-ui open-drawer` fix on the branch turned C11-F1a GREEN; the wand step in d-06 still needs its fixture changed.
+- H3 v27-d-04 and v27-d-02-c2-k1 expect ST Summarize (and Vector Storage) in `secretLeaks`; under `memory.copierFilter` (default on) it is filtered, so the fixture asserts superseded behaviour.
 - H4 v27-d-08 step 20 (Show me -> inner voice page with the harvest line) failed 2 of 3, step 17 once: undiagnosed; may be the FeatureList move or a regression of the v2.9 13 fix.
 - H5 C2 save race: guard holds in every attempt (no row loss), but the populated shape the rule wants appears 1 time in 4; one attempt reports a later sandbox persist lost.
 - H6 The PC ran at ~100 % CPU (other agents, owner apps) all session; page reloads over 30 s gave INCOMPLETE/NOT-RUNNABLE rows. Those rows are owed again on a quiet machine or on Vast CPU.
@@ -100,8 +100,8 @@ Each row: INVENTORY text (short) - class - outcome. Source doc in brackets.
 
 - `v3.0-82-c2-roster` (worktree `C:\dev\so-82-c2`): `204cfe856` C2 save-race story gets `roster: []` (validation now
   requires the array; the script could not import its own story); `628e1232a` `so-ui open-drawer` clicks Play in player
-  view (the launcher now resumes the last page, so fixtures that open the drawer and read `#so-player-overview` failed
-  after any row that left another page open). Tests: `node --test scripts/debug/lib/c2SaveRace.test.mts` 8/8. Full
+  view (the launcher now resumes the last page, so fixtures that open the drawer and read `#so-player-overview` failed;
+  after any row that left another page open; C11-F1a GREEN with it). Tests: `node --test scripts/debug/lib/c2SaveRace.test.mts` 8/8. Full
   gates owed (Vast).
 
 ## Unresolved questions
