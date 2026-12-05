@@ -51,10 +51,10 @@ export const repliesBy = (rows: readonly unknown[], story: Pick<NormalizedStory,
 const ticHits = (tics: readonly string[], window: readonly string[]): string[] =>
   tics.filter((tic) => window.filter((reply) => termPresent(reply, tic)).length >= REPETITION_MIN_EARLIER);
 
-export const mineRepetitionBy = (rows: readonly unknown[], story: Pick<NormalizedStory, "roster">): Map<string, MemberRepetition> => {
+export const mineRepetitionBy = (rows: readonly unknown[], story: Pick<NormalizedStory, "roster">, only?: string): Map<string, MemberRepetition> => {
   const replies = repliesBy(rows, story);
   return new Map(story.roster.flatMap((member) => {
-    const own = replies.get(member.id) ?? [];
+    const own = only === undefined || only === member.id ? replies.get(member.id) ?? [] : [];
     if (!own.length) return [];
     const window = own.slice(-REPETITION_WINDOW);
     const report = mineRepetition(window);

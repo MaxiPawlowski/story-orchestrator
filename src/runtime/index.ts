@@ -7,7 +7,6 @@ import {
   isUserStoppedReply, onGroupEdited, onLorebookListChanged, setStoryExtensionPrompt, settingsReady, startSaveWatcherSurface, subscribeToHostEvents, watchPendingWorldSaves,
   loadHostOverrides,
 } from "@services/STAPI";
-import { registerRuntimeMacros } from "./macros";
 import { startMirrorReaper } from "./mirrorReaperHost";
 import { onChanceDraw } from "./chance";
 import { startPlaysIndex } from "./playsIndexHost";
@@ -48,6 +47,7 @@ const featureFailed = (feature: string, error: unknown) => {
 };
 
 let started = false;
+let startEpoch = 0;
 let mediaLoaded = false;
 let bridge: TurnBridge | null = null;
 let slashRegistered = false;
@@ -95,14 +95,9 @@ const startPersonaHost = () => {
 };
 
 const registerHostSurfaces = () => {
-  // A build with no MacrosParser throws on the first registration, and this call sits
-  // in the middle of startRuntime: unguarded, a missing macro engine would take the bridge, the judge,
-  // lore selection and speaker direction down with it. The capability report is where it is shown.
-  try {
-    runtimeDisposers.push(registerRuntimeMacros(runtimeManager));
-  } catch (error) {
-    log.warn("host macros unavailable; {{story_*}} will not resolve", error);
-  }
+  const epoch = startEpoch;
+  void import("./macros").then(({ registerRuntimeMacros }) => { if (started && epoch === startEpoch) runtimeDisposers.push(registerRuntimeMacros(runtimeManager)); })
+    .catch((error: unknown) => log.warn("host macros unavailable; {{story_*}} will not resolve", error));
   void import("./liveSuite").then(({ registerLiveSuite }) => { if (started) registerLiveSuite(runtimeManager); });
   runtimeDisposers.push(startStoryScenario());
   void import("./checkOutcomeHost").then(({ startCheckOutcome }) => { if (started) runtimeDisposers.push(startCheckOutcome(runtimeManager)); })
@@ -177,6 +172,7 @@ export function startRuntime() {
   if (started) return runtimeManager;
   const wiring = wired();
   started = true;
+  startEpoch += 1;
   runtimeDisposers.push(wiring.subscribeTraceEvents((kind) => runtimeManager.feedback?.generation(kind)));
   runtimeDisposers.push(startSaveWatcherSurface());
   runtimeDisposers.push(watchPendingWorldSaves());
@@ -189,8 +185,9 @@ export function startRuntime() {
   wiring.startScheduler(live, runtimeDisposers);
   void loadInlineComposer().then(() => { if (started) runtimeManager.notify(); });
   void loadGameComposer().then(() => { if (started) runtimeManager.notify(); });
+  const epoch = startEpoch;
   void loadChapterKit().then((kit) => {
-    if (!started) return;
+    if (!started || epoch !== startEpoch) return;
     try { runtimeDisposers.push(kit.registerChapterMacros(runtimeManager)); } catch (error) { log.warn("chapter macros unavailable", error); }
     runtimeManager.refreshMemoryInjection();
   });
