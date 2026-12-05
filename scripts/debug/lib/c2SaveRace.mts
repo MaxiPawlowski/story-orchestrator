@@ -4,6 +4,7 @@ export const C2_STORY = {
   id: 'so-c2-save-race',
   title: 'SO-C2 save race guard',
   description: 'v2.6 plan 01 C2: the vehicle for the late-bound save guard. Model-free: no checkpoint fires on its own.',
+  roster: [],
   qualities: [{ key: 'harness_gate', type: 'bool', source: 'code', latching: true, rubric: 'Set only by the test harness.' }],
   checkpoints: [
     { id: 'start', name: 'Start', objective: 'Wait.', type: 'anchor', start: true },
