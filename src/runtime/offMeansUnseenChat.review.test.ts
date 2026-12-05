@@ -18,7 +18,7 @@ import type { SharedReadAudit } from "@extraction/index";
 import { loadInnerRender, playerRows, PUT_OFF_LABEL, type ArcEntry, type EpistemicEntry, type InnerBeat, type LedgerEntry, type MemoryEntry } from "@memory/index";
 import { MemoryCoordinator } from "./coordinators/memoryCoordinator";
 import { previouslySummary, storySoFar } from "./chapterKit";
-import type { ChapterHost, ChapterPort } from "./chapterPort";
+import { loadChapterKit, type ChapterHost, type ChapterPort } from "./chapterPort";
 import { chapterSettings } from "./chapters";
 import { applyGlobalSettings } from "./extras";
 import { featureSettings, resolveFeatures } from "./featureResolve";
@@ -204,6 +204,24 @@ describe("v3.0 38 H4: chapters off for this chat", () => {
     };
     expect(shown(false)).toEqual({ macro: expect.stringMatching(MARK), previously: expect.stringMatching(MARK), recap: true });
     expect(shown(true)).toEqual({ macro: "", previously: "", recap: false });
+  });
+
+  it("hides the player's already-sealed chapter list (owner 2026-12-05), while the records stay stored", async () => {
+    await loadChapterKit();
+    const story = { id: "s", title: "S", roster: [], chapters: [] } as unknown as NormalizedStory;
+    const state = { activeCheckpointId: "c1", lastMessageId: 6, checkpointStartedBoundary: 0, boundary: 3, visitedPath: ["c1"] } as unknown as EngineState;
+    const records = [{ id: "ch1", chapterId: "c1", playerTitle: "The Quorvex well", title: "The well", summary: "Bram lowered the lantern.", short: "Quorvex lantern lowered",
+      sealedAt: 2, status: "sealed", consequences: [], people: [], open: [] }];
+    const list = (off: boolean) => {
+      const settings = extrasFor(story, "chapters", off).memory.settings;
+      const sources = { extras: { memory: { arcs: [], derived: [], entries: [], chapters: records, settings } }, openThreads: [], promptBlocks: { own: [] }, chat: [],
+        resting: (text: string) => text } as unknown as SnapshotSources;
+      const parts = chapterParts(sources, story, state);
+      return JSON.stringify([parts.chapterLines, parts.chapters.records]);
+    };
+    expect(list(false)).toMatch(MARK);
+    expect(list(true)).not.toMatch(MARK);
+    expect(records).toHaveLength(1);
   });
 });
 

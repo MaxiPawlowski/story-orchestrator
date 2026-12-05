@@ -284,7 +284,8 @@ export const chapterParts = (sources: SnapshotSources, story: NormalizedStory | 
   const { memory } = sources.extras;
   const resting = sources.resting ?? ((text: string) => text);
   const kit = chapterKit();
-  const records = kit ? kit.restingRecords(memory.chapters ?? [], resting) : memory.chapters ?? [];
+  const sealed = memory.settings.chapters?.seal === false ? [] : memory.chapters ?? [];
+  const records = kit ? kit.restingRecords(sealed, resting) : sealed;
   const chapters = kit?.buildChapterView(story, state?.activeCheckpointId, records) ?? { declared: false, current: null, records: [], ended: storyEnded(records), epilogue: null };
   const origins = new Map(records.map((record) => [record.id, record.playerTitle]));
   const playerThreads = sources.openThreads.length ? currentThreads(withoutExcludedThreads(memory.arcs, memory.derived), state?.checkpointStartedBoundary ?? 0, state?.boundary ?? 0) : [];
