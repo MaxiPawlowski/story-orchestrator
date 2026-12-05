@@ -276,6 +276,10 @@ export const SETTING_COPY_TOOLS = {
   "memory.placeSceneBreak": copy("A confirmed move ends the scene (trial)",
     "When two story reads agree the party moved to a new place and neither reported a scene break, the scene ends where the move was first seen "
       + "and gets its summary. No extra model call beyond that summary. Off until it is rated."),
+  "memory.meanwhileAway": copy("Off-stage lines only while away (trial)",
+    "A character is told what they did off stage toward their plan only while their schedule puts them somewhere other than the party; a "
+      + "character who is with the party gets none of those lines. Other characters' public steps are unchanged. No model call. Off until it is "
+      + "rated."),
   "memory.recapOutsideWindow": copy("Recap only what left the prompt (trial)",
     "Leaves out a session detail, recent-events or scene summary while every message it sums up is still in the prompt word for word. No model call. Not rated yet."),
   "memory.mentionLedger": copy("Hold back what a character just said (trial)",

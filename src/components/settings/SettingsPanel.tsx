@@ -304,6 +304,8 @@ const AuthoringPage = ({ snapshot, manager, navigate }: PageProps) => (
         read={(settings) => settings.memory.memberWorldLine === true} write={(on) => manager.setMemorySettings({ memberWorldLine: on })} />
       <GlobalCheck id="so-place-scene-break" setting="memory.placeSceneBreak" manager={manager}
         read={(settings) => settings.memory.placeSceneBreak === true} write={(on) => manager.setMemorySettings({ placeSceneBreak: on })} />
+      <GlobalCheck id="so-meanwhile-away" setting="memory.meanwhileAway" manager={manager}
+        read={(settings) => settings.memory.meanwhileAway === true} write={(on) => manager.setMemorySettings({ meanwhileAway: on })} />
       <GlobalCheck id="so-mention-ledger" setting="memory.mentionLedger" manager={manager}
         read={(settings) => settings.memory.mentionLedger === true} write={(on) => manager.setMemorySettings({ mentionLedger: on })} />
       <GlobalCheck id="so-strength-retention" setting="memory.strengthRetention" manager={manager}

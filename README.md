@@ -194,6 +194,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Memory | Pick memories from the last few messages | Which memories each reply gets is decided by the last few messages, the speaking character and who is on stage, not the last line alone. |  |
 | Memory | Recap only what left the prompt | A summary of messages that are still in the prompt word for word is left out until those messages leave it. |  |
 | Memory | A confirmed move ends the scene | A move to a new place that two reads agree on closes the scene and summarizes it. | Off by default |
+| Memory | Off-stage lines only while away | A character who is with the party is not told what they did off stage. | Off by default |
 | Memory | Read sees nearby memories | The story read sees the stored memories about who and what it is reading, and can mark a line as a repeat or a change of one. |  |
 | Memory | Lookup words on memories | The story read can give a memory up to three short lookup words, so it is found when the chat later uses one of them. |  |
 | Memory | Permanent memories with the lasting facts | A memory the story read marks expiration=permanent is kept with the lasting facts, whatever its type. |  |
