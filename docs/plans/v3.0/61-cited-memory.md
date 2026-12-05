@@ -318,3 +318,4 @@ Logic in `memory/removalHold.ts`, reached through the trials kit (lazy chunk).
 - Main bundle: the two hooks and the setting cost ~360 B; with master d52438731 (1,299,771 B) the branch builds to 1,300,132 B,
   **132 B over budget**. Not merged; needs main-bundle room (owner/coordinator call) before a full gates run can be green.
 - Gate record 2026-12-05: `npm run gates:quick` on 9c1b4d384: typecheck, lint, jest related, defect replay green; typecheck:test red (a nullable result in the new test), fixed in e92ed4f6f. Full `npm run gates` held until master carries the bundle trim (coordinator 2026-12-05). No ST, page or GPU.
+- Full gates 2026-12-05 (Claude): `npm run gates` (no --resume) all green in 550.5 s on the merged branch. Merged to master as a97adc59a.

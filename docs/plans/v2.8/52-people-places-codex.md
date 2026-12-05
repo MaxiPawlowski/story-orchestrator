@@ -481,3 +481,8 @@ Design question
 ## CPU owed runs 2026-12-05 (v3.0 82, Claude)
 
 - C5 payload goldens: already PASS (Gate record 2026-10-15: 31 of 31 captures `same` pre-52 vs post-52). The INVENTORY row is stale; proposed drop.
+
+
+## Decisions 2026-12-05 (v3.0 82)
+
+- C5 payload goldens owed row: DROPPED 2026-12-05 (Claude, coordinator decision on the v3.0 82 proposal). Already PASS 2026-10-15 (31/31 same); the owed row was stale.

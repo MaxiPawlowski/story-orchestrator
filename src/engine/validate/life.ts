@@ -6,7 +6,7 @@ import {
   hasLabels, labelNextKey, labelShownKey, labelSinceKey, revealKey,
   type CalendarMonth, type CalendarSeason, type Checkpoint, type GateNode, type LifeMember, type MoodDecl, type MoodLasts,
   type PrimitiveValue, type PublicLabel, type Quality,
-  type RelationshipDecl, type ScheduleEntry, type SecretLabel, type StoryCalendar, type StoryClock, type StoryLife, type TimedEffects, type ValidationError,
+  type RelationshipDecl, type ScheduleEntry, type SecretLabel, type StoryCalendar, type StoryClock, type StoryLife, type TimedEffects, type Transition, type ValidationError,
 } from "../schema";
 import { isRecord } from "@utils/guards";
 import { Blackboard } from "../blackboard";
@@ -398,27 +398,34 @@ export const timeEffectProblem = (effect: unknown, clock: StoryClock): string | 
   return TIME_SHAPE;
 };
 
-const checkTimeEffects = (clock: StoryClock | undefined, checkpoints: readonly Checkpoint[], startId: string, errors: ValidationError[]) => {
+const checkTimeEffect = (clock: StoryClock | undefined, effect: unknown, path: string, errors: ValidationError[]) => {
+  if (!clock) return addError(errors, path, "effects.time needs a clock: add clock {times}");
+  const problem = timeEffectProblem(effect, clock);
+  if (problem) addError(errors, path, problem);
+};
+
+const checkTimeEffects = (clock: StoryClock | undefined, checkpoints: readonly Checkpoint[], startId: string, transitions: readonly Transition[], errors: ValidationError[]) => {
   checkpoints.forEach((checkpoint, index) => {
     const effect = (checkpoint.effects as TimedEffects | undefined)?.time;
     if (effect === undefined) return;
     const path = `checkpoints.${index}.effects.time`;
-    if (!clock) return addError(errors, path, "effects.time needs a clock: add clock {times}");
-    if (checkpoint.id === startId) return addError(errors, path, "the story starts at clock.start_day and clock.start_part; effects.time runs when a later checkpoint is entered");
-    const problem = timeEffectProblem(effect, clock);
-    if (problem) addError(errors, path, problem);
+    if (clock && checkpoint.id === startId) return addError(errors, path, "the story starts at clock.start_day and clock.start_part; effects.time runs when a later checkpoint is entered");
+    checkTimeEffect(clock, effect, path, errors);
+  });
+  transitions.forEach((transition, index) => {
+    if (transition.effects?.time !== undefined) checkTimeEffect(clock, transition.effects.time, `transitions.${index}.effects.time`, errors);
   });
 };
 
 export const checkLife = (
   life: StoryLife | undefined, roster: Array<{ id: string; name?: string; aliases?: string[] }>, qualityByKey: Record<string, Quality>, errors: ValidationError[], hasChapters = false,
-  checkpoints: readonly Checkpoint[] = [], startId = "",
+  checkpoints: readonly Checkpoint[] = [], startId = "", transitions: readonly Transition[] = [],
 ) => {
   const start = hasCueFields(life) || life?.members.some((member) => member.relationships.some(hasLabels) || member.commitments?.length || hasAgendaEnds(member))
     ? new Blackboard({ qualityByKey }).entries() : {};
   const cast = roster.flatMap((member) => [member.id, member.name ?? member.id, ...(member.aliases ?? [])]);
   checkNorms(life?.norms, qualityByKey, start, errors);
-  checkTimeEffects(life?.clock, checkpoints, startId, errors);
+  checkTimeEffects(life?.clock, checkpoints, startId, transitions, errors);
   for (const member of life?.members ?? []) {
     const path = `roster.${roster.findIndex((entry) => entry.id === member.id)}`;
     lifeGates(member).forEach(([field, gate]) => validateGate(gate, qualityByKey, `${path}.${field}`, errors));

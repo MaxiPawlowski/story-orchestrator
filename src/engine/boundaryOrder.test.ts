@@ -1,6 +1,6 @@
 import { BOUNDARY_STEPS, StoryEngine, type DerivedQualityView } from "./engine";
 import { parseStoryOrThrow } from "./validate";
-import { codexFactKey, questConsequenceKey } from "./schema";
+import { CLOCK_TIME_KEY, codexFactKey, questConsequenceKey } from "./schema";
 
 const bool = (key: string, source: "code" | "extractor" = "extractor") => ({ key, type: "bool", source, rubric: `Whether ${key} is true.` });
 const is = (key: string) => ({ q: key, op: "==", v: true });
@@ -60,6 +60,24 @@ describe("SC2: one fixed per-boundary order", () => {
     engine.enqueue({ source: "extractor", blackboardVersionSum: 0, deltas: [{ q: "searched", v: true, source: "extractor" }] });
     engine.commitBoundary({ lastMessageId: 2, chatLength: 3 });
     expect(engine.commitBoundary({ lastMessageId: 4, chatLength: 5 }).fired?.to).toBe("end");
+  });
+
+  test("entry (v3.0 81.8, Claude 2026-12-05): the fired transition's time runs first, then the entered checkpoint's own", () => {
+    const timed = (first: object, second: object) => parseStoryOrThrow({
+      title: "Entry order", description: "Two clock moves in one entry.", roster: [], clock: { times: ["morning", "afternoon", "evening", "night"], start_part: "evening" },
+      qualities: [bool("searched")],
+      checkpoints: [{ id: "start", name: "Start", type: "anchor", start: true, objective: "o" }, { id: "next", name: "Next", type: "anchor", objective: "o", effects: { time: second } }],
+      transitions: [{ from: "start", to: "next", priority: 0, gate: is("searched"), effects: { time: first } }],
+    });
+    const after = (first: object, second: object) => {
+      const engine = new StoryEngine({ now: () => 0 });
+      engine.loadStory(timed(first, second));
+      engine.enqueue({ source: "extractor", blackboardVersionSum: 0, deltas: [{ q: "searched", v: true, source: "extractor" }] });
+      engine.commitBoundary({ lastMessageId: 2, chatLength: 3 });
+      return engine.serialize().blackboard.values[CLOCK_TIME_KEY];
+    };
+    expect(after({ to: { part: "morning" } }, { advance: { parts: 1 } })).toBe("afternoon");
+    expect(after({ advance: { parts: 1 } }, { to: { part: "morning" } })).toBe("morning");
   });
 
   test("a manual activation runs the latch pass after its entry", () => {

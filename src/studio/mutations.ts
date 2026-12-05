@@ -1,6 +1,6 @@
 import type {
   ArcBridge, ArcTemplate, CardBinding, Chapter, ChapterSealPolicy, Checkpoint, CheckpointEffects, GateNode, PrimitiveValue, Quality, Quest, RosterMember,
-  StoryBriefing, StoryPlayer, StoryRequirements, StoryLoreSelect, StorySceneRead, StoryStagecraft, Transition,
+  StoryBriefing, StoryPlayer, StoryRequirements, StoryLoreSelect, StorySceneRead, StoryStagecraft, Transition, TransitionEffects,
 } from "@engine/index";
 import type { StoryDraft } from "./draft";
 import type { StoryFeatureId, StoryFeatures, FeatureTuning } from "@engine/featurePolicy";
@@ -103,6 +103,18 @@ export const removeTransition = (draft: StoryDraft, index: number): StoryDraft =
 
 export const setTransitionGate = (draft: StoryDraft, index: number, gate: GateNode): StoryDraft =>
   updateTransition(draft, index, { gate });
+
+export const setTransitionEffect = <K extends keyof TransitionEffects>(draft: StoryDraft, index: number, key: K, value: TransitionEffects[K] | undefined): StoryDraft => {
+  const current = draft.transitions[index];
+  if (!current) return draft;
+  const effects: TransitionEffects = { ...current.effects };
+  if (value === undefined) delete effects[key]; else effects[key] = value;
+  return { ...draft, transitions: draft.transitions.map((entry, entryIndex) => {
+    if (entryIndex !== index) return entry;
+    const { effects: _effects, ...rest } = entry;
+    return Object.keys(effects).length ? { ...rest, effects } : rest;
+  }) };
+};
 
 export const newRosterMember = (id: string): RosterMember => ({ id });
 

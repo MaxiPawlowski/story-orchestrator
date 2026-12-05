@@ -283,3 +283,8 @@ Full record: `docs/plans/v3.0/00-overview.md` §End batch 2 2026-10-28.
 ## CPU owed runs 2026-12-05 (v3.0 82, Claude)
 
 - C11 freeze (`npm run gates` + `suite:nomodel` on a frozen commit, status CLOSED): not run. Proposed drop: v2.9 is CLOSED unaccepted, superseded by v3.0 (plan 70 D5), so there is no v2.9 freeze to make. (Full gates are also not run on the PC, owner 2026-11-29.)
+
+
+## Decisions 2026-12-05 (v3.0 82)
+
+- C11 freeze: DROPPED 2026-12-05 (Claude, coordinator decision on the v3.0 82 proposal). v2.9 closed unaccepted and superseded (plan 70 D5).

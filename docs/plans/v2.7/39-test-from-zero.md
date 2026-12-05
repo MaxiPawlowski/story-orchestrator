@@ -1208,3 +1208,8 @@ Other rows:
 - S-17 + 37-S17 scope budget CL re-run: not run, blocked: DeepSeek reads (not approved).
 - Manifest evidence lag (B1-PFX, B1-NARR, 37-L6-C into `test/phase-c/manifest.json`): not done. Proposed drop: the Phase C manifest is the v2.7 release verdict; v2.7 closed unaccepted and superseded (plan 70 D5), nothing is released.
 - Re-run 2026-12-05 21:00Z on lane 31 (load lower; no `--fresh-page`; harness from branch `v3.0-82-c2-roster`, batch `C:\dev\so-lanes\31\debug\batch\` latest, archive `cpu-owed-2026-12-05b`): GREEN C11-F1a (with the `open-drawer` fix), 09, 10, C14, 05, S-09; RED C2-K1 at step 11 ("secretLeaks naming both copiers"), same copier-filter drift as 04; RED S-04 at step 18 (`persona-lock` row in `#so-setup` not found within 5 s; green on lane 30 run 2, so unstable, likely the same last-page resume after the HUD chip). Totals now: GREEN x2 or more: 01, C13, C14, 05, S-05, S-09, S-11d, S-12d; GREEN x1 + env: 09, 10, C11-F1a (after the fix); fixture/harness drift: 04 and C2-K1 (copier filter), 06 (wand resume), C11-F1a before the fix; undiagnosed: 08 (x3), S-04 (1 of 2 judged runs).
+
+
+## Decisions 2026-12-05 (v3.0 82)
+
+- Manifest evidence lag (B1-PFX, B1-NARR, 37-L6-C into `test/phase-c/manifest.json`): DROPPED 2026-12-05 (Claude, coordinator decision on the v3.0 82 proposal). The manifest is the v2.7 release verdict; v2.7 closed unaccepted and superseded (plan 70 D5).

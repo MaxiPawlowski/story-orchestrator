@@ -437,3 +437,4 @@ without a page, and the goldens stay owed below).
   `snapshotBuilder.chapterParts` passes no records while `memory.chapters.seal` is off, the records stay stored. Test: the
   "already-sealed chapter list" case in `offMeansUnseenChat.review.test.ts`.
 - Gate record 2026-12-05: `npm run gates:quick` on bb60f1112: typecheck, typecheck:test, lint, jest related green; defect replay red on a baseline timing flake (plan 38 R1 lore-budget test, untouched here) while two other gates runs loaded the PC. Full `npm run gates` held until master carries the bundle trim (coordinator 2026-12-05). No ST, page or GPU.
+- Full gates 2026-12-05 (Claude): `npm run gates` (no --resume) all green in 473.8 s on the merged branch; main bundle 1,225,316 B. Merged to master as a78beb83c.

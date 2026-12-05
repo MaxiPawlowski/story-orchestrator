@@ -59,7 +59,7 @@ export async function chapterSlash(manager: RuntimeManager, command: string, arg
 }
 
 export const previouslySummary = (port: ChapterPort): string => {
-  const record = port.records().at(-1);
+  const record = shows(port.host, "recap") ? port.records().at(-1) : undefined;
   return record ? restingRecord(record, port.host.coordinator.injector.restingFilter()).summary : "";
 };
 
@@ -91,6 +91,7 @@ const chatLastMessageId = (): number => {
 
 const settingsOf = (host: ChapterHost) => chapterSettings(host.memory().settings.chapters);
 const recordsOf = (host: ChapterHost) => host.memory().chapters ?? [];
+const shows = (host: ChapterHost, part: "recap" | "storySoFar") => host.memory().settings.enabled !== false && settingsOf(host)[part];
 
 export const injects = (host: ChapterHost): boolean => settingsOf(host).storySoFar && (host.deps.getStory()?.memory?.story_so_far ?? "block") === "block";
 
@@ -237,6 +238,7 @@ export function storySoFar(host: ChapterHost): string {
   const memory = host.memory();
   const story = host.deps.getStory();
   const chapter = chapterOf(story, host.deps.getState()?.activeCheckpointId);
+  if (!shows(host, "storySoFar")) return "";
   const resting = host.coordinator.injector.restingFilter();
   const canon = memory.canon?.cited ? host.coordinator.canon.canonText() : memory.canon && !memory.canon.stale ? resting(memory.canon.text) : "";
   return story ? storySoFarText({ records: recordsOf(host), eras: memory.chronicle?.eras ?? [], canon, resting,
