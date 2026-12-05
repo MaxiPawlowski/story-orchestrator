@@ -13,7 +13,7 @@ import { readPromptOptions, runSharedRead, sharedReadWindow } from "@extraction/
 import { createTokenMeter } from "@extraction/tokenMeter";
 import type {
   ExtraGateSource, ModelCall, ParsedDelta, ParsedFact, ReadOwnership, RequestBudget, PassRole, SchedulerJob,
-  SharedReadAudit,
+  ReconciliationDescriptor, SharedReadAudit,
 } from "@extraction/index";
 import {
   innerRender, loadInnerRender, detectSceneBreakHeuristic, fitShortTerm, rowTags, storedHolders,
@@ -135,12 +135,11 @@ export class ExtractionCoordinator {
     };
   }
 
-  recordReconciliation(descriptor: { checkpointId: string; boundary: number; targetedKeys: string[]; gateValues?: string }) {
+  recordReconciliation(descriptor: ReconciliationDescriptor) {
     const id = `${descriptor.boundary}:${descriptor.targetedKeys.join(",")}`;
     const event = { id, boundary: descriptor.boundary, checkpointId: descriptor.checkpointId,
         targetedKeys: descriptor.targetedKeys, scheduledAt: new Date().toISOString(), resolvedAt: null,
-        evidence: [], ...(descriptor.gateValues === undefined ? {} : { gateValues: descriptor.gateValues }),
-        ...(typeof this.deps.getState()?.lastMessageId === "number" ? { messageId: this.deps.getState()?.lastMessageId } : {}) };
+        evidence: [], gateValues: descriptor.gateValues, ...(typeof this.deps.getState()?.lastMessageId === "number" ? { messageId: this.deps.getState()?.lastMessageId } : {}) };
     this.state.reconciliationEvents = [...this.state.reconciliationEvents, event].slice(-50);
     void this.save();
   }

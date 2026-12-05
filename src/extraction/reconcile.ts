@@ -2,32 +2,6 @@ import { compareLeaf, evaluateGate, isOpenStretch, readsWorldEvidence, type Gate
 import type { ChatWindowReader, ReconciliationDescriptor, SharedReadWindow } from "./types";
 import type { ExtractionScheduler } from "./scheduler";
 
-export const STALL_BACKOFF = [3, 6, 12] as const;
-
-export type StallAttempt = Pick<ReconciliationDescriptor, "boundary" | "checkpointId" | "targetedKeys" | "gateValues">;
-
-const gateKeys = (gate: GateNode, keys: Set<string>) => {
-  if ("q" in gate) keys.add(gate.q);
-  if ("all" in gate) gate.all.forEach((entry) => gateKeys(entry, keys));
-  if ("any" in gate) gate.any.forEach((entry) => gateKeys(entry, keys));
-  if ("not" in gate) gateKeys(gate.not, keys);
-};
-
-export const stallBackedOff = (attempts: readonly StallAttempt[], at: StallAttempt, since: number): boolean => {
-  const wanted = reconciliationKeySet(at.targetedKeys);
-  let run = 0;
-  let last = 0;
-  for (let index = attempts.length - 1; index >= 0; index--) {
-    const attempt = attempts[index];
-    if (attempt.boundary >= at.boundary) continue;
-    if (attempt.boundary <= since || attempt.checkpointId !== at.checkpointId || attempt.gateValues !== at.gateValues
-      || reconciliationKeySet(attempt.targetedKeys) !== wanted) break;
-    last ||= attempt.boundary;
-    run++;
-  }
-  return run > 0 && at.boundary - last < STALL_BACKOFF[Math.min(run, STALL_BACKOFF.length) - 1];
-};
-
 const collectUnmet = (gate: GateNode, story: NormalizedStory, values: Record<string, unknown>, keys: Set<string>) => {
   if ("q" in gate) {
     const quality = story.qualityByKey[gate.q];
@@ -42,7 +16,7 @@ const collectUnmet = (gate: GateNode, story: NormalizedStory, values: Record<str
 const gateMatches = (gate: GateNode, values: Record<string, unknown>): boolean =>
   evaluateGate(gate, { get: (key: string) => values[key] as PrimitiveValue | undefined });
 
-type ReconcileState = {
+export type ReconcileState = {
   activeCheckpointId: string;
   boundary: number;
   checkpointStartedBoundary: number;
@@ -79,8 +53,10 @@ const collectUnmetLeaves = (gate: GateNode, story: NormalizedStory, values: Reco
 };
 
 // The stall, planned but not scheduled, so a judge pre-check can decide first.
+export type ReconcileFilter = (descriptor: ReconciliationDescriptor, story: NormalizedStory, state: ReconcileState) => ReconciliationDescriptor | null;
+
 export function planReconciliation(
-  story: NormalizedStory | null, state: ReconcileState | null, multiplier: number, readWindow: ChatWindowReader, attempts?: readonly StallAttempt[],
+  story: NormalizedStory | null, state: ReconcileState | null, multiplier: number, readWindow: ChatWindowReader, filter?: ReconcileFilter,
 ): ReconciliationPlan | null {
   if (!story || !state) return null;
   const checkpoint = story.checkpointById[state.activeCheckpointId];
@@ -95,11 +71,9 @@ export function planReconciliation(
     }
   }
   if (!unmet.size) return null;
-  const keys = new Set<string>();
-  for (const transition of story.outgoingByCheckpoint[state.activeCheckpointId] ?? []) gateKeys(transition.gate, keys);
-  const gateValues = JSON.stringify([...keys].sort().map((key) => state.blackboard.values[key] ?? null));
-  const descriptor = { checkpointId: state.activeCheckpointId, boundary: state.boundary, targetedKeys: [...unmet], gateValues };
-  if (attempts && stallBackedOff(attempts, descriptor, state.checkpointStartedBoundary)) return null;
+  const base = { checkpointId: state.activeCheckpointId, boundary: state.boundary, targetedKeys: [...unmet] };
+  const descriptor = filter ? filter(base, story, state) : base;
+  if (!descriptor) return null;
   const leaves: ReconciliationPlan["leaves"] = [];
   for (const transition of story.outgoingByCheckpoint[state.activeCheckpointId] ?? []) {
     if (!gateMatches(transition.gate, state.blackboard.values)) collectUnmetLeaves(transition.gate, story, state.blackboard.values, leaves);

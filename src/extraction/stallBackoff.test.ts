@@ -1,7 +1,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseStoryOrThrow, type EngineState } from "@engine/index";
-import { planReconciliation, stallBackedOff, type StallAttempt } from "./reconcile";
+import { planReconciliation } from "./reconcile";
+import { stallBackedOff, stallBackoff, stallBackoffFilter, type StallAttempt } from "./stallBackoff";
 
 const raw = JSON.parse(fs.readFileSync(path.join(process.cwd(), "test/fixtures/extractor.story.json"), "utf8"));
 const story = parseStoryOrThrow(raw);
@@ -20,7 +21,7 @@ const runPlans = (until: number, values: (boundary: number) => Record<string, un
   const attempts: StallAttempt[] = [];
   const planned: number[] = [];
   for (let boundary = 1; boundary <= until; boundary++) {
-    const plan = planReconciliation(story, at(boundary, values(boundary)), 1, empty, attempts);
+    const plan = planReconciliation(story, at(boundary, values(boundary)), 1, empty, stallBackoffFilter(attempts));
     if (!plan) continue;
     attempts.push(plan.descriptor);
     planned.push(boundary);
@@ -59,8 +60,14 @@ describe("stall re-check back-off (plan 80.3)", () => {
     expect(stallBackedOff([base, { ...base, boundary: 12, targetedKeys: ["a"] }], { ...base, boundary: 15 }, 0)).toBe(false);
   });
 
+  it("reads the switch and the recorded attempts from the manager", () => {
+    const source = (on: boolean) => ({ getEffectiveSettings: () => ({ sidePass: { stallBackoff: on } }), getSnapshot: () => ({ extraction: { reconciliationEvents: [] } }) });
+    expect(stallBackoff(source(false))).toBeUndefined();
+    expect(typeof stallBackoff(source(true))).toBe("function");
+  });
+
   it("records the gate values on the descriptor", () => {
-    const plan = planReconciliation(story, at(firstDue(), { player_has_key: false }), 1, empty, []);
+    const plan = planReconciliation(story, at(firstDue(), { player_has_key: false }), 1, empty, stallBackoffFilter([]));
     expect(plan?.descriptor.gateValues).toBe("[false]");
   });
 });

@@ -7,6 +7,9 @@ import type { RuntimeManager } from "./runtimeManager";
 const scheduleForcedCues = jest.fn();
 const planReconciliation = jest.fn((..._args: unknown[]): unknown => null);
 
+jest.mock("./trialsPort", () => ({ trialsKit: () => ({ stallBackoff: (source: { getEffectiveSettings: () => { sidePass: { stallBackoff: boolean } } }) =>
+  (source.getEffectiveSettings().sidePass.stallBackoff ? "filter" : undefined) }) }));
+
 jest.mock("@extraction/index", () => ({
   getChatWindow: (from: number, to: number) => ({ from, to, messages: [] }),
   planReconciliation: (...args: unknown[]) => planReconciliation(...args),
@@ -28,7 +31,6 @@ const manager = {
   getEngineState: () => null,
   getExtractionSettings: () => ({}),
   getEffectiveSettings: () => ({ sidePass: { stallBackoff: false } }),
-  getReconciliationEvents: () => [],
   scheduleExpansionForActive: jest.fn(),
   detectSceneBreak: () => null,
   shouldCompactShortTerm: () => false,
@@ -150,10 +152,9 @@ describe("judged extraction (v2.2 plan 06)", () => {
   });
 
   it("hands the recorded stall attempts to the plan only while the back-off switch is on (plan 80.3)", () => {
-    const events = [{ boundary: 2, checkpointId: "start", targetedKeys: ["door"] }];
-    const on = { ...manager, getEffectiveSettings: () => ({ sidePass: { stallBackoff: true } }), getReconciliationEvents: () => events } as unknown as RuntimeManager;
+    const on = { ...manager, getEffectiveSettings: () => ({ sidePass: { stallBackoff: true } }) } as unknown as RuntimeManager;
     runBoundaryWork({ result: result(5, 6), manager: on, scheduler });
-    expect(planReconciliation).toHaveBeenLastCalledWith(null, null, expect.any(Number), expect.any(Function), events);
+    expect(planReconciliation).toHaveBeenLastCalledWith(null, null, expect.any(Number), expect.any(Function), "filter");
     runBoundaryWork({ result: result(6, 7), manager, scheduler });
     expect(planReconciliation).toHaveBeenLastCalledWith(null, null, expect.any(Number), expect.any(Function), undefined);
   });
