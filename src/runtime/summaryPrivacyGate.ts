@@ -18,7 +18,8 @@ export function privacySecrets(items: readonly HeldItem[], cast: readonly string
   });
 }
 
-export async function gateEntry(deps: MemoryCoordinatorDeps, entry: MemoryEntry, window: { from: number; to: number }): Promise<MemoryEntry> {
+export async function summaryPrivacy(deps: MemoryCoordinatorDeps, entry: MemoryEntry, window: { from: number; to: number }): Promise<MemoryEntry> {
+  if (deps.getMemory().settings.tellingCheck !== true || !entry.text) return entry;
   const story = deps.getStory();
   const cast = story ? story.roster.flatMap((member) => namesForRosterId(story, member.id)) : [];
   const transcript = deps.hosts.chat.chatWindow(window.from, window.to).messages.slice(-K2C_WINDOW)

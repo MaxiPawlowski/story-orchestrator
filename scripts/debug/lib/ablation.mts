@@ -61,8 +61,8 @@ export const FEATURES: Record<string, AblationFeature> = {
     note: "on by default: the off arm keeps session scene details made before the last confirmed move in the prompt; pick chat points after a move",
   },
   summaryPrivacy: {
-    id: 'summaryPrivacy', label: "summaries checked for private tellings", off: { 'memory.summaryPrivacyRead': false }, perReply: false,
-    note: "default off: the lane must set memory.summaryPrivacyRead true before plan/run; the on arm rewrites or trims a summary that restates a private telling, so its value lands after the next summary write: pick chat points after a secret was told in private and a summary followed",
+    id: 'summaryPrivacy', label: "summaries checked for private tellings", off: { 'memory.tellingCheck': false }, perReply: false,
+    note: "default off: the lane must set memory.tellingCheck true before plan/run; the on arm rewrites or trims a summary that restates a private telling, so its value lands after the next summary write: pick chat points after a secret was told in private and a summary followed",
   },
   toldRetires: {
     id: 'toldRetires', label: "told secrets retired", off: { 'memory.toldRetires': false }, perReply: false,

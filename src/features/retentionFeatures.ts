@@ -82,8 +82,8 @@ export const RETENTION_FEATURES: readonly Feature[] = [
       + "records it, which can miss a private telling. With this on, each summary write asks the memory model one more question: what in this summary was "
       + "told in private or kept from someone. If the summary restates one of those, or a secret already kept, it is written again without it once, and any "
       + "sentence that still restates it is dropped. One or two model calls per summary.",
-    where: settingsAt("#so-summary-privacy-read", "Authoring › Prompt trials"),
-    settings: ["memory.summaryPrivacyRead"], doc: "player/memory.md", status: "off-by-default", needs: ["story"],
+    where: settingsAt("#so-authoring-summary-privacy", "Authoring › Prompt trials"),
+    settings: ["memory.tellingCheck"], doc: "player/memory.md", status: "off-by-default", needs: ["story"],
   },
   ...READ_CONTRACT_FEATURES,
 ];

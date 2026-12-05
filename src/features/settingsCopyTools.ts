@@ -286,7 +286,7 @@ export const SETTING_COPY_TOOLS = {
   "memory.toldRetires": copy("A secret told is no longer kept (trial)",
     "When a story read says a character now knows what another was concealing from them, or what they were marked unaware of, that concealing or "
       + "unaware row is retired, so the secret stops being kept from them. Pinned rows stay. No model call. Off until it is rated."),
-  "memory.summaryPrivacyRead": copy("Summaries checked for private tellings (trial)",
+  "memory.tellingCheck": copy("Summaries checked for private tellings (trial)",
     "Before a recent-events or scene summary is stored, the memory model lists what in it one character told another in private; a summary restating "
       + "that, or a secret already kept, is written again without it once, then any sentence still restating it is dropped. One or two model calls per summary. "
       + "Off until it is rated."),

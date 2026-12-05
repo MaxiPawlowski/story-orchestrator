@@ -9,7 +9,10 @@ import { K2_HEADER, K2C_HEADER } from "@memory/summaryPrivacy";
 import { MemoryCoordinator } from "./coordinators/memoryCoordinator";
 import { mintToken, tokenMatches, type RunContext, type RunOwnership } from "./runToken";
 import { sanitizeGlobalSettings } from "./settingsModel";
+import { loadTrialsKit } from "./trialsPort";
 import type { MemoryRuntimeState } from "./types";
+
+beforeAll(async () => { await loadTrialsKit(); });
 
 const CAST: Array<[string, string]> = [["narrator", "Narrator"], ["wren", "Wren"], ["oskar", "Oskar"], ["tilde", "Tilde"]];
 const NAMES = CAST.map(([, name]) => name);
@@ -57,7 +60,7 @@ function harness(on: boolean, answer: Answer, epistemic: EpistemicEntry[] = []) 
   };
   const state = { boundary: 4, lastMessageId: 3, activeCheckpointId: "a", visitedPath: ["a"], visitedAnchors: ["a"], checkpointStartedBoundary: 0, blackboard: { values: {}, versions: {}, latched: {} } };
   let memory = {
-    settings: { ...sanitizeGlobalSettings(undefined).memory, summaryPrivacyRead: on }, entries: [], epistemic, ledger: [], arcs: [], derived: [], conflicts: [], resolvedConflicts: [],
+    settings: { ...sanitizeGlobalSettings(undefined).memory, tellingCheck: on }, entries: [], epistemic, ledger: [], arcs: [], derived: [], conflicts: [], resolvedConflicts: [],
     pinnedOverflow: 0, wiWrites: {}, wiBook: null, canon: null, sceneCount: 0, writeLog: [], excluded: [],
   } as unknown as MemoryRuntimeState;
   const model = async (prompt: string) => { prompts.push(prompt); return { text: answer(prompt), finish: "stop" }; };
@@ -80,9 +83,9 @@ const write = async (h: ReturnType<typeof harness>, tier: "short_term" | "scene_
   h.coordinator.updateInjection();
 };
 
-describe("v3.0 66 K2c: a privacy read at the summary write (memory.summaryPrivacyRead)", () => {
+describe("v3.0 66 K2c: a privacy read at the summary write (memory.tellingCheck)", () => {
   it("ships off", () => {
-    expect(sanitizeGlobalSettings(undefined).memory.summaryPrivacyRead).toBe(false);
+    expect(sanitizeGlobalSettings(undefined).memory.tellingCheck).toBe(false);
   });
 
   for (const tier of ["short_term", "scene_history"] as const) {
