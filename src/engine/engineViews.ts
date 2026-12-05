@@ -20,4 +20,5 @@ export interface EntryView {
   lastMessageId: number;
   activeCheckpointId: string;
   values: Readonly<Record<string, PrimitiveValue>>;
+  fired?: import("./schema").Transition | null;
 }

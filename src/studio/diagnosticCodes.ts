@@ -62,6 +62,7 @@ export const DIAGNOSTIC_CODES = [
   "talk-lead-cap-scripted",
   "player-spoiler-risk",
   "agenda-pace-no-chapters",
+  "transition-time-doubled",
   "faction-move-on-inaction",
   "faction-never-moves",
   "faction-no-visible-band",

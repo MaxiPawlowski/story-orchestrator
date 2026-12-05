@@ -181,7 +181,7 @@ export const parseStory = (json: unknown): NormalizedStory | ValidationError[] =
   const game = quests ? layer?.expandRequires(quests, errors) : undefined;
   layer?.checkQuests(game, milestones, qualityByKey, new Set(roster.map((member) => member.id)), errors);
   checkRecapGates({ transitions, quests: game, milestones }, qualityByKey, errors, validateGate);
-  layer?.life.checkLife(life, roster, qualityByKey, errors, Boolean(chapters?.length), checkpoints, startCheckpointId);
+  layer?.life.checkLife(life, roster, qualityByKey, errors, Boolean(chapters?.length), checkpoints, startCheckpointId, authoredTransitions);
   layer?.factions.checkFactions({ factions, roster, qualityByKey, quests: game }, errors);
   layer?.situations.checkSituations({ quests: game, qualityByKey, roster, factions, codex, hasClock: Boolean(life?.clock) }, errors);
   layer?.rumors.checkRumors(rumorNet, { roster, qualityByKey, hasClock: Boolean(life?.clock), life }, errors);
