@@ -48,6 +48,7 @@ export interface InjectionOptions {
   withheld?: ReadonlySet<string>;
   mentioned?: ReadonlySet<string>;
   inWindow?: ReadonlySet<string>;
+  leftPlace?: ReadonlySet<string>;
 }
 
 export function memoryExtensionKey(tier: MemoryTier): string {
@@ -55,7 +56,8 @@ export function memoryExtensionKey(tier: MemoryTier): string {
 }
 
 export type MemoryFate =
-  | "injected" | "quarantined" | "superseded" | "folded" | "other-speaker" | "private" | "near-duplicate" | "over-budget" | "pinned-overflow" | "mentioned" | "in-window";
+  | "injected" | "quarantined" | "superseded" | "folded" | "other-speaker" | "private" | "near-duplicate" | "over-budget" | "pinned-overflow" | "mentioned" | "in-window"
+  | "left-place";
 
 export interface TierTrim {
   candidates: number;
@@ -68,7 +70,7 @@ export interface TierTrim {
 }
 
 const filteredFate = (entry: MemoryEntry, tier: MemoryTier, activeSpeakerId: string | null, options: InjectionOptions): MemoryFate | null => {
-  const { withheld, mentioned, inWindow } = options;
+  const { withheld, mentioned, inWindow, leftPlace } = options;
   if (!isLive(entry)) return "quarantined";
   if (entry.supersededBy) return "superseded";
   if (entry.foldedInto && !isEstablished(entry)) return "folded";
@@ -76,6 +78,7 @@ const filteredFate = (entry: MemoryEntry, tier: MemoryTier, activeSpeakerId: str
   if (withheld?.has(entry.id)) return "private";
   if (mentioned?.has(entry.id) && !entry.pinned && !isEstablished(entry)) return "mentioned";
   if (inWindow?.has(entry.id)) return "in-window";
+  if (leftPlace?.has(entry.id)) return "left-place";
   return null;
 };
 

@@ -56,6 +56,10 @@ export const FEATURES: Record<string, AblationFeature> = {
     id: 'meanwhileAway', label: "off-stage lines only while away", off: { 'memory.meanwhileAway': false }, perReply: true,
     note: "default off: the lane must set memory.meanwhileAway true before plan/run; the on arm drops a present member's own 'Meanwhile, off stage, you' lines from its private block; needs a story whose members have agendas with landed steps",
   },
+  placeExpiry: {
+    id: 'placeExpiry', label: "scene details dropped after a move", off: { 'memory.placeExpiry': false }, perReply: true,
+    note: "on by default: the off arm keeps session scene details made before the last confirmed move in the prompt; pick chat points after a move",
+  },
 };
 
 export const DECISION_RULE = Object.freeze({

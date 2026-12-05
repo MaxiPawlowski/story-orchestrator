@@ -13,6 +13,7 @@ export const FATE_LABELS: Record<MemoryFate, string> = {
   "pinned-overflow": "trimmed: pinned, did not fit",
   mentioned: "held back: this character just said it",
   "in-window": "held back: the messages it sums up are still in the prompt",
+  "left-place": "held back: a scene detail from before the party moved",
 };
 
 export const tierOfKey = (key: string): MemoryTier | null => (key.startsWith(MEMORY_INJECTION_KEY_PREFIX) ? (key.slice(MEMORY_INJECTION_KEY_PREFIX.length) as MemoryTier) : null);
