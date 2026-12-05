@@ -161,6 +161,7 @@ export function gateImpossible(gate: GateNode, story: NormalizedStory, values: R
   if ("q" in gate) {
     const quality = story.qualityByKey[gate.q];
     if (!quality) return `reads '${gate.q}', which no quality declares`;
+    if (gate.q === PLAYER_TURNS_KEY && quality.source === "code" && (gate.op === ">=" || gate.op === ">")) return null;
     if (quality.source !== "extractor") return `reads '${gate.q}', which play cannot move (it is set in code)`;
     if (latched[gate.q] && !evaluateGate(gate, reader(values))) return `reads '${gate.q}', which is locked at a value that never satisfies it`;
     return null;
