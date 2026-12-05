@@ -1,6 +1,6 @@
 import {
   CRITIC_MAX_FACTS, DIRECTOR_CRITIC_CONTRADICTS_MAX, DIRECTOR_CRITIC_FOLLOWS_MIN, DIRECTOR_CRITIC_NEW_PERSON_MAX, DIRECTOR_CRITIC_OUTCOME_MAX,
-  DIRECTOR_CRITIC_PLAYER_ACT_MAX, DIRECTOR_CRITIC_STALE_MAX,
+  DIRECTOR_CRITIC_OPEN_MAX, DIRECTOR_CRITIC_PLAYER_ACT_MAX, DIRECTOR_CRITIC_STALE_MAX,
 } from "./policy";
 import { noul, noulAnswer } from "./questions";
 import type { JudgeAnswer, JudgeRequest } from "./types";
@@ -14,6 +14,7 @@ export interface DirectorCriticInput {
   name: string;
   objective: string;
   recent?: string[];
+  opensWhen?: string[];
 }
 
 export interface DirectorCriticRead {
@@ -23,6 +24,7 @@ export interface DirectorCriticRead {
   newPerson: number;
   followsThread: number;
   stale?: number;
+  alreadyOpen?: number;
 }
 
 export const DIRECTOR_CRITIC_KEYS = ["playerAct", "contradicts", "outcomeName", "newPerson", "followsThread"] as const;
@@ -32,6 +34,7 @@ export const canonFacts = (canon: string): string[] =>
 
 export function buildDirectorCriticRequest(input: DirectorCriticInput): JudgeRequest {
   const cast = [...new Set([input.player, ...input.cast].filter(Boolean))];
+  const opens = input.recent?.length && input.opensWhen?.length ? input.opensWhen : null;
   return {
     state: {
       player: input.player,
@@ -39,7 +42,7 @@ export function buildDirectorCriticRequest(input: DirectorCriticInput): JudgeReq
       current_scene: input.frontier,
       established_facts: input.facts.slice(0, CRITIC_MAX_FACTS),
       open_threads: input.threads,
-      next_scene: { name: input.name, objective: input.objective },
+      next_scene: { name: input.name, objective: input.objective, ...(opens ? { opens_when: opens } : {}) },
       ...(input.recent?.length ? { recent: input.recent } : {}),
     },
     questions: {
@@ -70,6 +73,10 @@ export function buildDirectorCriticRequest(input: DirectorCriticInput): JudgeReq
         "Does `next_scene` rest on an object, offer, device or chance that `recent` or `established_facts` show as already used, spent, given away or settled?",
         { true: "The scene needs something that is already used up or settled", false: "Everything the scene rests on is still in play" },
       ) } : {}),
+      ...(opens ? { alreadyOpen: noul(
+        "Do `recent` messages already show one of `next_scene.opens_when` as true, before the next scene has begun?",
+        { true: "The party is already there or has already done it, so the way in would open on arrival", false: "None of them holds yet; play has to move to open the way in" },
+      ) } : {}),
     },
   };
 }
@@ -79,7 +86,8 @@ export function readDirectorCritic(answers: Record<string, JudgeAnswer>): Direct
   if (values.some((value) => value === null)) return null;
   const [playerAct, contradicts, outcomeName, newPerson, followsThread] = values as number[];
   const stale = noulAnswer(answers, "stale");
-  return { playerAct, contradicts, outcomeName, newPerson, followsThread, ...(stale === null ? {} : { stale }) };
+  const alreadyOpen = noulAnswer(answers, "alreadyOpen");
+  return { playerAct, contradicts, outcomeName, newPerson, followsThread, ...(stale === null ? {} : { stale }), ...(alreadyOpen === null ? {} : { alreadyOpen }) };
 }
 
 export function directorCriticVerdict(read: DirectorCriticRead): { pass: boolean; issues: string[] } {
@@ -90,6 +98,8 @@ export function directorCriticVerdict(read: DirectorCriticRead): { pass: boolean
     ...(read.outcomeName >= DIRECTOR_CRITIC_OUTCOME_MAX ? [`The name states how the scene ends (judge p ${read.outcomeName}); name a place or situation.`] : []),
     ...(read.newPerson >= DIRECTOR_CRITIC_NEW_PERSON_MAX ? [`It brings in a named person outside the cast and the canon (judge p ${read.newPerson}).`] : []),
     ...((read.stale ?? 0) >= DIRECTOR_CRITIC_STALE_MAX ? [`It rests on something already used up or settled (judge p ${read.stale}); build on what is still in play.`] : []),
+    ...((read.alreadyOpen ?? 0) >= DIRECTOR_CRITIC_OPEN_MAX
+      ? [`Its way in already holds in the latest messages (judge p ${read.alreadyOpen}); open it on something play has not reached yet.`] : []),
     ...(read.followsThread < DIRECTOR_CRITIC_FOLLOWS_MIN ? [`It does not follow from the current scene or an open thread (judge p ${read.followsThread}).`] : []),
   ];
   return { pass: issues.length === 0, issues };
