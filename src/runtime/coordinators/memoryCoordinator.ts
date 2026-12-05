@@ -349,7 +349,7 @@ export class MemoryCoordinator {
     const kept = inner && window
       ? inner.admitIntents(common, inner.intentEvidence(this.deps.hosts.chat.chatWindow(window.from, window.to).messages, story?.requirements?.personas ?? []))
       : common.filter((signal) => signal.tag !== "intends");
-    const applied = applyEpistemicSignals(this.state.epistemic, kept, { boundary: this.boundaryStamp(), messageId }, retireIds);
+    const applied = applyEpistemicSignals(this.state.epistemic, kept, { boundary: this.boundaryStamp(), messageId, ...(this.state.settings.toldRetires ? { told: signals } : {}) }, retireIds);
     const held = this.injector.heldSecretsKey();
     // Refresh here too, or a pass that lapses after this write injects the member an empty block.
     const entries = inner ? inner.capIntents(applied.entries) : applied.entries;

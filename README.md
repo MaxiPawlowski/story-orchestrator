@@ -196,6 +196,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Memory | A confirmed move ends the scene | A move to a new place that two reads agree on closes the scene and summarizes it. | Off by default |
 | Memory | Off-stage lines only while away | A character who is with the party is not told what they did off stage. | Off by default |
 | Memory | Drop scene details after a move | Details of a place the party left stop reaching the prompt. |  |
+| Memory | A secret told is no longer kept | A secret a read shows was told to its target stops being kept from that target. | Off by default |
 | Memory | Read sees nearby memories | The story read sees the stored memories about who and what it is reading, and can mark a line as a repeat or a change of one. |  |
 | Memory | Lookup words on memories | The story read can give a memory up to three short lookup words, so it is found when the chat later uses one of them. |  |
 | Memory | Permanent memories with the lasting facts | A memory the story read marks expiration=permanent is kept with the lasting facts, whatever its type. |  |

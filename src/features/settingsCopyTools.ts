@@ -283,6 +283,9 @@ export const SETTING_COPY_TOOLS = {
   "memory.placeExpiry": copy("Drop scene details after a move",
     "A session detail about the scene (where things stand, the room, the light) made before the party last moved is left out of the prompt; the "
       + "row stays in memory and comes back if that move is undone. Pinned rows and rows you decided always stay. No model call. On by default."),
+  "memory.toldRetires": copy("A secret told is no longer kept (trial)",
+    "When a story read says a character now knows what another was concealing from them, or what they were marked unaware of, that concealing or "
+      + "unaware row is retired, so the secret stops being kept from them. Pinned rows stay. No model call. Off until it is rated."),
   "memory.recapOutsideWindow": copy("Recap only what left the prompt (trial)",
     "Leaves out a session detail, recent-events or scene summary while every message it sums up is still in the prompt word for word. No model call. Not rated yet."),
   "memory.mentionLedger": copy("Hold back what a character just said (trial)",
