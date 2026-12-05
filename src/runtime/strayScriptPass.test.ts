@@ -1,6 +1,6 @@
 import { REPLY_REPAIR_ORDER } from "./replyRepairs";
 import { defaultGlobalSettings, sanitizeGlobalSettings } from "./settingsModel";
-import { STRAY_SCRIPT_REMOVED, strayScriptPass, type StrayScriptDeps, type StrayScriptReply } from "./strayScriptPass";
+import { GLUED_CAPITAL_REMOVED, STRAY_SCRIPT_REMOVED, strayScriptPass, type StrayScriptDeps, type StrayScriptReply } from "./strayScriptPass";
 
 const harness = (reply: StrayScriptReply | null, overrides: Partial<StrayScriptDeps> = {}) => {
   const writes: Array<{ messageId: number; mes: string; reasoning: string }> = [];
@@ -48,6 +48,20 @@ describe("stray script reply repair (plan 71 C47)", () => {
       expect(writes).toEqual([]);
       expect(journal).toEqual([]);
     }
+  });
+
+  it("takes a stray capital stuck to a word out in the same write and journals it apart (plan 75 C)", () => {
+    const { pass, writes, journal } = harness({ ...REPLY, mes: `${MES} "I hold the ridgeT. Go."` });
+    pass(9);
+    expect(writes).toEqual([{ messageId: 9, mes: `${FIXED} "I hold the ridge. Go."`, reasoning: REPLY.reasoning }]);
+    expect(journal).toEqual([
+      [STRAY_SCRIPT_REMOVED, "message 9: 1 run(s), 1 gloss(es) kept", 9],
+      [GLUED_CAPITAL_REMOVED, "message 9: 1 letter(s)", 9],
+    ]);
+    const only = harness({ ...REPLY, mes: "*Ren waits by the gate.* \"The roadT is clear.\"" });
+    only.pass(3);
+    expect(only.writes.map((write) => write.mes)).toEqual(["*Ren waits by the gate.* \"The road is clear.\""]);
+    expect(only.journal).toEqual([[GLUED_CAPITAL_REMOVED, "message 3: 1 letter(s)", 3]]);
   });
 
   it("journals nothing when the write is refused", () => {
