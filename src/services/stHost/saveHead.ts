@@ -24,5 +24,8 @@ export const saveTarget = (body: string, full: () => ChatSaveTarget | null): Cha
   if (!head || head.empty) return full();
   let read: ChatSaveTarget | null | undefined;
   const parsed = () => (read === undefined ? (read = full()) : read);
-  return { chatId: head.chatId, empty: false, get messages() { return parsed()?.messages ?? 1; }, get integrity() { return parsed()?.integrity ?? true; }, get slug() { return parsed()?.slug ?? null; } };
+  return {
+    chatId: head.chatId, empty: false,
+    get messages() { return parsed()?.messages ?? 1; }, get integrity() { return parsed()?.integrity ?? true; }, get slug() { return parsed()?.slug ?? null; },
+  };
 };

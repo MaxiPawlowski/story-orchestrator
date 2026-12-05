@@ -218,8 +218,7 @@ export class SpriteStage {
     const ticket = ++this.loading; this.rosterKey = rosterStamp(this.manager.getStory()?.roster);
     this.capability = await capabilityState("sprites");
     if (ticket !== this.loading) return;
-    const cast = spriteCast();
-    this.idle = !spritesActive(this.activation());
+    const cast = spriteCast(); this.idle = !spritesActive(this.activation());
     if (this.capability === "absent" || this.idle) {
       this.actors = [];
       this.packIssues = [];
@@ -282,9 +281,9 @@ export class SpriteStage {
 
   private placeChanged(): void {
     this.motionFeed.update(stageSignals(this.manager.getCachedSnapshot(), this.manager.getStory(), this.headSession()));
-    if (this.rosterKey !== (this.rosterKey = rosterStamp(this.manager.getStory()?.roster)) || (this.idle && spritesActive(this.activation()))) return void this.reload();
+    if (this.rosterKey !== (this.rosterKey = rosterStamp(this.manager.getStory()?.roster))) return void this.reload();
     this.looks?.revalidate(); this.bodies?.revalidate();
-    if (this.activation() !== this.snapshot.activation) this.notify();
+    if (this.activation() !== this.snapshot.activation) void (this.idle ? this.reload() : this.notify());
     if (!this.actors.length) return;
     if (this.castChanged()) this.notify();
     const place = this.place();
