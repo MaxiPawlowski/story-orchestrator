@@ -55,11 +55,12 @@ jest.mock("@services/STAPI", () => ({
 
 import { RUNTIME_GLOBALS, runtimeManager, startRuntime, stopRuntime } from "./index";
 import { loadLoreKit } from "./lorePort";
+import { loadWiringKit } from "./wiringPort";
 
 const soGlobals = () => Object.keys(globalThis).filter((name) => name.startsWith("storyOrchestrator") && Reflect.get(globalThis, name) !== undefined);
 
 describe("stopRuntime", () => {
-  beforeAll(async () => { await loadLoreKit(); });
+  beforeAll(async () => { await loadLoreKit(); await loadWiringKit(); });
   afterEach(() => stopRuntime());
 
   it("control: a started runtime holds host macros and storyOrchestrator globals", async () => {

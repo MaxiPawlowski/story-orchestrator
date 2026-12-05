@@ -27,14 +27,9 @@ import { currentChat, loadAtStartup } from "./chatIdentity";
 import { journalSettingsWrite, onSettingsWrite, scopeToOpenChat, type SettingsWrite } from "./librarySave";
 import { onChatWrite } from "./persistence";
 import { onWizardSessionSave } from "./wizardSessions";
-import { startScheduler } from "./wiring/scheduler";
-import { startJudge, startScene } from "./wiring/judgeScene";
+import { wired } from "./wiringPort";
 import { loreKit } from "./lorePort";
 import type { CopierFilter } from "./copierFilterHost";
-import { startKeepLastQuestion, startPromptTrials, startTalk } from "./wiring/talk";
-import { attachGenerationObservers, subscribeGenerationEvents } from "./wiring/generation";
-import { subscribeTraceEvents } from "./wiring/trace";
-import { startFeedback } from "./wiring/feedback";
 import { publishSpikeDebug } from "./spikeDebug";
 import type { Disposers, LiveParts, WindowAccess } from "./wiring/types";
 import { log } from "@utils/log";
@@ -129,7 +124,7 @@ const startWatches = () => {
   bridge = new TurnBridge(runtimeManager, runtimeManager.chatSave);
   bridge.setStopSeam(isUserStoppedReply);
   bridge.start();
-  runtimeDisposers.push(startFeedback(runtimeManager, bridge));
+  runtimeDisposers.push(wired().startFeedback(runtimeManager, bridge));
   runtimeDisposers.push(startEmptyReplyRecovery(bridge, {
     chainPending: () => live.talk?.chainPending() ?? false,
     outcome: (messageId, outcome) => live.talk?.onEmptyReplyOutcome(messageId, outcome),
@@ -180,8 +175,9 @@ export const RUNTIME_GLOBALS = [
 
 export function startRuntime() {
   if (started) return runtimeManager;
+  const wiring = wired();
   started = true;
-  runtimeDisposers.push(subscribeTraceEvents((kind) => runtimeManager.feedback?.generation(kind)));
+  runtimeDisposers.push(wiring.subscribeTraceEvents((kind) => runtimeManager.feedback?.generation(kind)));
   runtimeDisposers.push(startSaveWatcherSurface());
   runtimeDisposers.push(watchPendingWorldSaves());
   void loadHostOverrides().then(({ installHostOverrides }) => {
@@ -190,7 +186,7 @@ export function startRuntime() {
     else undo.forEach((dispose) => dispose());
   }).catch((error: unknown) => log.warn("the SillyTavern overrides did not load", error));
   runtimeDisposers.push(readGatingModeWith(() => getGlobalSettings().worldInfo.gatingMode));
-  startScheduler(live, runtimeDisposers);
+  wiring.startScheduler(live, runtimeDisposers);
   void loadInlineComposer().then(() => { if (started) runtimeManager.notify(); });
   void loadGameComposer().then(() => { if (started) runtimeManager.notify(); });
   void loadChapterKit().then((kit) => {
@@ -202,11 +198,11 @@ export function startRuntime() {
   startWatches();
   const access = windowAccess();
   globalThis.storyOrchestratorScheduler = { nextReadWindow: () => live.scheduler?.nextReadWindow(readableLastId(String(getContext().chatId ?? ""), access.chatLastId())) ?? null };
-  const judgeRuntime = startJudge(live, access);
+  const judgeRuntime = wiring.startJudge(live, access);
   void import("./judgeHarness").then(({ createJudgeHarness }) => {
     if (started && runtimeManager.getJudge() === judgeRuntime) globalThis.storyOrchestratorJudge = createJudgeHarness(judgeRuntime);
   });
-  startScene(live, runtimeDisposers, judgeRuntime, access);
+  wiring.startScene(live, runtimeDisposers, judgeRuntime, access);
   const generation = new GenerationLifecycle(isTurnMessageType);
   const lore = loreKit()?.startLore(runtimeDisposers, judgeRuntime, generation, access) ?? null;
   const copiers: { filter: CopierFilter | null; stopped: boolean } = { filter: null, stopped: false };
@@ -216,19 +212,19 @@ export function startRuntime() {
     copiers.filter = startCopierFilter(() => (runtimeManager.getEffectiveSettings().memory.copierFilter === false ? null : runtimeManager.copierView()));
     globalThis.storyOrchestratorCopierFilter = { intercept: () => copiers.filter?.intercept() };
   });
-  startTalk(live, judgeRuntime, access, async (type, aborted) => {
+  wiring.startTalk(live, judgeRuntime, access, async (type, aborted) => {
     if (!aborted) copiers.filter?.intercept();
     await lore?.onIntercept(type, aborted);
   });
   runtimeDisposers.push(installDraftGuard(() => Boolean(getActiveGroup())));
-  startKeepLastQuestion(runtimeDisposers);
-  startPromptTrials(runtimeDisposers);
+  wiring.startKeepLastQuestion(runtimeDisposers);
+  wiring.startPromptTrials(runtimeDisposers);
   globalThis.storyOrchestratorTalk = { chainPending: () => live.talk?.chainPending() ?? false };
   runtimeDisposers.push(watchVoiceChain(() => live.talk?.chainPending() ?? false));
   void import("./agendaProposalsHost").then(({ attachAgendaProposals }) => { if (started) globalThis.storyOrchestratorAgendaProposals = attachAgendaProposals(runtimeManager); });
   runtimeDisposers.push(() => runtimeManager.meanwhile.attach(null));
-  attachGenerationObservers(live, runtimeDisposers, generation);
-  privateInjectionUnsub = subscribeGenerationEvents(live, generation, lore, access.chatLastId, () => void startupLoad());
+  wiring.attachGenerationObservers(live, runtimeDisposers, generation);
+  privateInjectionUnsub = wiring.subscribeGenerationEvents(live, generation, lore, access.chatLastId, () => void startupLoad());
   // Versioned settings (loaded synchronously from a cache) are already in place,
   // so the gate opens now and the chat loads now; a page still fetching them opens it on the event.
   // Either way the load happens exactly once, because the gate resolves once.
