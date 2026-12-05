@@ -165,8 +165,7 @@ function sameTopic(fact: MemoryEntry, row: LedgerEntry, bound?: { field: string;
   // The entity is the subject: the fact has to touch it, by name or by one of its own words. Without
   // this a claim about "the condition of the road" is queued against Mara's condition, because the
   // only thing the two share is a word — and a word is not an entity.
-  const names = [row.entity, ...fact.entities];
-  const about = names.some((entity) => mentions(fact.text, entity) || contentTokens(entity).some((token) => factTokens.includes(token)));
+  const about = mentions(fact.text, row.entity) || contentTokens(row.entity).some((token) => factTokens.includes(token));
   if (!about) return false;
   const known = [row.field, row.value, ...(bound ? [bound.field, bound.value] : [])];
   return factTokens.some((token) => known.flatMap(contentTokens).includes(token));
