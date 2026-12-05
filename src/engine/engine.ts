@@ -104,10 +104,12 @@ export const keptStagedFrom = (state: EngineState, keep: (ids: string[]) => stri
 
 // A story edit can take away the checkpoint a chat was parked at (a generated chain that no longer
 // merges). The chat resumes at the newest checkpoint of its trail that the graph still has.
+export const trailCheckpoint = (state: EngineState, story: NormalizedStory): string =>
+  [...[...state.visitedPath].reverse(), ...[...state.visitedAnchors].reverse()].find((id) => story.checkpointById[id]) ?? story.startCheckpointId;
+
 export function repairActiveCheckpoint(state: EngineState, story: NormalizedStory): { state: EngineState; detail: string | null } {
   if (story.checkpointById[state.activeCheckpointId]) return { state, detail: null };
-  const trail = [...[...state.visitedPath].reverse(), ...[...state.visitedAnchors].reverse()];
-  const fallback = trail.find((id) => story.checkpointById[id]) ?? story.startCheckpointId;
+  const fallback = trailCheckpoint(state, story);
   const keep = (ids: string[]) => ids.filter((id) => story.checkpointById[id]);
   return {
     state: { ...state, activeCheckpointId: fallback, visitedAnchors: keep(state.visitedAnchors), visitedPath: keep(state.visitedPath), ...keptStagedFrom(state, keep) },
