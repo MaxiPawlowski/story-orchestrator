@@ -315,15 +315,15 @@ phase_controller_health() {
 }
 
 phase_controller_stop() {
-  if tmux has-session -t "$CTL_SESSION" 2>/dev/null; then
+  if tmux has-session -t "=$CTL_SESSION" 2>/dev/null; then
     curl -s --max-time 60 -X POST "http://127.0.0.1:$GATEWAY_PORT/control/stop" -H 'content-type: application/json' -d '{}' >/dev/null || true
-    for _ in $(seq 1 30); do tmux has-session -t "$CTL_SESSION" 2>/dev/null || break; sleep 1; done
-    tmux kill-session -t "$CTL_SESSION" 2>/dev/null || true
+    for _ in $(seq 1 30); do tmux has-session -t "=$CTL_SESSION" 2>/dev/null || break; sleep 1; done
+    tmux kill-session -t "=$CTL_SESSION" 2>/dev/null || true
     say "controller-stop: stopped (log kept at $CTL_LOG)"
   else
     say "controller-stop: nothing running"
   fi
-  if pgrep -f "^$BIN " >/dev/null; then pkill -f "^$BIN " || true; say "controller-stop: stopped a leftover $BIN"; fi
+  if pgrep -f "^$BIN .*--port $BACKEND_PORT( |\$)" >/dev/null; then pkill -f "^$BIN .*--port $BACKEND_PORT( |\$)" || true; say "controller-stop: stopped a leftover $BIN on port $BACKEND_PORT"; fi
 }
 
 phase_controller_status() {
