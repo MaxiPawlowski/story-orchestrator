@@ -1611,3 +1611,4 @@ Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (
 - 79 player surfaces: 79.1 MERGED; 79.3/79.4/79.6 BUILT on branches (batch 3); 79.7 in build; 79.8 NOT BUILT; 79.2, 79.9, 79.10 MERGED 2026-12-05 (owner decisions 10, 8, 9) — 79
 - 80 turn cost: 80.1 MERGED (live check owed); 80.2 = 74 H rerun; 80.3/80.4 owner decision; 80.5 = 73 W-A — 80
 - 81 graph and pacing: 81.1-81.4 MERGED (81.1 via 81-handover); 81.5a MERGED (critic prompt, W-G2 living arm owed); 81.5c MERGED; 81.6 MERGED; 81.7 MERGED 2026-12-05 (trial `pacing.holdStepDown` off; W-G2 `holdStepDown` arm owed, GPU); 81.8 MERGED (engine on master; campaign 70d7304, pin 6ddf8e6c2, installed and owner chat updated compatible 2026-12-05) — 81
+- 84 Vast run 2026-12-06: plan written (new playtest by Claude, W-G2 batch A chunk/holdStepDown/repetition/meanwhileAway/openers/world, batch B conditional on playtest counts); 77 Chronicle migrate DONE 2026-12-06 — 84
