@@ -1604,7 +1604,7 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 
 Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (owner 2026-12-05, Vast down). Batch 1 merged at 2f487f043, batch 2 at 6f89edde6. Live real-model checks owed for all.
 - 76 memory freshness: 76.1-76.3 MERGED; 76.4 MERGED (queue fix on, place breaks trial off + W-G2 arm); 76.5 MERGED trial off + arm; 76.6 MERGED (place expiry on; A6 watch); 76.7 MERGED trial off + arm; 76.8 design only (owner OK owed) — 76
-- 77 curator patches leak between playthroughs: NOT BUILT, owner decision (overlay recommended) — 77
+- 77 curator patches leak between playthroughs: MERGED 2026-12-05 (full gates green on 32f51364b) — per-chat lore overlay, curator never writes the book file; owed: owner's `so-lore-overlay.mts migrate --write` (dry run reviewed: 3 rows), real-model curator check, `live-v28-11-create` on a model lane, stamp filter/reaper removal after the migration — 77
 - 78 prose: 78.1 MERGED; 78.2 W-G2 arm MERGED (GPU+SOL owed); 78.4 BUILT in the campaign (pin 10bbcf6, installed); 78.5 accepted as is (owner 2026-12-05); 78.6 watch — 78
 - 79 player surfaces: 79.1 MERGED; 79.3/79.4/79.6 BUILT on branches (batch 3); 79.7 in build; 79.8 NOT BUILT; 79.2 owner decision — 79
 - 80 turn cost: 80.1 MERGED (live check owed); 80.2 = 74 H rerun; 80.3/80.4 owner decision; 80.5 = 73 W-A — 80
