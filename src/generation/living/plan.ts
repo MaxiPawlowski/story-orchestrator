@@ -200,6 +200,7 @@ export function checkDirectorOps(input: DirectorCheckInput): { story: Normalized
   input.ops.forEach((op) => {
     if (op.kind !== "add-transition") return;
     const { from, to } = op.transition;
+    if (op.transition.effects?.time) issues.push(`the transition into '${to}' moves story time; only an authored transition may`);
     if (from !== input.frontierId && !added.has(from)) issues.push(`a transition from '${from}' would write behind or beside the frontier`);
     const converges = Boolean(input.convergeTo) && to === input.convergeTo && added.has(from);
     if (!added.has(to) && !converges) issues.push(`a transition into '${to}' would point at a checkpoint the director did not write`);

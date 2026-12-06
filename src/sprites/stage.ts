@@ -60,7 +60,7 @@ export class SpriteStage {
   private looks: import("./builder/onDemand").OnDemandLooks | null = null;
   private bodies: StagePoses | null = null;
   private lookModule: Promise<void> | null = null;
-  private membership: string | null = null; private rosterKey = "";
+  private membership: string | null = null; private rosterKey = ""; private idle = false;
   private packIssues: SpriteStageIssue[] = [];
   private readonly lists = new SpriteListCache(spriteList);
 
@@ -218,8 +218,8 @@ export class SpriteStage {
     const ticket = ++this.loading; this.rosterKey = rosterStamp(this.manager.getStory()?.roster);
     this.capability = await capabilityState("sprites");
     if (ticket !== this.loading) return;
-    const cast = spriteCast();
-    if (this.capability === "absent") {
+    const cast = spriteCast(); this.idle = !spritesActive(this.activation());
+    if (this.capability === "absent" || this.idle) {
       this.actors = [];
       this.packIssues = [];
       this.stream = null;
@@ -283,7 +283,7 @@ export class SpriteStage {
     this.motionFeed.update(stageSignals(this.manager.getCachedSnapshot(), this.manager.getStory(), this.headSession()));
     if (this.rosterKey !== (this.rosterKey = rosterStamp(this.manager.getStory()?.roster))) return void this.reload();
     this.looks?.revalidate(); this.bodies?.revalidate();
-    if (this.activation() !== this.snapshot.activation) this.notify();
+    if (this.activation() !== this.snapshot.activation) void (this.idle ? this.reload() : this.notify());
     if (!this.actors.length) return;
     if (this.castChanged()) this.notify();
     const place = this.place();

@@ -22,6 +22,7 @@ const base = ((url: string) => {
 globalThis.fetch = base;
 
 import { installSaveWatcher, observeNextSave, observeNextSettingsSave, readServerExtensionSettings, saveOpenChat, saveWatcherRefusalRing, saveWatcherRefusals, saveWatcherStats, startSaveWatcherSurface } from "./persistence";
+import { chatSaveHead } from "./saveHead";
 
 const answer = (status: number) => pending.shift()!.resolve({ ok: status < 300, status, json: async () => ({}) });
 const settle = async () => { for (let i = 0; i < 5; i += 1) await Promise.resolve(); };
@@ -111,7 +112,7 @@ describe("v2.4 plan 02 §7 (T8): the save watcher heals and reports each request
 
 describe("v2.4 plan 02 (J10.14): a save that runs after the open chat changed", () => {
   beforeAll(() => installSaveWatcher());
-  const groupSave = (id: string, messages: number, integrity: string | null = "i-1") => fetch("/api/chats/group/save", { method: "POST", body: JSON.stringify({ id, chat: [{ chat_metadata: integrity ? { integrity } : {} }, ...Array.from({ length: messages }, (_, index) => ({ mes: `m${index}` }))] }) });
+  const groupSave = (id: string, messages: number, integrity: string | null = "i-1") => fetch("/api/chats/group/save", { method: "POST", body: JSON.stringify({ id, chat: [{ chat_metadata: integrity ? { integrity } : {}, user_name: "unused", character_name: "unused" }, ...Array.from({ length: messages }, (_, index) => ({ mes: `m${index}` }))] }) });
 
   it("holds back an empty save of another chat while our save is armed, and says why it did not count", async () => {
     const watched = observeNextSave(2000, "chat-1");
@@ -225,7 +226,7 @@ describe("v2.4 plan 02: every chat save of ours arms the guard", () => {
 describe("v2.5 plan 02 C2: a save of ours that ST ran after the open chat changed", () => {
   beforeAll(() => installSaveWatcher());
   afterEach(() => { mockOpenChat = "chat-1"; });
-  const chatBody = (key: "id" | "file_name", id: string, messages: number) => JSON.stringify({ [key]: id, chat: [{ chat_metadata: { integrity: `i-${id}` } }, ...Array.from({ length: messages }, (_, index) => ({ mes: `m${index}` }))] });
+  const chatBody = (key: "id" | "file_name", id: string, messages: number) => JSON.stringify({ [key]: id, chat: [{ chat_metadata: { integrity: `i-${id}` }, user_name: "unused", character_name: "unused" }, ...Array.from({ length: messages }, (_, index) => ({ mes: `m${index}` }))] });
   const soloSave = (id: string, messages: number) => fetch("/api/chats/save", { method: "POST", body: chatBody("file_name", id, messages) });
   const groupSave = (id: string, messages: number) => fetch("/api/chats/group/save", { method: "POST", body: chatBody("id", id, messages) });
   const sentBy = async (post: () => Promise<Response>) => {
@@ -318,5 +319,23 @@ describe("v3.0 64 A3: a chat save whose body is not text", () => {
     const observation = await watched;
     expect(observation).toMatchObject({ ok: true });
     expect(observation.unreadable).toBeUndefined();
+  });
+});
+
+describe("v3.0 79.7: the save watcher reads a chat save's head without parsing the chat", () => {
+  const header = (metadata: Record<string, unknown>) => ({ chat_metadata: metadata, user_name: "unused", character_name: "unused" });
+  it("names the chat and whether it is empty, for both save shapes", () => {
+    const big = { story_orchestrator: { blob: "x".repeat(1000) }, integrity: "i-1" };
+    expect(chatSaveHead(JSON.stringify({ id: "g-chat", chat: [header(big), { mes: "hi" }], force: false }))).toEqual({ chatId: "g-chat", empty: false });
+    expect(chatSaveHead(JSON.stringify({ id: "g-chat", chat: [header(big)], force: false }))).toEqual({ chatId: "g-chat", empty: true });
+    expect(chatSaveHead(JSON.stringify({ ch_name: "A", file_name: "solo", chat: [header({})], avatar_url: "a].png", force: false }))).toEqual({ chatId: "solo", empty: true });
+  });
+  it("a message carrying the header's own words is still a message", () => {
+    const body = JSON.stringify({ id: "g", chat: [header({}), { mes: "x", extra: { nested: [header({})] } }] });
+    expect(chatSaveHead(body)).toEqual({ chatId: "g", empty: false });
+  });
+  it("answers null for a shape it does not know, so the full read runs", () => {
+    expect(chatSaveHead(JSON.stringify({ chat: [header({})] }))).toBeNull();
+    expect(chatSaveHead(JSON.stringify({ id: "g", chat: [{ chat_metadata: {} }] }))).toBeNull();
   });
 });

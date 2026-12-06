@@ -6,6 +6,7 @@ import { DEFAULT_CHAPTER_SETTINGS } from "@runtime/chapters";
 import { JUDGE_USE_COPY } from "@judge/useCopy";
 import { JUDGE_READINESS_BY_PROVIDER } from "@judge/readinessRows";
 import { EDIT_CATCH_UP_TEXT, HUD_COPY, PIPELINE_ACTION_COPY, REPAIR_PLAYER_COPY, hudChipLabel } from "@runtime/pipeline";
+import { HUD_CARD_COPY } from "@runtime/hudCardCopy";
 import { PLAYER_COPY } from "@runtime/narrative";
 import { CP_HELP_STRING, SO_MEM_HELP_STRING, STORY_HELP_STRING, STORY_VERBS, storyHelpText, soMemHelpText } from "@runtime/slashHelp";
 import { gettingStartedShown, gettingStartedSteps } from "@runtime/repair";
@@ -86,7 +87,7 @@ const copyItems = (): CopyItem[] => [
   ...Object.entries(JUDGE_USE_COPY).flatMap(([key, copy]) => [copy.label, copy.description, copy.sends].map((text) => ({ source: `judge use ${key}`, audience: "setup" as const, text }))),
   ...Object.entries(JUDGE_READINESS_BY_PROVIDER).flatMap(([provider, facts]) => Object.entries(facts)
     .map(([key, fact]) => ({ source: `readiness ${provider}.${key}`, audience: "setup" as const, text: fact?.recommendation ?? "" }))),
-  ...[PLAYER_COPY, HUD_COPY, REPAIR_PLAYER_COPY, PIPELINE_ACTION_COPY, HELP_COPY, INLINE_LEGEND_COPY, INLINE_CATEGORY_HELP, INLINE_STATE_LABELS, INLINE_LEVEL_HELP, ASK_TEXT, ASK_COPY, ASK_HOST_COPY, { refusal: PLAYER_REFUSAL }, TOUR_COPY, ...Object.values(COACH_COPY)]
+  ...[PLAYER_COPY, HUD_COPY, HUD_CARD_COPY, REPAIR_PLAYER_COPY, PIPELINE_ACTION_COPY, HELP_COPY, INLINE_LEGEND_COPY, INLINE_CATEGORY_HELP, INLINE_STATE_LABELS, INLINE_LEVEL_HELP, ASK_TEXT, ASK_COPY, ASK_HOST_COPY, { refusal: PLAYER_REFUSAL }, TOUR_COPY, ...Object.values(COACH_COPY)]
     .flatMap((table, index) => Object.values(table).map((text) => ({ source: `player copy table ${index}`, audience: "player" as const, text: String(text) }))),
   ...Object.values(INLINE_LEVEL_LABELS).map((text) => ({ source: "inline level", audience: "player" as const, text })),
   ...[...Object.values(BRIEFING_COPY), ...Object.values(BRIEFING_DRAFT_COPY), ...ONBOARDING_LINES.map((line) => line.text)].map((text) => ({ source: "briefing copy", audience: "player" as const, text })),

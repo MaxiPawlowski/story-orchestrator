@@ -76,6 +76,7 @@ describe("runtime/index.ts generation wiring (v2.4 plan 01 T6)", () => {
 
   beforeEach(async () => {
     await (await import("./lorePort")).loadLoreKit();
+    await (await import("./wiringPort")).loadWiringKit();
     const { startRuntime } = await import("./index");
     startRuntime();
     spies = {

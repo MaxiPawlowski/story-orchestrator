@@ -4,12 +4,12 @@ Source: `75-playtest-review/E-player-surfaces.md`.
 
 Rows:
 - 79.1 Stale "Recently" (75 E3), false "Retrying." after reload (75 E1/E2), "Still working" copy after the reply (75 E5), raw check degrees in What changed (75 E4), flat trend arrow (75 E7). BUILT on `v3.0-75e-surfaces` b6ccc44a4, gates owed (Storybook too).
-- 79.2 Empty public stats (10/13 "—") and labels foreshadowing unreached arcs (75 E6): campaign `hide_when_empty`, or hide empty stats product-wide (owner decision).
+- 79.2 Empty public stats (10/13 "—") and labels foreshadowing unreached arcs (75 E6). MERGED (Claude 2026-12-05, owner decision 10 of 75): `v3.0-79-stats` 9fde74a67, full `npm run gates` green on 9fde74a67 (local; 11/11 steps, 536 s). A public stat nothing has written yet is hidden on every player surface (stat sheet, meters panels, Stats tab) until its first write; Author view keeps it as —; an explicit `hide_when_empty: false` keeps the — row; a meters panel with buttons stays visible when all its stats are hidden; narrator sheet prompt unchanged (it already dropped — rows). `runtime/gameSheet.ts` `sheetItem(..., keepUnwritten)`, `runtime/widgets.ts`; test `runtime/emptyStatsHidden.test.ts`; guide sentence (game layer).
 - 79.3 Docked sheet overlaps ST's pinned right panel, only 3/9 tabs visible; phone VN half snap 111 px (75 E11/E12). BUILT on `v3.0-79-sheet` be0991c57 + 5d868b8a8 (worktree `C:\dev\so-79-sheet`), gates owed (Storybook too).
 - 79.4 Inline timeline attaches 4.6-9.3 s after opening a long chat (75 E13). BUILT on `v3.0-79-inline` d68da183f (worktree `C:\dev\so-79-inline`), gates owed (Storybook too).
 - 79.5 HUD names a checkpoint the chat has left (75 E10): graph lag, plan 75 B.
 - 79.6 Canon/Memory say "The player ..." in third person (75 E8): BUILT on `v3.0-79-canon` 7198a7ccd (worktree `C:\dev\so-79-canon`), gates owed. Authoring instruction shown as a trait chip (75 E9): campaign-side, not built here.
-Owner questions: chip for routine re-checks? chip for side work after the reply? hide empty stats until first written?
+Owner questions: answered 2026-12-05 (75 owner decisions 8, 9, 10): rows 79.9, 79.10, 79.2.
 
 ## 79.3, 79.4, 79.6 build record (Claude, 2026-12-05)
 
@@ -55,6 +55,42 @@ Local checks: `npx jest` on panelGeometry, hereNow, preloaded, playerVoice, `--f
 `npm run typecheck`, `npm run typecheck:test`, eslint on changed src: clean. **Gates owed** (`npm run gates` on Vast, Storybook
 included) before merge.
 
+## 79.7 build record (Claude, 2026-12-05)
+
+Commits on `v3.0-79-load`: 7b732500d (macros), c446f7d98 (sprites), 9ecd9f76c + 1de38135d + 786051b17 (memory injection), fd55da33d (save
+watcher), b19ada9a9 (code health), 5fbce1b90 (error-copy inventory), f70c40a6f (lazy runtime macros, start epoch).
+
+Measured on no-model lane 85 (owner's 466-message chat, group 1792043986971, images/sprites off), frozen bundles, reload then
+`open-group`, in-page timing (no profiler) plus CPU profiles for attribution. Lane stopped and `restore-model 85` run.
+- Macros: `stHost/macroEngine.ts` `plainMacroSeam` registers through the new engine's `macros.register` / `macros.registry.unregisterMacro`
+  while `experimental_macro_engine` is on (MacrosParser kept for the legacy engine and the flip re-arm). Before: 1,153 `[DEPRECATED]
+  MacrosParser` warnings per load, `#logDeprecated` 0.4-0.53 s in the profile. After: 0 warnings, registry registration 25 ms; live check:
+  `{{story_title}}` resolves, 1,006 `story_quality_*` and 1,154 `story_*` macros in the registry.
+- Sprites: `sprites/stage.ts` `reload` loads no cast while sprites are inactive and reloads when the activation changes. Before: cast load
+  (content hash, image decode, fingerprints, sprite lists) ~0.4-0.5 s; after: none (ST's own expressions extension still ~0.2 s).
+- Memory injection (5 `update` calls per open): evidence prepared once per scoring pass, cached tokens/row words (`boundedMemo` in
+  `memory/similarity.ts`), narrator name matcher memoised by roster and text, `nameMatcher` skips a pattern whose first word is absent,
+  delivery mines one member, `resolveGroupMemberId` reads the context once. Before (master): 323-435 ms per call, second call 1.07-1.5 s,
+  5 calls 1.8-2.6 s. After (pre-merge build, idle machine): 82-155 ms per call, second call 321-744 ms wall (CPU 100-190 ms in its own
+  profile; the rest was the first narrator scope), 5 calls 0.6-1.1 s. Post-merge runs ran at 100% CPU from other programs (ready 50-90 s),
+  not comparable.
+- Save watcher: lazy `stHost/saveHead.ts` reads the chat id and empty-or-not from the body head/tail; a full parse runs only for an empty
+  save, an unknown shape, a refusal record, or before the chunk loads. On the 11.5 MB body (9.7 MB is the story blob): full parse 85 ms,
+  head read 1.6 ms per save. Defect replay row `save-binds-late-empty-save` points at the new line and is killed.
+- Main bundle: 1,296,657 B after the master merge (master + branch was 1,301,051 before `runtime/macros.ts` went lazy).
+- Gates: `npm run gates` (no --resume) in the worktree: `gates: all green in 1021.6s`. Earlier full runs were red on a real miss
+  (error-copy inventory, fixed 5fbce1b90), an empty lint exit, a GPU-broker test reading this machine's RAM, a stale gitignored campaign
+  story index (refreshed from the main checkout) and one git failure at startup.
+
+Decisions (Claude, 2026-12-05):
+- Runtime macros (`runtime/macros.ts`, quality macros) load as a lazy chunk at start: master had 201 B of budget left. A start epoch drops a
+  late chunk from a stopped start; the same guard now covers the lazy chapter macros, which double-registered on stop+start.
+- A story macro value that throws reads as "" through the new engine, as ST's MacrosParser bridge did.
+- Save head relies on ST's header ending `"user_name":"unused","character_name":"unused"}`; any other shape takes the full parse.
+
 New rows (Claude 2026-12-05, from the 79 build report):
-- 79.7 Story load cost: 1,006 quality macros registered through ST's deprecated macro call (a warning each, ~0.9 s per story load); sprites load while switched off (~0.4 s); memory injection update ~1.2 s on the second story load; save watcher parses the whole chat on every save. NOT BUILT.
+- 79.7 Story load cost: 1,006 quality macros registered through ST's deprecated macro call (a warning each, ~0.9 s per story load); sprites load while switched off (~0.4 s); memory injection update ~1.2 s on the second story load; save watcher parses the whole chat on every save. BUILT on `v3.0-79-load` (worktree `C:\dev\so-79-load`, head f70c40a6f, master merged in at ebd70931f), full `npm run gates` green; not merged. Record below.
 - 79.8 Phone + VN mode: story card cut off (ST limits the chat column to 40% height). NOT BUILT.
+- 79.9 No HUD chip for a routine stall re-check (75 E1, owner decision 8). MERGED (Claude 2026-12-05): `v3.0-79-chips` d23057147, full `npm run gates` green on d23057147 (local, owner rule 2026-12-05; 11/11 steps, 399 s; main bundle 1,226,336 B). `pipeline.ts` gives the re-check status `quietUntil` = oldest open re-check's `scheduledAt` + `RECHECK_CHIP_MS` (60 s); `HudStrip` hides the chip before then (a timer re-renders at the minute) unless a rollback chip applies. Story card and Play keep the sentence. A failed read is the `error` state (`scheduler.lastError`), whose chip shows at once; a read stalled past its 120 s bound keeps its chip. Test `runtime/hudQuietChips.test.ts`; stories `RoutineRecheckHasNoChip`, `RecheckOpenPastAMinuteShowsTheChip`.
+- 79.10 No HUD chip for side work after the reply (75 E5, owner decision 9). MERGED (Claude 2026-12-05): same branch and gate as 79.9. Snapshot `replyPending` (= a loud generation open); `busyText(jobs, now, side)` drops "Updating the story" from the HUD when no reply is pending; the story card shows it (`#so-hud-card-busy`). Setup, picture and notice lines unchanged. Story-card copy moved to lazy `runtime/hudCardCopy.ts` (bytes). Stories `SideWorkAfterTheReplyStaysInTheCard`, `SideWorkWhileTheReplyIsPendingShowsTheChip`.
+  - Decision (Claude 2026-12-05): "reply pending" is the open outermost loud generation (`setGenerationOpen`), not "last row is the player's": a talk-control silence would otherwise keep the chip up.

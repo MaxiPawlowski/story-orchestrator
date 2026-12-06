@@ -1,5 +1,7 @@
 # v3.0 61 — Cited memory: cited canon, removal evidence, merge citations
 
+Status 2026-12-05: E2b-E2d BUILT on `v3.0-x-removal` as trial `memory.removalHold` (off; unmerged, 132 B over the main bundle budget; §E2b-E2d removal evidence).
+
 Status 2026-11-28: E1 cited canon + 64 D2 and E2a (knowledge retire needs words from the scene) BUILT on branch `v3.0-61-e1` (unmerged; real-model rows owed, §Floors). E4 + 64 D3 merged 2026-11-27. E2b-E2e split and ordered (§E2 split by store); E3 not re-targeted (65 A1), not built; E4 post-summary check not built. Was 2026-11-15: PLANNED, docs only. Source: `56-harvest-2026-11-15.md` §E1-E4. Reports:
 `cairn-memory.md` P1, `worldhopper.md` P1, `scene-archivist.md` P1-P2.
 
@@ -291,3 +293,29 @@ E2 is several rows; a removal is accepted on stronger evidence than an addition 
   held items: owed (no pack tool; OpenAI quota refused at 21:43Z).
 - E1 real chat (`so-session` T2-2, judge on) and the cited-vs-prose blind rating: not run (box lanes run without server plugins, so
   no judge; Sol quota). Owed.
+
+## E2b-E2d removal evidence, built 2026-12-05 (branch `v3.0-x-removal`, Claude)
+
+Owner 2026-12-05: continue with GPU-free rows. One trial switch `memory.removalHold` (Settings → Authoring → Prompt trials
+`#so-authoring-removal-hold`), **default off** (decision Claude 2026-12-05: holding a removal changes what reaches the prompt and is not
+a privacy-only guard, so the off-until-rated rule applies; one switch for the three stores to keep the main bundle small).
+Logic in `memory/removalHold.ts`, reached through the trials kit (lazy chunk).
+
+- E2b ledger flips: a new value for a live ledger key with a different value is kept only when one message of the scene window holds
+  every content word of the new value (relation ends: the relation and the other party); otherwise the stored value stays and the
+  journal says "N ledger change(s) held". First values and repeats are never held. Both ledger writers (shared read, ledger pass)
+  pass their window. Deviation from the plan: no quote field. Decision Claude 2026-12-05: the E2a probe showed the model copies the
+  stored row's words instead of the scene's (0 of 66 resolved), so E2b grounds the new value in the scene itself, no prompt change.
+- E2c/E2d: found already true that every DELTA's evidence must resolve in the read window (`screenDeltas`, "evidence not in window"),
+  for additions too. The row therefore adds the stronger bar: a relationship step down (`rel_*` with a step rule, lower value), a
+  mood change from a set mood, or a value that would close an open quest as `failed` needs a quote of at least 2 words / 8 characters
+  (E2a's bar); otherwise held at the extractor intake and journalled ("removal reading(s) held"). Raises are unchanged.
+- Tests: `memory/removalHold.test.ts` (flips held/kept, relation ends, removals classified, one-word quote held),
+  `runtime/removalHoldWiring.review.test.ts` (intake and coordinator with the switch on, off and absent).
+- W-G2 arm `removalHold` prepared (`scripts/debug/lib/ablation.mts`, rubric in `ablationV2.mts`); plan 24 matrix row `removal-hold`.
+- Floors (declared 2026-12-05, before any model output): W-G2 arm, Sol + Opus blind pairs N >= 48, no rubric item below -0.2; on a
+  replay of recorded ledger passes (CPU, owed): held flips that Sol judges supported by the scene <= 0.2 of held flips.
+- Main bundle: the two hooks and the setting cost ~360 B; with master d52438731 (1,299,771 B) the branch builds to 1,300,132 B,
+  **132 B over budget**. Not merged; needs main-bundle room (owner/coordinator call) before a full gates run can be green.
+- Gate record 2026-12-05: `npm run gates:quick` on 9c1b4d384: typecheck, lint, jest related, defect replay green; typecheck:test red (a nullable result in the new test), fixed in e92ed4f6f. Full `npm run gates` held until master carries the bundle trim (coordinator 2026-12-05). No ST, page or GPU.
+- Full gates 2026-12-05 (Claude): `npm run gates` (no --resume) all green in 550.5 s on the merged branch. Merged to master as a97adc59a.

@@ -14,7 +14,7 @@ Statuses: BUILT (commit/file), BUILT-OFF (built, switch off or not adopted), PAR
 it), DROPPED (owner/review decision cited; "parked" rows wait on a named trigger), NOT BUILT (no code, no decision), RESEARCH
 (report/review/index, no build rows of its own), WRAPPED (v2.7 symbolic wrap).
 
-Counts (plan and row lines, 1034): BUILT 425, BUILT-OFF 25, PARTIAL 98, FOLDED 104, DROPPED 120, NOT BUILT 175, RESEARCH 85, WRAPPED 2.
+Counts (plan and row lines, 1034): BUILT 425, BUILT-OFF 25, PARTIAL 98, FOLDED 104, DROPPED 123, NOT BUILT 172, RESEARCH 85, WRAPPED 2.
 Owed runs: 230 (CPU 37, GPU 92, SOL 46, OWNER 55).
 Stale status tables found: v2.5 00-overview (all DRAFT; most built), v3.0 00-overview plan table (31-38 PLANNED; 31-34, 37 built),
 `.claude/CLAUDE.md` v2.8/v2.9 "CLOSING" (v2.9 13 C11 freeze never ran). Fixed 2026-11-28 (branch `docs-status-refresh`): those tables,
@@ -328,7 +328,7 @@ v2.7 wrapped 2026-10-09 (symbolic), Phase C INCOMPLETE (155/204 manifest rows wi
 - 04-remaining-builds: PARTIAL — gate records in doc — leftover v2.5 builds
   - 04/H harness routing H1-H4 + agent bridge: BUILT — server-plugin/story-orchestrator-harness, opencode only (Claude/Codex arms DROPPED W 2026-09-30)
   - 04/L7 warden-lore runtime: BUILT — judge/contradiction + wardenLore use; R4-R6 live owed (-> v2.8/01 §B C3/C4)
-  - 04/J3 house rules judge-on arm: BUILT — houseRules use on (judge/readiness.ts); on-arm x2 live never passed (owed)
+  - 04/J3 house rules judge-on arm: BUILT — houseRules use on (judge/readiness.ts); on-arm x2 live run DROPPED 2026-12-05 (Claude, coordinator decision on the v3.0 82 proposal) (use off since 2026-10-01)
   - 04/J3-J6a player intent (B8 order): NOT BUILT — no playerIntent anywhere in src (also 12/C1)
   - 04/C1r NPC reply landing in switched chat: BUILT — npcLateLanding.review.test.ts, watchHostChatMove
   - 04/C3,C4,C12,C13 design calls: BUILT — gate record C3/C4/C12/C13 (EffectsApplier, readGuidance)
@@ -746,7 +746,7 @@ v2.8/v2.9 CLOSING; the v2.9 13 freeze (C11) never happened.
   - 13/C8 suite:nomodel x2: BUILT — 188/188 2026-10-26; second green run met 2026-10-28 (v3.0 00 §End batch 2)
   - 13/C9 copy check: BUILT — Sol, v2.9-13-c9 fixes
   - 13/C10 B2 extension: BUILT — merged
-  - 13/C11 freeze (one gates + suite:nomodel on frozen commit, status CLOSED): NOT BUILT — status table still CLOSING
+  - 13/C11 freeze (one gates + suite:nomodel on frozen commit, status CLOSED): DROPPED 2026-12-05 (Claude, coordinator decision on the v3.0 82 proposal) — v2.9 closed unaccepted (plan 70 D5)
   - 13/image journey rerun (head-box fix): BUILT (ran) — functional 2/2 on GPU, gpu-idle floor miss (v3.0 00 line ~285)
   - 13/J6 x2: BUILT (ran) — green x2 2026-10-28/30 (v3.0 gpu-queue inventory)
   - 13/unresolved: does a `degraded` final record count as ended for NG+: NOT BUILT — open question, unanswered
@@ -900,7 +900,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 30/owner Q4 count director/wizard output as player-facing for 38 H1/H2: NOT BUILT — question never answered (38 never built)
 - 30-review-sol: RESEARCH — Sol review of 31-38; all fixes applied in the plan docs (30-review-sol §Applied) — no build rows
 - 31-outward-narration-and-swipe-contrast: BUILT — branch v3.0-34-grounding merged (a955e6e55) — narrator outward clause + swipe contrast
-  - 31/S0 copy-rate + interior-sentence baselines: NOT BUILT — "S0 baselines still owed" (31 §Live gate 2026-11-27)
+  - 31/S0 copy-rate + interior-sentence baselines: DROPPED 2026-12-05 (Claude, coordinator decision on the v3.0 82 proposal) — S1/S2 decided by blind rating
   - 31/S1 outward clause: BUILT — `memory/innerRender.ts` NARRATOR_OUTWARD_CLAUSE; `memory.outwardNarration` on after ARMS-31S1 PASS (g1-defaults e27d4569)
   - 31/S2 swipe contrast: BUILT-OFF — `runtime/swipeContrast.ts`; `talk.swipeContrast:false` after ARMS-31S2 FAIL (0.08 vs 0.6); live gate PASS 2026-11-27
 - 32-player-skip-ahead: BUILT-OFF — v3.0-32-skip merged (c3b52eb91); `talk.skipAhead:false`, RP rating MISS 2026-10-30 — player "Skip ahead"
@@ -917,7 +917,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 33/S4 dormant-thread anchors: BUILT — H33-F rerun no regression (corpus holds no deferred arcs)
   - 33/S5 author history view: BUILT — DrawerTabs Memory header (394a6476)
 - 34-place-and-time-grounding: BUILT — v3.0-34-grounding merged (a955e6e55) — history notes, lore pins, place rule
-  - 34/S0 measure (contradiction/description baselines): NOT BUILT — never run; ARMS-34S1 used instead
+  - 34/S0 measure (contradiction/description baselines): DROPPED 2026-12-05 (Claude, coordinator decision on the v3.0 82 proposal) — ARMS-34S1 used instead
   - 34/S1 history notes: BUILT — `runtime/historyNotes.ts`, `memory.historyNotes` on after ARMS-34S1 PASS (25/0)
   - 34/S2 here-pin `requirements.place_lore`: BUILT — `worldInfo.lorePins` on; live PASS 2026-11-27
   - 34/S3 place description rule: BUILT — guide line + PLACE_DESCRIPTION_RULE
@@ -940,7 +940,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 38/H1 JSON repair in generation/living/copilot parse + `repaired:true` row + count first: PARTIAL — only living parse (`jsonRepair.ts`, small harvest); generation/copilot parse, model-call flag and the 1-in-50 count missing
   - 38/H2 bounded retry feedback (<=16 issues, <=160 chars, quoted): NOT BUILT — `living/prompt.ts:117,184` still joins raw `input.retry`
   - 38/H3 naming hint: DROPPED — Sol review (38 §Items)
-  - 38/H4 off-means-unseen payload golden per chat-overridable feature (featurePolicy enumerated): PARTIAL — only `offMeansUnseen.test.ts` for 8 harvest switches; no payload-golden feature-off cases
+  - 38/H4 off-means-unseen per chat-overridable feature (featurePolicy enumerated): MERGED a78beb83c — `offMeansUnseenChat.review.test.ts` (9 features covered, rest out of scope with reasons, guard on the list); 5 leaks fixed incl. sealed chapter list hidden with chapters off (owner 2026-12-05); deterministic, on, no W-G2 owed — 38 §record
   - 38/H5 no empty labels assertion: NOT BUILT — no such assertion in src/test/scripts
   - 38/H6 conflict rows: PARTIAL — TavernOS `generation-body-rewriter` built (`stHost/tavernOs.ts`); `reply-tracker-footer` (Simply-LoreAndTracker) not in `extensionConflicts.ts`
   - 38/H7 nested vector thresholds + self-filter: NOT BUILT — `consolidationMatches.ts` still 3 queries per row; `createNearDups.ts` unchanged
@@ -1078,12 +1078,12 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 60/C4 accept chip: BUILT — 432d536dc
   - 60/C6 up/down label hold: BUILT — 15ba69422
   - 60/C8 lore on public state: DROPPED — 65 §3 (64 F1/F3 cover it)
-- 61-cited-memory: PARTIAL — E1/E2a/E4 merged (c6695e0f5, 61-e4); E2b-E2d, E3 not built — cited memory
+- 61-cited-memory: PARTIAL — E1/E2a/E4 merged (c6695e0f5, 61-e4); E2b-E2d MERGED a97adc59a (trial off); E3 not built — cited memory
   - 61/E1 cited canon + 64 D2: BUILT — `memory.citedCanon` on (c6695e0f5)
   - 61/E2a knowledge retire needs scene words: BUILT — `memory.removalEvidence` on (c6695e0f5)
-  - 61/E2b ledger value flips need a quote: NOT BUILT — "Next" (61 §E2 split)
-  - 61/E2c relationship steps down/moods need resolving evidence: NOT BUILT — was waiting on v3.0-57b4-64d (merged 642edaebb)
-  - 61/E2d quest closed as failed needs evidence: NOT BUILT — with E2c
+  - 61/E2b ledger value flips need scene evidence: MERGED a97adc59a — `memory.removalHold` off; new value grounded in a scene message (quote bar dropped, E2a probe resolved 0/66 quotes, Claude 2026-12-05); W-G2 `removalHold` rating owed
+  - 61/E2c relationship steps down/moods need resolving evidence: MERGED a97adc59a — same switch, 2-word quote bar; W-G2 `removalHold` rating owed
+  - 61/E2d quest closed as failed needs evidence: MERGED a97adc59a — with E2c; W-G2 `removalHold` rating owed
   - 61/E2e established facts: DROPPED — already held by `memory/conflicts.ts`, "no row" (61 §E2 split)
   - 61/E3 consolidation cites inputs: NOT BUILT — 65 A1 "only if re-targeted"; no retarget written
   - 61/E4 quote folding: BUILT — `utils/foldedFind.ts` (855c1bbf0)
@@ -1113,7 +1113,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 66/stage 0 taxonomy, eval set, replay driver, store replay: BUILT — e74deaade, d7e617fcf
   - 66/arms K1 durableField, K4a focusedPasses, R-perm permanentFacts: BUILT-OFF — `memory.durableField/focusedPasses/permanentFacts:false` (no arm adopted, 66 §Stage 2 record)
   - 66/K3, K3a, memoryVerify-as-guard: DROPPED — "drop" (66 §Stage 2 record)
-  - 66/K2c/K2s summary secret gates: NOT BUILT — candidate only, adoption not decided
+  - 66/K2c/K2s summary secret gates: K2c MERGED eb8a60e95 — `memory.tellingCheck` off (privacy read + re-ask + drop on summary writes); K2s not adopted (Claude 2026-12-05); W-G2 `summaryPrivacy` rating owed — 66 §record
   - 66/S3-0 rescore, S3-2 `memory.rowAudience` (on), S3-3 claim guard (FAIL): PARTIAL — built on branch v3.0-66-s3, unmerged (9e1f69c90, 795ba7d83)
   - 66/S3-4 durability classifier: DROPPED — conditional on S3-3, which failed
   - 66/S3-5 K2 widened + extractive cited selection: NOT BUILT — not run
@@ -1209,10 +1209,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
 Ranked by apparent value, then size (judgment). Duplicates across versions merged (v2.5 03 T4 = v2.6 04 T4; v2.8 22 N15 = 49 fold; 74 A12 = 36 A12).
 
 ### High value
-- v3.0 38/H4 per-feature off-means-unseen goldens: size M, value high — privacy-adjacent proof that switching a feature off removes its data
 - v3.0 43/phase 5 memory wave 3 ("since you last spoke", perspective recap, player memories): size M, value high — memory is the owner's top concern
-- v3.0 61/E2b-E2d removal evidence for ledger/relationship/quest-failed: size M, value high — wrong removals end secrets or facts
-- v3.0 66/K2c/K2s summary secret gate adoption: size M, value high — summaries leak held secrets (14/20 control)
 - v3.0 66/deferred designs (scene-end promotion, entity profiles, Mem0 ops, privacy judge): size M-L, value high
 - v3.0 69/read contract cleanup (one durability signal, one facts format, claim line kind): size M, value high — unattributed claims and tier misfiling cost every memory arm
 
@@ -1348,17 +1345,13 @@ Ranked by apparent value, then size (judgment). Duplicates across versions merge
 
 Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SOL run is listed under SOL. Tags as recorded.
 
-### CPU (no-model lane, deterministic, harness) (37)
-- v2.5 01/G7 sticky across confirmed switch + clean host per ST version: CPU — live-v25-01-g7-sticky.json — 01 §Pending; G1-G5 done in v2.8/31 equivalents, G7 not found
-- v2.5 02/C2 guard + control on a fresh lane: CPU — c2-attempt.js hard-codes an old lane chat — 02 v2.6 carry-over record "open"
-- v2.5 12/live rows FR, UN, BR, EG, E3, PS-J 2/3/5/6: CPU — 12 §Live-pending — release no longer a goal; low value
-- v2.6 06/K intent lapse from D1 median: CPU (after D1 corpus exists) — so-intent-k.mts measure — v2.6/06 2026-10-01
-- v2.6 04/J3 house rules judge-on arm x2: CPU+judge (TypeSafe) — on-arm failed 4/4 timeouts — v2.6/04 row J3
+### CPU (no-model lane, deterministic, harness) (25)
+- v2.5 02/C2 guard + control on a fresh lane: CPU — strict rule kept (2026-12-05); run 3 GREEN with the harness fix on unmerged `v3.0-82-c2-roster` (runs 1-2 RED); merge + a second green owed — v2.5 02 §Decisions 2026-12-05
+- v2.6 06/K intent lapse from D1 median: CPU (after D1 corpus exists) — so-intent-k.mts measure — v2.6/06 2026-10-01; K stays 24 (2026-12-05), proxy 9 is a note only
 - v2.6 04/A4 CC prompt-bucket live check: CPU (CC profile on lane) — v2.5/07 A4 never run
 - v2.7 16/C2 tier-D no-model scenarios for plans 01-10: CPU — written b5ab7d7e, not run — 39 §C2 rows
 - v2.7 39/S-17 + 37-S17 scope budget CL re-run on budget build: CPU+cloud (DeepSeek) — FAIL x2 at +24.6 % tokens — 39 B2/Pod 2
 - v2.7 39/S-04..S-13 Sol-finding live rows (persona lock, held-secret suggestions/canon/memory tab): CPU — 39 §Rows for Sol findings
-- v2.7 39/manifest evidence lag (B1-PFX, B1-NARR, 37-L6-C written into test/phase-c/manifest.json): CPU — 39 wrap "owed"
 - v2.8 04/C5 suggestions CL rows (memory profile, 10 runs): CPU — cloud memory model; -> v3.0 per 70 lean — 04 status, 40 §Deferred
 - v2.8 01/C13-b real curator calibration + C12 CL requests-per-turn: CPU — cloud curator/TypeSafe — 01 A3 Gate record
 - v2.8 31/F22 so-judge timeouts x2 on one build: CPU — TypeSafe — 31 F22
@@ -1367,27 +1360,34 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v2.8 15/cue + scene read A/B: CPU — DeepSeek reads — 15 status; -> v3.0 per 70 lean
 - v2.8 35/G3, G4, G4r, G9, G10 CL runs: CPU — cloud — 35 harvest Gate records, queue M67
 - v2.8 34/real lore-select TypeSafe leg (character eligibility): CPU — 40 §2, §5
-- v2.8 52/C5 payload goldens: CPU — 52 Gate record (C7 ran 10/10 x2)
 - v2.8 69/K10 live CC fixture: CPU — 69 Gate record 2026-10-16 "Owed"
-- v2.8 70/payload golden B vs F diff with declarations: CPU — 70 §Deterministic rows; no record of the diff
-- v2.9 13/C11 freeze: CPU — one `npm run gates` + `suite:nomodel` on a frozen commit, header, status CLOSED — 13 §Do now
 - v3.0 cpu-memory group-story-read payload golden capture: CPU — needs a staged lane — cpu-memory §Gate record
 - v3.0 cpu-harness C-H1 repro (SO_EVAL_JOBS=off, pw:protocol, J6 x3): CPU — no-model lane — cpu-harness §C-H1
 - v3.0 cpu-harness C-H4 replay R1 on lanes 36-37 (+ seed): CPU — store from 11-28 is box config only — cpu-harness §C-H4, gpu-queue 11-28
 - v3.0 HF-RECALL latency harness: CPU — no scenario measures recall latency — gpu-queue 11-28
 - v3.0 30/small 1: CPU — count parse-stage refusals in recorded director runs (lattice precondition) — 30 §Small harvest 1
-- v3.0 30/small 2: CPU — lane `so-payload-golden capture` defaults vs master for the wiring guards — 30 §Small harvest 2
-- v3.0 31/S0: CPU — copy-rate + interior-sentence baselines — 31 §Live gate 2026-11-27
-- v3.0 32/fixture title: CPU — neutral fixture title for the rating pack — 32 §Rating record
 - v3.0 33/read-prompt payload golden: CPU — no-model capture — gpu-queue §Inventory 2026-11-28
 - v3.0 33/S4 corpus row: CPU — LT06 row with a put-off thread — 33 §H33-F
-- v3.0 34/S0: CPU — contradiction/description baselines — 34 §Recommendation (never run)
 - v3.0 42/M42-F3: CPU — live replay tool for timing fixtures — gpu-queue §Vast rows 2026-11-27
 - v3.0 45/live ST check: CPU — cinemagraph clock + MP4 base swap on a lane — 45 §Loops review resume
-- v3.0 59/D2 Sol rating: CPU — PASS recorded only on unmerged v3.0-sol-ratings; merge the record — 43a7eca33
 - v3.0 68/remote gates parity: CPU — Vast gates vs a local run — 68 §Vast
 
-### GPU (local model or rented box) (100)
+### Dropped 2026-12-05 (Claude, coordinator decision on the v3.0 82 proposal)
+- v2.5 01/G7 sticky across confirmed switch + clean host per ST version — reason in its source plan §Decisions 2026-12-05
+- v2.5 12/live rows FR, UN, BR, EG, E3, PS-J 2/3/5/6 — reason in its source plan §Decisions 2026-12-05
+- v2.6 04/J3 house rules judge-on arm x2 — reason in its source plan §Decisions 2026-12-05
+- v2.7 39/manifest evidence lag (B1-PFX, B1-NARR, 37-L6-C written into test/phase-c/manifest.json) — reason in its source plan §Decisions 2026-12-05
+- v2.8 52/C5 payload goldens — reason in its source plan §Decisions 2026-12-05
+- v2.8 70/payload golden B vs F diff with declarations — reason in its source plan §Decisions 2026-12-05
+- v2.9 13/C11 freeze — reason in its source plan §Decisions 2026-12-05
+- v3.0 30/small 2 — reason in its source plan §Decisions 2026-12-05
+- v3.0 31/S0 — reason in its source plan §Decisions 2026-12-05
+- v3.0 32/fixture title — reason in its source plan §Decisions 2026-12-05
+- v3.0 34/S0 — reason in its source plan §Decisions 2026-12-05
+- v3.0 59/D2 Sol rating — reason in its source plan §Decisions 2026-12-05
+- v2.5 06/J3 house-rule judge-on arm (GPU list; same row as v2.6 04 J3) — reason in v2.6 04 §Decisions 2026-12-05
+
+### GPU (local model or rented box) (99)
 - v3.0 73/W-H first live judge drift sample (play with `judge.driftSample` on, `so-judge-drift.mts export --live`, `relabel --sol`): GPU/OWNER — 73 §W-H
 - v3.0 73/W-A director + pictureCue latency+queue p50/p95 with `sidePass.judgeLanes` off vs on, plugin status lanes: GPU — 73 §W-A
 - v3.0 73/W-E real-model feedback stretch (swipe/kept/regenerate rows from real replies, a flagged turn with story blocks in its case, `so-kpi.mts --by-feature` once 20+ replies a side) and one flag fixture recorded (`st-lanes batch --record`) then replayed (`--replay`) on a model lane: GPU/OWNER — 73 §W-E
@@ -1413,7 +1413,6 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v2.5 08/L7 R4-R6 latency/over-steer, J8 on/off: GPU — v2.6/04 L7 "live owed"
 - v2.5 14-19/campaign live legs (cue on real transition, fifth-reply cadence, Pass D/E playtests, planted refusal): GPU — v2.6/13 01-v25-14-19
 - v2.5 09/SP6 K2-K5: GPU — -> v2.7/35 / 39 B1 (check there)
-- v2.5 06/J3 house-rule judge-on arm: GPU — on arm failed 4/4 on timeouts (v2.6/04 J3)
 - v2.6 07/Q-M1..Q-M8 saga recall arms: GPU — needle recall, fold token cut, seal cost; never run — v2.6/07 gate record; -> v2.8/01 §F M1/M5, v2.8/24 "deferred"
 - v2.6 06/B intents quality (live-suite intents tier at floor): GPU — v2.6/06; -> v2.8/01 §F M2
 - v2.6 05/reply-effort live gate (R4-live off/low/medium/high): GPU — v2.6/05 status; v2.7/39 C5 R4-live
@@ -1605,8 +1604,8 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 
 Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (owner 2026-12-05, Vast down). Batch 1 merged at 2f487f043, batch 2 at 6f89edde6. Live real-model checks owed for all.
 - 76 memory freshness: 76.1-76.3 MERGED; 76.4 MERGED (queue fix on, place breaks trial off + W-G2 arm); 76.5 MERGED trial off + arm; 76.6 MERGED (place expiry on; A6 watch); 76.7 MERGED trial off + arm; 76.8 design only (owner OK owed) — 76
-- 77 curator patches leak between playthroughs: NOT BUILT, owner decision (overlay recommended) — 77
+- 77 curator patches leak between playthroughs: MERGED 2026-12-05 (full gates green on 32f51364b) — per-chat lore overlay, curator never writes the book file; owed: owner's `so-lore-overlay.mts migrate --write` (dry run reviewed: 3 rows), real-model curator check, `live-v28-11-create` on a model lane, stamp filter/reaper removal after the migration — 77
 - 78 prose: 78.1 MERGED; 78.2 W-G2 arm MERGED (GPU+SOL owed); 78.4 BUILT in the campaign (pin 10bbcf6, installed); 78.5 accepted as is (owner 2026-12-05); 78.6 watch — 78
-- 79 player surfaces: 79.1 MERGED; 79.3/79.4/79.6 BUILT on branches (batch 3); 79.7 in build; 79.8 NOT BUILT; 79.2 owner decision — 79
+- 79 player surfaces: 79.1 MERGED; 79.3/79.4/79.6 BUILT on branches (batch 3); 79.7 in build; 79.8 NOT BUILT; 79.2, 79.9, 79.10 MERGED 2026-12-05 (owner decisions 10, 8, 9) — 79
 - 80 turn cost: 80.1 MERGED (live check owed); 80.2 = 74 H rerun; 80.3/80.4 owner decision; 80.5 = 73 W-A — 80
-- 81 graph and pacing: 81.1-81.4 MERGED (81.1 via 81-handover); 81.5a MERGED (critic prompt, W-G2 living arm owed); 81.5c MERGED; 81.6 MERGED; 81.7 NOT BUILT (arm needed); 81.8 BLOCKED (no transition time effect in the engine; owner option) — 81
+- 81 graph and pacing: 81.1-81.4 MERGED (81.1 via 81-handover); 81.5a MERGED (critic prompt, W-G2 living arm owed); 81.5c MERGED; 81.6 MERGED; 81.7 MERGED 2026-12-05 (trial `pacing.holdStepDown` off; W-G2 `holdStepDown` arm owed, GPU); 81.8 MERGED (engine on master; campaign 70d7304, pin 6ddf8e6c2, installed and owner chat updated compatible 2026-12-05) — 81

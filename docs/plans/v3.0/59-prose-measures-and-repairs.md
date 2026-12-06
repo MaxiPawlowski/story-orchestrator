@@ -332,3 +332,12 @@ Repairs come after the counts, and each repair is blind-rated before it is switc
   sits near the floor; Sol prefers the raw text 7 to 4; with a per-25 scaled allowance (0 at 12 pairs) the brokenText +1 would fail.
   Measures beside the verdict: the counts above (gaze 18 -> 13, dash 32 -> 23 on the same 28 replies).
 - Evidence (prompts, answers, key, summary): so-sessions `evidence/sol-ratings-1128/59-d2/`.
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- D2 Sol rating record: already on master (`v3.0-sol-ratings` 43a7eca33 is an ancestor of master; the PASS record is in this file). INVENTORY row stale; proposed drop.
+
+
+## Decisions 2026-12-05 (v3.0 82)
+
+- D2 Sol rating record owed row: DROPPED 2026-12-05 (Claude, coordinator decision on the v3.0 82 proposal). The record is already on master (43a7eca33 merged).

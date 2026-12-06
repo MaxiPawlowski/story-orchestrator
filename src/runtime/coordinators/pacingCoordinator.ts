@@ -16,6 +16,7 @@ import { playerTurnsOf, type EngagementSignals } from "../engagementSignals";
 import { PACING_HINT_DEPTH, PACING_HINT_EXTENSION_KEY } from "@constants/defaults";
 import { INJECTION_REGISTRY } from "@constants/injectionRegistry";
 import { withoutCarriedClauses } from "../promptDedupe";
+import { trialsKit } from "../trialsPort";
 
 const GUIDANCE = INJECTION_REGISTRY.checkpointGuidance;
 import { computeExpectedTension } from "../snapshot";
@@ -45,6 +46,7 @@ export interface PacingCoordinatorDeps {
   leadLength?: () => { rosterId: string; name: string; words: number; settle?: boolean } | null;
   pathArc?: () => boolean;
   stuckLadder?: () => boolean;
+  holdStepDown?: () => boolean;
   leadSafe?: (text: string) => boolean;
   engagement?: () => boolean;
   engagementSignals?: () => EngagementSignals | null;
@@ -178,7 +180,9 @@ export class PacingCoordinator {
     }
     const activeId = this.deps.getState()?.activeCheckpointId ?? null;
     const policy = agencyForCheckpoint(story, activeId);
-    const hint = getSteeringHint(this.deps.getTension().smoothed, this.expectedTension(), undefined, policy);
+    const expected = this.expectedTension(), tension = this.deps.getTension();
+    const plain = getSteeringHint(tension.smoothed, expected, undefined, policy);
+    const hint = plain && this.deps.holdStepDown?.() ? trialsKit()?.steppedHold(plain, tension.history, this.deps.getState(), expected, policy) ?? plain : plain;
     const active = activeId ? story.checkpointById[activeId] : null;
     const rows = this.deps.hosts.chat?.chatRows() ?? [];
     const turns = active?.stretch ? playerTurnsInCheckpoint(this.deps.getState(), rows) : 0;

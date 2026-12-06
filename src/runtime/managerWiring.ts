@@ -338,6 +338,7 @@ export function wireCoordinators(port: ManagerPort) {
   });
   const stagecraft = new StagecraftCoordinator({
     ...view,
+    overlay: { rows: () => port.extras().stagecraft.overlay ?? [], setRows: (overlay) => { port.extras().stagecraft = { ...port.extras().stagecraft, overlay }; } },
     getStagecraft: () => port.extras().stagecraft,
     setStagecraft: (next) => { port.extras().stagecraft = next; },
     getCanon: () => memory.canon.getCanon(),

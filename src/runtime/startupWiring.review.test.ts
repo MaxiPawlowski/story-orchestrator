@@ -28,6 +28,7 @@ const mockHost = {
 
 jest.mock("@services/STAPI", () => ({
   listConnectionProfiles: () => [],
+  listGroupChats: () => [],
   readLoreBindings: () => ({ global: [], chat: null, persona: null, characters: [] }),
   settingsAreLoaded: () => true,
   saveSettingsSoon: () => ({ ok: true, queued: true }),
@@ -98,7 +99,7 @@ import { profileRoute } from "@extraction/modelRoute";
 
 const settle = () => settleTurns(30);
 
-beforeAll(async () => { await (await import("./lorePort")).loadLoreKit(); });
+beforeAll(async () => { await (await import("./lorePort")).loadLoreKit(); await (await import("./wiringPort")).loadWiringKit(); });
 
 beforeEach(() => {
   mockHost.context.chatId = "branch-1";

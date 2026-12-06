@@ -33,7 +33,7 @@ Field: `transitions[].gate`: `{ "q": <quality>, "op": "==" | "!=" | ">=" | "<=" 
 
 Topic `transitions`.
 
-Fields: `transitions[].from`, `to`, `gate`, `priority` (required), `extraction_hint`, `extractor_trigger`, `effects.progress` (`schema.ts` `Transition`, `validate/gates.ts` `readTransition`).
+Fields: `transitions[].from`, `to`, `gate`, `priority` (required), `extraction_hint`, `extractor_trigger`, `effects.progress` (see Convergence), `effects.time` (see Story time) (`schema.ts` `Transition`, `validate/gates.ts` `readTransition`).
 
 - **What it does.** An exit between two beats. When several exits of a beat hold at once, the highest `priority` fires, and one exit fires per turn. `extraction_hint` tells the reading model what to watch for at this exit (it augments the rubric, never the values). `extractor_trigger` is a text pattern that forces an immediate read when a message matches; it never sets anything itself.
 - **Good.** `{ "from": "cp1", "to": "cp2", "priority": 1, "gate": { "q": "approached_board", "op": "==", "v": true }, "extraction_hint": "Watch for the player moving toward or reading the job board." }`. When two gates can both be true, give the more specific one the higher priority, for example 2 for the main line and 1 for fallbacks.

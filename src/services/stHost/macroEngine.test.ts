@@ -1,4 +1,4 @@
-import { argMacroSeam } from "./macroEngine";
+import { argMacroSeam, plainMacroSeam } from "./macroEngine";
 
 type Registered = { name: string; options: { unnamedArgs: Array<{ name: string }>; strictArgs: boolean; description: string; handler: (context: { unnamedArgs: string[] }) => string } };
 
@@ -59,5 +59,56 @@ describe("argument macros through macros.register (v2.5 plan 07 A2)", () => {
     const seam = argMacroSeam(() => { throw new Error("no host"); });
     expect(seam.available()).toBe(false);
     expect(seam.register("x", { unnamedArgs: [{ name: "k" }], handler: () => "" }).ok).toBe(false);
+  });
+});
+
+describe("plain macros through the new engine's register (v3.0 79.7)", () => {
+  const host = () => {
+    const power = { on: true as boolean | null };
+    const parserCalls: string[] = [];
+    const engine = new Map<string, () => string>();
+    const parser = {
+      registerMacro: (key: string) => { parserCalls.push(`+${key}`); },
+      unregisterMacro: (key: string) => { parserCalls.push(`-${key}`); },
+    };
+    const macros = {
+      register: (name: string, options: { description: string; handler: () => string }) => { engine.set(name, options.handler); return { name }; },
+      registry: { unregisterMacro: (name: string) => engine.delete(name) },
+    };
+    return { power, parserCalls, engine, seam: plainMacroSeam(() => parser, () => power.on, () => macros) };
+  };
+
+  it("registers and unregisters without the deprecated MacrosParser while the new engine is on", () => {
+    const h = host();
+    h.seam.register("story_quality_gold", () => "12", "gold");
+    expect(h.parserCalls).toEqual([]);
+    expect(h.engine.get("story_quality_gold")?.()).toBe("12");
+    h.seam.unregister("story_quality_gold");
+    expect(h.engine.has("story_quality_gold")).toBe(false);
+    expect(h.parserCalls).toEqual([]);
+  });
+
+  it("keeps MacrosParser for the legacy engine and moves on a flip", () => {
+    const h = host();
+    h.power.on = false;
+    h.seam.register("story_title", "A");
+    expect(h.parserCalls).toEqual(["+story_title"]);
+    h.power.on = true;
+    expect(h.seam.rearm()).toBe(1);
+    expect(h.engine.get("story_title")?.()).toBe("A");
+    expect(h.parserCalls).toEqual(["+story_title"]);
+  });
+
+  it("answers an empty string when the value throws, like ST's bridge", () => {
+    const h = host();
+    h.seam.register("story_bad", () => { throw new Error("x"); });
+    expect(h.engine.get("story_bad")?.()).toBe("");
+  });
+
+  it("falls back to MacrosParser when the host has no macros.register", () => {
+    const parserCalls: string[] = [];
+    const seam = plainMacroSeam(() => ({ registerMacro: (key: string) => { parserCalls.push(key); }, unregisterMacro: () => {} }), () => true, () => ({}));
+    seam.register("story_title", "A");
+    expect(parserCalls).toEqual(["story_title"]);
   });
 });

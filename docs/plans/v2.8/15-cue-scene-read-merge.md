@@ -140,3 +140,7 @@ the saving it measures is the one left once triggers are narrow.
 - **C7:** "triggers first" cross-referenced to v2.8 02 row C7 (Recommendation, Links); the A/B runs after it.
 - B4: A/B labels from Adolion windows get a second-model check, not the user.
 - References version-qualified (B12); Links cut to the plans that matter.
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- Cue + scene read A/B: not run, blocked: DeepSeek reads (pay-per-token, not approved).

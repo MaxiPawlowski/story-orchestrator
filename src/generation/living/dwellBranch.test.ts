@@ -49,3 +49,20 @@ describe("v3.0 75 B: a branch from a checkpoint with min_turns is not refused fo
     expect(checked.story?.outgoingByCheckpoint.gatehouse.some((transition) => transition.to === "liv_b1_way")).toBe(true);
   });
 });
+
+describe("v3.0 81.8: a director transition never moves story time", () => {
+  const timed = { ...raw, clock: { times: ["morning", "evening", "night"] } };
+  const story = parseStoryOrThrow(timed);
+  const built = buildBranchOps(story, "gatehouse", "courtyard", "liv_b1", draft);
+  const check = (ops: typeof built.ops) => checkDirectorOps({ raw: timed, story, frontierId: "gatehouse", ops, values: {}, latched: {}, convergeTo: "courtyard" }).issues;
+
+  it("refuses an add-transition carrying effects.time", () => {
+    const ops = built.ops.map((op) => (op.kind === "add-transition" && op.transition.to === "courtyard"
+      ? { ...op, transition: { ...op.transition, effects: { time: { to: { part: "morning", next_day: true } } } } } : op));
+    expect(check(ops)).toContain("the transition into 'courtyard' moves story time; only an authored transition may");
+  });
+
+  it("planted control: the same ops without it pass", () => {
+    expect(check(built.ops).join(" ")).not.toContain("moves story time");
+  });
+});

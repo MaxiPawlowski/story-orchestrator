@@ -276,7 +276,7 @@ export class ExtractionCoordinator {
     const threads = memoryEnabled && (arcs.length || memory.deferredOpen) ? memory.applyArcSignals(arcs, audit.window.to, arcRead) : null;
     if (threads?.refused.length) audit.rejected = [...audit.rejected, ...threads.refused];
     const resolvedArcs = threads?.resolved ?? [];
-    if (memory.capable && ledgerSignals.length) memory.applyLedger(ledgerSignals, audit.window.to);
+    if (memory.capable && ledgerSignals.length) memory.applyLedger(ledgerSignals, audit.window.to, audit.window);
     if (!this.state.audits.some((entry) => entry.id === audit.id)) this.state.audits = [...this.state.audits, audit].slice(-20);
     if (audit.reason.startsWith("reconcile:")) this.resolveReconciliation(audit);
     this.state.lastReadBoundary = boundary;
@@ -495,7 +495,7 @@ export class ExtractionCoordinator {
     if (!run.stillOwns()) return false;
     const ledgerSignals: ParsedLedgerSignal[] = [];
     for (const line of stripChannelNoise(ledgerResponse).split(/\r?\n/)) ledgerSignals.push(...parseLedgerLine(line.trim()));
-    memory.applyLedger(ledgerSignals, audit.window.to);
+    memory.applyLedger(ledgerSignals, audit.window.to, audit.window);
     memory.updateInjection();
     await this.save();
     return epistemicSignals.length > 0 || ledgerSignals.length > 0 || retireIds.length > 0;

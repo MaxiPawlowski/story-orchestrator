@@ -152,7 +152,7 @@ const meterQualities = (widget: StoryWidget | null, story: NormalizedStory): Qua
 const agoOf = (sources: GameSources) => (quality: Quality) => changedAgo(sources.boundaryLog, sources.chat, shownItem(quality));
 
 const sheetOf = (qualities: Quality[], sources: GameSources, author = false): SheetGroupView[] =>
-  sheetGroups(qualities, sources.state.blackboard.values, previousValues(sources.boundaryLog), agoOf(sources), author);
+  sheetGroups(qualities, sources.state.blackboard.values, previousValues(sources.boundaryLog), agoOf(sources), author, author || sources.authorView === true);
 
 const boardLanes = (widget: StoryWidget, quests: QuestView[], threads: GameSources["threads"]): BoardLane[] => {
   if (widget.bind && "arcs" in widget.bind) return [{ label: "Open", cards: threads.open }, { label: "Resolved", cards: threads.resolved }].filter((lane) => lane.cards.length);
@@ -345,7 +345,8 @@ export function composeGame(sources: GameSources): GameCompose {
   const visible = (story.widgets ?? []).filter((widget) => !widget.visible_when || evaluateGate(widget.visible_when, reader));
   const ordinary = visible.filter((widget) => widget.kind !== "html").flatMap((widget) => {
     const body = widgetBody(widget, sources, parts);
-    return body && !emptyBody(body) ? [viewOf(widget, body, intentsOf(widget, sources), still)] : [];
+    const actions = intentsOf(widget, sources);
+    return body && (!emptyBody(body) || (body.kind === "meters" && actions.length)) ? [viewOf(widget, body, actions, still)] : [];
   });
   const byId = new Map(ordinary.map((view) => [view.id, view]));
   const html = visible.flatMap((widget) => {

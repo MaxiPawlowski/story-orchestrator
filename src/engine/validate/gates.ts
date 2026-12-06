@@ -49,6 +49,8 @@ export const readGate = (value: unknown, path: string, errors: ValidationError[]
   return null;
 };
 
+const TRANSITION_EFFECT_FIELDS = ["progress", "time"];
+
 export const readTransition = (value: unknown, path: string, errors: ValidationError[]): Transition | null => {
   if (!isRecord(value)) {
     addError(errors, path, "transition must be an object");
@@ -64,7 +66,10 @@ export const readTransition = (value: unknown, path: string, errors: ValidationE
   if (!from || !to || priority === null || !gate) return null;
 
   const transition: Transition = { from, to, priority, gate, ...readRecapFields(value, path, errors, readGate) };
-  if (isRecord(value.effects)) transition.effects = value.effects as Transition["effects"];
+  if (isRecord(value.effects)) {
+    transition.effects = value.effects as Transition["effects"];
+    for (const key of Object.keys(value.effects)) if (!TRANSITION_EFFECT_FIELDS.includes(key)) addError(errors, `${path}.effects.${key}`, `a transition effect is progress or time, not '${key}'`);
+  } else if (value.effects !== undefined) addError(errors, `${path}.effects`, "effects must be an object");
   if (typeof value.extractor_trigger === "string") transition.extractor_trigger = value.extractor_trigger;
   if (typeof value.extraction_hint === "string") transition.extraction_hint = value.extraction_hint;
   if (value.urgent !== undefined && typeof value.urgent !== "boolean") addError(errors, `${path}.urgent`, "urgent must be true or false");

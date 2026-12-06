@@ -319,6 +319,7 @@
   "test/scenarios/v28-34-a3a-preview-activation.json#0": [],
   "test/scenarios/v28-34-lore-member-eligibility.json#0": [],
   "test/scenarios/v28-35-curator-create.json#0": [],
+  "test/scenarios/v28-35-curator-create.json#1": [],
   "test/scenarios/v28-35-living-rollback.json#0": [],
   "test/scenarios/v28-35-lore-placement.json#0": [],
   "test/scenarios/v28-40-context-over-server.json#0": [],

@@ -2,7 +2,7 @@ import type { ExtractionHealth } from "@extraction/index";
 import type { BusyJob } from "./busy";
 import { failedReplyStatus } from "./failedReplyState";
 
-export const busyText = (jobs: readonly BusyJob[], now = Date.now()): string | null => {
+export const busyText = (jobs: readonly BusyJob[], now = Date.now(), side = true): string | null => {
   const setup = jobs.find((job) => job.kind === "setup");
   if (setup) return `Setting up the story… ${setup.completed ?? 0} of ${setup.total ?? 0} cast`;
   const images = jobs.filter((job) => job.kind === "image");
@@ -11,7 +11,7 @@ export const busyText = (jobs: readonly BusyJob[], now = Date.now()): string | n
   const notice = jobs.find((job) => job.kind === "notice" && job.note);
   if (notice?.note) return notice.note;
   const oldest = jobs.reduce<BusyJob | null>((found, job) => job.kind === "notice" || (found && found.startedAt <= job.startedAt) ? found : job, null);
-  return oldest && now - oldest.startedAt >= 10000 ? `Updating the story · ${Math.floor((now - oldest.startedAt) / 1000)}s` : null;
+  return side && oldest && now - oldest.startedAt >= 10000 ? `Updating the story · ${Math.floor((now - oldest.startedAt) / 1000)}s` : null;
 };
 import { ROLLBACK_REREAD_PREFIX } from "@extraction/rereadReason";
 import { READ_WAIT_BOUND_MS } from "@extraction/yieldGate";
@@ -54,21 +54,16 @@ export interface PipelineStatus {
   retryable?: true;
   waitingOn?: PipelineWaitingOn;
   chip?: string;
+  quietUntil?: number;
 }
+
+export const RECHECK_CHIP_MS = 60_000;
 
 export const withFailedReply = (status: PipelineStatus, failed: PipelineStatus | null = failedReplyStatus()): PipelineStatus =>
   (!failed || status.state === "complete" ? status : failed);
 
 export const HUD_COPY = {
   open: "Open the story card",
-  cardLabel: "Story card",
-  cardClose: "Close the story card",
-  cardMore: "Story window",
-  cardMoreTitle: "Open This chat → Play",
-  cardTabs: "Open the story sheet on a page",
-  cardLevel: "Notes under messages",
-  sheet: "Story sheet",
-  tensionLabel: "Tension",
   branchChip: "You went back: continue from here?",
   steppedBack: "stepped back",
   fallbackScene: "Current scene",
@@ -201,8 +196,10 @@ function pipelineProblem(extraction: ExtractionRuntimeState, health: ExtractionH
   }
   const openHere = (event: { resolvedAt: string | null; checkpointId: string }) => event.resolvedAt === null && (activeCheckpointId === null || event.checkpointId === activeCheckpointId);
   const rechecking = scheduler.inFlight || scheduler.queueDepth > 0;
-  if (rechecking && reconciliationEvents.some(openHere)) {
-    return { state: "stalled-rechecking", text: "Catching up — re-checking recent scenes.", detail: null, needsSetup: false, nextAction: "retry" };
+  const open = reconciliationEvents.filter(openHere);
+  if (rechecking && open.length) {
+    return { state: "stalled-rechecking", text: "Catching up — re-checking recent scenes.", detail: null, needsSetup: false, nextAction: "retry",
+      quietUntil: Date.parse(open[0].scheduledAt) + RECHECK_CHIP_MS };
   }
   return null;
 }

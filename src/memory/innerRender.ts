@@ -142,13 +142,36 @@ export const checkpointCast = (story: ScopeStory, checkpointId: string | null, e
   return [...new Set([...enabledIds, ...resolved.filter((id): id is string => Boolean(id))])];
 };
 
+const NAMED_CACHE_CAP = 512;
+const namedMatchers = new Map<string, { match: (text: string) => string[]; seen: Map<string, string[]> }>();
+
+const namedIn = (story: ScopeStory): ((text: string) => string[]) => {
+  const candidates = story.roster.map((member) => ({
+    rosterId: member.id, name: castCardName(member), weight: 1, ...(member.aliases?.length ? { aliases: member.aliases } : {}),
+  }));
+  const key = JSON.stringify(candidates);
+  let memo = namedMatchers.get(key);
+  if (!memo) {
+    if (namedMatchers.size >= 4) namedMatchers.clear();
+    memo = { match: nameMatcher(candidates), seen: new Map() };
+    namedMatchers.set(key, memo);
+  }
+  const { match, seen } = memo;
+  return (text) => {
+    const hit = seen.get(text);
+    if (hit) return hit;
+    if (seen.size >= NAMED_CACHE_CAP) seen.clear();
+    const ids = match(text);
+    seen.set(text, ids);
+    return ids;
+  };
+};
+
 export const narratorScope = (
   story: ScopeStory, checkpointId: string | null, enabledIds: readonly string[], rows: unknown[],
   window: number = NARRATOR_HOLDINGS_WINDOW, budget: number = NARRATOR_HOLDINGS_TOKEN_BUDGET,
 ): NarratorScope => {
-  const named = nameMatcher(story.roster.map((member) => ({
-    rosterId: member.id, name: castCardName(member), weight: 1, ...(member.aliases?.length ? { aliases: member.aliases } : {}),
-  })));
+  const named = namedIn(story);
   const recent = (rows as ScopeRow[]).filter((row) => row && !row.is_system).slice(-Math.max(1, window));
   const lastNamed = new Map<string, number>();
   recent.forEach((row, index) => {

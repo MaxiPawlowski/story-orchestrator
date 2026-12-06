@@ -1,6 +1,6 @@
 import type { NormalizedStory } from "@engine/index";
 import {
-  CURATOR_OP_REVERTED, foreignStamped, hiddenTitleRefusal, keepStamps, stampCreated, titleOnlyEditRefusal, type CreatedStampOwner,
+  CURATOR_OP_REVERTED, foreignStamped, hiddenTitleRefusal, keepStamps, titleOnlyEditRefusal, type CreatedStampOwner,
   isCreateOp, newEntriesText, isCuratorWritable, isNoteOp, noWriteAheads, pendingWriteAheads, previewCuratorOp, protectedRefusal, settleWriteAheads, staleRewriteRefusal,
   type CreatedEntry, type CuratorOpRecord, type CuratorProposalRecord, type WiCuratorOp, type WriteAheadCounts, type WriteAheadLive,
 } from "@stagecraft/index";
@@ -117,7 +117,7 @@ export class CuratorWriter {
     const existing = await host.readWIEntry(op.lorebook, op.comment);
     if (run.lapsed()) return { ok: false, record: entry, lapsed: true };
     if (existing) return { ok: false, record: { ...entry, status: "failed", message: `"${op.comment}" already exists in ${op.lorebook}; a new entry never edits one` } };
-    const after = { content: stampCreated(op.text, this.deps.owner?.() ?? null), disabled: false };
+    const after = { content: op.text, disabled: false };
     const writeAhead = { status: "pending" as const, at: new Date().toISOString(), messageId };
     const pending: CuratorOpRecord = { ...entry, after, created: { keys: [...op.keys] }, target: { lorebookFileId: lorebookFileId(op.lorebook) }, writeAhead };
     await beforeHostWrite(pending);

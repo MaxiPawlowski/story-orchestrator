@@ -1,4 +1,4 @@
-import { jaccardSimilarity } from "./similarity";
+import { boundedMemo, jaccardSimilarity } from "./similarity";
 import { lastUseBoundary } from "./strength";
 import type { MemoryEntry, MemoryExpiration } from "./types";
 import { contentWords, restatesWords } from "./words";
@@ -80,19 +80,34 @@ export function recencyWeights(count: number): number[] {
   return Array.from({ length: count }, (_, index) => (index + 1) / total);
 }
 
-export function evidenceAge(entry: MemoryEntry, evidence: NonNullable<ScoreContext["evidence"]>): number | null {
+export interface PreparedEvidence {
+  cast: Set<string>;
+  castWords: string[];
+  rows: Array<{ text: string; words: Set<string>; age: number }>;
+}
+
+const wordsOfRow = boundedMemo(contentWords, 1024);
+
+export const prepareEvidence = (evidence: NonNullable<ScoreContext["evidence"]>): PreparedEvidence => {
   const cast = new Set(evidence.cast.map(lower));
-  const terms = [...entry.entities, ...entry.activationTriggers, ...(entry.keys ?? [])].filter((term) => term && !cast.has(lower(term)));
+  return {
+    cast,
+    castWords: [...cast].flatMap((name) => [...contentWords(name)]),
+    rows: evidence.rows.map((row) => ({ text: row.text.toLowerCase(), words: wordsOfRow(row.text), age: row.age })),
+  };
+};
+
+export function evidenceAge(entry: MemoryEntry, evidence: NonNullable<ScoreContext["evidence"]>, prepared: PreparedEvidence = prepareEvidence(evidence)): number | null {
+  const terms = [...entry.entities, ...entry.activationTriggers, ...(entry.keys ?? [])].filter((term) => term && !prepared.cast.has(lower(term)));
   const words = contentWords(entry.text);
-  cast.forEach((name) => contentWords(name).forEach((word) => words.delete(word)));
-  for (const row of evidence.rows) {
-    const text = row.text.toLowerCase();
-    if (terms.some((term) => termIn(text, term)) || restatesWords(words, contentWords(row.text))) return row.age;
+  prepared.castWords.forEach((word) => words.delete(word));
+  for (const row of prepared.rows) {
+    if (terms.some((term) => termIn(row.text, term)) || restatesWords(words, row.words)) return row.age;
   }
   return null;
 }
 
-export function scoreTerms(entry: MemoryEntry, context: ScoreContext): ScoreTerms {
+export function scoreTerms(entry: MemoryEntry, context: ScoreContext, prepared?: PreparedEvidence): ScoreTerms {
   const turnText = lower(context.turnText);
   const turnEntities = new Set(context.turnEntities.map(lower));
   const parts = context.queryParts?.length ? context.queryParts.map((part) => ({ text: lower(part.text), weight: part.weight })) : null;
@@ -104,7 +119,7 @@ export function scoreTerms(entry: MemoryEntry, context: ScoreContext): ScoreTerm
 
   let age = Math.max(0, context.boundary - (context.useRecency ? lastUseBoundary(entry) : entry.createdAt));
   if (context.evidence) {
-    const seen = evidenceAge(entry, context.evidence);
+    const seen = evidenceAge(entry, context.evidence, prepared);
     if (seen !== null) age = Math.min(age, seen);
   }
   const recency = 1 / (1 + age / RECENCY_SCALE);
@@ -155,7 +170,8 @@ export function normaliseTerms(terms: readonly ScoreTerms[]): ScoreTerms[] {
 }
 
 export function scoreAll(entries: readonly MemoryEntry[], context: ScoreContext): Map<string, number> {
-  const terms = entries.map((entry) => scoreTerms(entry, context));
+  const prepared = context.evidence ? prepareEvidence(context.evidence) : undefined;
+  const terms = entries.map((entry) => scoreTerms(entry, context, prepared));
   const used = context.normalise && entries.length > 1 ? normaliseTerms(terms) : terms;
   return new Map(entries.map((entry, index) => [entry.id, combineTerms(used[index], context.weights)]));
 }

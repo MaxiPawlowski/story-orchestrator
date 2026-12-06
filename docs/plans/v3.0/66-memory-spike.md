@@ -1,5 +1,7 @@
 # v3.0 66 — Memory extraction spike, stage 0: diagnosis and a bigger measuring stick
 
+Status 2026-12-05: K2c ADOPTED as trial `memory.tellingCheck` (off) on `v3.0-x-summaryprivacy` (unmerged); K2s not adopted (§K2c/K2s adoption).
+
 Status 2026-11-28 (later): stage 2 prep BUILT on branch `v3.0-66-s2` (CPU only): K4a as product option `memory.focusedPasses`
 (off), R-perm as `memory.permanentFacts` (off), K3a, K2c, K2s, memoryVerify scoring, K2 held-list finding, replay-vs-product gap,
 floors and run plan (§8); not run. Status 2026-11-28: stage 1 RUN on Vast (3.7 box hours): no arm passes every floor; K4 meets every measurable floor (intents owed),
@@ -1618,3 +1620,33 @@ Recommendation (Claude, 2026-11-29)
 - **C+K4a: keep off.** Loses most of K4a's gain (-0.08 matcher, -0.20 Sol) and keeps K4a's claim excess.
 - **R-perm: keep off**, unchanged: +0.04-0.06 headline, claims +3/+4.
 - Owed if any arm is reopened: live suites x3 (box), C+K4a r3's 2 windows, format ratings.
+
+## K2c/K2s adoption, built 2026-12-05 (branch `v3.0-x-summaryprivacy`, Claude)
+
+Owner 2026-12-05: continue with GPU-free rows. Read first: `v3.0-66-s3` holds no K2c/K2s product code (stage 3 is S3-2 audience,
+merged); K2c/K2s exist only in the replay driver.
+
+- **K2c adopted as a trial**, `memory.tellingCheck` (Settings → Authoring → Prompt trials `#so-authoring-summary-privacy`), **default
+  off** (decision Claude 2026-12-05: it calls the model and rewrites summary text, so it is not a deterministic privacy guard; stage 2
+  measured 16 -> 4 of 20 adjudicated leaks, floor 0 missed). At every short-term and scene summary write: one privacy read over the
+  write's last 16 messages lists private tellings (`[hiding] Teller from Target | thing`); a summary restating one, or a held
+  secret, is re-asked once with the held list (knowledge rows + read items), then sentences still restating it are dropped
+  (`withoutSecrets`, resting view). A failed privacy read falls back to the held list. Journal: outcome and counts only.
+- One source: prompts, parser and gate are `src/memory/summaryPrivacy.ts`; the K2 replay driver (`scripts/debug/lib/memoryReplay.mts`)
+  re-exports them, so a replay measures the product text (its 18 tests pass unchanged). The gate is `runtime/summaryPrivacyGate.ts`,
+  reached through the trials kit (lazy).
+- **K2s not adopted** (decision Claude 2026-12-05): 11 of 20 leaked (control 16), lexical hits rose 27 -> 31, and summaries grew 1.66x;
+  61 E1 already carries citation-based privacy for canon.
+- Deterministic part: none added. Decision Claude 2026-12-05: a write-time drop on the held list alone duplicates the render-time
+  resting filter (every shared tier already renders through it) and 66 §8.2 showed the leaks are list misses, which only the model
+  read finds.
+- Tests: `runtime/secretSummaryPrivacy.review.test.ts` (negative control off: a private telling no knowledge row holds reaches the
+  kept-out member; on: privacy read + re-ask removes it from every member and the resting prompt for both summary tiers; a stubborn
+  re-ask is dropped to the clean sentence; a clean summary costs one call; a failed read still gates on the held list).
+- W-G2 arm `summaryPrivacy` prepared; plan 24 matrix row `summary-privacy-read`.
+- Floors (declared 2026-12-05, before any product run): K2c's stage 2 floors rerun on the product path through `k2-replay`
+  (adjudicated leaks 0 of 20, held-list coverage >= 0.8, kept text >= 0.9) plus the W-G2 arm, Sol + Opus N >= 48, no item below -0.2.
+  Owed (GPU).
+- Main bundle 1,299,984 B with master d52438731 merged.
+- Gate record 2026-12-05: `npm run gates:quick` on 6fbea951f: typecheck, typecheck:test, lint, defect replay green; jest related red only on `startupWiring.review.test.ts` (green alone on the same tree: load flake). `node --test scripts/debug/memoryReplay.test.mts` 18/18. Full `npm run gates` held until master carries the bundle trim (coordinator 2026-12-05). No ST, page or GPU.
+- Full gates 2026-12-05 (Claude): first `npm run gates` on fbf9d7b20 red at test (the model-call role census in `passProfiles.test.ts` lacked `runtime/summaryPrivacyGate.ts`, role synthesis) and test:debug (stale local campaign story index, recopied); census fixed in eb8a60e95, then `npm run gates` (no --resume) all green in 390.5 s; main bundle 1,225,983 B. Merged to master as eb8a60e95.

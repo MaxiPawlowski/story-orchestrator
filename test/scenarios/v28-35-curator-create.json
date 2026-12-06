@@ -1,6 +1,6 @@
 {
   "model": "none",
-  "_note": "B6 no-model coverage: scripted lore creation against a real lane lorebook; review and accepted cards write only at a boundary, with a chat/group stamp; near-duplicate patch advice is rendered and the author declines. Delete the owned chat, decline its created-entry reaper, retry the deleted-chat event and accept; disk proves keep/delete. Current detection is advisory, not an acceptance refusal (plan 35 finding). Model quality and vector meaning remain separate owed gates.",
+  "_note": "B6 no-model coverage, v3.0 77 (overlay): scripted lore creation against a real lane lorebook; review and accepted cards land only at a boundary, in this chat's overlay, never in the book file and unstamped; near-duplicate patch advice is rendered and the author declines. A new chat of the same story in the same group starts with an empty overlay and never scans the created entry. Current detection is advisory, not an acceptance refusal (plan 35 finding). Model quality and vector meaning remain separate owed gates.",
   "requires": {
     "lane": "no-model",
     "group": "Group: Arin, DM Narrator",
@@ -187,7 +187,7 @@
       }
     },
     {
-      "eval": "const rt = globalThis.storyOrchestratorRuntime; const b = globalThis.__b6create; if (rt.getExtractionFacts().filter((f) => f.text.includes('copper beacon')).length < 2) throw new Error('two established facts missing'); rt.setStagecraftSettings({ curatorEnabled: true }); const out = await rt.runLoreCreatePass('b6-create', '[create] SO-V28-35 Create Lore || Copper beacon || copper beacon || The copper beacon stands in the square and rings at noon.'); const op = out.record?.ops.find((e) => e.op.kind === 'create'); if (!op || op.status !== 'pending') throw new Error('create did not wait for review: ' + JSON.stringify(out)); b.card = { id: out.record.id, index: out.record.ops.indexOf(op) }; if ((await b.read()).some((e) => e.comment === 'Copper beacon')) throw new Error('proposal wrote before acceptance'); await rt.setCuratorOpDecision(b.card.id, b.card.index, 'accepted'); if ((await b.read()).some((e) => e.comment === 'Copper beacon')) throw new Error('acceptance wrote before boundary'); return { pendingBeforeAcceptance: true, acceptedBeforeBoundary: true };",
+      "eval": "const rt = globalThis.storyOrchestratorRuntime; const b = globalThis.__b6create; if (rt.getExtractionFacts().filter((f) => f.text.includes('copper beacon')).length < 2) throw new Error('two established facts missing'); rt.setStagecraftSettings({ curatorEnabled: true }); const out = await rt.runLoreCreatePass('b6-create', '[create] SO-V28-35 Create Lore || Copper beacon || copper beacon || The copper beacon stands in the square and rings at noon.'); const op = out.record?.ops.find((e) => e.op.kind === 'create'); if (!op || op.status !== 'pending') throw new Error('create did not wait for review: ' + JSON.stringify(out)); const anywhere = async () => (await b.read()).some((e) => e.comment === 'Copper beacon') || (rt.getStagecraftState().overlay ?? []).some((r) => r.comment === 'Copper beacon'); b.card = { id: out.record.id, index: out.record.ops.indexOf(op) }; if (await anywhere()) throw new Error('proposal wrote before acceptance'); await rt.setCuratorOpDecision(b.card.id, b.card.index, 'accepted'); if (await anywhere()) throw new Error('acceptance wrote before boundary'); return { pendingBeforeAcceptance: true, acceptedBeforeBoundary: true };",
       "log": true
     },
     {
@@ -201,7 +201,7 @@
       }
     },
     {
-      "eval": "const b = globalThis.__b6create; const rt = globalThis.storyOrchestratorRuntime; let entry; for (let i = 0; i < 100; i += 1) { entry = (await b.read()).find((e) => e.comment === 'Copper beacon'); if (entry) break; await b.sleep(100); } if (!entry || entry.disable) throw new Error('accepted create did not write at boundary'); const ctx = SillyTavern.getContext(); const stamp = '{{// so:created ' + ctx.chatId + ' | ' + ctx.groupId + '}}'; if (!entry.content.includes(stamp)) throw new Error('created stamp missing: ' + entry.content); if ((rt.getStagecraftState().created ?? []).length !== 1) throw new Error('created ledger not exactly one'); b.written = JSON.stringify(entry); return { boundaryWrite: true, stampPresent: true };",
+      "eval": "const b = globalThis.__b6create; const rt = globalThis.storyOrchestratorRuntime; let row; for (let i = 0; i < 100; i += 1) { row = (rt.getStagecraftState().overlay ?? []).find((r) => r.comment === 'Copper beacon' && r.created); if (row) break; await b.sleep(100); } if (!row || row.disabled) throw new Error('accepted create did not reach this chat\\'s overlay at the boundary'); if (row.content.includes('so:created')) throw new Error('the overlay entry carries a stamp: ' + row.content); if ((await b.read()).some((e) => e.comment === 'Copper beacon')) throw new Error('the create reached the book file'); if ((rt.getStagecraftState().created ?? []).length !== 1) throw new Error('created ledger not exactly one'); b.written = JSON.stringify(row); return { boundaryOverlay: true, bookUntouched: true };",
       "log": true
     },
     {
@@ -227,7 +227,7 @@
       }
     },
     {
-      "eval": "const b = globalThis.__b6create; const rt = globalThis.storyOrchestratorRuntime; await rt.setCuratorOpDecision(b.duplicate.id, b.duplicate.index, 'rejected'); const live = rt.getStagecraftState().proposals.find((p) => p.id === b.duplicate.id).ops[b.duplicate.index]; if (live.status !== 'rejected') throw new Error('author decline failed'); if ((await b.read()).some((e) => e.comment === 'Copper beacon record')) throw new Error('declined duplicate reached disk'); rt.setStagecraftSettings({ curatorEnabled: false }); return { declined: true };",
+      "eval": "const b = globalThis.__b6create; const rt = globalThis.storyOrchestratorRuntime; await rt.setCuratorOpDecision(b.duplicate.id, b.duplicate.index, 'rejected'); const live = rt.getStagecraftState().proposals.find((p) => p.id === b.duplicate.id).ops[b.duplicate.index]; if (live.status !== 'rejected') throw new Error('author decline failed'); if ((await b.read()).some((e) => e.comment === 'Copper beacon record') || (rt.getStagecraftState().overlay ?? []).some((r) => r.comment === 'Copper beacon record')) throw new Error('declined duplicate was written'); rt.setStagecraftSettings({ curatorEnabled: false }); return { declined: true };",
       "log": true
     },
     {
@@ -238,28 +238,50 @@
       "adoptsNewChat": true
     },
     {
-      "eval": "const b = globalThis.__b6create; const ctx = SillyTavern.getContext(); if (ctx.chatId === b.chat || ctx.groupId !== b.group) throw new Error('new chat did not stay in the pinned group'); const groups = await import('/scripts/group-chats.js'); await groups.deleteGroupChat(b.group, b.chat, { jumpToNewChat: false }); const until = Date.now() + 15000; while (Date.now() < until) { const created = document.querySelector('[data-so-reap-kind=created]'); if (created) return { deletedChat: true, createdQuestion: true }; const mirror = document.querySelector('[data-so-reap-chat]'); if (mirror) mirror.closest('dialog').querySelector('.popup-button-cancel').click(); await b.sleep(100); } throw new Error('created-entry reaper did not ask after deletion');",
-      "log": true
+      "eval": "const b = globalThis.__b6create; const ctx = SillyTavern.getContext(); if (ctx.chatId === b.chat || ctx.groupId !== b.group) throw new Error('new chat did not stay in the pinned group'); for (let id = ctx.chat.length - 1; id >= 0; id -= 1) await ctx.deleteMessage(id, undefined, false); return { newChat: true };"
     },
     {
-      "ui": {
-        "action": "pointer-click",
-        "selector": "dialog:has([data-so-reap-kind=created]) .popup-button-cancel"
+      "import_story": {
+        "id": "so-v28-35-create",
+        "title": "SO-V28-35 Create",
+        "description": "Synthetic curator creation coverage.",
+        "qualities": [],
+        "checkpoints": [
+          {
+            "id": "start",
+            "name": "Test square",
+            "type": "anchor",
+            "start": true,
+            "objective": "Read the public notice."
+          }
+        ],
+        "transitions": [],
+        "roster": [
+          {
+            "id": "narrator",
+            "name": "DM Narrator",
+            "role": "narrator"
+          }
+        ],
+        "requirements": {
+          "members": [
+            "DM Narrator"
+          ],
+          "lorebooks": [
+            "SO-V28-35 Create Lore"
+          ]
+        },
+        "stagecraft": {
+          "lorebooks": [
+            "SO-V28-35 Create Lore"
+          ],
+          "createCap": 4
+        }
       }
     },
     {
-      "eval": "const b = globalThis.__b6create; await b.sleep(1500); if (JSON.stringify((await b.read()).find((e) => e.comment === 'Copper beacon')) !== b.written) throw new Error('declining reaper changed entry'); const ctx = SillyTavern.getContext(); await ctx.eventSource.emit(ctx.eventTypes.GROUP_CHAT_DELETED, b.chat); for (let i = 0; i < 100 && !document.querySelector('[data-so-reap-kind=created]'); i += 1) await b.sleep(100); if (!document.querySelector('[data-so-reap-kind=created]')) throw new Error('orphan retry did not ask'); return { declineKeptDiskEntry: true, retryQuestion: true };",
-      "log": true
-    },
-    {
-      "ui": {
-        "action": "pointer-click",
-        "selector": "dialog:has([data-so-reap-kind=created]) .popup-button-ok"
-      }
-    },
-    {
-      "eval": "const b = globalThis.__b6create; for (let i = 0; i < 100; i += 1) { const rows = await b.read(); if (!rows.some((e) => e.comment === 'Copper beacon')) return { acceptedReaperDeletedEntry: true }; await b.sleep(100); } throw new Error('accepted reaper left created entry on disk');",
-      "log": true
+      "log": true,
+      "eval": "const b = globalThis.__b6create; const rt = globalThis.storyOrchestratorRuntime; for (let i = 0; i < 50 && rt.getSnapshot().storyId !== 'so-v28-35-create'; i += 1) await b.sleep(200); if (rt.getSnapshot().storyId !== 'so-v28-35-create') throw new Error('the story did not start in the new chat'); if ((rt.getStagecraftState().overlay ?? []).length) throw new Error('the new chat started with an overlay: ' + JSON.stringify(rt.getStagecraftState().overlay)); if ((await b.read()).some((e) => e.comment === 'Copper beacon')) throw new Error('the created entry is in the book file'); const wi = await import('/scripts/world-info.js'); const scanned = await wi.getSortedEntries(); if (scanned.some((e) => e.comment === 'Copper beacon')) throw new Error('the created entry scanned in another chat of the same story'); return { newChatOverlay: 0, scanned: false };"
     },
     {
       "assets": {

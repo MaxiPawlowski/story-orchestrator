@@ -4,7 +4,8 @@ import type { SheetGroupView, SheetItemView, Trend } from "./gameTypes";
 export const INVENTORY_GROUP = "Inventory";
 export const STATUS_GROUP = "Status";
 
-const hidesWhenEmpty = (display: QualityDisplay) => display.hide_when_empty ?? (display.as === "item" || display.as === "count");
+const hidesWhenEmpty = (display: QualityDisplay, value: PrimitiveValue | undefined, keepUnwritten: boolean) =>
+  display.hide_when_empty ?? (display.as === "item" || display.as === "count" || (value === undefined && !keepUnwritten));
 
 const bandAt = (display: QualityDisplay, value: number) => display.bands?.find((entry) => entry.max === undefined || value <= entry.max);
 
@@ -35,11 +36,13 @@ const itemText = (quality: Quality, display: QualityDisplay, value: PrimitiveVal
   return { text: display.bands ? bandLabel(display, shown) ?? numberText(shown) : `${numberText(shown)}/${numberText(display.max ?? shown)}`, ...bounds };
 };
 
-export function sheetItem(quality: Quality, values: Readonly<Record<string, PrimitiveValue>>, previous: Readonly<Record<string, PrimitiveValue>> | null): SheetItemView | null {
+export function sheetItem(
+  quality: Quality, values: Readonly<Record<string, PrimitiveValue>>, previous: Readonly<Record<string, PrimitiveValue>> | null, keepUnwritten = false,
+): SheetItemView | null {
   const display = quality.display;
   if (!display?.public) return null;
   const value = values[quality.key];
-  if (empty(display, value)) return hidesWhenEmpty(display) ? null : { label: display.label, as: display.as, text: "—" };
+  if (empty(display, value)) return hidesWhenEmpty(display, value, keepUnwritten) ? null : { label: display.label, as: display.as, text: "—" };
   const trend = trendOf(quality, value, previous?.[quality.key]);
   const warn = bandWarn(display, value);
   return { label: display.label, as: display.as, ...itemText(quality, display, value as PrimitiveValue), ...(trend ? { trend } : {}), ...(warn ? { warn } : {}) };
@@ -56,10 +59,11 @@ export function sheetGroups(
   qualities: readonly Quality[], values: Readonly<Record<string, PrimitiveValue>>, previous: Readonly<Record<string, PrimitiveValue>> | null,
   ago?: (quality: Quality) => number | undefined,
   author = false,
+  keepUnwritten = author,
 ): SheetGroupView[] {
   const groups = new Map<string, SheetItemView[]>();
   for (const quality of qualities) {
-    const item = quality.display ? sheetItem(quality, values, previous) : author ? authorItem(quality, values) : null;
+    const item = quality.display ? sheetItem(quality, values, previous, keepUnwritten) : author ? authorItem(quality, values) : null;
     if (!item) continue;
     const label = quality.display ? groupOf(quality.display) : STATUS_GROUP;
     const changedAgo = ago?.(quality);

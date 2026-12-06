@@ -30,7 +30,8 @@
       "hintEnabled": true,
       "pathArc": true,
       "stuckLadder": true,
-      "engagement": true
+      "engagement": true,
+      "holdStepDown": false
     },
     "display": {
       "announceTransitions": false,
@@ -105,6 +106,8 @@
       "meanwhileAway": false,
       "placeExpiry": true,
       "toldRetires": false,
+      "removalHold": false,
+      "tellingCheck": false,
       "compactionTokens": true,
       "summaryGuard": true,
       "citedCanon": true,

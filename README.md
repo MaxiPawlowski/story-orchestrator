@@ -197,6 +197,8 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Memory | Off-stage lines only while away | A character who is with the party is not told what they did off stage. | Off by default |
 | Memory | Drop scene details after a move | Details of a place the party left stop reaching the prompt. |  |
 | Memory | A secret told is no longer kept | A secret a read shows was told to its target stops being kept from that target. | Off by default |
+| Memory | Removals need evidence | A read that changes a tracked state, lowers a relationship, changes a mood or fails a quest needs evidence; otherwise the old value stays. | Off by default |
+| Memory | Summaries checked for private tellings | Before a recent-events or scene summary is stored, the memory model lists what in it was told in private, and that is left out. | Off by default |
 | Memory | Read sees nearby memories | The story read sees the stored memories about who and what it is reading, and can mark a line as a repeat or a change of one. |  |
 | Memory | Lookup words on memories | The story read can give a memory up to three short lookup words, so it is found when the chat later uses one of them. |  |
 | Memory | Permanent memories with the lasting facts | A memory the story read marks expiration=permanent is kept with the lasting facts, whatever its type. |  |
@@ -288,6 +290,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Authoring | Quests, checks and panels | Side quests, visible stats, dice checks and milestones a story declares. | Experimental |
 | Authoring | Pace by the road ahead | The dramatic shape follows the turning points left on the way to an ending, and eases off after a climax. |  |
 | Authoring | Help a stuck player with leads | A gated scene that has stopped moving gets its authored leads one at a time, as world pressure. |  |
+| Authoring | Ease the pacing note after a long hold | A beat that has sat at its tension target for a while stops hearing its level restated every reply. | Off by default |
 | Authoring | Tell a stalled scene from an engaged one | Before pacing pushes a quiet scene on, it reads why the scene is quiet and answers that instead. |  |
 | Authoring | Several ways into a written turning point | Each turning point the living director writes can be reached two or three different ways. | Experimental |
 | Authoring | Answer the player's acts first | The living director writes the world's answer to what changed, chosen in code, instead of always heading to the next stop. | Experimental |
