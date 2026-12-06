@@ -1345,8 +1345,7 @@ Ranked by apparent value, then size (judgment). Duplicates across versions merge
 
 Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SOL run is listed under SOL. Tags as recorded.
 
-### CPU (no-model lane, deterministic, harness) (25)
-- v2.5 02/C2 guard + control on a fresh lane: CPU — strict rule kept (2026-12-05); run 3 GREEN with the harness fix on unmerged `v3.0-82-c2-roster` (runs 1-2 RED); merge + a second green owed — v2.5 02 §Decisions 2026-12-05
+### CPU (no-model lane, deterministic, harness) (24)
 - v2.6 06/K intent lapse from D1 median: CPU (after D1 corpus exists) — so-intent-k.mts measure — v2.6/06 2026-10-01; K stays 24 (2026-12-05), proxy 9 is a note only
 - v2.6 04/A4 CC prompt-bucket live check: CPU (CC profile on lane) — v2.5/07 A4 never run
 - v2.7 16/C2 tier-D no-model scenarios for plans 01-10: CPU — written b5ab7d7e, not run — 39 §C2 rows
@@ -1386,6 +1385,9 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 34/S0 — reason in its source plan §Decisions 2026-12-05
 - v3.0 59/D2 Sol rating — reason in its source plan §Decisions 2026-12-05
 - v2.5 06/J3 house-rule judge-on arm (GPU list; same row as v2.6 04 J3) — reason in v2.6 04 §Decisions 2026-12-05
+
+### Done 2026-12-06
+- v2.5 02/C2 guard + control on a fresh lane: DONE — strict rule, GREEN x2 (run 3 before, run 4 after merge f92b9cc33; runs 1-2 RED were a harness read before the save settled) — v2.5 02 §Decisions 2026-12-05
 
 ### GPU (local model or rented box) (99)
 - v3.0 73/W-H first live judge drift sample (play with `judge.driftSample` on, `so-judge-drift.mts export --live`, `relabel --sol`): GPU/OWNER — 73 §W-H
