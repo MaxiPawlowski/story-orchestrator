@@ -1,7 +1,8 @@
+import { useLayoutEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "@storybook/test";
 import type { RuntimeSnapshot } from "@runtime/types";
-import { HudCard } from "./HudCard";
+import { HudCard, type HudCardProps } from "./HudCard";
 import { fitsAt, VIEWPORTS } from "../../../.storybook/fit";
 
 const snapshot = (overrides: Record<string, unknown> = {}): RuntimeSnapshot => ({
@@ -89,3 +90,32 @@ const card = (canvasElement: HTMLElement) => canvasElement.querySelector("#so-hu
 
 export const Phone: Story = fitsAt(VIEWPORTS.phone, card);
 export const AuthorPhone: Story = { args: { snapshot: snapshot({ ui: { authorView: true, inline: { level: 2 } } }) }, ...fitsAt(VIEWPORTS.phone, card) };
+
+const PhoneVnStage = (args: HudCardProps) => {
+  useState(() => document.body.classList.add("waifuMode"));
+  useLayoutEffect(() => () => document.body.classList.remove("waifuMode"), []);
+  return (
+    <>
+      <div id="top-settings-holder" style={{ position: "fixed", top: 0, left: 0, right: 0, height: 50 }} />
+      <div id="sheld" style={{ position: "fixed", top: 506, left: 0, right: 0, height: 338, overflowX: "hidden", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+        <div style={{ position: "relative", marginBottom: 84 }}><HudCard {...args} /></div>
+      </div>
+    </>
+  );
+};
+
+export const PhoneVnModeShowsTheWholeCard: Story = {
+  args: { snapshot: snapshot({ game: { observations: [{ text: "A door opened.", fresh: true }, { text: "Someone left.", fresh: true }] } }) },
+  parameters: { testViewport: VIEWPORTS.phone },
+  render: (args) => <PhoneVnStage {...args} />,
+  play: async ({ canvasElement }) => {
+    const element = card(canvasElement) as HTMLElement;
+    await expect(element).toHaveAttribute("data-place", "stage");
+    const box = element.getBoundingClientRect();
+    await expect(box.top).toBeGreaterThanOrEqual(50);
+    await expect(box.top).toBeLessThan(506);
+    await expect(element.scrollHeight).toBeLessThanOrEqual(element.clientHeight);
+    const hit = canvasElement.ownerDocument.elementFromPoint(box.left + box.width / 2, box.top + 8);
+    await expect(element.contains(hit)).toBe(true);
+  },
+};

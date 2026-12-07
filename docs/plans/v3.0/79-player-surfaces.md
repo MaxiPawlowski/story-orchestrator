@@ -90,7 +90,34 @@ Decisions (Claude, 2026-12-05):
 
 New rows (Claude 2026-12-05, from the 79 build report):
 - 79.7 Story load cost: 1,006 quality macros registered through ST's deprecated macro call (a warning each, ~0.9 s per story load); sprites load while switched off (~0.4 s); memory injection update ~1.2 s on the second story load; save watcher parses the whole chat on every save. BUILT on `v3.0-79-load` (worktree `C:\dev\so-79-load`, head f70c40a6f, master merged in at ebd70931f), full `npm run gates` green; not merged. Record below.
-- 79.8 Phone + VN mode: story card cut off (ST limits the chat column to 40% height). NOT BUILT.
+- 79.8 Phone + VN mode: story card cut off (ST limits the chat column to 40% height). BUILT on `v3.0-79-card` (Claude 2026-12-07), record below.
 - 79.9 No HUD chip for a routine stall re-check (75 E1, owner decision 8). MERGED (Claude 2026-12-05): `v3.0-79-chips` d23057147, full `npm run gates` green on d23057147 (local, owner rule 2026-12-05; 11/11 steps, 399 s; main bundle 1,226,336 B). `pipeline.ts` gives the re-check status `quietUntil` = oldest open re-check's `scheduledAt` + `RECHECK_CHIP_MS` (60 s); `HudStrip` hides the chip before then (a timer re-renders at the minute) unless a rollback chip applies. Story card and Play keep the sentence. A failed read is the `error` state (`scheduler.lastError`), whose chip shows at once; a read stalled past its 120 s bound keeps its chip. Test `runtime/hudQuietChips.test.ts`; stories `RoutineRecheckHasNoChip`, `RecheckOpenPastAMinuteShowsTheChip`.
 - 79.10 No HUD chip for side work after the reply (75 E5, owner decision 9). MERGED (Claude 2026-12-05): same branch and gate as 79.9. Snapshot `replyPending` (= a loud generation open); `busyText(jobs, now, side)` drops "Updating the story" from the HUD when no reply is pending; the story card shows it (`#so-hud-card-busy`). Setup, picture and notice lines unchanged. Story-card copy moved to lazy `runtime/hudCardCopy.ts` (bytes). Stories `SideWorkAfterTheReplyStaysInTheCard`, `SideWorkWhileTheReplyIsPendingShowsTheChip`.
   - Decision (Claude 2026-12-05): "reply pending" is the open outermost loud generation (`setGenerationOpen`), not "last row is the player's": a talk-control silence would otherwise keep the chip up.
+
+## 79.8 build record (Claude, 2026-12-07)
+
+- Cause: `#so-hud-card` is `position: absolute` inside `#so-hud-root` in `#form_sheld` in `#sheld`; `#sheld` has `overflow-x: hidden`
+  (so it clips vertically too) and VN mode (`body.waifuMode`) sizes it to 40 vh, so the card was capped at sheld top minus the HUD
+  (214 px in 75 E12) and scrolled.
+- Fix: `components/drawer/hudCardPlace.ts` `cardPlace(anchor, clipTop, barBottom, splitStage)` (lazy, with the card) reuses 79.3's
+  `sheetCeiling`: in VN mode with the top bar above the chat column the card is placed `data-place="stage"` = `position: fixed` at the
+  HUD's left/top (`translateY(-100%)`, top rather than bottom because ST's `<html>` is the fixed containing block and has 0 height on the
+  phone), room measured from the top bar; otherwise unchanged (`column`, room from `#sheld`). The card may cover the sprite area, like the sheet.
+  No main-bundle change (`dist/index.js` 1,226,643 B, the card is a lazy chunk).
+- Tests: `hudCardPlace.test.ts` (5); story `Drawer/HudCard PhoneVnModeShowsTheWholeCard` (390x844, fake top bar + 40 vh `#sheld`: placed
+  `stage`, top above the column, no inner scroll, hit-testable at its top).
+- Live: no-model lane 30 at 390x844, VN on, images/sprites off, frozen bundle of the branch, a test fixture story (`character-life`) in a
+  new chat of group SO-Open-Stretch-Curve. Card `stage`, 208 px natural height unclipped; with a 200 px filler injected 413 px tall,
+  top 312 vs `#sheld` top 506, max-height 420, every probe point hit-tests the card. Screenshots `C:\dev\so-lanes\30\debug\screenshots\
+  79-8-card-phone-vn.png` and `79-8-card-phone-vn-tall.png`. Lane stopped, bundle route off.
+- Gates: `npm run gates -- --serial` (no --resume) in `C:\dev\so-79-card`: `gates: all green in 1275.1s` (11/11, Storybook included).
+  Three earlier parallel runs were red only on load timeouts while the machine sat at 100% CPU from other programs (test:debug
+  childTree 30 s window, test:plugin imageCache 5 ms timeout, jest startupWiring 30 s/5 s timeouts, Storybook TrophyShelf/SnowNight
+  15 s smoke timeouts; each passes alone) and once on a real story bug (the story set `waifuMode` in a layout effect that runs after
+  the card's measure; fixed with a state initializer).
+
+Decisions (Claude, 2026-12-07):
+- Fixed placement only in VN mode with the top bar above the chat column; desktop and normal phone layout keep the absolute card.
+- No bottom sheet for the card under 768px: the card is a glance surface, and the room above the HUD already fits it once it can leave
+  `#sheld`.
