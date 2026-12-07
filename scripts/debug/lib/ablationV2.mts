@@ -1,4 +1,4 @@
-import { ABLATION_FORMAT, armOff, continuationOf, FEATURES, ON_ARM, sha, type ContextLine, type Continuation, type RunRecord } from './ablation.mts';
+import { ABLATION_FORMAT, armOff, continuationOf, FEATURES, ON_ARM, packLeaks, sha, type ContextLine, type Continuation, type RunRecord } from './ablation.mts';
 import { seededRandom } from './ratingPack.mts';
 
 export const V2_FORMAT = `${ABLATION_FORMAT}-v2`;
@@ -382,4 +382,9 @@ export function verdictsV2(byRater: Record<string, Record<string, JudgedV2>>, ke
     };
   });
   return { calibration: cal, features: rows };
+}
+
+export function packLeaksV2(pairs: readonly PackPairV2[], features: readonly string[]): string[] {
+  const shells = pairs.map(({ context, A, B, ...shell }) => shell);
+  return [...packLeaks(pairs as any, ['off:', 'ablat', ...features.map((id) => FEATURES[id].label)]), ...packLeaks(shells as any, ['planted'])];
 }

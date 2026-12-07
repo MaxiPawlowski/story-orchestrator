@@ -11,7 +11,7 @@ import {
 import { DEFAULT_OPENCODE, DEFAULT_RATER_MODEL, opencodeRunner, refuseModel } from './lib/promptBatchRater.mts';
 import { RUNTIME_REFRESHERS } from './lib/sessionSetting.mts';
 import {
-  buildPackV2, DECISION_RULE_V2, judgePromptV2, pairsNeeded, parseJudgeV2, RATERS, RUBRICS, signTestPower, verdictsV2,
+  buildPackV2, DECISION_RULE_V2, packLeaksV2, judgePromptV2, pairsNeeded, parseJudgeV2, RATERS, RUBRICS, signTestPower, verdictsV2,
   type JudgedV2, type PackPairV2, type RaterId, type SealedKeyV2,
 } from './lib/ablationV2.mts';
 import { claudeRunner, DEFAULT_CLAUDE } from './lib/claudeRater.mts';
@@ -526,7 +526,7 @@ async function pack2Command(args: string[], out: string) {
   if (!Number.isInteger(planted) || planted < 0) throw new Error('--planted takes a whole number');
   const starts = new Map(plan.points.map((point) => [point.id, point.start]));
   const built = buildPackV2(seed, await loadRuns(out), plan.features, plan.lead, (point) => contextLines(rows, starts.get(point) ?? 0), planted);
-  const leaks = packLeaks(built.pairs as any, ['off:', 'ablat', 'planted', ...plan.features.map((id) => FEATURES[id].label)]);
+  const leaks = packLeaksV2(built.pairs, plan.features);
   if (leaks.length) throw new Error(`the pack names ${leaks.join(', ')}`);
   const keyText = JSON.stringify(built.key, null, 1);
   await writeJson(join(out, 'pack2.json'), { format: `${ABLATION_FORMAT}-v2-pack`, pairs: built.pairs });
