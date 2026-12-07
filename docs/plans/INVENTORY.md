@@ -1531,10 +1531,10 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 55/live wizard CL: SOL — 55 §Gate record
 - v3.0 56/A1 line rating + live card check: SOL+CPU — 56 §Gate record deviations
 - v3.0 57/B2 blind rating: GPU+SOL — 57 §Gate record 2026-11-28
-- v3.0 47/B2 R1 Wait for the roll blind rating (on vs off, 20 pairs): GPU+SOL — 47 §B2 built
-- v3.0 59/D3 blind rating + real-model live gate: GPU+SOL — 59 §Resume point
-- v3.0 60/C1 check turn + blind, C2 outcome rating: GPU+SOL — 60 §Gate record C1-C3
-- v3.0 61/E1/D2 probe, E2a probe + Sol adjudication, 30-turn real chat, Memory tab blind rating: GPU+SOL — 61 §Gate record E1
+- v3.0 47/B2 R1 Wait for the roll blind rating (on vs off, 20 pairs): DONE 2026-12-07 PASS (no outcome stated on 19/20 vs off 17/20, floor 16; on preferred or tied 11/20, floor 10; small margin) — 47 §B2 built
+- v3.0 59/D3 blind rating + real-model live gate: DONE 2026-12-07 (abacd3197): live gate green (26/26 prompt changes, prefix divergences at/after the per-turn boundary), Sol rating PASS (26 pairs, worst category -0.077 vs floor -0.2) — 59 §Resume point
+- v3.0 60/C1 check turn + blind, C2 outcome rating: GPU+SOL — 2026-12-07 live gate NOT green (2 of 4, no two consecutive; one fail = scenario group not pinned, one = thought-only reply repaired), Sol rating informational; owed: two consecutive greens on a pinned group — 60 §Gate record C1-C3
+- v3.0 61/E1/D2 probe, E2a probe + Sol adjudication, 30-turn real chat, Memory tab blind rating: GPU+SOL — E2a Sol adjudication PASS 2026-12-07 (18/20 held retires unsupported, floor 0.5); owed: D2 correction scorer (not built), E1 30-turn chat + leak adjudication + canonVerify control, Memory tab blind rating (no pack tool) — 61 §Gate record E1
 - v3.0 65/§6: SOL — full Astra 6.2 pass on the 49-64 review — 65 §6
 - v3.0 66/S3-1, S3-5..S3-8, fresh sessions: GPU+SOL — ~10.5 box hours — 66 §9.5.4 (master e7a59d264)
 - v3.0 66/instrument-fixed re-measure (control, K4a, 69 C / C+P / C+K4a x3 + live suites): GPU+SOL — ~5-6 box hours — 66 §Instrument fix §Next GPU rows
