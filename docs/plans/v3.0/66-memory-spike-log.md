@@ -407,7 +407,7 @@ Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline r
 - 2026-12-07 19:15 UTC: GPU1 taken as found (2 slots x 32768). Parity on master HEAD `0b91e6e81`: NOT proven (10/10 prompts differ in the
   questions section). Parity on `5dfacd9dc`: 10/10, wire 9/9, proven; S3-1 and S3-6 ran on that tree (worktree `C:\dev\so-66-s3-run`).
 - 19:16-21:30 UTC, S3-1 pilot (10 windows, 104 recorded reads, 9 sessions): control 104/104, 0 errors, lengthCut 1; K4a 104/104, 0 errors,
-  **lengthCut 19/104** (18 knowledge-pass, 1 memory-pass repetition loops to the 2048-token cap; flagged, > 2%; the 2026-11-29 eval-window
+  **lengthCut 19/104** reads (19 knowledge passes, 2 memory passes: repetition loops to the 2048-token cap; flagged, > 2%; the 2026-11-29 eval-window
   K4a runs had 0). K4a's last 4 windows (31 reads) ran as a second client (`s3-1-pilot-K4a-g1-b`, merged into the run dir; 0 cuts there).
   A first S3-6 start was killed after ~5 min (three clients on two slots thrashed K4a's cached head); no output kept.
 - **S3-1 pilot (union over covering reads, shipped matcher, 49 durable labels): control 15/49 = 0.306, K4a 26/49 = 0.531, +0.224
