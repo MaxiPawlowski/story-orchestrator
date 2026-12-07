@@ -11,6 +11,7 @@ import { INLINE_LEVEL_LABELS, INLINE_LEVEL_SHORT } from "@features/inlineCopy";
 import { Button } from "@components/ui/Button";
 import { IconButton } from "@components/ui/IconButton";
 import { SegmentedControl } from "@components/ui/SegmentedControl";
+import { cardPlace } from "./hudCardPlace";
 import "./hudCard.css";
 
 export interface HudCardActions {
@@ -35,8 +36,6 @@ export const cardNotices = (snapshot: RuntimeSnapshot): { lines: string[]; more:
   return { lines: fresh.slice(0, NOTICE_MAX), more: Math.max(0, fresh.length - NOTICE_MAX) };
 };
 
-export const cardRoom = (hudTop: number, clipTop: number): number => Math.max(120, Math.floor(hudTop - clipTop - 8));
-
 const ALIAS: Partial<Record<SheetTab, string>> = { journal: "so-hud-card-journal", ideas: "so-hud-card-suggestions", memory: "so-hud-card-memory" };
 
 export const cardTabs = (tabs: readonly SheetTabEntry[]): SheetTabEntry[] => {
@@ -53,11 +52,17 @@ export const HudCard = ({ snapshot, tabs, openTab, onRetry, onOpenSettings, setL
 
   useLayoutEffect(() => {
     const element = card.current;
-    const root = element?.closest<HTMLElement>("#so-hud-root");
-    if (!element || !root) return undefined;
+    const anchor = element?.parentElement;
+    if (!element || !anchor) return undefined;
     const measure = () => {
       const clip = element.closest<HTMLElement>("#sheld")?.getBoundingClientRect().top ?? 0;
-      element.style.setProperty("--so-hud-card-room", `${cardRoom(root.getBoundingClientRect().top, clip)}px`);
+      const bar = document.getElementById("top-settings-holder")?.getBoundingClientRect().bottom ?? null;
+      const place = cardPlace(anchor.getBoundingClientRect(), clip, bar, document.body.classList.contains("waifuMode"));
+      element.style.setProperty("--so-hud-card-room", `${place.room}px`);
+      element.style.setProperty("--so-hud-card-left", `${place.left}px`);
+      element.style.setProperty("--so-hud-card-top", `${place.top}px`);
+      element.style.setProperty("--so-hud-card-span", `${place.width}px`);
+      element.dataset.place = place.stage ? "stage" : "column";
     };
     measure();
     window.addEventListener("resize", measure);
