@@ -45,3 +45,16 @@ Status: MERGED 2026-12-05 (branch `v3.0-77-overlay`, merged by fast-forward push
 - Main bundle 1,226,643 -> 1,225,155 B (-1,488).
 - `npm run gates:quick` on 8240ec1d5's tree: green in 341 s.
 - `npm run gates` (local CPU, owner allowed while Vast is down): run 1 on 8240ec1d5 RED at `test` (`lorebookWriters.guard` cited `keepStamps(`; fixed in c2166c6dc). Runs 2 and 3 on c2166c6dc (default jobs) RED only on load flakes: Storybook play timeouts (15 s) in unrelated stories, `childTree.test.mts` wrapper-kill test. Run 4 on c2166c6dc, `npm run gates -- --jobs 2` (no `--resume`, Storybook included): all green in 870 s; test 13,009 passed / 6 skipped, Storybook 1,232 passed, test:debug, test:plugin, test:replay, test:release, typecheck, typecheck:test, debug:typecheck, lint, build ok.
+
+### Real-model re-check after the stamp removal, 2026-12-07 (Vast 64420351 GPU0, lane 38)
+
+Claude. The 2026-12-06 greens (plan 84, lane 36) predate the stamp/reaper removal (c2166c6dc); re-run on master's staged bundle
+9b8fdd78 (built after c2166c6dc), Artemis 31B v1.1 at 18088 for every role, judge on:
+- `node scripts/debug/st-lanes.mts run 38 -- scripts/debug/so-scenario.mts run test/scenarios/live-v28-11-create.json --sandbox`:
+  **GREEN**, 29/29 steps, ~7.5 min. Guards held (unmeasured name dropped, kept-out entries refused); real lore pass proposed 2
+  create cards, both waited; the accepted card was written at the boundary and reached 1 of 1 later prompts. The fixture's own note:
+  real reads left the names in too few facts rows, so its scripted read adds facts to make the pass eligible (the pass itself is real).
+  Cleanup ok, residue swept (the fixture's own book), nothing leaked.
+- `... so-scenario.mts run test/scenarios/live-curator-write.json --sandbox`: **GREEN**, 15/15 steps, ~2 min. The model chose
+  `rewrite`; overlay row written, book file unchanged, the overlaid entry in 1 of 1 later prompts.
+- Evidence: `C:\dev\so-lanes\38\debug\l38\77cur\run.log`.
