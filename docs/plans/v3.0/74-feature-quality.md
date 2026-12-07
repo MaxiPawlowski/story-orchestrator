@@ -603,6 +603,36 @@ the depth injections (a few thousand tokens). Measure with `storyOrchestratorPre
   boundary, last `above-boundary`. Side keys `no-boundary` on both. Not the 10-turn gate (swipe/delete floor check not run).
 - Owed (unchanged): the W-G2 chunk rating needs a model server with its own context per slot (no `--kv-unified` sharing with other
   traffic, or a single-slot server) and the owner's 32,768 budget, ideally lead 2; then the 10-turn prefix gate. Default stays off.
+### Live check 2026-12-07 (Vast 64420351 GPU0, lane 38)
+Claude, model-lane prefix drift check (the owed live gate, first part). Lane 38 seeded from `adolion-fresh`, URLs at 18088 (Artemis
+31B, llama-server 2 slots x 32768 each, no `--kv-unified`), reply budget 31,368 (owner's 32,768 context), images/sprites off; the
+long chat `2026-11-30@20h02m55s311ms` (465 messages) copied into the lane's Saga group; staged master bundle b58a922e. Setup detail and
+the 79 checks of the same session: plan 79 "Live check 2026-12-07". Real generation through ST's send button, thinking on.
+- Control (`talk.chunkTrim` off, install default): `node scripts/debug/st-payload.mts arm --persist --out <lane>/debug/l38/payloads-off.jsonl`,
+  5 player turns (8 replies), then `node scripts/debug/so-payload-golden.mts prefix <lane>/debug/l38/payloads-off.jsonl --out .../prefix-off.json`:
+  FAIL as expected, 6 of 6 same-member reply pairs above the boundary (2 members), 109,459-112,565 chars re-prefilled above it per pair;
+  30 side pairs `no-boundary` (report only). Prompt start re-prefilled every reply (~31k tokens, slot `n_prompt_tokens` 31,783).
+- On (`talk.chunkTrim` switched on in the lane only, Authoring > Prompt trials `#so-chunk-trim`, Author view on for the click, read back
+  `true`): new persisted tail `payloads-on.jsonl`, filtered to captures after the switch (`payloads-on-only.jsonl`, 109 rows),
+  8 player turns (11 replies) + 1 empty-reply retry + 1 manual swipe, then `so-payload-golden.mts prefix .../payloads-on-only.jsonl
+  --out .../prefix-on.json`: exit 1, 6 pairs above the boundary. Per member:
+  - member A (key `:18:31368`): capacity 27,438 est. tokens, floor 351 rows in every recorded outcome (4 turns,
+    incl. one after the tail stopped); pairs: 1 above-boundary (the first prompt after the switch moved the cut from ST's to the chunk floor, the
+    expected one-time restart), then 3 of 3 `ok` (divergence 7 chars past the boundary, nothing above it re-prefilled).
+  - member B (key `:35:31368`): capacity 74,497 est. tokens, more than the whole 31,368 reply budget; floor 52 in every recorded outcome (5 turns), `fits: true`
+    by that capacity, so ST still trimmed the rest itself each turn: 5 of 5 turn-to-turn pairs above the boundary (110,064-110,707 chars
+    re-prefilled), the same as off. 2 same-turn re-requests (empty-reply retry, swipe) `ok`.
+  - Swipe of the newest reply (member B): floor 52 before and after (`storyOrchestratorChunkTrim.last()`), `remainder` identical.
+- Result: NOT green. The trim keeps a member's prompt start fixed once its capacity is right (member A), but one member never got a
+  usable capacity. 10-turn gate not met (member A 4 trimmed pairs after the switch); delete-of-newest floor check not run.
+- Bug (not fixed here): an inflated seed capacity is never corrected. `ChunkTrim.plan` seeds a new key from ST's chat-wide
+  `chat_metadata.lastInContextMessageId` (`seedSample`); on this chat it read 9 (a chapter-folded chat: rows before the fold are
+  ignored, so "first row in context" sits far before the rows actually kept), giving 74,497 est. tokens of kept rows for member B.
+  The plan then says the remainder fits, ST drops older kept rows every turn, and no overflow sample replaced the seed in 5 turns
+  (capacity unchanged, min of samples only shrinks once a sample lands). Candidates: refuse a seed above the reply budget (or above
+  `this_max_context` minus the non-history blocks), and check why `firstMissing`/`overflowSample` returned no sample for this member.
+- In-page `storyOrchestratorPrefixDrift.summary()` agreed (off arm: reply pairs all `above-boundary`).
+- `talk.chunkTrim` switched back off in the lane before `st-lanes.mts stop 38`. Default stays off.
 
 ## I. Campaign gate audit (counts only) (owner approved 2026-12-01, Claude executed)
 Input: the C-entry audit (owner fresh chat `2026-11-30@20h02m55s311ms`, read only) and its four proposed campaign changes. Every

@@ -122,3 +122,53 @@ Decisions (Claude, 2026-12-07):
 - No bottom sheet for the card under 768px: the card is a glance surface, and the room above the HUD already fits it once it can leave
   `#sheld`.
 - Merged master ee6010b48 (77 unstamp + 79.8): `npm run gates -- --jobs 2` all green in 624.8 s, Storybook included, no --resume (Claude, 2026-12-07).
+
+## Live check 2026-12-07 (Vast 64420351 GPU0, lane 38)
+
+Claude, 17:31-18:58Z. Real model, real generation, player view, no debugResponse.
+- Setup: `node scripts/debug/adolion-fresh.mts seed 38 --stop` (exit 0, `problems: []`, staged master bundle b58a922e, not rebuilt),
+  `node scripts/debug/st-lanes.mts pod 38 8 --pod-id vast-64420351-gpu0 --from-local`, the 9 URLs at 18890 moved to 18088 in the lane
+  copy (14 of 14 loopback URLs now 18088; Artemis 31B, 2 slots x 32768), images off, sprites off (default), no ComfyUI call. The seed
+  strips the owner's chats, so the long chat of 75 E (`2026-11-30@20h02m55s311ms`, 465 messages, from lane 35's copy) was copied into
+  the lane's re-created Saga group (same 125 members, its `disabled_members` copied). `st-lanes start 38`; probe PONG 0.7 s.
+- Play: 14 player turns through `#send_textarea` + `#send_but` (neutral lines, no campaign names), 20 replies, 1 empty reply (kept
+  after the automatic retry, then a manual swipe), chat 466 -> 500 rows, 20 real read audits. Turn 97-363 s (mean 162-210 s; ~31k-token
+  prompts). A 2 s page poller (`l38/poll.jsonl`, 1,364 samples) recorded snapshot pipeline/busy/replyPending and the HUD chip.
+- Evidence (lane, private, campaign text on screen): `C:\dev\so-lanes\38\debug\l38\` (scripts, poll, turns, payloads, prefix reports),
+  screenshots `C:\dev\so-lanes\38\debug\screenshots\l38-*`.
+
+Results:
+- 79.1 PASS. Idle after open and after a reload: card, Play status and HUD read "Following along.", no "Retrying." with nothing queued
+  (E2), on 3 surface sweeps (`l38/surfaces.mts` t0/t1/t2: HUD, story card, Play + its 9 tabs): "Recently" 0, raw check degrees
+  (`: miss|weak|strong|success|failure`) 0, "Still working" 0, flat arrow 0. The busy copy reads "Updating the story · Ns".
+- 79.2 PASS. Stats tab shows 2 written rows, 0 "—" rows (75 E6 had 10 of 13 "—"), no trend arrow.
+- 79.3 PASS. Desktop 1898x926, VN on, right panel pinned and open: sheet `dock` x 1092-1472, panel from 1472 (overlap 0), 9 of 9 tabs
+  visible. Phone 390x844 VN: half snap 338 px. Screenshots `l38-layout\79-3-*.png`. (With the right panel still pinned at 390 px it
+  covers the HUD; unpinned for the phone run.)
+- 79.4 PASS (live re-profile, the owed row). `l38/prof.mts` (CDP cache off, reload, wait for the runtime, `st-navigation open-group`,
+  MutationObserver marks), 9 runs on the 465/500-row chat: first `.mes` -> first `.so-slot` host 488-549 ms (before fix 2.7-8.0 s,
+  after-build lane 0.80-0.84 s); open -> first message 3.5-3.8 s; inline line present 4.0-4.4 s after `open-group` starts.
+  `attachTimes()`: last three samples 0.47-1.43 s; the first sample is 6.5-6.9 s on every run: it counts from a rebuild queued before
+  the chat's messages render (the open itself takes ~3.6 s), not from the first message, so it is not the 75 E13 lag.
+- 79.6 PASS. Raw memory text "the player" 57 mentions at open, 72 after the session's real reads; Memory tab / shown memory rows
+  (337, later 242) 0, narrative (canon/chapter lines) 0.
+- 79.7 PASS (load cost). 0 `[DEPRECATED] MacrosParser` warnings on page load and on opening the chat (9 runs; was 1,153 per load).
+  One console error per load: a 503 resource (lane server plugin endpoint, not this extension's code path; not investigated).
+- 79.8 PASS. Phone 390x844 VN: story card `data-place="stage"`, top 455 vs `#sheld` top 506, 267 px, no inner scroll, hit-tests at
+  its top. Screenshot `l38-layout\79-8-phone-vn-card.png`.
+- 79.9 PASS for fresh re-checks, BUG with a stale one (below). Fresh re-checks (scheduled during the session): 119 samples inside the
+  60 s window, 0 with the "catching up…" chip; 163 samples past it, chip shown once nothing outranked it.
+- 79.10 PASS. HUD chip "Updating the story" while a reply was pending: 407 of 424 samples with side work >= 10 s. After the reply with
+  side work >= 10 s: 43 of 46 samples no chip; the other 3 were each the single sample right after the flip (gone by the next, <= 3.4 s).
+  Story card opened after a reply with 13 s of side work: HUD chip none, `#so-hud-card-busy` "Updating the story · Ns"
+  (`l38/cardbusy.mts`, screenshot `l38-79-10-card-busy.png`).
+- 79.5 not in scope (graph lag, plan 75 B).
+
+Bug found (not fixed here):
+- B1 stale re-check event resurfaces with an immediate chip (79.1 E2 + 79.9). The chat carried one unresolved reconciliation event
+  scheduled 2026-12-01T12:42Z (boundary 321, 2 keys). `pipeline.ts` (lines ~196-202) counts an open event whenever the scheduler has
+  any read queued or in flight, and sets `quietUntil = scheduledAt + 60 s`; for a 6-day-old event that is long past, so every ordinary
+  per-turn read showed "catching up…" in the HUD and "Catching up — re-checking recent scenes." on the card at once, for 4 turns
+  (276 samples, 153 with the chip visible; quietIn -537 s), until a read happened to resolve its keys at turn 4. Fresh events behave.
+  Screenshot `l38-bug-stale-recheck-chip.png`. Candidate fix: ignore (or re-stamp) an open event older than the current session /
+  the read window when computing the state, or resolve such events on hydrate.
