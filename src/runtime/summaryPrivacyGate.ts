@@ -3,7 +3,8 @@ import { stripChannelNoise } from "@extraction/parse";
 import { protectsSecret } from "@memory/epistemic";
 import { heldSecrets, keptFrom, withoutSecrets } from "@memory/heldSecrets";
 import type { MemoryEntry } from "@memory/index";
-import { gateSummary, K2C_WINDOW, k2PrivacyPrompt, privacyItems, privacySecrets, type HeldItem } from "@memory/summaryPrivacy";
+import { privacySecrets } from "@memory/privacySecrets";
+import { gateSummary, K2C_WINDOW, k2PrivacyPrompt, privacyItems, type HeldItem } from "@memory/summaryPrivacy";
 import type { MemoryCoordinatorDeps } from "./coordinators/memoryCoordinator";
 import { namesForRosterId } from "./roster";
 

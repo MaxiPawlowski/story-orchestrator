@@ -1,15 +1,4 @@
-import type { HeldSecret } from "./heldSecrets";
-import { contentWords, RESTATE_MIN_SHARED_WORDS } from "./words";
-
 export interface HeldItem { holder: string; hiddenFrom?: string; content: string }
-
-export function privacySecrets(items: readonly HeldItem[], cast: readonly string[]): HeldSecret[] {
-  const names = new Set([...cast, ...items.flatMap((item) => [item.holder, item.hiddenFrom ?? ""])].flatMap((name) => [...contentWords(name)]));
-  return items.flatMap((item, at) => {
-    const kept = new Set([...contentWords(item.content)].filter((word) => !names.has(word)));
-    return kept.size < RESTATE_MIN_SHARED_WORDS ? [] : [{ entryId: `privacy-${at}`, phrasings: [kept], knowers: new Set<string>(), onlyFrom: null }];
-  });
-}
 
 export const K2_HEADER = "[SUMMARY CHECK — output the summary text only. Do NOT continue the roleplay.]";
 

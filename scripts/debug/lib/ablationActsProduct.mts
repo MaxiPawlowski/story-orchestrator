@@ -11,9 +11,9 @@ export interface PrivacyModel { (prompt: string): Promise<string> }
 export async function loadActsKit(rawStory: unknown) {
   register(pathToFileURL(join(ROOT, 'scripts/spike/typesafe/lib/loader.mts')).href);
   const load = (path: string) => import(pathToFileURL(join(ROOT, path)).href);
-  const [engine, removal, parse, ledger, told, held, privacy, roster] = await Promise.all([
+  const [engine, removal, parse, ledger, told, held, privacy, roster, privacyKit] = await Promise.all([
     load('src/engine/index.ts'), load('src/memory/removalHold.ts'), load('src/extraction/parse.ts'), load('src/memory/ledger.ts'), load('src/memory/told.ts'),
-    load('src/memory/heldSecrets.ts'), load('src/memory/summaryPrivacy.ts'), load('src/runtime/roster.ts'),
+    load('src/memory/heldSecrets.ts'), load('src/memory/summaryPrivacy.ts'), load('src/runtime/roster.ts'), load('src/memory/privacySecrets.ts'),
   ]);
   await Promise.all([load('src/engine/storyParser.ts').then((kit) => kit.loadStoryParser()), load('src/engine/validate/gameLayer.ts').then((kit) => kit.loadGameLayer())]);
   const story = engine.parseStoryOrThrow(rawStory);
@@ -47,7 +47,7 @@ export async function loadActsKit(rawStory: unknown) {
         .map(({ row, id }) => `[${id}] ${row.name ?? ''}: ${row.mes ?? ''}`).join('\n');
       const items = privacy.privacyItems(parse.stripChannelNoise(await model(privacy.k2PrivacyPrompt(transcript, summary.text))));
       const before = protect.filter((row) => row.messageId < summary.messageId);
-      const secrets = [...held.heldSecrets(before, cast), ...privacy.privacySecrets(items, cast)];
+      const secrets = [...held.heldSecrets(before, cast), ...privacyKit.privacySecrets(items, cast)];
       if (held.keptFrom(summary.text, secrets, null)) acts.push(summary.messageId);
     }
     return acts;
