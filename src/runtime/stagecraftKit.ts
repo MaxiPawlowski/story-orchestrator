@@ -26,7 +26,7 @@ export const stagecraftKit = (deps: StagecraftCoordinatorDeps, slice: Stagecraft
   return {
     writer: new CuratorWriter({
       getStory: () => deps.getStory(), state: slice.state, patch: slice.patch, updateOps: slice.updateOps, save: slice.save,
-      journal: (summary) => deps.journal(summary), ownership: () => deps.ownership, host: () => host, ...(deps.chatOwner ? { owner: deps.chatOwner } : {}),
+      journal: (summary) => deps.journal(summary), ownership: () => deps.ownership, host: () => host,
     }),
     creator: new LoreCreator({
       getStory: deps.getStory, getState: deps.getState, state: slice.state, patch: slice.patch, save: slice.save, journal: deps.journal, ownership: () => deps.ownership,

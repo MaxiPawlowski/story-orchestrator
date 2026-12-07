@@ -35,7 +35,7 @@ import type { LoadedStory, RuntimeExtras } from "./types";
 import { loadWizardSession, saveWizardSession } from "./wizardSessions";
 import type { InnerBeatHost } from "./innerBeatHost";
 import { loadInnerRender, shownRows } from "@memory/index";
-import { currentChatOwner, getPlayerName } from "@services/STAPI";
+import { getPlayerName } from "@services/STAPI";
 import { storyEnded } from "./chapterPort";
 import { createNarratorSheetPort } from "./narratorSheetPort";
 import { createDeliveryPort } from "./deliveryPort";
@@ -357,10 +357,6 @@ export function wireCoordinators(port: ManagerPort) {
     }),
     lore: stagecraftLore(port, memory),
     journal: (summary, note) => port.journal("stagecraft", summary, note),
-    chatOwner: () => {
-      const owner = currentChatOwner();
-      return owner ? { chatId: owner.chatId, groupId: owner.groupId } : null;
-    },
     ...lifecycle,
   });
   const copilot: CopilotCoordinator = new CopilotCoordinator({

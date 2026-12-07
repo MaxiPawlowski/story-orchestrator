@@ -7,7 +7,6 @@
     "mirror-ownership": "Memory mirror: only the per-chat book it created or adopted (owned name, so-owner marker naming this chat), bound to this chat's slot only in file mode.",
     "wizard-create-only": "Wizard provisioning: validateProvisioningOp before any write, the book created by this session or granted, re-read at the write edge.",
     "reaper-confirm": "Deleted chat's mirror book: so-owner marker naming that chat, chat file confirmed absent, the player's yes.",
-    "created-stamp": "Deleted chat's curator-created entries: only entries carrying {{// so:created <that chat>}}, chat file confirmed absent, the player's yes, the stamp re-read before each delete.",
     "selection-confirm": "Global lorebook selection: deselect only after the author's confirm, only books a library story lists.",
     "branch-slot": "Chat lorebook slot: unbind only the parent's exact mirror book from an unadopted branch, under a RunGuard.",
     "scan-only": "Activation on the scan copies for one generation; no file write.",
@@ -39,7 +38,6 @@
     "src/runtime/memoryMirror.ts#upsertWIEntry": { "guard": "mirror-ownership", "evidence": [{ "text": "ensured.name" }, { "text": "owner?.chatId === chatId" }] },
     "src/runtime/mirrorReaperCore.ts#deleteLorebook": { "guard": "reaper-confirm", "evidence": [{ "text": "parseOwnerMarker(" }, { "text": "presence !== \"absent\"" }, { "text": "answer !== \"confirmed\"" }] },
     "src/runtime/mirrorReaperUnit.ts#deleteLorebook": { "guard": "host-port", "evidence": [{ "text": "new MirrorReaper(" }], "note": "consumer: mirrorReaperCore.ts" },
-    "src/runtime/mirrorReaperUnit.ts#deleteWIEntryAt": { "guard": "created-stamp", "evidence": [{ "text": "new CreatedEntryReaper(" }, { "file": "src/runtime/createdReaper.ts", "text": "stampedFor(live.content, id)" }, { "file": "src/runtime/createdReaper.ts", "text": "answer !== \"confirmed\"" }] },
     "src/runtime/storyLoreHost.ts#deactivateGlobalLorebook": { "guard": "selection-confirm", "evidence": [{ "text": "showConfirmPopup(" }, { "text": "globalStoryLore()" }] },
     "src/runtime/wiring/lore.ts#forceActivateEntries": { "guard": "scan-only", "evidence": [{ "text": "new LoreSelector(" }] },
     "src/runtime/worldInfoScanHost.ts#setLorebookEntriesDisabled": { "guard": "normaliser", "evidence": [{ "text": "createWiGating(" }, { "file": "src/runtime/worldInfoGating.ts", "text": "normalized" }] }

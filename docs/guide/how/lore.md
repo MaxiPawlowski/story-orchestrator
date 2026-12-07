@@ -9,7 +9,7 @@ flowchart TD
   A["SillyTavern loads entries for a scan"] --> B["First listener: storyLore"]
   B --> C{"This chat plays the story?"}
   C -->|"yes"| D["Append the story's own lorebooks"]
-  B --> E["Drop entries another chat's curator created"]
+  B --> E["Lay this chat's curator overlay over the scan copies"]
   A --> F["Last listener: scan gating"]
   F --> G["scanGatePlan: replay the checkpoint path and earned switches"]
   G --> H["applyScanGate: switch entries on the scan copies only"]
@@ -41,7 +41,7 @@ flowchart TD
 
 ## Sources
 
-- `src/runtime/storyLore.ts`: `createStoryLore`, `appendStoryLore`, `storyLoreBooks`, `withoutForeignCreated`, `storyLoreFor`
+- `src/runtime/storyLore.ts`: `createStoryLore`, `appendStoryLore`, `storyLoreBooks`, `storyLoreFor`
 - `src/services/stHost/worldInfoScan.ts`: `installStoryLoreScan`, `installScanGating`
 - `src/runtime/scanGatePlan.ts`: `scanGatePlan`, `applyScanGate`, `restsOffIn`
 - `src/runtime/worldInfoGates.ts`: `worldInfoPlan`, `releasePlan`, `earnedSwitches`

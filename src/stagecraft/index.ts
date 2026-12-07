@@ -15,4 +15,3 @@ export * from "./createPlan";
 export * from "./createProposal";
 export * from "./createEligibility";
 export * from "./createNearDup";
-export * from "./createdStamp";

@@ -11,7 +11,7 @@ import {
   anyWardenFamily, composeWardenNote, newestCarriedNote, wardenFamilyMode, wardenFlagJournal, wardenNoteJournal, wardenNoteOps,
   wardenReason, wardenSummary, withdrawRemovedRules, type WardenCheckFinding, type WardenCheckInput,
   type WardenFamiliesActive, type WriteAheadCounts, CURATOR_SECRET_REFUSAL, curatorOpText,
-  capRefusal, createCapFor, isCreateOp, newEntriesText, type CreatedEntry, type CreatedStampOwner,
+  capRefusal, createCapFor, isCreateOp, newEntriesText, type CreatedEntry,
 } from "@stagecraft/index";
 import { carriesInto, INJECTION_REGISTRY } from "@constants/injectionRegistry";
 import { heldPrompt } from "../heldPrompt";
@@ -47,7 +47,7 @@ export interface StagecraftCoordinatorDeps {
   };
   lore?: LoreCreatorDeps["lore"];
   journal: (summary: string, note?: string) => void;
-  chatOwner?: () => CreatedStampOwner | null; overlay?: import("../loreOverlay").OverlayStore;
+  overlay?: import("../loreOverlay").OverlayStore;
   persist: () => Promise<void>;
   notify: () => void;
   ownership: RunOwnership;
@@ -159,7 +159,7 @@ export class StagecraftCoordinator {
     for (const book of curatorLorebooks(story)) {
       const loaded = await (this.deps.overlay ? (await this.kit()).host : this.deps.hosts.curator).loadLorebook(book);
       if (!loaded?.entries) continue;
-      views.push(...entriesForScope(book, Object.values(loaded.entries), this.deps.chatOwner?.()?.chatId ?? null).filter((view) => !isCuratorHidden(story, view.lorebook, view.comment)));
+      views.push(...entriesForScope(book, Object.values(loaded.entries)).filter((view) => !isCuratorHidden(story, view.lorebook, view.comment)));
     }
     return views;
   }
