@@ -401,3 +401,42 @@ Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline r
   `doneMs` (click to idle) reported. **Floor: p95 reply wait over the 90 turns of K4a <= 1.25x control's**, and no dropped or
   queued-out reads = every session drains, 0 failed read requests, 0 scheduler errors, and the last completed read window reaches the
   last stable message. Per-request fetch log (so_pass marker) kept as evidence. Thinking on (the owner's reply preset).
+
+### Run log (counts only; evidence private under so-sessions `evidence/memory-eval/`: `runs/s3-1-pilot-*`, `runs/s3-6-scene-end-g1-r1/`, `s3-gpu-1207/`)
+
+- 2026-12-07 19:15 UTC: GPU1 taken as found (2 slots x 32768). Parity on master HEAD `0b91e6e81`: NOT proven (10/10 prompts differ in the
+  questions section). Parity on `5dfacd9dc`: 10/10, wire 9/9, proven; S3-1 and S3-6 ran on that tree (worktree `C:\dev\so-66-s3-run`).
+- 19:16-21:30 UTC, S3-1 pilot (10 windows, 104 recorded reads, 9 sessions): control 104/104, 0 errors, lengthCut 1; K4a 104/104, 0 errors,
+  **lengthCut 19/104** (18 knowledge-pass, 1 memory-pass repetition loops to the 2048-token cap; flagged, > 2%; the 2026-11-29 eval-window
+  K4a runs had 0). K4a's last 4 windows (31 reads) ran as a second client (`s3-1-pilot-K4a-g1-b`, merged into the run dir; 0 cuts there).
+  A first S3-6 start was killed after ~5 min (three clients on two slots thrashed K4a's cached head); no output kept.
+- **S3-1 pilot (union over covering reads, shipped matcher, 49 durable labels): control 15/49 = 0.306, K4a 26/49 = 0.531, +0.224
+  [+0.107, +0.386], 11/0, sign p 0.001**; any tier +0.109 [+0.017, +0.208] (55 labels), 7/1. Eval-window gain on the same 10 windows
+  (2026-11-29 re-measure, K4a x2 vs control x3, majority): +0.184 [+0.065, +0.333], 9/0; ratio 1.22. Pilot floor (>= +0.05, CI lower > 0,
+  >= half the eval-window gain): **met, as a pilot** (10 windows; the S3-1 verdict needs the full 58 windows / 470 reads). Negative
+  labels violated (union, 29 scored): K4a 9, control 5 (no S3-1 floor; K4a's claim/secret excess shows here too).
+- R-perm on the control pilot answers (`--perm`, 0 calls, reported only): 24/49 = 0.490 (+9 labels over shipped).
+- 20:34-20:53 UTC, **S3-6 x1** (`replay-scene-end`, 40 sessions, 245 scene ends, 1405 rows offered, 405 promotions = 359 distinct rows):
+  end-store headline vs R-perm without promotions 134/248 vs 130/248, **+0.016 [+0.004, +0.033]**, 4/0 (floor +0.08: **FAIL**); shipped
+  tiers 129 vs 119, +0.040 [+0.015, +0.070]. Claim labels violated 23 vs 21 (R-perm), 23 vs 20 (shipped): +2 / +3 (floor <= +2: met on
+  the declared R-perm comparison). Sol precision check (1 call, 30 promoted rows by sha256 order, 24 scenes): DURABLE 16, TRANSIENT 5,
+  CLAIM 8, UNSUPPORTED 1 -> **precision 16/30 = 0.53** (floor 0.9: **FAIL**). **S3-6 verdict: FAIL** (headline and precision); x2-x3 not run.
+- 21:31 UTC: GPU1 restarted one slot (`--ctx-size 32768 --parallel 1`). Lane 66 bundle frozen `34bad536` (master `0b91e6e81`; the
+  coordinator's 19:50 UTC restage of the shared dist to `9b8fdd78` never reached the lane page, checked: page = frozen).
+- 21:31-22:46 UTC, **S3-8 one matched pair only** (control-1, K4a-1; 30 turns each, 0 silent turns, cleanup clean). Turns took 50-170 s
+  (2-4 group replies with thinking), so 3 pairs would have needed ~4.5 GPU-h; stopped after one pair (budget). First-token reply wait p50 /
+  p95: control 19.4 / 32.0 s, K4a 17.4 / 34.7 s -> **p95 ratio 1.08** (floor <= 1.25x); click-to-idle p95 129 vs 164 s (1.27x). Reads:
+  both drained, 0 failed read requests (control 51, K4a 90 read-pass requests, all 200), 0 scheduler errors. The coverage leg of "no
+  queued-out reads" was **not measured** (the capture read the audit ring from the wrong path: 0 audits seen); K4a ran ~30 read cycles for
+  74 messages vs control 51 for 89, so fewer reads under contention is possible and unproven either way. **Pilot (1 pair), no verdict.**
+- 22:47 UTC: GPU1 back on `/root/lane-gpu1.cmd` (2 slots x 32768, health ok, tunnel 18087 answers). Lane 66 stopped. GPU0, `lane0` and
+  `/root/gates` untouched.
+- Totals: GPU1 19:15-22:47 UTC = **~3.5 GPU-h** (of ~5). Sol calls 1. Model calls: 104 + 312 replay passes, 245 scene-end calls, 2 x 30
+  live turns.
+
+### Owed
+
+- S3-1 full (58 windows, 470 reads; ~6.4 GPU-h at stage speeds, more with K4a's loops) for a verdict; K4a's knowledge-pass loops at
+  product-length windows (19/104) want a look before it (they cost wall time and may cost recall).
+- S3-8: two more matched pairs, with the audit capture fixed (read the runtime's audit ring, not `chatMetadata`), for a verdict.
+- S3-6: no rerun (headline and precision both far under their floors). S3-5 moot. S3-7 not run (nothing adopted).
