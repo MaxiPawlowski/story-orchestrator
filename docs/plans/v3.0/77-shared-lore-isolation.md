@@ -39,7 +39,7 @@ Status: MERGED 2026-12-05 (branch `v3.0-77-overlay`, merged by fast-forward push
 
 ## Gate record: stamp removal (2026-12-07, Claude)
 
-- Precondition: owner's migrate ran 2026-12-06 (backup `C:\devackups\story-orchestrator\lore-overlay-2026-12-06T13-15-48-077Z`); 0 owner ST lorebooks and 0 campaign build books contain `so:created` (checked by the caller).
+- Precondition: owner's migrate ran 2026-12-06 (backup `C:\dev\backups\story-orchestrator\lore-overlay-2026-12-06T13-15-48-077Z`); 0 owner ST lorebooks and 0 campaign build books contain `so:created` (checked by the caller).
 - Branch `v3.0-77-unstamp`, worktree `C:\dev\so-77-unstamp`, commits 8240ec1d5 (removal) and c2166c6dc (lorebook-writers census evidence).
 - Removed: `stagecraft/createdStamp.ts` (+test), `runtime/createdReaper.ts` (+test), `runtime/curatorForeignStamp.review.test.ts`, `storyLore.ts` `withoutForeignCreated`, `scope.ts` stamp filter (`entriesForScope` lost its chat arg), `CuratorWriter` `foreignStamped` refusal + `keepStamps` + `owner` dep, `chatOwner` coordinator dep, the created-entry reap popup in `mirrorReaperUnit.ts`/`mirrorReaperHost.ts`. The mirror-book reaper and its popup stay, so `settleReapPrompts` stays. `so-lore-overlay.mts` kept: it carries its own stamp regex and builds without the module.
 - Main bundle 1,226,643 -> 1,225,155 B (-1,488).
