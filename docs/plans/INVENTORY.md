@@ -1520,13 +1520,13 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 20 stage 2 Opus blind rating: SOL — brief in reviews/visual-bridge-s2-2026-10-27 — 20 §Gate record
 - v3.0 cpu-memory D2 blind rating: SOL — 60 cue-opportunity replies — cpu-memory §GPU rows
 - v3.0 33/H33-RP: GPU+SOL — put-off RP row + blind pairs (corpus of >= 25 put-off points unbuilt, CPU first) — gpu-queue §Inventory 2026-11-28
-- v3.0 40/A3-R: GPU+SOL — compaction generation + blind rating, then 8K real-LLM live gate (MW1-A1 rides it) — 40 §Rating prep
+- v3.0 40/A3-R: rating DONE 2026-12-07 PASS (30 pairs, compact preferred or tied 0.50, overall +0.17, continuity +0.30); 8K live gate: journal + rollback ok, MW1-A1 prefix floor FAIL (every between-cut pair above the boundary, both arms); default flip owed (freeze, owner) — 40 §Gate record 2026-12-07
 - v3.0 41/MW1-A4: GPU+SOL — rides a GS1 campaign run — 41 §GPU rows
 - v3.0 43/M43-C2: SOL — fixed-text layout blind rating — gpu-queue §1
 - v3.0 46/blink re-check: SOL — Sol re-check of the S1 blink — 46 §S1 gate record
 - v3.0 48/reflection rating: GPU+SOL — journey x2 with `keep` then Sol pack — 48 §Sol reflection rating (v3.0-sol-ratings, unmerged)
 - v3.0 49/commitment rating: SOL — 49 §Sol commitment rating
-- v3.0 50/proposer row, blind A/B, model journey: GPU+SOL — 50 §Gate record
+- v3.0 50/proposer row, blind A/B, model journey: GPU+SOL — 2026-12-07: proposer row x2 G9 FAIL (floor 1, 3 of 6 calls yield, runs identical), Sol proposer fit FAIL (1/6 per run, floor 4); A/B pack still refused by the tool leak guard (tool fix owed); model journey unbuilt — 50 §Gate record 2026-12-07
 - v3.0 51/living run on Sol + blind on/off rating: GPU+SOL — 51 §Gate record
 - v3.0 55/live wizard CL: SOL — 55 §Gate record
 - v3.0 56/A1 line rating + live card check: SOL+CPU — 56 §Gate record deviations

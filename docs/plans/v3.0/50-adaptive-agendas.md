@@ -216,3 +216,21 @@ log: `gpu-queue-2026-10-30.md` §Final batch run record 2026-11-28. Every row's 
   call was refused `provider.quota` (1 call counted): **owed**. A/B pack **refused by `so-sol-owed` itself** ("the pack names
   moneylender": the leak guard's word list matches the replies and the player's own lines, which are identical in both arms, so the
   pack cannot be built as the tool stands): owed on a tool fix.
+
+## Gate record 2026-12-07 (Vast 64420351 GPU0, lane 38): proposer row x2, Sol proposer fit, A/B, journey
+
+Claude. Artemis 31B v1.1 on the box's GPU0 llama-server (tunnel `127.0.0.1:18088`), master bundle 9b8fdd78 frozen.
+- Proposer row `node scripts/debug/st-lanes.mts batch --lanes 38 --repeat 2 --strict --model judged,any --bundle staged test/scenarios/live-v30-50-proposer.json`:
+  **G9 FAIL** both runs at floor 1: 3 of 6 calls added a proposal (sell-1, borrow-1, borrow-2; sell-2, sell-3, borrow-3 empty), floor
+  needs every call; 0 wrong-way, 0 after the switch. Floors 2-3 not reached (the scenario stops at the first failing floor). The two runs
+  returned byte-identical proposals and ids, so x2 is one sample, not two. Rows INCOMPLETE on evidence only (no `so-pod.mts up` capture;
+  the box is reached through a plain tunnel). 46 s and 47 s. Evidence `C:\dev\so-lanes\38\debug\batch\2026-12-07T23-17-07-770Z\`.
+- Sol proposer fit (owed from 2026-11-28, quota): the 11-28 pack (12 items from that batch's two runs, `final-batch-1128\sol\50-proposer`)
+  copied to `C:\dev\so-lanes\38\debug\l38\50-proposer-sol\`, `node scripts/debug/so-sol-owed.mts rate 50-proposer --out <dir>` (2 calls,
+  `openai/gpt-6.2-sol`, 12/12 labelled), `unseal`: **FAIL**, floor 4 (>= 4 of 6 per run advance the active way within its limit): run 1
+  1 of 6, run 2 1 of 6. 0 of 12 crossed the limit; misses are proposals that guard or carry the papers instead of taking the way's next
+  step, plus the empty calls (count as misses).
+- Blind A/B: `so-sol-owed.mts pack 50-ab --on <11-28 arm-on record> --off <arm-off record>` still refused by the tool's leak guard ("the
+  pack names moneylender", a word the shared player lines carry): owed on a tool fix (freeze: not fixed).
+- Model journey: no journey file exists for 50 (`test/journeys/` has none): unbuilt, owed.
+- GPU: ~2 min.

@@ -263,3 +263,6 @@ MW1-B2, CPU Sol labels). Floors for those rows are stated there, before any run.
 
 Not run on the 2026-11-27 Vast window (`gpu-queue-2026-10-30.md` §Vast rows record 2026-11-27): MW1-PROBE-U (lane scenario unbuilt),
 MW1-A1 (rides A3-R), MW1-A2 (long session per arm, not reached), MW1-A3 (labelled pairs unbuilt), MW1-A4 (rides a GS1 campaign run).
+
+MW1-A1, 2026-12-07 (Vast 64420351 GPU0, lane 38, rode A3-R): **FAIL** (floor 0 above-boundary pairs between cuts, on arm): 11 of 11 between-cut
+member pairs above the boundary on arm, 13 of 13 off arm; journal `compacted` lines ok. Detail: `40-long-context-compaction.md` §Gate record 2026-12-07.

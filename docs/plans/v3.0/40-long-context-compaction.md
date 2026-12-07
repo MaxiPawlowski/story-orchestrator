@@ -100,3 +100,48 @@ a state-format change would cut (not clean: changes persisted state and its roll
 - Deviations: `memory.chapters.compact` default off (exception above); no `story-guide.md` paragraph (it is an install
   setting, documented in the generated settings reference); no change to `ChapterRecordControls.tsx` (UI-rework zone): the
   control appears through `featureControls.ts` on Story → Features / Defaults.
+
+## Gate record 2026-12-07: A3-R rating + 8K real-LLM live gate (Vast 64420351 GPU0, lane 38)
+
+Claude. Artemis 31B v1.1 on the box's GPU0 llama-server through the tunnel `127.0.0.1:18088` (plain llama-server, not the
+controller); master bundle 9b8fdd78 (no `src`/`scripts` change since). Private text stays in `C:\dev\so-lanes\rating\a3-compaction\`
+and `C:\dev\so-lanes\38\debug\l38\40a3\`; numbers only here.
+
+A3-R rating (floors predeclared 2026-10-30, not retuned):
+- `node scripts/debug/so-compaction-rating.mts gen --url http://127.0.0.1:18088 --seeds 1,2`: 64 replies, 1,717 s, exit 0.
+- Tool bug found (recorded, not fixed: freeze): the recorded prompts end in a prefilled `<|channel>thought\n`, so the reply has no
+  opening tag and `splitReasoning` kept the thought in the reply text. Corrected on the data before packing (one-off
+  `C:\dev\so-lanes\rating\a3-split.mjs`, raw copy `replies.raw.jsonl`): reply = text after the first `<channel|>`; 62 split, 2 never
+  closed their thought (both trim arm, seed 2) and stay empty replies (rated as `(empty)`).
+- `pack` refused: "pack names an arm: arm" (the leak guard matches the English word "arm" in the shared recent-messages context;
+  the replies hold none of trim/compact/compaction/arm). Built with the tool's own `buildPairs`/`packLeaks` through a one-off
+  (`C:\dev\so-lanes\rating\a3-pack.mts`, seed `a3r-1207`): 32 pairs, the guard run on the replies alone = no hit; the context is the
+  same trim-arm prompt for both letters, so it carries no arm signal. Key sha256 f745c555…6316.
+- `rate` (Sol `openai/gpt-6.2-sol`, the current default; the plan's 6.1-sol is retired): 30 rated, 2 refused twice with no JSON
+  object (both seeds of one point). No second rater named in the plan.
+- `score` -> `verdict.json`: **PASS**. pairs 30 (floor >= 24); compact preferred or tied 15/30 = 0.50 (>= 0.45); mean overall
+  compact - trim +0.166 (>= -0.15; 4.033 vs 3.867); continuity +0.300 (>= -0.20; 4.333 vs 4.033). Sensitivity (informational): without
+  the two empty-trim pairs 13/28 = 0.464, overall -0.036, continuity +0.143, still above every floor, thin on preference.
+- Pass rule says "flip the default to on": **not flipped** (feature freeze, plan 70 D2; a code change needs full gates). Owed: owner
+  decision + the flip with `npm run gates`.
+
+8K real-LLM live gate (MW1-A1 rides it):
+- Session `node scripts/debug/so-session.mts start T2-2 --lane 38 --no-seed --orchestrator "Story Orchestrator (Memory RunPod|Inner GPU1)" --bundle staged`
+  (`test/sessions/T2/T2-2-5`, valid), the long T2-2-3 chat opened and adopted (boundary 45, 83 rows, ~7.5K tokens of chat text), ST
+  `max_context` 8192 on the lane (response length 1400), `memory.chapters.compact` on via `so-session setting`. Turns:
+  `so-session.mts turn` over a lane-only neutral line file. Arm on (`memory.compactionTokens` true): 8 turns, boundary 45 -> 62;
+  arm off: 8 turns, 62 -> 80. Thinking on, judge on, all roles Artemis.
+- Journal line: **ok**, 5 `compacted N older messages out of the prompt` lines in 16 turns (on: 3, off: 2), each naming the cut and
+  the memory-tier coverage end; ST `max_context` stayed 8192 across turns.
+- Boundary/rollback: **ok**. `so-session delete <dir> last` after the off arm: rollback `happened`, boundary 80 -> 79, chat 134 -> 133;
+  the next real turn re-planned the cut on the shorter chat (journal: cut 97 -> 91) and committed (boundary 81).
+- MW1-A1 floor (0 above-boundary prefix pairs between cuts, on arm): **FAIL**. `node scripts/debug/so-payload-golden.mts prefix <payloads-on.jsonl>`:
+  14 member reply pairs, all above the boundary; split by cut times from the journal: 11 between cuts (all fail), 3 across a cut.
+  Off arm: 16 pairs, 13 between cuts, all fail. The first difference sits right after the same early history row each time (about
+  4.5-5.2K chars in, prompts ~30K chars): the next older row is dropped or restored turn to turn, i.e. the history window under the cut
+  still shifts by a row between cuts (ST's message fit at 6,792 tokens of prompt room, or the chunked-history trial running after the
+  cut; not diagnosed further). Real tokens vs estimate makes no difference here (both arms 100 %): the band (75 %/50 % of context for
+  history alone) leaves no room for the head and per-turn blocks at 8K. Side-pass pairs: report only.
+- Restored afterwards: `max_context` 32768, `memory.chapters.compact` off, `compactionTokens` on; `so-session.mts stop` exit 0, no problems.
+- GPU (box GPU0): gen 29 min + live gate ~61 min (22:15-23:16Z).
+- Owed: the compaction band vs head/injections at small contexts (finding above) before MW1-A1 can pass; the default flip decision.
