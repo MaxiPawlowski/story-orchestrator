@@ -21,7 +21,7 @@ Status: MERGED 2026-12-05 (branch `v3.0-77-overlay`, merged by fast-forward push
 
 ## Open
 
-- Remove the stamp filter, `foreignStamped` and `createdReaper` after the owner's migration (needs the owner's run first).
+- ~~Remove the stamp filter, `foreignStamped` and `createdReaper` after the owner's migration~~ DONE 2026-12-07 (record below).
 - `live-v28-11-create.json` (model lane) updated to the overlay view but not re-run: needs a model lane.
 - Real-model curator check (the live checks used scripted curator replies).
 - Owner runs `so-lore-overlay.mts migrate` against the owner's ST after review.
@@ -36,3 +36,12 @@ Status: MERGED 2026-12-05 (branch `v3.0-77-overlay`, merged by fast-forward push
 - Live, no-model lane 77, frozen branch bundle, scripted curator replies (plumbing, not a real-model gate): manual check (chat A's applied rewrite in its overlay, book file authored, A's scan patched, chat B's scan authored, A's patch kept after reload and reopen); `so-scenario run test/scenarios/v28-61b-created-scope.json --sandbox` ok (30 steps); `v28-35-curator-create.json` ok (33 steps). `live-v28-11-create.json` needs a model lane: not run.
 - Tool: dry run and `--write` on a scratch copy of lane 30's chat and curator book: 3 rows moved, rest of the chat file byte-identical, book equal to the build, second run empty, refused while that lane's ST answered. Dry run (read only) against the owner's playtest chat `2026-11-30@20h02m55s311ms` and its curator book: 13 installed / 13 build entries, 3 overlay rows (uids 1, 2, 4), 0 created, 0 foreign, 0 unstamped, 0 restored, 0 other fields. Not written: the owner runs `--write` after review.
 - Real-model curator gate: NOT green (not run).
+
+## Gate record: stamp removal (2026-12-07, Claude)
+
+- Precondition: owner's migrate ran 2026-12-06 (backup `C:\devackups\story-orchestrator\lore-overlay-2026-12-06T13-15-48-077Z`); 0 owner ST lorebooks and 0 campaign build books contain `so:created` (checked by the caller).
+- Branch `v3.0-77-unstamp`, worktree `C:\dev\so-77-unstamp`, commits 8240ec1d5 (removal) and c2166c6dc (lorebook-writers census evidence).
+- Removed: `stagecraft/createdStamp.ts` (+test), `runtime/createdReaper.ts` (+test), `runtime/curatorForeignStamp.review.test.ts`, `storyLore.ts` `withoutForeignCreated`, `scope.ts` stamp filter (`entriesForScope` lost its chat arg), `CuratorWriter` `foreignStamped` refusal + `keepStamps` + `owner` dep, `chatOwner` coordinator dep, the created-entry reap popup in `mirrorReaperUnit.ts`/`mirrorReaperHost.ts`. The mirror-book reaper and its popup stay, so `settleReapPrompts` stays. `so-lore-overlay.mts` kept: it carries its own stamp regex and builds without the module.
+- Main bundle 1,226,643 -> 1,225,155 B (-1,488).
+- `npm run gates:quick` on 8240ec1d5's tree: green in 341 s.
+- `npm run gates` (local CPU, owner allowed while Vast is down): run 1 on 8240ec1d5 RED at `test` (`lorebookWriters.guard` cited `keepStamps(`; fixed in c2166c6dc). Runs 2 and 3 on c2166c6dc (default jobs) RED only on load flakes: Storybook play timeouts (15 s) in unrelated stories, `childTree.test.mts` wrapper-kill test. Run 4 on c2166c6dc, `npm run gates -- --jobs 2` (no `--resume`, Storybook included): all green in 870 s; test 13,009 passed / 6 skipped, Storybook 1,232 passed, test:debug, test:plugin, test:replay, test:release, typecheck, typecheck:test, debug:typecheck, lint, build ok.
