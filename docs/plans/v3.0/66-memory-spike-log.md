@@ -434,6 +434,31 @@ Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline r
 - Totals: GPU1 19:15-22:47 UTC = **~3.5 GPU-h** (of ~5). Sol calls 1. Model calls: 104 + 312 replay passes, 245 scene-end calls, 2 x 30
   live turns.
 
+### S3-8 continuation: procedure (written 2026-12-07 23:35 UTC, before any pair 2-3 output was read; Claude)
+
+- Capture fix (harness only, evidence `s3-gpu-1207/s3-8/gen.py`, v1 kept as `gen.v1.py`, `s38-*.v1.json`): the 500 ms poll reads
+  `storyOrchestratorRuntime.getExtractionAudits()` (the live ring, 20 rows) instead of `chatMetadata.story_orchestrator.extras` (the
+  blob keeps extras under `stories[<id>]`, so v1 saw nothing); a hook error is counted and fails the run; the final step re-reads the ring,
+  fails on read requests with 0 audits, and returns `coverageEnd` (max `window.to` over every audit seen), `lastStableId` (last message
+  id minus `stabilityLag`) and the audit list. Only steps 6 and 37 of the fixture changed; turns, story and arms are byte-identical.
+- Re-verified on a 3-turn control smoke on lane 38 (not counted): 5 audits seen, coverage 0..8 with no hole, `coverageEnd` 8 =
+  `lastStableId` 8, drained, 0 failed requests. Pair 1's audits cannot be recovered (sandbox chat deleted), so its coverage leg stays
+  unmeasured.
+- Server: Vast GPU0 as found (same line as GPU1: patched b11888, Artemis 31B v1.1 Q4_K_M + MTP draft, q8_0 KV, flash-attn,
+  `--ctx-size 65536 --parallel 2` = 32768 per slot), tunnel 18088, **not restarted** (the coordinator's instruction; GPU1 belongs to
+  another agent). One-slot condition **emulated** by a local pinning proxy `s3-8/slotpin.mjs` on 127.0.0.1:18098: every JSON POST gets
+  `id_slot: 0` (llama-server defers a task until slot 0 is free, so replies and reads queue on one 32768-token slot as on pair 1's
+  `--parallel 1` server), and `/props` reports `total_slots: 1` so the product's R4 side slot stays off as it would on a one-slot server.
+  Verified: two concurrent completions through the proxy both ran on slot 0, back to back. `/slots` is polled every 5 s; any slot-1 activity
+  (a foreign client) is logged as `foreign-slot` and reported. Deviation from pair 1: emulated, not a restarted one-slot server.
+- Lane 38 fresh seed of today's install (23:24 UTC), all llama.cpp profiles and textgen URLs moved to the proxy (the seed pointed them at the
+  owner's tunnel 18890 and GPU1's 18087), images and sprites off; bundle frozen from the same checkout as pair 1, page verified `34bad536`.
+  Story-orchestrator settings vs lane 66: equal except three off-by-default trials stored explicitly false on lane 38.
+- Sessions control-2, K4a-2, control-3, K4a-3, fixtures `s38-control.json` / `s38-K4a.json` (v2 capture). Scoring (`s3-8/an2.py`): floor
+  as declared, first-token p95 over all 90 turns per arm (pairs 1-3 pooled, nearest rank), K4a <= 1.25x control; per-pair p95 reported.
+  "No dropped or queued-out reads" per session: drained, 0 failed read requests, 0 scheduler errors, `coverageEnd >= lastStableId`;
+  measured on pairs 2-3 only.
+
 ### Owed
 
 - S3-1 full (58 windows, 470 reads; ~6.4 GPU-h at stage speeds, more with K4a's loops) for a verdict; K4a's knowledge-pass loops at
