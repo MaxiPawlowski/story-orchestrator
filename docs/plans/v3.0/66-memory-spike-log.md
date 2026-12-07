@@ -363,3 +363,41 @@ Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline r
 - Parity breadth: 0 eligible sessions; T2-2-p61e4 re-proven on master 10/10, wire 9/9.
 - Re-score: no verdict flips (K4a leak-free headline +0.133, secrets +4 still over +2; R-perm leak-free +0.050/+0.044; K3a, K1 fail).
 - Next: rebuild eval inputs at window start, semantic scorer, record `finish`; then control x3 before any new arm.
+
+## Stage 3 GPU 2026-12-07 (Vast 64420351 GPU1)
+
+### Procedure (written 2026-12-07 ~19:25 UTC, before any S3-1, S3-6 or S3-8 output was read)
+
+- Prerequisites read from the record: S3-0 PASS (K4a secrets under product audience 37 <= 38), S3-2 PASS (built, merged),
+  S3-3 FAIL (claim guard; R-perm + guard and S3-4 not run). Stage 2 survivor for S3-1 = **K4a** (`memory.focusedPasses`): it passed
+  every S3 prerequisite that applies to it, and both stage 2 and the 2026-11-29 re-measure keep it the closest arm (FAIL only on its
+  claim/secret lines, which S3-1 does not measure). R-perm is **moot as a GPU arm**: S3-3 failed, so its claim cost stays unguarded;
+  its union score is reported from the control answers with `--perm` (0 calls), no verdict.
+- S3-5 **moot**: the extractive cited-selection arm was never built, and its floor (0 confirmed leaks) is already missed by K2c
+  (4/20 adjudicated leaks in stage 2; K2c is now the off-by-default trial `memory.tellingCheck`); K2s was not adopted. Not run.
+- Tree for S3-1 and S3-6: master `5dfacd9dc` (stage 3 builds, instrument fix, S3-2), the last master tree with parity proven.
+  Master HEAD `0b91e6e81` fails parity (10/10 prompts differ in the questions section; product read changed since), so its replays
+  would be isolated-window experiments. Parity re-proven on `5dfacd9dc` today: 10/10 prompts, wire 9/9.
+- Server: the box's GPU1 llama-server as found (patched b11888, Artemis 31B v1.1 Q4_K_M + MTP draft, q8_0 KV, flash-attn,
+  2 slots x 32768), tunnel local 18087. S3-1 control, S3-1 K4a and S3-6 run as three concurrent clients on its 2 slots; S3-1 has no
+  wall floor, so slot sharing only changes timing.
+- S3-1 pilot: `replay-recorded --pilot 10` (10 spread windows, 104 recorded reads, 9 sessions), control and K4a x1 each, scored with
+  `score-recorded-windows K4a --against control` (shipped matcher, per label union over the covering reads, paired window bootstrap,
+  sign test). Floor as declared (66 §9.5.4): survivor headline >= control + 0.05 with CI lower > 0, and >= half of K4a's eval-window
+  gain on the same windows (eval-window gain = the 2026-11-29 re-measure's K4a vs control on the fixed instrument, restricted to the
+  pilot's 10 windows, majority as recorded). Reported as a pilot (10 windows), never as the S3-1 verdict.
+- S3-6 x1: `replay-scene-end` over all 40 sessions (245 scene ends), `score-scene-end --perm` (end-store headline with promotions vs
+  R-perm without). Floors as declared: headline >= R-perm control + 0.08; claim labels <= control + 2 (scorer negatives, arm vs base);
+  promotion precision >= 0.9 on a 30-row Sol check. Sol check procedure: 30 promoted rows drawn by ascending
+  sha256(`66-s3-6|<row id>`), shown with their scene transcript, order hashed, one call `openai/gpt-6.2-sol`; question per row:
+  DURABLE (a fact the scene shows true that stays true past the scene), TRANSIENT (true but only for the moment or the scene),
+  CLAIM (a character's claim or belief stated as fact), UNSUPPORTED. Precision = DURABLE / 30 (UNSUPPORTED counts as a miss).
+- S3-8 (one-slot server): GPU1 restarted with the same line but `--ctx-size 32768 --parallel 1`, restored to `/root/lane-gpu1.cmd`
+  afterwards. Lane 66 (fresh seed of today's install, profiles moved from the owner's tunnel port to 18087, images and sprites off),
+  bundle frozen from master `0b91e6e81` (the product today). Synthetic two-member group fixture (no campaign content), 30 scripted
+  player turns, identical in every session; the turn waits for ST idle plus 3 s, never for reads (reads queue behind replies on the
+  one slot, which is the cost being measured). Arms: control (`memory.focusedPasses` off) and K4a (on), sessions interleaved
+  C, K, C, K, C, K, fresh sandbox chat each. Reply wait = click to the first streamed character of the first reply (`firstTokenMs`);
+  `doneMs` (click to idle) reported. **Floor: p95 reply wait over the 90 turns of K4a <= 1.25x control's**, and no dropped or
+  queued-out reads = every session drains, 0 failed read requests, 0 scheduler errors, and the last completed read window reaches the
+  last stable message. Per-request fetch log (so_pass marker) kept as evidence. Thinking on (the owner's reply preset).
