@@ -38,3 +38,8 @@ Rows:
 - Merge state: 80.1's reap sub-row stays unmerged; this live result is for the branch build.
 
 Lane 36 afterwards: extraction `cadence` 3 and `stabilityLag` 0 (defaults), trials off, `placeExpiry` on, bundle route off, lane stopped. All test chats deleted (sandbox cleanup or the reap checks).
+
+## 80.1 reap merge (Claude 2026-12-07)
+
+- `v3.0-80-reap` (built earlier, never merged; live-checked 2026-12-07 on lane 36, a9e0ad338) merged into master as 357b8089d. Conflict with the plan 77 stamp removal in `mirrorReaperUnit.ts` resolved by keeping the index purge and dropping the removed stamp code; `pages.generated.ts` regenerated; one max-len split; `errorCopy.json` row for `purgeIndex` (reason reaches only the reaper journal).
+- Gates: `npm run gates:quick` green; full `node scripts/remote/vast-gates.mjs --worktree C:/dev/so-80-reap` run 20261207T192411-wm342g all green on both sides (Storybook included) on 2e769d18b; the run before (20261207T191337-m6p6pq) was red only on the missing errorCopy row. Merged tree differs from the gated one in docs only.
