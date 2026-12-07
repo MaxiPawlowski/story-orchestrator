@@ -792,3 +792,18 @@ owner chats (read only), counts only.
 - After it, the graph caught up 3 transitions in 3 turns; 1 entry note and 1 authored on-enter narrator line placed the scene elsewhere than the party (entry place mismatch + duplicate narrator post at entry). Not fully covered by audit I; also a "graph lags the played story" case for the living director.
 - Box stopped 13:44Z (Vast credit out) mid-round at #465. Tunnels stopped.
 - Owed when the box is back: restart controller + lane server, reopen tunnels; chunk W-G2 rerun with per-slot context; W-G2 for J, K and C-narrator; live counts of K trims.
+
+## W-G2 batch A verdict (Claude 2026-12-07, plan 84 rental 1)
+
+- Corpus: 11-30 playtest chat, 24 points x 2 seeds, lead 0, all six trials on in the on arm, each `off:<id>` drops one (interaction caveat). 336/336 runs ok. Pack 306 pairs (270 rated + 36 planted), rule v2 sha 89820bf9, key sha 55abf060. Raters Opus 5.5 and Sol 6.2 (Sol resumed after 3 usage-limit stops, finished 17:48Z). Calibration: both raters called 36/36 planted pairs same (passed).
+- Verdicts (N 48 each; wins/losses = both raters agree):
+  - `chunk` (74 H): NO MEASURED VALUE, wins 19 losses 10, p 0.068; reply -10.6 s median delta.
+  - `holdStepDown` (81.7): NO MEASURED VALUE, 14/11, p 0.345; reply -4.5 s.
+  - `repetition` (78.2): NO MEASURED VALUE, 14/10, p 0.271; reply -9.0 s.
+  - `meanwhileAway` (76): NO MEASURED VALUE, 9/11, p 0.412; reply -10.9 s.
+  - `openers` (74 J): NO MEASURED VALUE, 14/10, p 0.271; reply -0.2 s.
+  - `world` (74 K): NO MEASURED VALUE, 20/11, p 0.075; reply -3.8 s.
+- Kappa above the 0.2 floor on every feature (0.24-0.51). No feature shows a loss; none reaches p <= 0.05. `chunk` and `world` lean on (p < 0.08). Latency is reported, decides nothing.
+- Defaults unchanged (rule: never retuned after a rating). Whether NO MEASURED VALUE is enough to flip a trial on stays the owner's question (74 §Unresolved).
+- Evidence: `<so-lanes>/35/debug/ablate/w-g2-batchA/verdict2.json`, `score2.log` (private; archive to so-sessions pending).
+
