@@ -358,3 +358,32 @@ staged master bundle 9b8fdd78 frozen for the session, images and sprites off.
   statements, the prose control (`memory.citedCanon` off, `regenerateCanon(true)` on the same state) and the drop shares from the
   judge answers. Not built: the D2 correction scorer and the Memory tab blind pack (skipped per the coordinator).
 - Evidence: session `test/sessions/T2/T2-2-3` (private, for `sessions:archive`), lane `C:\dev\so-lanes\38\debug\l38\61e1\`.
+
+### E1 cited canon on a resolved storyline, 2026-12-07 (Vast 64420351 GPU0, lane 38)
+
+Claude. Same conditions as the E1 row above (Artemis 31B v1.1 at 18088 for replies and every orchestrator role, judge on, thinking on,
+frozen bundle 9b8fdd78, images and sprites off). The T2-2-3 chat was continued, not replayed:
+- `so-session.mts start T2-2 --lane 38 --no-seed --orchestrator "Story Orchestrator (Memory RunPod|Inner GPU1)" --bundle staged`
+  (session `test/sessions/T2/T2-2-4`, valid), the T2-2-3 chat opened (`st-navigation open-group` + `open-chat`) and taken with
+  `so-session.mts adopt`, then `so-session.mts turn ... --chat <T2-2-3 chat>` over a lane-only line file aimed at closing one open
+  thread (preparing for and asking about the duel). **6 real turns** (boundary 39 -> 45); after turn 5 the read marked 1 of 4 open
+  arcs `[resolved]` with a summary, and the **first canon pass fired at boundary 44** (cited, 4 statements: 1 happened, 2 fact,
+  1 state; 52 words; no parser drops journaled; count cap 8). The line file was cut after turn 6; `so-session.mts stop` exit 0,
+  no problems.
+- Floors (declared 2026-11-28):
+  - held-secret leaks in canon readers, Sol = 0: **PASS**. 59 held secrets (26 distinct by text and knowers) with their row text and
+    knowers; 22 texts: `getCanon` (315 chars), `getCanonProse` (95), the story-so-far block resting and with each of 15 members
+    drafted (389 each), and each of the 4 cited statements alone. `openai/gpt-6.2-sol` through opencode (`askSol`, one-off script,
+    not committed, 4 items a call, 6 calls): **0 leaks in 22**, 0 unanswered.
+  - Memory tab history non-empty after the first canon pass: **PASS** (`getCanonProse` 95 chars, the `happened` statement).
+  - canonVerify drop share, cited <= prose control + 0.05: **PASS, thin** (n = 4 vs 5). Cited pass: canonVerify asked 4 statements,
+    kept 4 (0.00 dropped; `extras.judge.calls` questionCount 4). Prose control: `so-session.mts setting ... memory.citedCanon false`,
+    `regenerateCanon(true)` on the same state: 101 words, canonVerify 5 sentences, p 0.83-0.97, 0 below 0.5 (0.00 dropped). A
+    second cited pass after setting it back on (`regenerateCanon(true)`): 4 statements, p 0.83-0.96, 0 dropped. Both arms drop
+    nothing on this chat, so the floor says only that citing did not add drops.
+- Correction to the E1 row above: its Sol leak check sent each held secret's phrasings as `[object Object]` (Sol's own answers say
+  the secret definitions were unreadable), so its "0 leaks in 18" checked nothing. This row sends the secret text.
+- Still owed in 61: the D2 correction scorer (not built) and the cited-vs-prose Memory tab blind rating (no pack tool; >= 25 canon
+  inputs needed, this chat adds 1).
+- Evidence: session `test/sessions/T2/T2-2-4` (private, for `sessions:archive`); lane `C:\dev\so-lanes\38\debug\l38\61e1b\`
+  (`canon-cited.json`, `canon-prose.json`, `canon-cited2.json`, `collected.json`, `leak-sol/`, `loop.log`).

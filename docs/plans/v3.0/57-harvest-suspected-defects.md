@@ -265,3 +265,11 @@ Claude, on the coordinator's order (count first, run only if >= 25 prompts exist
   playtest 0 / 139; 2026-12-07 sun-ruins chat 0 / 33; smaller chats 0. **Total 18 of ~918 replies (about 2 %).**
 - Verdict: below the 25 prompts the G1 bar needs. At ~2 % a further 7 need ~350 more replies, several GPU hours: not run (cap < 1 GPU-h).
   Still owed; the 18 existing points could seed a later run (polish model over each, raw vs polished pairs) once more play exists.
+
+### B2 construction recount, 2026-12-07 (CPU only)
+
+Claude. Same method as the pre-count (lane group chats dated 2026-11/12 under `C:\dev\so-lanes\*`, largest copy per file name, narrator
+quotes removed, `constructionSpans` loop rule after each reply), re-run after the lane 38 E1 turns (one-off script, not committed).
+- Total **18 firing replies of 1,270** (was 18 of ~918 plus small chats): the continued 2026-12-07 T2-2 chat (45 replies) and a
+  2026-12-07 lane 66 chat (40 replies) add 0.
+- Verdict: still below 25; the blind rating was not built or run. Still owed.
