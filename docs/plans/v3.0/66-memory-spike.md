@@ -1415,6 +1415,17 @@ labels violated by majority of 3 (K3a: single run). "Unresolved" = a `character=
   on a real miss (no plan 24 matrix row for the new feature `row-audience`; row added in `713806e87`).
 - Live gate: not run (no ST lane or model in this task); `memory.rowAudience` changes what reaches each member's prompt, so a lane
   run with a group and a tagged row is owed before merge.
+### Stage 3 GPU status (2026-12-07, Vast 64420351 GPU1, ~3.5 GPU-h; detail: `66-memory-spike-log.md` on branch `v3.0-66-s3`)
+
+- Survivor K4a; R-perm moot (S3-3 FAIL); S3-5 moot (extractive arm never built, K2c already 4/20 leaks). Replays on `5dfacd9dc` (parity
+  10/10; master `0b91e6e81` fails parity on the questions section).
+- **S3-1 pilot (10 windows, 104 reads): met, as a pilot.** K4a vs control union headline 26/49 vs 15/49, +0.224 [+0.107, +0.386], 11/0;
+  1.22x the eval-window gain on the same windows (+0.184). K4a lengthCut 19/104 reads (knowledge-pass loops). Full S3-1 owed for a verdict.
+- **S3-6 x1: FAIL.** End-store headline vs R-perm +0.016 [+0.004, +0.033] (floor +0.08); claims +2 (met); Sol promotion precision
+  16/30 = 0.53 (floor 0.9). Not rerun.
+- **S3-8: one matched pair only (pilot, no verdict).** p95 first-token reply wait K4a 34.7 s vs control 32.0 s (1.08x, floor 1.25x);
+  0 failed reads, 0 scheduler errors; read-coverage leg not measured (capture bug). Two more pairs owed.
+
 ## Instrument fix (2026-11-28, branch `v3.0-66-instr-fix` from master `5adbe809e`, CPU and TypeSafe only)
 
 Owed by the instrument audit (fixes 1-3 of "Fix before the next GPU stage"). No GPU, no ST, no Sol call (the truth is the audit's
