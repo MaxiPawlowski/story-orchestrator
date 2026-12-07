@@ -119,7 +119,7 @@ export function actingPoints(rows: readonly ChatRow[], acts: readonly number[], 
   const points = new Map<string, AblationPoint>();
   for (const act of [...new Set(acts)].sort((a, b) => b - a)) {
     if (points.size >= count) break;
-    const first = turns.findLastIndex((turn) => turn.playerAt <= act);
+    const first = turns.reduce((found, turn, index) => (turn.playerAt <= act ? index : found), -1);
     if (first < 0 || first + lead >= turns.length) continue;
     const window = turns.slice(first, first + lead + 1);
     const id = `p${String(window.at(-1)!.replyAt).padStart(4, '0')}`;
