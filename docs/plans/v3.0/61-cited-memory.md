@@ -332,3 +332,29 @@ and is the quote in the scene. Answers in `C:\dev\so-lanes\38\debug\l38\61-e2a-s
   2026-11-28; this row only says the held ones were mostly unsupported.
 - Still owed in 61: D2 correction check (scorer not built), E1 real chat (T2-2, 30 turns, judge on) with Sol leak adjudication and the
   canonVerify control, the cited-vs-prose Memory tab blind rating (no pack tool). Not run here: about 2 h GPU plus tooling, outside this window.
+
+### E1 real chat, 2026-12-07 (Vast 64420351 GPU0, lane 38)
+
+Claude, coordinator's follow-up. Artemis 31B v1.1 (box GPU0 via 127.0.0.1:18088) for replies and every orchestrator role (memory
+profile, inner on the other Artemis profile, both at 18088), judge on (TypeSafe through the lane's judge plugin, 480/min), thinking on,
+staged master bundle 9b8fdd78 frozen for the session, images and sprites off.
+- `node scripts/debug/so-session.mts start T2-2 --lane 38 --no-seed --orchestrator "Story Orchestrator (Memory RunPod|Inner GPU1)" --bundle staged`
+  (session `test/sessions/T2/T2-2-3`, valid; `--no-seed` because the seed would put the lane's model URLs back off 18088), then
+  `so-session.mts turns ... --max-turns n` over a lane-only line file (charter drive lines plus neutral lines): **30 real turns, 39
+  boundaries**, one more turn failed on an empty reply (the first line file held a provocation note verbatim; rewritten and resumed).
+  `so-session.mts stop`: exit 0, no problems, rubric rows left open (no human scoring).
+- `memory.citedCanon`, `memory.removalEvidence`, `judge.uses.canonVerify` and `canonDraft` read back on. A page-side fetch log of
+  `canonVerify`/`canonDraft` judge requests was installed after turn 1.
+- **No canon pass ran in 30 turns**: 4 arcs, 0 resolved; the canon pass needs at least one resolved arc with a summary, so
+  `memory.canon` stayed null, no `canonVerify`/`canonDraft` call was made (0 in `extras.judge.calls`, 0 in the fetch log), and
+  `regenerateCanon(true)` returns false at that guard. The E1 floors that read a cited canon cannot be measured on this chat:
+  - held-secret leaks in canon readers: measured on what the readers show without a canon. 36 held secrets; `getCanon` (fallback, 323
+    chars), `getCanonProse` (1,406 chars), the story-so-far block resting and with each of 15 members drafted (157 chars each). Sol
+    (`openai/gpt-6.2-sol`, one-off script, 6 calls) found **0 leaks in 18 texts**. Informational: no cited statement was among them.
+  - Memory tab history after the first canon pass: no canon pass happened; the tab's prose source is non-empty (1,406 chars) from
+    other memory, not from a canon. Not measured.
+  - canonVerify drop share vs the prose control: **not measurable** (no canon pass in either arm; the control was not run).
+- Still owed: a real chat long enough to resolve arcs (or a story that resolves one early), then the cited pass, the leak check on cited
+  statements, the prose control (`memory.citedCanon` off, `regenerateCanon(true)` on the same state) and the drop shares from the
+  judge answers. Not built: the D2 correction scorer and the Memory tab blind pack (skipped per the coordinator).
+- Evidence: session `test/sessions/T2/T2-2-3` (private, for `sessions:archive`), lane `C:\dev\so-lanes\38\debug\l38\61e1\`.

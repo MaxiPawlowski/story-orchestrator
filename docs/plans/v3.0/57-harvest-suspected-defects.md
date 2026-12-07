@@ -253,3 +253,15 @@ Claude. Still owed. The G1 bar needs >= 25 real prompts where shadow polish got 
 chat (341 replies) has no polish ring (`characters.polish` was off there), and the construction loop (newest reply plus two of the window)
 is rare, so collecting 25 targets means a polish-on play run of unknown length on the GPU, then raw vs polished pairs for Sol. Needs a
 pre-count on a corpus (CPU: how many windows meet the loop rule) before a GPU window is booked.
+
+### B2 construction pre-count, 2026-12-07 (CPU only)
+
+Claude, on the coordinator's order (count first, run only if >= 25 prompts exist or can be made in < 1 GPU-h).
+- Method: one-off script (not committed) over every lane copy of a group chat dated 2026-11/12 and >= 300 KB under `C:\dev\so-lanes\*`
+  (largest copy per file name): replies grouped per speaker in order, narrator-named speakers with quoted speech removed (the
+  `withoutQuotes` rule for omniscient members, approximated by name), and `constructionSpans` (`src/stagecraft/repetition.ts`, the B2 loop
+  rule: newest reply plus >= 2 of the 6-reply window) asked after each reply. A firing reply = one polish prompt with a `construction` target.
+- Counts (firing / replies): 2026-11-29 playtest 1 / 340; 2026-11-30 (first chat) 6 / 65; 2026-11-30 long playtest 11 / 341; 2026-12-06
+  playtest 0 / 139; 2026-12-07 sun-ruins chat 0 / 33; smaller chats 0. **Total 18 of ~918 replies (about 2 %).**
+- Verdict: below the 25 prompts the G1 bar needs. At ~2 % a further 7 need ~350 more replies, several GPU hours: not run (cap < 1 GPU-h).
+  Still owed; the 18 existing points could seed a later run (polish model over each, raw vs polished pairs) once more play exists.

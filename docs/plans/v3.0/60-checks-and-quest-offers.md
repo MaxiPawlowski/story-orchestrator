@@ -273,3 +273,14 @@ pod evidence only; the verdicts below are the scenario's own exit codes.
     row needs the block of the prompt the reply saw.
 - Verdict: informational only. Still owed: a consecutive x2 green on a lane whose test group holds only the scenario's members, and a
   floor for C2 if the owner wants one.
+
+### C1/C2 consecutive pair, 2026-12-07 later (Vast 64420351 GPU0, lane 38)
+
+Claude, coordinator's follow-up. Group pinned to the scenario's members: the 2 extra members of "Group: Arin, DM Narrator" disabled in the
+lane before the batch (`disabled_members`, read back from `/api/groups/all`) and re-enabled after. Staged master bundle frozen for the batch.
+- `node scripts/debug/st-lanes.mts batch --lanes 38 --repeat 2 --strict --bundle C:/dev/story-orchestrator --group "Group: Arin, DM Narrator"
+  test/scenarios/live-v30-60-c1-check-turn.json` (bundle 9b8fdd78, `C:\dev\so-lanes\batch-2026-12-07T20-28-33-345Z.json`): run 1 PASS
+  (214 s, 26/26), run 2 PASS (189 s, 26/26). Rows INCOMPLETE only on pod capture (`so-pod.mts up` not run: the tunnel is not ours).
+- **Live gate: GREEN x2 consecutive** on the scenario's own members (pod evidence gap declared). The earlier failures were the group
+  composition and one thought-only reply, as recorded above.
+- C2 floor: none declared (65 G4); the Sol rating stays informational.
