@@ -246,3 +246,10 @@ Branch `v3.0-57-58-rest` (worktree `C:/dev/so-57-58`, from master `e8358e7a5`), 
 - Floor (all five pass in both runs; 05 only on `flashback`): **MISS x2**. The pure flashback is still read as a clock time, the B4
   defect. Per the declared rule the marker stays (owner rule) and the row reopens with the failing reads (reports
   `D:/so-vast-lanes/91/debug/*so-live-suite-final-b4-r{1,2}-report.json`, archived to so-sessions `final-batch-1128`).
+
+### Triage 2026-12-07 (Vast 64420351 GPU0, lane 38): B2 rating not run
+
+Claude. Still owed. The G1 bar needs >= 25 real prompts where shadow polish got a `construction` target; the long 2026-11-30 playtest
+chat (341 replies) has no polish ring (`characters.polish` was off there), and the construction loop (newest reply plus two of the window)
+is rare, so collecting 25 targets means a polish-on play run of unknown length on the GPU, then raw vs polished pairs for Sol. Needs a
+pre-count on a corpus (CPU: how many windows meet the loop rule) before a GPU window is booked.

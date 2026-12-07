@@ -242,3 +242,34 @@ Built in one code commit (the three rows share `storyCheckDraws.ts`, the schema 
   this record.
 - Sol rating (informational, no floor): pack built (4 turns, 1 batch,
   `C:\dev\backups\story-orchestrator\final-batch-1128\sol\60-c1`); rate refused `provider.quota` twice (2 calls counted): owed.
+
+### C1/C2 real-model check turn + Sol rating, 2026-12-07 (Vast 64420351 GPU0, lane 38)
+
+Claude. Artemis 31B v1.1 on the box's GPU0 llama-server through the PC tunnel 127.0.0.1:18088 (2 slots x 32768), lane 38 seeded from
+`adolion-fresh` today, staged master bundle b58a922e (not rebuilt), images and sprites off, no ComfyUI, PONG through `Artemis RunPod RP` 2.1 s.
+The tunnel supervisor and pod capture (`so-pod.mts up`) were not run (box and tunnel are another agent's), so every row is INCOMPLETE on
+pod evidence only; the verdicts below are the scenario's own exit codes.
+- Batch 1: `node scripts/debug/st-lanes.mts batch --lanes 38 --repeat 2 --strict --group "Group: Arin, DM Narrator" test/scenarios/live-v30-60-c1-check-turn.json`
+  (`C:\dev\so-lanes\batch-2026-12-07T18-54-18-627Z.json`): run 1 scenario PASS (209 s, 26/26); run 2 FAIL at step 23 "outcome block"
+  (`pushed` 8, block empty), the same step as the 2026-11-28 run 2. Cause seen in the kept turns: on this lane the group holds 4 members
+  (2 more than the scenario's `requires.members`, which only enables), so talk control drafted 2-3 members per player line; the push
+  line's second reply committed the next boundary and the push outcome block had already lapsed when the step read it. Scenario
+  fragility (group composition not pinned), not a product defect: the push itself landed (`check_gate_pushed` set).
+- The two extra members disabled in the lane's group (restored at the end), batch 2 same command
+  (`C:\dev\so-lanes\batch-2026-12-07T19-02-49-254Z.json`): run 1 FAIL at step 24 (push-outcome turn): the DM Narrator reply was a thought
+  only twice (5,941 / 5,651 reasoning chars), the empty-reply repair swiped once and left it empty, as designed; run 2 PASS (214 s, 26/26).
+  Model behaviour, not product.
+- Live gate: NOT green (2 of 4 runs pass, no consecutive pair). The C1 cost and C2 push lines reached the blocks in every run that got
+  there (asserted steps 17/20/23).
+- Sol rating (informational, no floor, 65 G4): `node scripts/debug/so-sol-owed.mts pack 60-c1 --record <batch 1 run 1 record.json>
+  --record <batch 2 run 2 record.json> --out C:/dev/so-lanes/38/debug/l38/60-c1-sol`, then `rate`, `unseal` (`openai/gpt-6.2-sol`, 2 calls,
+  8 items, 0 missing):
+  - climb (weak success with cost): outcome shown 1/2, cost shown 2/2, contradicts 0/2;
+  - gate-miss (miss): outcome 2/2, cost 2/2, contradicts 0/2;
+  - push-line: outcome 0/2, cost 2/2, contradicts 2/2;
+  - push-outcome: outcome 1/2, cost 1/2, contradicts 0/2.
+  - Note on push-line: the pack pairs that reply with the block read after it (the push is derived at the boundary its own reply commits,
+    so that reply was written before the push outcome existed); "contradicts" there is a pack artifact, not a reply fault. A rated push-line
+    row needs the block of the prompt the reply saw.
+- Verdict: informational only. Still owed: a consecutive x2 green on a lane whose test group holds only the scenario's members, and a
+  floor for C2 if the owner wants one.

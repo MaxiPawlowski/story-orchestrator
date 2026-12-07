@@ -319,3 +319,16 @@ Logic in `memory/removalHold.ts`, reached through the trials kit (lazy chunk).
   **132 B over budget**. Not merged; needs main-bundle room (owner/coordinator call) before a full gates run can be green.
 - Gate record 2026-12-05: `npm run gates:quick` on 9c1b4d384: typecheck, lint, jest related, defect replay green; typecheck:test red (a nullable result in the new test), fixed in e92ed4f6f. Full `npm run gates` held until master carries the bundle trim (coordinator 2026-12-05). No ST, page or GPU.
 - Full gates 2026-12-05 (Claude): `npm run gates` (no --resume) all green in 550.5 s on the merged branch. Merged to master as a97adc59a.
+
+### E2a Sol adjudication, 2026-12-07 (Vast 64420351 GPU0, lane 38; no GPU used)
+
+Claude. Input: the 20 held retires from the 2026-11-28 E2a probe (`C:\dev\backups\story-orchestrator\final-batch-1128\e2a\held.json`:
+entry, the model's quote, the scene). No pack tool existed; a one-off script (not committed) asked `openai/gpt-6.2-sol` through opencode
+(`askSol`, `scripts/debug/lib/e0LabelRun.mts`), 4 items a call, 5 calls, per item: does the scene itself show the entry no longer holds,
+and is the quote in the scene. Answers in `C:\dev\so-lanes\38\debug\l38\61-e2a-sol\` (chat text, lane only).
+- Floor (declared 2026-11-28): >= 0.5 of the 20 held retires judged not supported by the scene.
+- Result: 18 of 20 not supported (0.90); quote found in the scene 0 of 20 (agrees with the probe's 0 resolving quotes).
+- **PASS**: holding these retires was right in 18 of 20. The E2a share floor (quoted retires >= 0.6 of control) stays a MISS from
+  2026-11-28; this row only says the held ones were mostly unsupported.
+- Still owed in 61: D2 correction check (scorer not built), E1 real chat (T2-2, 30 turns, judge on) with Sol leak adjudication and the
+  canonVerify control, the cited-vs-prose Memory tab blind rating (no pack tool). Not run here: about 2 h GPU plus tooling, outside this window.

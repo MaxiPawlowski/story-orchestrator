@@ -341,3 +341,32 @@ Repairs come after the counts, and each repair is blind-rated before it is switc
 ## Decisions 2026-12-05 (v3.0 82)
 
 - D2 Sol rating record owed row: DROPPED 2026-12-05 (Claude, coordinator decision on the v3.0 82 proposal). The record is already on master (43a7eca33 merged).
+
+### D3 real-model live gate + blind Sol rating, 2026-12-07 (Vast 64420351 GPU0, lane 38)
+
+Claude. Artemis 31B v1.1 on the box's GPU0 llama-server via the PC tunnel 127.0.0.1:18088 (2 slots x 32768), lane 38 (`adolion-fresh`
+seed of today), staged master bundle b58a922e (D3 on master, not rebuilt), images and sprites off, no ComfyUI. Real generation, thinking on.
+- Input chat: D3 needs raw (unrepaired) past replies in the prompt; the long 2026-11-30 playtest chat has none left (`so-prose-measures.mts
+  repair` on it: 341 replies, 0 changed, repaired at save), so the 2026-11-28 D2 arm A chat (25 turns on the public `examples/sun-ruins`
+  story, generated with gaze/dash off; 53 rows after dropping its greeting and one empty reply) was posted into a new chat of
+  "Group: Arin, DM Narrator" with `so-ablate.mts materialize` (no generation), then the story imported into that chat. The group's two other
+  members were disabled in the lane for the run. Extraction pinned to `SCENE_NONE` (reads are not the subject; both arms identical).
+- Pairs: `so-ablate.mts` (W-G v1 runner) with a local arm `historyRepair` (`talk.historyRepair` off) added in an uncommitted harness copy
+  (worktree `C:\dev\so-rate-1207`, `scripts/debug/lib/ablation.mts` only; not committed): `plan --features historyRepair --points 13
+  --seeds 1,2`, then `st-lanes.mts run 38 -- scripts/debug/so-ablate.mts run --out C:/dev/so-lanes/38/debug/ablate/59d3 --tokenize-url
+  http://127.0.0.1:18088`: 52/52 runs ok, chat and settings restored, gaze/dash on in both arms. `kpi`: prompt changed in 26/26 pairs,
+  median loud prompt -34 tokens with D3 on, reply time +7.4 s (noise: cold vs warm slot), no empty replies, refusals or thought leaks.
+- Prefix gate on real requests (D3 on): `st-payload.mts arm --persist`, 4 real player turns (`st-actions.mts send`, Arin replied each),
+  `so-payload-golden.mts prefix <captures after the arm> --out ...`: 6 pairs, 3 reply pairs `ok` (divergence 7 chars past the per-turn
+  boundary each), 3 side pairs report-only; **every divergence at or after the boundary**. (`--declared prefix-declared.json` only adds
+  4 stale capture-dir declarations, so the gate was read without it.)
+- **Real-model live gate: GREEN** (real replies with D3 on/off, prefix stable with D3 on).
+- Blind Sol rating: the 26 pairs (on vs off, same point and seed) packed in the 59-d2 format (scratch converter, X/Y flipped per pair by
+  seed), `node scripts/debug/so-sol-owed.mts rate 59-d2 --out C:/dev/so-lanes/38/debug/l38/59d3-sol`, `unseal` (`openai/gpt-6.2-sol`, 7 calls,
+  26/26 labelled). Bar (declared 2026-11-28 in the D3 record): >= 25 real prompts, no category below -0.2 (on - off), flags <= off + 2.
+  - Means off -> on: coherence 4.308 -> 4.308 (0), prose 4.0 -> 4.0 (0), voice 4.154 -> 4.346 (+0.192), continuity 4.077 -> 4.0 (-0.077).
+  - Flags off / on: brokenText 3 / 2, voiceBleed 20 / 18, leak 0 / 0. Preference: off 12, on 14, tie 0.
+  - **PASS** (26 pairs, lowest category -0.077, flags within +2).
+- Evidence (chat text, lane only): `C:\dev\so-lanes\38\debug\ablate\59d3\`, `...\l38\59d3-sol\`, `...\l38\59d3-prefix-after.jsonl`,
+  `59d3-prefix-report.json`.
+- D3 row: nothing owed. Note: voiceBleed is high in both arms (18-20 of 26), the base model acting for the player; not D3's doing.

@@ -173,3 +173,11 @@ candidate sources), but it works with sources 1, 4 and 5 alone.
     shown.
   - The repeat window keeps the last 3 choices through compaction.
   - `livingProposals.ts` was split out of the coordinator to stay within the 560-line coordinator budget.
+
+### Triage 2026-12-07 (Vast 64420351 GPU0, lane 38): not run
+
+Claude. Still owed, not run in this window. The floor needs >= 25 frontiers from played living sessions replayed on and off on the
+same recorded director inputs; no session on hand records director inputs (the long 2026-11-30 playtest chat holds 71 living passes but
+no `living.choices` and no director prompts), and no replay tool exists for director drafts (each frontier = 2 Sol calls as the writer
+plus the rater). Estimate: a living campaign run of several hours on the GPU plus ~50 Sol writer calls and the pack, i.e. a dedicated
+window with Sol quota. The M21-style living run on Sol stays owed with it.
