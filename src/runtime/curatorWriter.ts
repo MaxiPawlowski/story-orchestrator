@@ -1,6 +1,6 @@
 import type { NormalizedStory } from "@engine/index";
 import {
-  CURATOR_OP_REVERTED, foreignStamped, hiddenTitleRefusal, keepStamps, stampCreated, titleOnlyEditRefusal, type CreatedStampOwner,
+  CURATOR_OP_REVERTED, hiddenTitleRefusal, titleOnlyEditRefusal,
   isCreateOp, newEntriesText, isCuratorWritable, isNoteOp, noWriteAheads, pendingWriteAheads, previewCuratorOp, protectedRefusal, settleWriteAheads, staleRewriteRefusal,
   type CreatedEntry, type CuratorOpRecord, type CuratorProposalRecord, type WiCuratorOp, type WriteAheadCounts, type WriteAheadLive,
 } from "@stagecraft/index";
@@ -37,8 +37,6 @@ export const createdEntryOf = (record: CuratorProposalRecord, entry: CuratorOpRe
       }
     : null;
 
-export const FOREIGN_CREATED_REFUSAL = "Not written: another chat created this entry, and only that chat's curator may change it.";
-
 export interface CuratorWriterDeps {
   getStory: () => NormalizedStory | null;
   state: () => StagecraftRuntimeState;
@@ -48,7 +46,6 @@ export interface CuratorWriterDeps {
   journal: (summary: string) => void;
   ownership: () => RunOwnership;
   host: () => CuratorWiHost;
-  owner?: () => CreatedStampOwner | null;
 }
 
 export class CuratorWriter {
@@ -80,7 +77,6 @@ export class CuratorWriter {
     if (run.lapsed()) return { ok: false, record: entry, lapsed: true };
     const uid = op.uid ?? live?.uid;
     if (!live || uid === undefined) return { ok: false, record: { ...entry, status: "failed", message: `"${op.comment}" is no longer in ${op.lorebook}` } };
-    if (foreignStamped(live.content, this.deps.owner?.()?.chatId ?? null)) return { ok: false, record: { ...entry, status: "failed", message: FOREIGN_CREATED_REFUSAL } };
     const comment = "comment" in live && typeof live.comment === "string" ? live.comment : op.comment;
     if (!isCuratorWritable(story, op.lorebook, comment)) return { ok: false, record: { ...entry, status: "failed", message: `"${op.comment}" is now "${comment}", which the curator may not write` } };
     const preview = previewCuratorOp(op, { lorebook: op.lorebook, comment: op.comment, keys: live.keys, content: live.content, disabled: live.disabled, uid });
@@ -91,7 +87,7 @@ export class CuratorWriter {
     if (refused) return { ok: false, record: { ...entry, status: "failed", message: refused } };
     const before = { content: live.content, disabled: live.disabled, uid };
     const flip = op.kind === "enable" || op.kind === "disable";
-    const after = flip ? { content: before.content, disabled: op.kind === "disable" } : { content: keepStamps(live.content, preview.content ?? ""), disabled: before.disabled };
+    const after = flip ? { content: before.content, disabled: op.kind === "disable" } : { content: preview.content ?? "", disabled: before.disabled };
     const pending: CuratorOpRecord = { ...entry, before, after, target: { lorebookFileId: fileId, uid }, writeAhead: { status: "pending", at: new Date().toISOString(), messageId } };
     await beforeHostWrite(pending);
     if (run.lapsed()) return { ok: false, record: pending, lapsed: true };
@@ -117,7 +113,7 @@ export class CuratorWriter {
     const existing = await host.readWIEntry(op.lorebook, op.comment);
     if (run.lapsed()) return { ok: false, record: entry, lapsed: true };
     if (existing) return { ok: false, record: { ...entry, status: "failed", message: `"${op.comment}" already exists in ${op.lorebook}; a new entry never edits one` } };
-    const after = { content: stampCreated(op.text, this.deps.owner?.() ?? null), disabled: false };
+    const after = { content: op.text, disabled: false };
     const writeAhead = { status: "pending" as const, at: new Date().toISOString(), messageId };
     const pending: CuratorOpRecord = { ...entry, after, created: { keys: [...op.keys] }, target: { lorebookFileId: lorebookFileId(op.lorebook) }, writeAhead };
     await beforeHostWrite(pending);

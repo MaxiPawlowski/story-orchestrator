@@ -24,6 +24,15 @@
   box-shadow: 0 6px 24px var(--so-shadow);
 }
 
+#so-hud-root .so-hud-card[data-place="stage"] {
+  position: fixed;
+  top: var(--so-hud-card-top);
+  bottom: auto;
+  left: var(--so-hud-card-left);
+  transform: translateY(-100%);
+  width: min(var(--so-hud-card-span), calc(var(--so-base) * 22));
+}
+
 #so-hud-root .so-hud-card-head {
   display: flex;
   align-items: flex-start;

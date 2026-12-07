@@ -310,6 +310,10 @@ const AuthoringPage = ({ snapshot, manager, navigate }: PageProps) => (
         read={(settings) => settings.memory.placeExpiry === true} write={(on) => manager.setMemorySettings({ placeExpiry: on })} />
       <GlobalCheck id="so-told-retires" setting="memory.toldRetires" manager={manager}
         read={(settings) => settings.memory.toldRetires === true} write={(on) => manager.setMemorySettings({ toldRetires: on })} />
+      <GlobalCheck id="so-authoring-removal-hold" setting="memory.removalHold" manager={manager}
+        read={(settings) => settings.memory.removalHold === true} write={(on) => manager.setMemorySettings({ removalHold: on })} />
+      <GlobalCheck id="so-authoring-summary-privacy" setting="memory.tellingCheck" manager={manager}
+        read={(settings) => settings.memory.tellingCheck === true} write={(on) => manager.setMemorySettings({ tellingCheck: on })} />
       <GlobalCheck id="so-mention-ledger" setting="memory.mentionLedger" manager={manager}
         read={(settings) => settings.memory.mentionLedger === true} write={(on) => manager.setMemorySettings({ mentionLedger: on })} />
       <GlobalCheck id="so-strength-retention" setting="memory.strengthRetention" manager={manager}
@@ -342,6 +346,8 @@ const AuthoringPage = ({ snapshot, manager, navigate }: PageProps) => (
         read={(settings) => settings.pacing.stuckLadder} write={(on) => setGlobalSettings({ pacing: { stuckLadder: on } })} />
       <GlobalCheck id="so-authoring-engagement" setting="pacing.engagement" manager={manager}
         read={(settings) => settings.pacing.engagement} write={(on) => setGlobalSettings({ pacing: { engagement: on } })} />
+      <GlobalCheck id="so-authoring-hold-step-down" setting="pacing.holdStepDown" manager={manager}
+        read={(settings) => settings.pacing.holdStepDown} write={(on) => setGlobalSettings({ pacing: { holdStepDown: on } })} />
       <GlobalCheck id="so-authoring-living-leads" setting="stagecraft.livingLeads" manager={manager}
         read={(settings) => settings.stagecraft.livingLeads !== false} write={(on) => setGlobalSettings({ stagecraft: { livingLeads: on } })} />
       <GlobalCheck id="so-authoring-living-candidates" setting="stagecraft.livingCandidates" manager={manager}

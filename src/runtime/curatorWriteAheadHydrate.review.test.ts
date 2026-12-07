@@ -45,7 +45,9 @@ jest.mock("@services/STAPI", () => ({
   restoreWIEntryAt: jest.fn(async () => ({ ok: true, confirmed: true })),
   upsertWIEntry: jest.fn(async () => "created"),
   ensureLorebook: jest.fn(async (name: string) => ({ name, created: false })),
-  loadLorebook: jest.fn(async () => ({ name: "mirror", entries: {} })),
+  loadLorebook: jest.fn(async (name: string) => (name === "Story Lore"
+    ? { entries: { 7: { uid: 7, comment: "The ford", content: "The ford is shallow.", key: ["ford"], disable: false } } }
+    : { name: "mirror", entries: {} })),
   bindChatLorebook: jest.fn(() => "bound"),
   unbindChatLorebook: jest.fn(async (name: string) => ({ ok: true, name })),
   countTokens: jest.fn(async (text: string) => Math.ceil((text?.length ?? 0) / 4)),
@@ -61,6 +63,7 @@ jest.mock("@services/STAPI", () => ({
   readServerBoundary: async () => null,
   readAppliedPreset: () => null,
   getActiveGroup: () => null,
+  currentChatOwner: () => ({ chatId: "chat-a", groupId: "g-test" }),
   resolveGroupMemberId: () => null,
   getCharacterNameById: () => undefined,
   readInjectedPromptBlocks: () => [],
@@ -106,8 +109,9 @@ const reopen = async (metadata: Record<string, unknown>) => {
   await emit("CHAT_CHANGED");
 };
 
-const plantCrashedWrite = (metadata: Record<string, unknown>) => {
-  const blob = metadata.story_orchestrator as { stories: Record<string, { extras: { stagecraft: { proposals: unknown[] } } }> };
+const plantCrashedWrite = (metadata: Record<string, unknown>, landed: boolean) => {
+  const blob = metadata.story_orchestrator as { stories: Record<string, { extras: { stagecraft: { proposals: unknown[]; overlay?: unknown[] } } }> };
+  if (landed) blob.stories["write-ahead-story"].extras.stagecraft.overlay = [{ lorebook: "Story Lore", uid: 7, comment: "The ford", content: WRITTEN, disabled: false }];
   blob.stories["write-ahead-story"].extras.stagecraft.proposals = [{
     id: "wi-1-1", curator: "wi", at: "2026-09-25T09:59:00.000Z", boundary: 1, messageId: 1, checkpointId: "start", reason: "curator", summary: "The ford.", mode: "auto", dropped: [],
     ops: [{
@@ -126,8 +130,7 @@ async function crashedAndReloaded(live: string) {
   mockContext.chat = [line(0), line(1)];
   await manager.commitBoundary();
   const saved = JSON.parse(JSON.stringify(mockContext.chatMetadata)) as Record<string, unknown>;
-  plantCrashedWrite(saved);
-  mockEntry.current = { comment: "The ford", content: live, keys: ["ford"], constant: false, disabled: false, uid: 7 };
+  plantCrashedWrite(saved, live === WRITTEN);
   await reopen(saved);
   return manager;
 }
@@ -149,6 +152,7 @@ test("C10: a reload settles a curator write that landed before the crash, and th
   expect(op?.writeAhead).toBeUndefined();
   expect(await manager.applyCuratorProposals()).toBe(0);
   expect(updateWIEntryByUid).not.toHaveBeenCalled();
+  expect(manager.getStagecraftState().overlay).toEqual([expect.objectContaining({ uid: 7, content: WRITTEN })]);
 });
 
 test("C10 control: a reload over a write that never landed leaves it accepted for the next boundary", async () => {
@@ -156,4 +160,12 @@ test("C10 control: a reload over a write that never landed leaves it accepted fo
   const op = manager.getStagecraftState().proposals[0]?.ops[0];
   expect(op).toMatchObject({ status: "accepted" });
   expect(op?.writeAhead).toBeUndefined();
+});
+
+test("v3.0 77: the wired curator writes the chat's overlay at the boundary, never the book file", async () => {
+  const { updateWIEntryByUid } = jest.requireMock("@services/STAPI") as { updateWIEntryByUid: jest.Mock };
+  const manager = await crashedAndReloaded(ORIGINAL);
+  expect(await manager.applyCuratorProposals()).toBe(1);
+  expect(updateWIEntryByUid).not.toHaveBeenCalled();
+  expect(manager.getStagecraftState().overlay).toEqual([expect.objectContaining({ lorebook: "Story Lore", uid: 7, content: WRITTEN })]);
 });

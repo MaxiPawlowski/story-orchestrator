@@ -442,7 +442,7 @@ export class RuntimeManager extends SettingsDelegates {
 
   private readonly intake = extractorIntake({ story: () => this.loaded?.story ?? null, engine: () => this.engine, chat: () => this.view.hosts.chat,
     held: (summary, held) => this.journalHeld(summary, held), tension: (accepted, to) => this.pacing.applyExtractorTension(accepted, to),
-    judge: () => this.judge, ownership: () => this.owner.ownership });
+    judge: () => this.judge, ownership: () => this.owner.ownership, removals: () => this.extras.memory.settings.removalHold === true });
   private enqueueExtractorDeltas(acceptedDeltas: ParsedDelta[], window: { from: number; to: number }, origin: string) { this.intake(acceptedDeltas, window, origin); }
 
   private journalHeld(summary: string, held: HeldReading[]) {

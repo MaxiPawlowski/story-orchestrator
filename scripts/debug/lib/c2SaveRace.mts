@@ -4,6 +4,7 @@ export const C2_STORY = {
   id: 'so-c2-save-race',
   title: 'SO-C2 save race guard',
   description: 'v2.6 plan 01 C2: the vehicle for the late-bound save guard. Model-free: no checkpoint fires on its own.',
+  roster: [],
   qualities: [{ key: 'harness_gate', type: 'bool', source: 'code', latching: true, rubric: 'Set only by the test harness.' }],
   checkpoints: [
     { id: 'start', name: 'Start', objective: 'Wait.', type: 'anchor', start: true },
@@ -67,6 +68,7 @@ export interface C2AttemptResult {
   refusals?: C2Refusal[];
   healthAfterSwitch?: { lastOutcome?: string | null } | null;
   healthAfterNext?: { lastOutcome?: string | null } | null;
+  nextSettled?: boolean | null;
 }
 
 export type C2Outcome = 'pass' | 'fail' | 'not-reproduced';
@@ -102,7 +104,8 @@ export function armVerdict(result: C2AttemptResult, { soloChatId, sandboxChatId 
   }
   if (!late.length) return { arm: 'guard', outcome: 'not-reproduced', reasons: [...reasons, 'no late-bound save of ours reached the solo chat this attempt, so the guard was not exercised'], lateRefusals: 0 };
   if (late.some((refusal) => !(refusal.rows > 0))) reasons.push('a refused late save carried no rows: that is the old empty-save case, not the populated one');
-  if (result.healthAfterNext?.lastOutcome === 'unsaved') reasons.push('the next persist in the sandbox chat was lost too');
+  if (result.nextSettled === false) reasons.push('the next persist in the sandbox chat did not settle within 30 s, so its outcome is unknown');
+  else if (result.healthAfterNext?.lastOutcome === 'unsaved') reasons.push('the next persist in the sandbox chat was lost too');
   return { arm: 'guard', outcome: reasons.length ? 'fail' : 'pass', reasons, lateRefusals: late.length };
 }
 

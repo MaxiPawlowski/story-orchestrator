@@ -151,3 +151,7 @@ author `presentation` topic: `roll_chips` covers the player's public check chips
 checkpoint has a `player_name` (unnamed scenes are skipped, and the withheld-name guard works on those names). The Journal
 and stat sheet show only once a story declares quests or `display.public` qualities, which the v2.7 36 pilot owns; no
 campaign change is needed for this plan.
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- C5 suggestions CL rows (memory profile, 10 runs): not run, blocked: needs the cloud memory model (DeepSeek, pay-per-token, not approved for this pass).

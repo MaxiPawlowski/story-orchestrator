@@ -200,7 +200,7 @@ export interface MemoryRuntimeSettings {
   outwardNarration?: boolean;
   memberWorldLine?: boolean;
   placeSceneBreak?: boolean; meanwhileAway?: boolean; placeExpiry?: boolean; toldRetires?: boolean;
-  compactionTokens?: boolean; summaryGuard?: boolean;
+  compactionTokens?: boolean; summaryGuard?: boolean; removalHold?: boolean; tellingCheck?: boolean;
   supersedeVerdicts?: boolean;
   placeFold?: boolean;
   recapOutsideWindow?: boolean;
@@ -426,7 +426,7 @@ export interface LastFiredTransition {
 }
 
 export interface RuntimeSnapshot {
-  busy?: import("./busy").BusyJob[];
+  busy?: import("./busy").BusyJob[]; replyPending?: boolean;
   features?: import("./featureResolve").ResolvedFeatures;
   featureOverrides?: import("@engine/featurePolicy").StoryFeatures;
   storyDeclares?: { commitments: boolean };

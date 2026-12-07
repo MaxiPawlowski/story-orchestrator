@@ -55,11 +55,12 @@ jest.mock("@services/STAPI", () => ({
 
 import { RUNTIME_GLOBALS, runtimeManager, startRuntime, stopRuntime } from "./index";
 import { loadLoreKit } from "./lorePort";
+import { loadWiringKit } from "./wiringPort";
 
 const soGlobals = () => Object.keys(globalThis).filter((name) => name.startsWith("storyOrchestrator") && Reflect.get(globalThis, name) !== undefined);
 
 describe("stopRuntime", () => {
-  beforeAll(async () => { await loadLoreKit(); });
+  beforeAll(async () => { await loadLoreKit(); await loadWiringKit(); });
   afterEach(() => stopRuntime());
 
   it("control: a started runtime holds host macros and storyOrchestrator globals", async () => {
@@ -94,11 +95,12 @@ describe("stopRuntime", () => {
     expect(surface.stopped).toBe(before.stopped + 1);
   });
 
-  it("a start after stop registers each macro once again", () => {
+  it("a start after stop registers each macro once again, even when the lazy macro chunk lands after the restart", async () => {
     startRuntime();
     stopRuntime();
     startRuntime();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(macros.get("story_title")).toBe(1);
-    expect([...macros.values()].every((count) => count === 1)).toBe(true);
+    expect([...macros].filter(([, count]) => count !== 1)).toEqual([]);
   });
 });

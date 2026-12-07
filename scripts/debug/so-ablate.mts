@@ -11,10 +11,15 @@ import {
 import { DEFAULT_OPENCODE, DEFAULT_RATER_MODEL, opencodeRunner, refuseModel } from './lib/promptBatchRater.mts';
 import { RUNTIME_REFRESHERS } from './lib/sessionSetting.mts';
 import {
-  buildPackV2, DECISION_RULE_V2, judgePromptV2, pairsNeeded, parseJudgeV2, RATERS, RUBRICS, signTestPower, verdictsV2,
+  buildPackV2, DECISION_RULE_V2, packLeaksV2, judgePromptV2, pairsNeeded, parseJudgeV2, RATERS, RUBRICS, signTestPower, verdictsV2,
   type JudgedV2, type PackPairV2, type RaterId, type SealedKeyV2,
 } from './lib/ablationV2.mts';
 import { claudeRunner, DEFAULT_CLAUDE } from './lib/claudeRater.mts';
+import {
+  ACT_FEATURES, actingPoints, ACTS_FORMAT, corpusReads, decide, journalActs, MIN_ACTING_POINTS, placeBreakActs, recordedSummaries, removalHoldActs,
+  summaryPrivacyActs, toldRetiresActs, type ActFeature, type FeatureActs,
+} from './lib/ablationActs.mts';
+import { loadJournalRows } from './lib/journalLoad.mts';
 
 const USAGE = `Usage: node scripts/debug/so-ablate.mts <command> --out <dir> [...]
 
@@ -25,7 +30,12 @@ cell. Replies, journal rows and request payloads are captured per run; kpi repor
 guardrail rates per arm and paired deltas; pack/rate/score run a blind Sol A/B pass and apply the predeclared rule.
 
   plan     --chat <lane chat .jsonl | transcript .json> --features ${Object.keys(FEATURES).join(',')} [--points 10] [--seeds 1,2]
-           [--lead 0] [--group <id>]       offline; writes plan.json (rule, schedule) and rows.json (chat text, private)
+           [--lead 0] [--group <id>] [--chat-id <id>] [--acts <acts.json>]   offline; writes plan.json (rule, schedule) and rows.json (chat text, private);
+           with --acts, one point per message where the plan's features acted (latest first), refused unless each counted >= ${MIN_ACTING_POINTS}
+  acts     --chat <corpus chat .jsonl with its metadata line> --journal <journal.jsonl> [--chat-id <id>] [--privacy-url <llama-server>]
+           offline (CPU, product checks over the recorded reads; needs node --experimental-transform-types); acts.json = per ${ACT_FEATURES.join('/')}: acting messages, count, decision
+           run | too-rare | needs-model; journal markers win when the corpus ran with the switch on; --privacy-url makes the one model read
+           summaryPrivacy needs per recorded summary (llama-server chat completions, thinking off)
   run      [--limit n] [--tokenize-url http://127.0.0.1:18087] [--settle-timeout 300000]
            live, on a lane (st-lanes.mts run <n> -- scripts/debug/so-ablate.mts run --out <dir>); resumes from runs.jsonl;
            backs up the chat and settings first, restores both at the end (cleanup.json)
@@ -57,6 +67,61 @@ const readJsonl = async <T,>(path: string): Promise<T[]> => (existsSync(path) ? 
 export interface Plan {
   format: string; createdAt: string; rule: typeof DECISION_RULE; ruleSha: string; features: string[]; seeds: number[]; lead: number;
   chat: { source: string; chatId: string | null; groupId: string | null; rows: number; sha: string }; points: AblationPoint[]; schedule: ScheduledRun[];
+  acts?: { source: string; counts: Record<string, number> };
+}
+
+export interface ActsReport { format: string; createdAt: string; min: number; chat: { source: string; chatId: string | null; rows: number; sha: string }; journal: string; reads: number; features: Record<ActFeature, FeatureActs> }
+
+export async function actsCommand(args: string[], out: string): Promise<ActsReport> {
+  const chatFile = argValue(args, '--chat');
+  const journalFile = argValue(args, '--journal');
+  if (!chatFile || !journalFile) throw new Error('--chat <file> and --journal <file> are required');
+  const text = await readFile(resolve(chatFile), 'utf-8');
+  const header = JSON.parse(text.trim().split(/\r?\n/)[0]);
+  const blob = header?.chat_metadata?.story_orchestrator;
+  if (!blob?.stories) throw new Error('the chat file has no story_orchestrator metadata line');
+  const chat = readChatFile(chatFile, text);
+  const chatId = argValue(args, '--chat-id') ?? chat.chatId;
+  if (!chatId) throw new Error('--chat-id is required for this chat file');
+  const story = blob.stories[blob.selectedStoryId] ?? Object.values(blob.stories)[0] as Record<string, any>;
+  const memory = story.extras?.memory ?? {};
+  const rows = loadJournalRows(resolve(journalFile));
+  const reads = corpusReads(rows, chatId);
+  if (!reads.length) throw new Error(`the journal holds no read audit for chat ${chatId}`);
+  const { loadActsKit, llamaChat } = await import('./lib/ablationActsProduct.mts');
+  const { kit, markers, privacyActs } = await loadActsKit(story.pinnedStory);
+  const marked = journalActs(rows, chatId, markers);
+  const at = (row: Record<string, any>) => Number(row.messageId ?? row.provenance?.messageId ?? -1);
+  const epistemic: Array<Record<string, any>> = memory.epistemic ?? [];
+  const protect = epistemic.filter((row) => row.tag === 'hiding' || row.tag === 'unaware').map((row) => ({ ...row, messageId: at(row) }));
+  const knows = epistemic.filter((row) => row.tag === 'knows').map((row) => ({ tag: 'knows', subject: String(row.subject), content: String(row.content), messageId: at(row) }));
+  const summaries = recordedSummaries(memory);
+  const removal = removalHoldActs(reads, chat.rows, kit);
+  const privacyUrl = argValue(args, '--privacy-url');
+  const privacyModel = privacyUrl ? await privacyActs(summaries, protect, chat.rows, llamaChat(privacyUrl)) : null;
+  const entry = (feature: ActFeature, method: FeatureActs['method'], replayed: number[], candidates: number, note: string, modelOwed = false): FeatureActs => {
+    const journal = marked[feature].length > 0;
+    const messages = journal ? marked[feature] : [...new Set(replayed)].sort((a, b) => a - b);
+    return { feature, method: journal ? 'journal' : method, messages, count: messages.length, candidates, decision: decide(messages.length, candidates, modelOwed && !journal), note };
+  };
+  const removals = removal.reduce((sum, act) => sum + act.removals, 0);
+  const flips = removal.reduce((sum, act) => sum + act.flips, 0);
+  const deterministic = summaryPrivacyActs(summaries, protect, kit);
+  const report: ActsReport = {
+    format: ACTS_FORMAT, createdAt: new Date().toISOString(), min: MIN_ACTING_POINTS,
+    chat: { source: resolve(chatFile), chatId, rows: chat.rows.length, sha: sha(text) }, journal: resolve(journalFile), reads: reads.length,
+    features: {
+      removalHold: entry('removalHold', 'replay', removal.map((act) => act.messageId), reads.length, `${reads.length} recorded reads: ${removals} removal reading(s) and ${flips} ledger flip(s) the hold would keep`),
+      summaryPrivacy: privacyModel
+        ? entry('summaryPrivacy', 'replay+model', [...deterministic, ...privacyModel], summaries.length, `${summaries.length} recorded summaries: ${deterministic.length} restate a recorded secret row, ${privacyModel.length} with the model's private-telling read`)
+        : entry('summaryPrivacy', 'replay', deterministic, summaries.length, `${summaries.length} recorded summaries: ${deterministic.length} restate a recorded secret row; the private-telling read needs the model (--privacy-url)`, true),
+      toldRetires: entry('toldRetires', 'replay', toldRetiresActs(reads, protect, knows, kit), protect.length, `${protect.length} recorded hiding/unaware row(s), each retires at most once`),
+      placeBreaks: entry('placeBreaks', 'places', placeBreakActs(story.extras?.extraction?.places?.rows ?? []), (story.extras?.extraction?.places?.rows ?? []).length, 'confirmed place changes the read agreed on and did not already break'),
+    },
+  };
+  await mkdir(out, { recursive: true });
+  await writeJson(join(out, 'acts.json'), report);
+  return report;
 }
 
 export function readChatFile(name: string, text: string): { rows: ChatRow[]; chatId: string | null } {
@@ -83,12 +148,21 @@ export async function planCommand(args: string[], out: string): Promise<Plan> {
   const count = Number(argValue(args, '--points') ?? 10);
   const text = await readFile(resolve(file), 'utf-8');
   const chat = readChatFile(file, text);
-  const points = choosePoints(chat.rows, count, lead);
+  const actsFile = argValue(args, '--acts');
+  const acts = actsFile ? await readJson<ActsReport>(resolve(actsFile)) : null;
+  if (acts) {
+    if (acts.chat.sha !== sha(text)) throw new Error(`${actsFile} counted another chat file (sha ${acts.chat.sha.slice(0, 8)})`);
+    const short = features.filter((id) => acts.features[id as ActFeature]?.decision !== 'run');
+    if (short.length) throw new Error(`not enough acting points (${MIN_ACTING_POINTS} needed): ${short.map((id) => `${id} ${acts.features[id as ActFeature]?.count ?? 'not counted'}`).join(', ')}`);
+  }
+  const points = acts ? actingPoints(chat.rows, features.flatMap((id) => acts.features[id as ActFeature].messages), count, lead) : choosePoints(chat.rows, count, lead);
   if (!points.length) throw new Error('the chat has no player line followed by a reply');
+  if (acts && points.length < Math.min(count, MIN_ACTING_POINTS)) throw new Error(`only ${points.length} distinct acting points with lead ${lead}`);
   const plan: Plan = {
     format: ABLATION_FORMAT, createdAt: new Date().toISOString(), rule: DECISION_RULE, ruleSha: sha(JSON.stringify(DECISION_RULE)), features, seeds, lead,
     chat: { source: resolve(file), chatId: argValue(args, '--chat-id') ?? chat.chatId, groupId: argValue(args, '--group'), rows: chat.rows.length, sha: sha(text) },
     points, schedule: schedule(points, seeds, features),
+    ...(acts ? { acts: { source: resolve(actsFile as string), counts: Object.fromEntries(features.map((id) => [id, acts.features[id as ActFeature].count])) } } : {}),
   };
   await mkdir(out, { recursive: true });
   if (existsSync(join(out, 'plan.json'))) throw new Error(`${join(out, 'plan.json')} exists: a plan is never rewritten under its runs; use a new --out`);
@@ -526,7 +600,7 @@ async function pack2Command(args: string[], out: string) {
   if (!Number.isInteger(planted) || planted < 0) throw new Error('--planted takes a whole number');
   const starts = new Map(plan.points.map((point) => [point.id, point.start]));
   const built = buildPackV2(seed, await loadRuns(out), plan.features, plan.lead, (point) => contextLines(rows, starts.get(point) ?? 0), planted);
-  const leaks = packLeaks(built.pairs as any, ['off:', 'ablat', 'planted', ...plan.features.map((id) => FEATURES[id].label)]);
+  const leaks = packLeaksV2(built.pairs, plan.features);
   if (leaks.length) throw new Error(`the pack names ${leaks.join(', ')}`);
   const keyText = JSON.stringify(built.key, null, 1);
   await writeJson(join(out, 'pack2.json'), { format: `${ABLATION_FORMAT}-v2-pack`, pairs: built.pairs });
@@ -632,6 +706,7 @@ export async function main(argv: string[]) {
   if (command !== 'materialize' && !outArg) throw new Error('--out <dir> is required');
   const out = resolve(outArg ?? '.');
   if (command === 'plan') { const plan = await planCommand(args, out); return { out, points: plan.points.length, runs: plan.schedule.length, features: plan.features, ruleSha: plan.ruleSha }; }
+  if (command === 'acts') { const report = await actsCommand(args, out); return { out, reads: report.reads, features: Object.values(report.features).map(({ feature, method, count, candidates, decision }) => ({ feature, method, count, candidates, decision })) }; }
   if (command === 'run') return runCommand(args, out);
   if (command === 'restore') return restoreCommand(out);
   if (command === 'materialize') return materializeCommand(args);

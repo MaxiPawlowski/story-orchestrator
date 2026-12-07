@@ -235,6 +235,7 @@ export const sanitizeStagecraft = (value: RuntimeExtras | undefined): Stagecraft
     lastRunBoundary: typeof existing.lastRunBoundary === "number" ? existing.lastRunBoundary : -1,
     lastError: typeof existing.lastError === "string" ? existing.lastError : null,
     created: sanitizeCreated(existing.created),
+    overlay: Array.isArray(existing.overlay) ? existing.overlay : [],
     lastCreatePass: existing.lastCreatePass && typeof existing.lastCreatePass === "object" ? existing.lastCreatePass : null,
     lastCreateBoundary: typeof existing.lastCreateBoundary === "number" ? existing.lastCreateBoundary : -1,
   };
@@ -415,6 +416,7 @@ export const stripGlobalSettings = (extras: RuntimeExtras): RuntimeExtras => ({
     lastRunBoundary: extras.stagecraft.lastRunBoundary,
     lastError: extras.stagecraft.lastError,
     created: extras.stagecraft.created ?? [],
+    overlay: extras.stagecraft.overlay ?? [],
     lastCreatePass: extras.stagecraft.lastCreatePass ?? null,
     lastCreateBoundary: extras.stagecraft.lastCreateBoundary ?? -1,
   } as RuntimeExtras["stagecraft"],

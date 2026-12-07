@@ -2,7 +2,6 @@ import { isRecord } from "@utils/guards";
 import type { HostScannableEntry } from "@services/STAPI";
 import { isMemoryMirrorBook } from "./worldInfoGates";
 import { bookKey } from "./worldInfoMatch";
-import { readCreatedStamps, stampedFor } from "@stagecraft/createdStamp";
 
 const GLOBAL_LORE = 0;
 
@@ -20,6 +19,7 @@ export interface StoryLoreBook {
 export interface StoryLoreSources {
   owner: () => StoryLoreOwner;
   load: (name: string) => Promise<StoryLoreBook | null>;
+  overlay?: (arrays: HostScannableEntry[][], stillOwns: () => boolean) => Promise<void>;
 }
 
 export interface StoryLoreScan {
@@ -69,22 +69,6 @@ export function appendStoryLore(arrays: HostScannableEntry[][], books: StoryLore
   return appended;
 }
 
-export function withoutForeignCreated(arrays: HostScannableEntry[][], chatId: string | null): number {
-  let removed = 0;
-  for (const list of arrays) {
-    if (!Array.isArray(list)) continue;
-    for (let at = list.length - 1; at >= 0; at -= 1) {
-      const content = typeof list[at]?.content === "string" ? list[at].content : "";
-      const stamps = content.includes("so:created") ? readCreatedStamps(content) : [];
-      if (stamps.length && !(chatId && stampedFor(content, chatId))) {
-        list.splice(at, 1);
-        removed += 1;
-      }
-    }
-  }
-  return removed;
-}
-
 export function createStoryLore(sources: StoryLoreSources) {
   let last: StoryLoreScan | null = null;
   const appendOwned = async (arrays: HostScannableEntry[][]): Promise<StoryLoreScan> => {
@@ -116,7 +100,8 @@ export function createStoryLore(sources: StoryLoreSources) {
   return {
     async append(arrays: HostScannableEntry[][]): Promise<StoryLoreScan> {
       const result = await appendOwned(arrays);
-      withoutForeignCreated(arrays, sources.owner().chatId);
+      const chat = ownedChatOf(sources.owner());
+      if (chat !== null && sources.overlay) await sources.overlay(arrays, () => ownedChatOf(sources.owner()) === chat);
       return result;
     },
     last: (): StoryLoreScan | null => last,

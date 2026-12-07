@@ -44,7 +44,7 @@ import { addLivingQualities, checkLiving, livingOpening, needsLivingOpening, rea
 import { spreadRumors } from "../../memory/rumors/spread";
 import { hearsayLines, rumorAuthorRows } from "../../memory/rumors/lines";
 import { carryKnownLines, carryView, importCarryErrors, startSeed } from "../carry";
-import { reachedLabel, storyTimeRow, timeEntry } from "../life/clock";
+import { reachedLabel, storyTimeRow, timeEntry } from "../life/clockLog";
 import {
   cueAuthorRows, cueDerive, cueDiscoveryUnits, cueLatches, cueProvider, diffCues, hasCueSources, landedCues, namesUnknownEntity, reconcileCues,
 } from "../life/cues";

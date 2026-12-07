@@ -17,8 +17,6 @@ export function startMirrorReaper(notify: () => void): () => void {
     queue = queue
       .then(() => ready)
       .then(({ reaper }) => reaper.onChatDeleted(chatId).catch((error: unknown) => log.warn("mirror reap failed", error)))
-      .then(() => ready)
-      .then(({ created }) => created.onChatDeleted(chatId).catch((error: unknown) => log.warn("created-entry reap failed", error)))
       .catch((error: unknown) => log.warn("chat-delete reapers did not load", error));
   };
   const unsubscribe = subscribeToHostEvents([

@@ -14,3 +14,13 @@ export const toldAloud = (entry: EpistemicEntry, told: readonly ParsedEpistemicS
 };
 
 export const toldBy = (told: readonly ParsedEpistemicSignal[]) => (entry: EpistemicEntry): boolean => toldAloud(entry, told);
+
+export const TOLD_RETIRED = "secret row(s) retired: a read says the one it was kept from now knows it";
+
+const toldLine = (entry: EpistemicEntry): string => `${entry.subject} ${entry.tag}${entry.hiddenFrom ? ` from ${entry.hiddenFrom}` : ""}: "${entry.content.slice(0, 120)}"`;
+
+export function journalTold(retired: readonly EpistemicEntry[], told: (entry: EpistemicEntry) => boolean, journal?: (summary: string, note: string) => void): EpistemicEntry[] {
+  const rows = retired.filter(told);
+  if (rows.length) journal?.(`${rows.length} ${TOLD_RETIRED}`, rows.map(toldLine).join("; "));
+  return rows;
+}

@@ -157,3 +157,12 @@ beat's `world_info` disable set, location moved with `/cp set`, extraction pinne
 10 s scheduler wait after an 82 s reply, harness; its harbour half had passed too): at harbour the real reply's scan forced, landed
 and fired 'Harbour' (`storyOrchestratorLoreEvidence.lastSettled()`); at cellar the gated entry was not forced, landed or fired; the
 book file byte-equal before and after. Run `runs/2026-11-27T20-39-44-185Z-so-scenario-run`. S0 still owed.
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- S0 contradiction/description baselines: not run. Proposed drop: S0 gated whether S1 was worth building; S1 (history notes) was built, rated PASS and is on by default. Its (b) half also needs Sol labels.
+
+
+## Decisions 2026-12-05 (v3.0 82)
+
+- S0 contradiction/description baselines: DROPPED 2026-12-05 (Claude, coordinator decision on the v3.0 82 proposal). S1 was built, rated PASS and is on by default.

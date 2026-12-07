@@ -481,6 +481,45 @@ export const StoryCardSkipAheadWaits: Story = {
   },
 };
 
+const recheck = (quietUntil: number) => ({ state: "stalled-rechecking", text: "Catching up — re-checking recent scenes.", detail: null, needsSetup: false,
+  nextAction: "retry", quietUntil });
+
+export const RoutineRecheckHasNoChip: Story = {
+  args: { snapshot: baseSnapshot({ ...cardSnapshot(), pipeline: recheck(Date.now() + 3_600_000) }), card: cardArgs() },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("#so-hud-pipeline")).toBeNull();
+    await userEvent.click(canvasElement.querySelector("#so-hud-main") as HTMLElement);
+    const card = await within(canvasElement).findByRole("dialog");
+    await expect(within(card).getByText(/Catching up — re-checking recent scenes/)).toBeInTheDocument();
+  },
+};
+
+export const RecheckOpenPastAMinuteShowsTheChip: Story = {
+  args: { snapshot: baseSnapshot({ ...playing, pipeline: recheck(Date.now() - 1) }), card: cardArgs() },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("#so-hud-pipeline")).toHaveTextContent("catching up…");
+  },
+};
+
+const sideWork = [{ kind: "model", chatId: null, startedAt: Date.now() - 30_000 }];
+
+export const SideWorkAfterTheReplyStaysInTheCard: Story = {
+  args: { snapshot: baseSnapshot({ ...cardSnapshot(), busy: sideWork, replyPending: false }), card: cardArgs() },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("#so-hud-pipeline")).toBeNull();
+    await userEvent.click(canvasElement.querySelector("#so-hud-main") as HTMLElement);
+    const card = await within(canvasElement).findByRole("dialog");
+    await expect(card.querySelector("#so-hud-card-busy")).toHaveTextContent(/Updating the story/);
+  },
+};
+
+export const SideWorkWhileTheReplyIsPendingShowsTheChip: Story = {
+  args: { snapshot: baseSnapshot({ ...playing, busy: sideWork, replyPending: true }), card: cardArgs() },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("#so-hud-pipeline")).toHaveTextContent(/Updating the story/);
+  },
+};
+
 export const StoryCardSkipAheadOff: Story = {
   args: { snapshot: baseSnapshot({ ...cardSnapshot(), skip: null }), card: { ...cardArgs(), tabs: TABS.slice(0, 1), skip: fn() } },
   play: async ({ canvasElement }) => {

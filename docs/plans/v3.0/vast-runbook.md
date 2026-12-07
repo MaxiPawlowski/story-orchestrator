@@ -54,7 +54,7 @@ node scripts/remote/memberCacheSmoke.mjs http://127.0.0.1:18890     # two member
 ```
 
 The `controller` phase refuses while the plain llama-server (tmux `llama`) runs; run `stop` first. Phases
-`controller-status`, `controller-stop` (POST `/control/stop`, then kills a leftover llama-server), `controller-health`
+`controller-status`, `controller-stop` (POST `/control/stop`, then kills a leftover llama-server on `BACKEND_PORT` only; before 2026-12-06 it killed every llama-server of the build, lane servers on other GPUs included), `controller-health`
 (re-run the load + probe). Logs: `/tmp/so-controller.log` (controller) and `/root/so-ctl-state/native-*.log`
 (llama-server). Never pipe a binary through PowerShell; `git archive | ssh` runs in Git Bash.
 

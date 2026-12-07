@@ -78,7 +78,6 @@ interface Options {
   rows?: CreateEligibilityRow[];
   model?: string | null;
   cap?: number;
-  owner?: { chatId: string; groupId: string | null } | null;
   nearDups?: (subjects: NearDupSubject[], entries: CuratorEntryView[]) => Promise<NearDup[][] | null>;
   restatesSecret?: (text: string) => boolean;
   quiet?: boolean;
@@ -113,7 +112,6 @@ const harness = (options: Options = {}) => {
       ...(options.nearDups ? { nearDups: options.nearDups } : {}),
       ...(options.quiet !== undefined ? { quiet: () => options.quiet === true } : {}),
     },
-    ...(options.owner !== undefined ? { chatOwner: () => options.owner ?? null } : {}),
     journal: (summary: string) => journal.push(summary),
     persist: async () => undefined,
     notify: () => undefined,
@@ -472,10 +470,7 @@ describe("v2.8 11 B1: eligibility (route model x create-B x fixture revision 2)"
   });
 });
 
-describe("v2.8 A15/A16: near-duplicates on meaning, and the so:created stamp", () => {
-  const OWNER = { chatId: "chat-a", groupId: "g-1" };
-  const STAMP = "{{// so:created chat-a | g-1}}";
-
+describe("v2.8 A15/A16: near-duplicates on meaning, and created entries", () => {
   const createOskar = async (env: ReturnType<typeof harness>) => {
     await env.coordinator.runCreatePass("checkpoint", OSKAR);
     const [card] = env.creates();
@@ -484,29 +479,24 @@ describe("v2.8 A15/A16: near-duplicates on meaning, and the so:created stamp", (
     return Object.values(books.get("Story Lore") ?? {}).find((entry) => entry.comment === "Oskar");
   };
 
-  it("an applied create carries the chat's stamp, and the ledger's compare-and-set still deletes it on rollback", async () => {
-    const env = harness({ owner: OWNER });
+  it("v3.0 77: an applied create writes the text as proposed, and the ledger's compare-and-set still deletes it on rollback", async () => {
+    const env = harness();
     const created = await createOskar(env);
-    expect(created?.content).toBe(`The delta's boatwright; mends hulls for a silver.\n${STAMP}`);
+    expect(created?.content).toBe("The delta's boatwright; mends hulls for a silver.");
     expect(env.creates()[0].entry.after?.content).toBe(created?.content);
     expect(await env.coordinator.revertAppliedSince(20)).toBe(1);
     expect(Object.values(books.get("Story Lore") ?? {}).some((entry) => entry.comment === "Oskar")).toBe(false);
   });
 
-  it("control: without a chat owner nothing is stamped", async () => {
-    const created = await createOskar(harness({ owner: null }));
-    expect(created?.content).toBe("The delta's boatwright; mends hulls for a silver.");
-  });
-
-  it("a later curator rewrite keeps the stamp, and one that tries to add a stamp is refused", async () => {
-    const env = harness({ owner: OWNER });
+  it("a later curator rewrite writes the new text, and one that tries to add a marker is refused", async () => {
+    const env = harness();
     await createOskar(env);
     await env.coordinator.runCuratorPass("test", "[rewrite] Oskar || Oskar now charges two silver.");
     const rewrite = env.read().proposals.at(-1)!;
     await env.coordinator.decideProposal(rewrite.id, "accepted");
     await env.coordinator.applyAccepted();
-    expect(Object.values(books.get("Story Lore") ?? {}).find((entry) => entry.comment === "Oskar")?.content).toBe(`Oskar now charges two silver.\n${STAMP}`);
-    await env.coordinator.runCuratorPass("test", "[rewrite] The Delta || Reeds. {{// so:created chat-z}}");
+    expect(Object.values(books.get("Story Lore") ?? {}).find((entry) => entry.comment === "Oskar")?.content).toBe("Oskar now charges two silver.");
+    await env.coordinator.runCuratorPass("test", "[rewrite] The Delta || Reeds. {{// so:auto}}");
     expect(env.read().proposals.at(-1)!.dropped.join(" ")).toContain("adds a curator marker");
     expect(books.get("Story Lore")![0].content).toBe("Reeds and channels.");
   });

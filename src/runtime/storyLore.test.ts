@@ -7,7 +7,8 @@ import { appendStoryLore, createStoryLore, globalStoryBooks, storyLoreBooks, typ
 import type { RuntimeSnapshot } from "./types";
 import { ScanGateProvider } from "./worldInfoScan";
 import { ScanGuard } from "./worldInfoScanGuard";
-import { createdStamp } from "@stagecraft/createdStamp";
+import type { LoreOverlayRow } from "@stagecraft/overlayRow";
+import { applyLoreOverlay } from "./loreOverlay";
 
 const HOARD = "The Hoard of the Dead Dragon";
 const PAWN = "The Pawnbroker of Forgotten Days";
@@ -80,33 +81,6 @@ beforeEach(() => {
   play(pawn, "pawn-chat", ["the-pawnbroker-1"]);
   world.loads = [];
   world.onLoad = null;
-});
-
-describe("Astra v2.8 P0: curator-created lore stays with the run that created it", () => {
-  const stamped = (uid: number, chatId: string) => entry(PAWN, uid, `Late discovery ${uid}`, { content: `The ledger was forged.\n${createdStamp({ chatId, groupId: "g" })}`, key: ["ledger"] });
-
-  it("a fresh run sharing the book never scans another run's created entry, on the story route or an already-loaded book", async () => {
-    books[PAWN].entries.push(stamped(9, "run-a"));
-    try {
-      play(pawn, "run-b", ["the-pawnbroker-1"]);
-      const fresh = emptyScan();
-      await lore().append(fresh);
-      expect(comments(fresh)).not.toContain("Late discovery 9");
-      expect(comments(fresh)).toContain("The City of Ledgers");
-      play(pawn, "run-a", ["the-pawnbroker-1"]);
-      const own = emptyScan();
-      await lore().append(own);
-      expect(comments(own)).toContain("Late discovery 9");
-      play(null, "plain-chat");
-      const global = emptyScan();
-      global[0].push(stamped(10, "run-a"), entry("Other", 1, "Untouched"));
-      global[1].push(stamped(11, "run-a"));
-      await lore().append(global);
-      expect(comments(global)).toEqual(["Untouched"]);
-    } finally {
-      books[PAWN].entries = books[PAWN].entries.filter((row) => row.uid !== 9);
-    }
-  });
 });
 
 describe("story-scoped lore: a story's books reach only the chats that play it (T5-2-2)", () => {
@@ -301,5 +275,40 @@ describe("migration: story books an older build or installer selected for every 
     } as unknown as RuntimeSnapshot;
     expect(nextRepairStep(snapshot)).toMatchObject({ area: "lore", targetId: STORY_LORE_TARGET_ID, player: null, detail: `Selected for every chat: ${HOARD}` });
     expect(nextRepairStep({ ...snapshot, globalStoryLore: [] } as RuntimeSnapshot)).toBeNull();
+  });
+});
+
+describe("v3.0 77: the chat's lore overlay rides the story scan of that chat only", () => {
+  const overlays: Record<string, LoreOverlayRow[]> = {
+    "run-a": [{ lorebook: PAWN, uid: 1, comment: "The City of Ledgers", content: "The city burned.", disabled: false }],
+    "run-b": [],
+  };
+  const withOverlay = () => createStoryLore({
+    owner,
+    load: async (name) => (books[name] ? { name: books[name].name, entries: books[name].entries.map((row) => ({ ...row })) } : null),
+    overlay: async (arrays, stillOwns) => {
+      if (stillOwns()) applyLoreOverlay(arrays, overlays[world.chatId ?? ""] ?? []);
+    },
+  });
+  const city = (arrays: HostScannableEntry[][]) => arrays.flat().find((row) => row.comment === "The City of Ledgers")?.content;
+
+  it("two runs of one story scan their own state of a shared entry, and the book keeps the authored text", async () => {
+    play(pawn, "run-a", ["the-pawnbroker-1"]);
+    const first = emptyScan();
+    await withOverlay().append(first);
+    expect(city(first)).toBe("The city burned.");
+    play(pawn, "run-b", ["the-pawnbroker-1"]);
+    const second = emptyScan();
+    await withOverlay().append(second);
+    expect(city(second)).toBe("The City of Ledgers");
+    expect(books[PAWN].entries[1].content).toBe("The City of Ledgers");
+  });
+
+  it("a chat that does not own the story gets no overlay, even with the book selected for every chat", async () => {
+    play(null, "run-a");
+    const scan = emptyScan();
+    scan[0].push(entry(PAWN, 1, "The City of Ledgers"));
+    await withOverlay().append(scan);
+    expect(city(scan)).toBe("The City of Ledgers");
   });
 });

@@ -621,3 +621,13 @@ scripts/spike/sp3/phaseB-rows.test.mjs scripts/spike/sp3/phaseA.test.mjs` 7/7.
 
 Live gate: none run (no lanes or pod calls, rule 13). NOT green live: SP7.b's roll branches on a real session and SP3.b's
 Phase B bar are owed to plan 15 Part B.
+
+## CPU owed runs 2026-12-05 (v3.0 82, Claude)
+
+- J3 house rules judge-on arm x2: not run, waits for a model (J13 plays 22 real-model turns per arm) plus TypeSafe. Note: `judge.uses.houseRules` has been off since 2026-10-01 (below floor), so the arm measures a use nobody runs; consider dropping unless the owner wants the use back.
+- A4 CC prompt-bucket live check (`live-v25-07-a4-buckets.json`): not run, waits for a model (a Chat Completion profile on a llama-server and two loud generations; DeepSeek not approved).
+
+
+## Decisions 2026-12-05 (v3.0 82)
+
+- J3 house rules judge-on arm x2: DROPPED 2026-12-05 (Claude, coordinator decision on the v3.0 82 proposal). The houseRules judge use has been off since 2026-10-01; the arm would need 22 real-model turns per side to measure a use nobody runs.

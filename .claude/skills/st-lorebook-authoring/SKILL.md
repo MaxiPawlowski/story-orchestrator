@@ -183,7 +183,7 @@ Details: scripting-and-api.md.
   entries and `stagecraft.exclude` (`src/stagecraft/scope.ts`). Edits go through `updateWIEntryByUid`
   (`content`/`disable` by uid, current `disable` kept, pre-write image recorded for rollback;
   `src/runtime/curatorWriter.ts:63-97`, lorebook-mechanics.md §14.6); it never upserts or re-enables.
-  Its `create` op adds a keyed entry via `createWIEntry`, stamped `{{// so:created <chatId> | <groupId>}}`;
+  Its `create` op adds a keyed entry as an overlay entry of this chat (`src/runtime/loreOverlay.ts`, never the book file);
   refused for an existing title, a cast-name key, no keys, or fewer than two live facts naming it, with
   near-duplicate wordings shown to the author (`src/stagecraft/createCandidate.ts`). A rollback deletes
   an untouched created entry (`curatorWriter.ts:99-124`).

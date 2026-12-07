@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { RunRecord } from './ablation.mts';
 import {
-  binomialTail, buildPackV2, calibration, cohenKappa, consensus, criticalWins, decideV2, DECISION_RULE_V2, judgePromptV2, pairSide, pairsNeeded,
+  binomialTail, buildPackV2, packLeaksV2, calibration, cohenKappa, consensus, criticalWins, decideV2, DECISION_RULE_V2, judgePromptV2, pairSide, pairsNeeded,
   parseJudgeV2, RUBRICS, signTestP, signTestPower, verdictsV2, type JudgedV2, type SealedKeyV2,
 } from './ablationV2.mts';
 
@@ -157,4 +157,12 @@ test('verdicts v2: both raters needed, consensus counts, item agreement, cost on
   const sceneKey = { ...keyFor(60, 6, 'scene', 0) };
   const scene = verdictsV2({ sol: {}, opus: {} }, sceneKey, ['scene']).features[0];
   assert.equal(scene.decision, 'cost-only');
+});
+
+test('pack2 leaks: the word planted in story prose is not a leak, in a pair field it is; arm names leak anywhere', () => {
+  const line = (text: string) => ({ who: 'Narrator', text });
+  const pair = (id: string, text: string) => ({ id, rubric: 'r', turns: 1, context: [line(text)], A: { text } as any, B: { text } as any });
+  assert.deepEqual(packLeaksV2([pair('ab-1', 'She planted her feet.')], ['world']), []);
+  assert.deepEqual(packLeaksV2([pair('planted-1', 'x')], ['world']), ['planted']);
+  assert.deepEqual(packLeaksV2([pair('ab-1', 'arm off:world')], ['world']), ['off:']);
 });

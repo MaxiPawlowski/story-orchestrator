@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Lazy } from "@components/Lazy";
 import { lazyRetry } from "@utils/lazyRetry";
 import { TENSION_LEVELS, type TensionLevel } from "@engine/schema";
@@ -39,6 +39,12 @@ export const TensionMeter = ({ level }: { level: TensionLevel }) => {
 
 export const HudStrip = ({ snapshot, onOpenStory, onOpenSettings, card, sheet }: HudStripProps) => {
   const [open, setOpen] = useState(false);
+  const [, wake] = useState(0);
+  const quietUntil = snapshot.pipeline?.quietUntil;
+  useEffect(() => {
+    const timer = setTimeout(() => wake((count) => count + 1), (quietUntil ?? 0) - Date.now());
+    return () => clearTimeout(timer);
+  }, [quietUntil]);
   const main = useRef<HTMLButtonElement>(null);
   const close = useCallback((restoreFocus: boolean) => {
     setOpen(false);
@@ -55,9 +61,10 @@ export const HudStrip = ({ snapshot, onOpenStory, onOpenSettings, card, sheet }:
   }
   if (!snapshot.ready) return null;
   const pending = playerPendingCount(snapshot.pendingDeltas);
-  const working = busyText(snapshot.busy ?? []);
+  const working = busyText(snapshot.busy ?? [], Date.now(), snapshot.replyPending);
   const pipeline = snapshot.pipeline;
-  const chip = working ?? pipeline.chip ?? (pipeline.state === "not-configured" && !snapshot.lastRollback ? null : hudChipLabel(pipeline.state, Boolean(snapshot.lastRollback), pipeline.waitingOn));
+  const quiet = pipeline.state === "not-configured" || Date.now() < (pipeline.quietUntil ?? 0);
+  const chip = working ?? pipeline.chip ?? (quiet && !snapshot.lastRollback ? null : hudChipLabel(pipeline.state, Boolean(snapshot.lastRollback), pipeline.waitingOn));
   const alert = chip ? null : hudSetupAlert(snapshot);
   const counts = hudSetupCounts(snapshot);
   const sheetAvailable = Boolean(sheet && card?.tabs.length);

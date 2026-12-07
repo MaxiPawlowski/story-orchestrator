@@ -87,7 +87,7 @@ export const SETTING_COPY_TOOLS = {
   "stagecraft.curatorEnabled": copy(
     "Lorebook curator",
     "A background helper that reads what has happened and proposes changes to the story's own lorebook. It only touches the lorebooks the story lists, "
-      + "proposes rather than writes, and never changes story progress or memory.",
+      + "keeps its changes in this chat (the book file stays as written), and never changes story progress or memory.",
   ),
   "stagecraft.acceptMode": copy(
     "Curator changes",
@@ -286,6 +286,13 @@ export const SETTING_COPY_TOOLS = {
   "memory.toldRetires": copy("A secret told is no longer kept (trial)",
     "When a story read says a character now knows what another was concealing from them, or what they were marked unaware of, that concealing or "
       + "unaware row is retired, so the secret stops being kept from them. Pinned rows stay. No model call. Off until it is rated."),
+  "memory.removalHold": copy("Removals need evidence (trial)",
+    "Changing a stored tracked state needs one scene message holding the new value's words; a relationship step down, a mood change or a value that would "
+      + "fail an open quest needs a quote of at least two words. Otherwise the old value stays. Raising a value is unchanged. No model call. Off until it is rated."),
+  "memory.tellingCheck": copy("Summaries checked for private tellings (trial)",
+    "Before a recent-events or scene summary is stored, the memory model lists what in it one character told another in private; a summary restating "
+      + "that, or a secret already kept, is written again without it once, then any sentence still restating it is dropped. One or two model calls per summary. "
+      + "Off until it is rated."),
   "memory.recapOutsideWindow": copy("Recap only what left the prompt (trial)",
     "Leaves out a session detail, recent-events or scene summary while every message it sums up is still in the prompt word for word. No model call. Not rated yet."),
   "memory.mentionLedger": copy("Hold back what a character just said (trial)",
@@ -334,6 +341,9 @@ export const SETTING_COPY_TOOLS = {
   "pacing.stuckLadder": copy("Help a stuck player with leads (trial)",
     "When no exit of a gated scene has moved for a few of your turns, the narrator gets the scene's authored leads one at a time as world pressure, "
       + "then one general nudge. It never moves the story on for you. No model call. Not rated yet."),
+  "pacing.holdStepDown": copy("Ease the pacing note after a long hold (trial)",
+    "When the tension has sat near a beat's target for six readings in a row at the same checkpoint, the pacing note stops restating the level "
+      + "(\"keep the tension near peak\") and asks for one concrete development instead. No model call. Off until it is rated."),
   "pacing.engagement": copy("Tell a stalled scene from an engaged one (trial)",
     "Before pushing a quiet scene on, pacing looks at why it is quiet: a relationship scene or an aftermath is left alone, a question gets information instead of "
       + "pressure, and only a scene repeating itself gets the usual nudge. The strongest pull names a real pressure or the stretch's turn limit, never invented urging. "

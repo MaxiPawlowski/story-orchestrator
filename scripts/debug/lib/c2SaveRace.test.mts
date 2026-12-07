@@ -20,6 +20,7 @@ const attempt = (arm: 'guard' | 'control', over: Partial<C2AttemptResult> = {}):
   refusals: arm === 'guard' ? [{ seq: 4, file: solo.chatId, rows: 3, askedFor: 'sandbox-new', open: solo.chatId, reason: 'late-bound save of ours' }] : [],
   healthAfterSwitch: { lastOutcome: 'unsaved' },
   healthAfterNext: { lastOutcome: 'applied' },
+  nextSettled: true,
   ...over,
 });
 
@@ -61,6 +62,9 @@ test('negative control: the guard arm fails when the solo chat changed on disk, 
   assert.equal(quiet.outcome, 'not-reproduced');
   assert.equal(armVerdict(attempt('guard', { refusals: [{ seq: 1, file: solo.chatId, rows: 0, askedFor: 'sandbox-new', open: solo.chatId, reason: 'empty' }] }), ids).outcome, 'fail');
   assert.match(armVerdict(attempt('guard', { healthAfterNext: { lastOutcome: 'unsaved' } }), ids).reasons.join(), /next persist .* was lost too/);
+  const unsettled = armVerdict(attempt('guard', { healthAfterNext: { lastOutcome: 'unsaved' }, nextSettled: false }), ids).reasons.join();
+  assert.match(unsettled, /did not settle within 30 s/);
+  assert.doesNotMatch(unsettled, /lost too/);
   assert.match(armVerdict(attempt('guard', { wroteSetting: false }), ids).reasons.join(), /did not write the setting/);
   assert.match(armVerdict(attempt('guard', { ringAvailable: false }), ids).reasons.join(), /dev bundle/);
   assert.match(armVerdict(attempt('guard', { soloBefore: { messages: 1, digest: 'g' }, soloAfter: { messages: 1, digest: 'g' } }), ids).reasons.join(), /needs at least 2/);

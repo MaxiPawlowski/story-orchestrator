@@ -75,5 +75,24 @@ export const RETENTION_FEATURES: readonly Feature[] = [
     where: settingsAt("#so-told-retires", "Authoring › Prompt trials"),
     settings: ["memory.toldRetires"], doc: "player/memory.md", status: "off-by-default", needs: ["story"],
   },
+  {
+    id: "removal-hold", name: "Removals need evidence", area: "memory", audience: "author",
+    oneLine: "A read that changes a tracked state, lowers a relationship, changes a mood or fails a quest needs evidence; otherwise the old value stays.",
+    what: "A trial, off until it is rated. Reads change tracked states (who is where, hurt, carrying what, allied with whom) and the story values. With this on, "
+      + "changing a stored state needs one scene message holding the new value's words, and a relationship step down, a mood change or a value that would "
+      + "fail an open quest needs a quote of at least two words; otherwise the old value stays, the journal says so, and a later read can try again. No model call.",
+    where: settingsAt("#so-authoring-removal-hold", "Authoring › Prompt trials"),
+    settings: ["memory.removalHold"], doc: "player/memory.md", status: "off-by-default", needs: ["story"],
+  },
+  {
+    id: "summary-privacy-read", name: "Summaries checked for private tellings", area: "memory", audience: "author",
+    oneLine: "Before a recent-events or scene summary is stored, the memory model lists what in it was told in private, and that is left out.",
+    what: "A trial, off until it is rated. Every character reads the shared summaries, and a secret only reaches the kept-secret list when a knowledge pass "
+      + "records it, which can miss a private telling. With this on, each summary write asks the memory model one more question: what in this summary was "
+      + "told in private or kept from someone. If the summary restates one of those, or a secret already kept, it is written again without it once, and any "
+      + "sentence that still restates it is dropped. One or two model calls per summary.",
+    where: settingsAt("#so-authoring-summary-privacy", "Authoring › Prompt trials"),
+    settings: ["memory.tellingCheck"], doc: "player/memory.md", status: "off-by-default", needs: ["story"],
+  },
   ...READ_CONTRACT_FEATURES,
 ];

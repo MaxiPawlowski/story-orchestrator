@@ -36,6 +36,8 @@ import { VERIFY_DROP_LIMIT, type MemoryBackfillState, type MemoryRuntimeState, t
 import { required } from "@utils/guards";
 import { trialsKit } from "../trialsPort";
 
+const privacyGated = async (deps: MemoryCoordinatorDeps, entry: MemoryEntry, window: { from: number; to: number }) => (await trialsKit()?.privacy(deps, entry, window)) ?? entry;
+
 export interface MemoryCoordinatorDeps {
   getStory: () => NormalizedStory | null;
   getState: () => EngineState | null;
@@ -137,7 +139,7 @@ export class MemoryCoordinator {
 
   private boundaryStamp() { return this.deps.getState()?.boundary ?? 0; }
 
-  private retention(window: { to: number }) { return retentionStamp(this.state.settings, window.to, this.boundaryStamp()); }
+  private retention(at: { to: number }) { return retentionStamp(this.state.settings, at.to, this.boundaryStamp()); }
 
   stampUsed(ids: string[], at: { messageId: number; boundary: number }) { if (ids.length) this.patch(stampUsed(this.state, ids, at), false); }
 
@@ -169,7 +171,7 @@ export class MemoryCoordinator {
   }
 
   getFacts(): ParsedFact[] {
-    return this.injector.sharedRows(this.state.entries).filter((entry) => isLive(entry)).filter((entry) => entry.tier === "facts").map((entry) => ({ text: entry.text,
+    return this.injector.sharedRows(this.state.entries).filter((entry) => this.enabled && isLive(entry)).filter((entry) => entry.tier === "facts").map((entry) => ({ text: entry.text,
         evidence: entry.evidence, importance: entry.importance, boundary: entry.createdAt,
         messageId: entry.messageId }));
   }
@@ -190,7 +192,7 @@ export class MemoryCoordinator {
 
   async addSceneSummary(entry: MemoryEntry, window: { from: number; to: number }): Promise<number | null> {
     const run = beginRun(this.deps.ownership, window);
-    await computeEntryTokens(this.deps.hosts.tokens, [entry]);
+    await computeEntryTokens(this.deps.hosts.tokens, [entry = await privacyGated(this.deps, entry, window)]);
     if (!run.stillOwns()) return null;
     const written = addMemoryEntries(this.state, entry.text ? [entry] : [], window);
     const capped = capAllTiers(expireScoped(written.state, "scene"), this.state.settings.tierBudgets, this.retention(window));
@@ -203,7 +205,7 @@ export class MemoryCoordinator {
 
   async replaceShortTerm(entry: MemoryEntry, window: { from: number; to: number }, place: ShortTermPlacement = rollingShortTerm) {
     const run = beginRun(this.deps.ownership, window);
-    await computeEntryTokens(this.deps.hosts.tokens, [entry]);
+    await computeEntryTokens(this.deps.hosts.tokens, [entry = await privacyGated(this.deps, entry, window)]);
     await fitEntryToBlock(this.deps.hosts.tokens, entry, this.state.settings.tierTokenBudgets.short_term);
     if (!run.stillOwns()) return;
     const limits = () => ({ rows: this.state.settings.tierBudgets.short_term, tokens: this.state.settings.tierTokenBudgets.short_term });
@@ -290,7 +292,7 @@ export class MemoryCoordinator {
   markBridgesApplied(applied: ArcEntry[]) {
     if (!applied.length) return;
     const ids = new Set(applied.map((arc) => arc.id));
-    this.patch({ arcs: this.state.arcs.map((arc) => (ids.has(arc.id) ? { ...arc, bridgeApplied: true } : arc)) }, false);
+    this.patch({ arcs: this.state.arcs.map((arc) => ids.has(arc.id) ? { ...arc, bridgeApplied: true } : arc) }, false);
   }
 
   async runArcSummaryPass(arcIds: string[]): Promise<boolean> {
@@ -348,15 +350,16 @@ export class MemoryCoordinator {
       : common.filter((signal) => signal.tag !== "intends");
     const toldAloud = this.state.settings.toldRetires ? trialsKit()?.toldBy(signals) : undefined;
     const applied = applyEpistemicSignals(this.state.epistemic, kept, { boundary: this.boundaryStamp(), messageId, toldAloud }, retireIds);
+    if (toldAloud) trialsKit()?.journalTold(applied.retired, toldAloud, this.deps.journal);
     const held = this.injector.heldSecretsKey();
-    // Refresh here too, or a pass that lapses after this write injects the member an empty block.
     const entries = inner ? inner.capIntents(applied.entries) : applied.entries;
     this.patch({ epistemic: capKnowledge(this.state.epistemic, entries, this.deps.authorNote) }); this.updateInjection();
     if (this.state.wiBook && this.injector.heldSecretsKey() !== held) void this.syncWorldInfo(beginRun(this.deps.ownership));
   }
 
-  applyLedger(signals: ParsedLedgerSignal[], messageId: number) {
-    const folded = foldLedgerSignals(nameIndexOf(this.deps.getStory(), this.state.settings.placeFold), signals);
+  applyLedger(signals: ParsedLedgerSignal[], messageId: number, window?: { from: number; to: number }) {
+    const all = foldLedgerSignals(nameIndexOf(this.deps.getStory(), this.state.settings.placeFold), signals);
+    const folded = (window && trialsKit()?.keptFlips(all, this.state.ledger, window, this.deps)) || all;
     const applied = applyLedgerSignals(this.state.ledger, folded, buildBoundKeySet(this.ledgerBindings()), { boundary: this.boundaryStamp(), messageId });
     this.patch({ ledger: capLedger(applied, undefined, undefined, this.deps.historyFloor?.() ?? null) }); this.updateInjection();
   }

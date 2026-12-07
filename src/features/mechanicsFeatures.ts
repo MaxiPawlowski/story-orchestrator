@@ -148,6 +148,15 @@ export const MECHANICS_FEATURES: readonly Feature[] = [
     settings: ["pacing.stuckLadder"], guideTopic: "stuck-leads", doc: authorGuideDoc("stuck-leads"), status: "shipped", needs: ["story"],
   },
   {
+    id: "hold-step-down", name: "Ease the pacing note after a long hold", area: "authoring", audience: "author",
+    oneLine: "A beat that has sat at its tension target for a while stops hearing its level restated every reply.",
+    what: "A trial, off until it is rated. While the tension holds near the target, every reply's pacing note says \"keep the tension near <level>\". "
+      + "When the last six tension readings at the current checkpoint all sat within the drift threshold of the target, the note drops the level and asks for "
+      + "one concrete development instead (someone acts, something arrives, something comes out). Escalate and ease notes are unchanged. No model call.",
+    where: settingsAt("#so-authoring-hold-step-down", "Authoring › Prompt trials"),
+    settings: ["pacing.holdStepDown"], guideTopic: "tension", doc: authorGuideDoc("tension"), status: "off-by-default", needs: ["story"],
+  },
+  {
     id: "pacing-engagement", name: "Tell a stalled scene from an engaged one", area: "authoring", audience: "author",
     oneLine: "Before pacing pushes a quiet scene on, it reads why the scene is quiet and answers that instead.",
     what: "A scene where no exit has moved is classed from what the story already records, first match wins: an aftermath (a climax just eased or a "

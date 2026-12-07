@@ -4,6 +4,18 @@
   "baseline": {},
   "allowlist": [
     {
+      "file": "scripts/debug/so-lore-overlay.mts",
+      "text": "const USAGE = `Usage: node scripts/debug/so-lore-overlay.mts migrate --chat <chatId> --book <name> --build <campaign build json>",
+      "count": 1,
+      "reason": "v3.0 plan 77: the owner named the one-time command `migrate` (moves a chat's in-place curator patches into its overlay); a command name, not a legacy code path"
+    },
+    {
+      "file": "scripts/debug/so-lore-overlay.mts",
+      "text": "if (command === \"migrate\") await moveToOverlay(rest);",
+      "count": 1,
+      "reason": "v3.0 plan 77: the owner named the one-time command `migrate` (moves a chat's in-place curator patches into its overlay); a command name, not a legacy code path"
+    },
+    {
       "file": "scripts/debug/so-legacy-books.mts",
       "text": "const TOOL = 'so-legacy-books';",
       "count": 1,

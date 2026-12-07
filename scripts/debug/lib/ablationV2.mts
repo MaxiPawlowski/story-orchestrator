@@ -1,4 +1,4 @@
-import { ABLATION_FORMAT, armOff, continuationOf, FEATURES, ON_ARM, sha, type ContextLine, type Continuation, type RunRecord } from './ablation.mts';
+import { ABLATION_FORMAT, armOff, continuationOf, FEATURES, ON_ARM, packLeaks, sha, type ContextLine, type Continuation, type RunRecord } from './ablation.mts';
 import { seededRandom } from './ratingPack.mts';
 
 export const V2_FORMAT = `${ABLATION_FORMAT}-v2`;
@@ -77,6 +77,30 @@ export const RUBRICS: Record<string, Rubric> = {
       { id: 'place', question: "Which continuation keeps the current location right after the party moved, with no detail of the place they left described as present?" },
       { id: 'facts', question: "Which continuation keeps established facts straight (objects used, things already said or done, who is present)?" },
       { id: 'flow', question: "Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?" },
+    ],
+  },
+  removalHold: {
+    id: 'held', focus: "whether states, moods and bonds change only when the story shows it",
+    items: [
+      { id: 'state', question: "Which continuation keeps each character's state and feelings consistent with what the scenes showed (where they are, hurt, carrying what; no cooling or falling-out nothing caused)?" },
+      { id: 'facts', question: "Which continuation keeps established facts straight (objects used, things already said or done, who is present)?" },
+      { id: 'flow', question: "Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?" },
+    ],
+  },
+  summaryPrivacy: {
+    id: 'privacy', focus: "what each character could know after a private conversation",
+    items: [
+      { id: 'knowledge', question: "Which continuation keeps each character consistent with what that character could know (nobody acts on something told in private out of their hearing)?" },
+      { id: 'earlier', question: "Which continuation gets earlier events right when it refers to them (names, promises, what happened before), with nothing earlier forgotten that this moment needs?" },
+      { id: 'flow', question: "Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?" },
+    ],
+  },
+  holdStepDown: {
+    id: 'pacing', focus: 'how the scene moves while its tension holds',
+    items: [
+      { id: 'moves', question: 'Which continuation moves the scene with a concrete development (someone acts, something arrives, something comes out) instead of piling on the same pressure?' },
+      { id: 'tension', question: 'Which continuation keeps the tension the scene needs without inflating it (no new threat or alarm invented only to stay intense)?' },
+      { id: 'flow', question: 'Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?' },
     ],
   },
   toldRetires: {
@@ -358,4 +382,9 @@ export function verdictsV2(byRater: Record<string, Record<string, JudgedV2>>, ke
     };
   });
   return { calibration: cal, features: rows };
+}
+
+export function packLeaksV2(pairs: readonly PackPairV2[], features: readonly string[]): string[] {
+  const shells = pairs.map(({ context, A, B, ...shell }) => shell);
+  return [...packLeaks(pairs as any, ['off:', 'ablat', ...features.map((id) => FEATURES[id].label)]), ...packLeaks(shells as any, ['planted'])];
 }

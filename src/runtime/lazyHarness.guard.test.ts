@@ -56,6 +56,9 @@ const LAZY_POLISH = ["src/polish/plan.ts", "src/polish/guards.ts", "src/polish/w
 
 const LAZY_LORE_WIRING = ["src/runtime/wiring/lore.ts", "src/runtime/loreSelect.ts", "src/runtime/worldInfoScanHost.ts"];
 
+const LAZY_RUNTIME_WIRING = ["src/runtime/wiring/kit.ts", "src/runtime/wiring/scheduler.ts", "src/runtime/wiring/judgeScene.ts", "src/runtime/wiring/talk.ts",
+  "src/runtime/wiring/generation.ts", "src/runtime/wiring/trace.ts", "src/runtime/wiring/feedback.ts"];
+
 const WARM_BATCH = ["src/sprites/builder/batchHost.ts", "src/sprites/builder/batchLease.ts"];
 
 const isHarness = (path: string) => HARNESS.includes(path) || CALIBRATION_PATTERN.test(path) || SPIKE_PATTERN.test(path);
@@ -104,6 +107,12 @@ describe("harness, calibration and spike modules ship as lazy chunks, never in t
     const present = new Set(files.map(rel));
     expect(LAZY_LORE_WIRING.filter((path) => !present.has(path))).toEqual([]);
     expect(staticReach(files).filter((path) => LAZY_LORE_WIRING.includes(path))).toEqual([]);
+  });
+
+  it("v3.0 83: the runtime wiring ships as a kit index.tsx preloads before startRuntime, never with the entry", () => {
+    const present = new Set(files.map(rel));
+    expect(LAZY_RUNTIME_WIRING.filter((path) => !present.has(path))).toEqual([]);
+    expect(staticReach(files).filter((path) => LAZY_RUNTIME_WIRING.includes(path))).toEqual([]);
   });
 
   it("control: a planted static import of the delivery kit from the entry is reached", () => {

@@ -33,7 +33,7 @@ export const isGivenName = (word: string) => /^\p{Lu}[\p{L}'-]{2,}$/u.test(word)
 const escapePattern = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const phrasePattern = (key: string, flags: string) =>
-  new RegExp(`(?<![\\p{L}\\p{N}])${escapePattern(key).replace(/ /g, "\\s+")}(?![\\p{L}\\p{N}])`, flags);
+  Object.assign(new RegExp(`(?<![\\p{L}\\p{N}])${escapePattern(key).replace(/ /g, "\\s+")}(?![\\p{L}\\p{N}])`, flags), { head: key.split(" ")[0].toLowerCase() });
 
 export const nameMatcher = (candidates: readonly TalkCandidate[]): ((text: string) => string[]) => {
   const distinct = distinctAliases(candidates);
@@ -54,7 +54,8 @@ export const nameMatcher = (candidates: readonly TalkCandidate[]): ((text: strin
   });
   return (text) => {
     const plain = text.replace(/[\u2018\u2019]/g, "'");
-    return patterns.filter((pattern) => pattern.tests.some((test) => test.test(plain))).map((pattern) => pattern.id);
+    const lower = plain.toLowerCase();
+    return patterns.filter((pattern) => pattern.tests.some((test) => lower.includes(test.head) && test.test(plain))).map((pattern) => pattern.id);
   };
 };
 

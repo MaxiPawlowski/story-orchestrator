@@ -265,6 +265,8 @@ describe("runDiagnostics", () => {
         lore_while: [{ id: "w", when: { q: "trust", op: ">=", v: 1 }, world_info: { enable: [{ lorebook: "Book", comments: ["Shared"] }], disable: [] } }],
         requirements: { lorebooks: ["Book"], place_lore: { here: ["A", "B", "C", "D"].map((entry) => ({ book: "Book", entry })) } },
       }),
+      ...runDiagnostics({ ...clean, transitions: [{ ...clean.transitions[0], effects: { time: { advance: { parts: 1 } } } }],
+        checkpoints: [clean.checkpoints[0], { ...clean.checkpoints[1], effects: { time: { to: { part: "morning" } } } as Story["checkpoints"][number]["effects"] }] }),
       ...runDiagnostics({ ...clean, qualities: [...clean.qualities, { key: "flag", type: "bool", source: "extractor", rubric: "r" }], quests: [
         { id: "c", title: "C", kind: "side", steps: [], done_when: { q: "flag", op: "==", v: true } },
       ] }),

@@ -3,9 +3,12 @@ import type { CuratorProposalRecord } from "@stagecraft/index";
 import type { StagecraftCoordinatorDeps } from "./coordinators/stagecraftCoordinator";
 import { CuratorWriter, createdEntryOf } from "./curatorWriter";
 import { LoreCreator } from "./loreCreator";
+import { overlayHost } from "./loreOverlay";
+import type { CuratorWiHost } from "./hostPorts";
 
 export interface StagecraftKit {
   writer: CuratorWriter;
+  host: CuratorWiHost;
   creator: LoreCreator;
   createdEntryOf: typeof createdEntryOf;
 }
@@ -18,14 +21,18 @@ export interface StagecraftSlice {
   uniqueId: (base: string) => string;
 }
 
-export const stagecraftKit = (deps: StagecraftCoordinatorDeps, slice: StagecraftSlice): StagecraftKit => ({
-  writer: new CuratorWriter({
-    getStory: () => deps.getStory(), state: slice.state, patch: slice.patch, updateOps: slice.updateOps, save: slice.save,
-    journal: (summary) => deps.journal(summary), ownership: () => deps.ownership, host: () => deps.hosts.curator, ...(deps.chatOwner ? { owner: deps.chatOwner } : {}),
-  }),
-  creator: new LoreCreator({
-    getStory: deps.getStory, getState: deps.getState, state: slice.state, patch: slice.patch, save: slice.save, journal: deps.journal, ownership: () => deps.ownership,
-    model: deps.model, getCanon: deps.getCanon, getOpenArcs: deps.getOpenArcs, host: () => deps.hosts.curator, uniqueId: slice.uniqueId, ...(deps.lore ? { lore: deps.lore } : {}),
-  }),
-  createdEntryOf,
-});
+export const stagecraftKit = (deps: StagecraftCoordinatorDeps, slice: StagecraftSlice): StagecraftKit => {
+  const host = deps.overlay ? overlayHost(deps.hosts.curator, deps.overlay) : deps.hosts.curator;
+  return {
+    writer: new CuratorWriter({
+      getStory: () => deps.getStory(), state: slice.state, patch: slice.patch, updateOps: slice.updateOps, save: slice.save,
+      journal: (summary) => deps.journal(summary), ownership: () => deps.ownership, host: () => host,
+    }),
+    creator: new LoreCreator({
+      getStory: deps.getStory, getState: deps.getState, state: slice.state, patch: slice.patch, save: slice.save, journal: deps.journal, ownership: () => deps.ownership,
+      model: deps.model, getCanon: deps.getCanon, getOpenArcs: deps.getOpenArcs, host: () => host, uniqueId: slice.uniqueId, ...(deps.lore ? { lore: deps.lore } : {}),
+    }),
+    host,
+    createdEntryOf,
+  };
+};
