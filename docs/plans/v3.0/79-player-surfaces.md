@@ -121,3 +121,4 @@ Decisions (Claude, 2026-12-07):
 - Fixed placement only in VN mode with the top bar above the chat column; desktop and normal phone layout keep the absolute card.
 - No bottom sheet for the card under 768px: the card is a glance surface, and the room above the HUD already fits it once it can leave
   `#sheld`.
+- Merged master ee6010b48 (77 unstamp + 79.8): `npm run gates -- --jobs 2` all green in 624.8 s, Storybook included, no --resume (Claude, 2026-12-07).
