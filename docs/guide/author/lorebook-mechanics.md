@@ -314,6 +314,7 @@ The normalizer writes `disable: true` only on gated entries of listed books and 
 ### 14.5 Memory mirror (`runtime/memoryMirror.ts`, `mirrorScan.ts`)
 
 - One book per chat: `Story Orchestrator - <title> - <chatId>` (`memoryMirror.ts:61`, `mirrorReaper.ts:12`), created with `ensureLorebook`. Only live `relationship` rows are mirrored (`memoryMirror.ts:66-67`), comment `so_<id>`, keys = the row's entities, written with `upsertWIEntry` (`138`).
+- Deleting the chat asks whether to delete the book (`mirrorReaperCore.ts`: exact chat-id suffix, `so-owner` marker naming that chat, chat confirmed gone). The same question names the chat's archive recall index `so_recall_<fnv(source, chatId)>` (`recallIndex.ts`), derived from that chat id only; a yes purges it after the book (`/api/vector/purge`), a failure is journaled, Keep it keeps both.
 - `upsertWIEntry` writes `comment`, `content`, `key`, optional `constant`, and always sets `disable = false` (`stHost/worldInfo.ts:255-276`). New entries take the template defaults (position 0, order 100). Stale rows are disabled, never deleted (`memoryMirror.ts:118-127`).
 - File mode: bound to the chat lorebook slot, unless the user's own book holds it (`memoryMirror.ts:161-164`). Scan mode: the slot is released and the enabled `so_` entries are appended to `chatLore` for the owning chat only, unless the book is already in a scan array (`mirrorScan.ts:17-33`, `runtime/worldInfoScanHost.ts:140-143`). The copy refreshes on `WORLDINFO_UPDATED` (`worldInfoScanHost.ts:166`, `mirrorScan.ts:97-102`).
 
