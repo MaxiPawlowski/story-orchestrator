@@ -1,6 +1,6 @@
 import { activeEpistemic, applyEpistemicSignals, rollbackEpistemic } from "./epistemic";
 import { parseLedgerLine } from "./parse";
-import { toldBy } from "./told";
+import { journalTold, TOLD_RETIRED, toldBy } from "./told";
 import type { EpistemicEntry, ParsedEpistemicSignal } from "./types";
 
 const row = (id: string, subject: string, tag: EpistemicEntry["tag"], content: string, extra: Partial<EpistemicEntry> = {}): EpistemicEntry => ({
@@ -49,5 +49,18 @@ describe("v3.0 76.7: a ledger value holding another field is split, never stored
       { entity: "Wren", entityType: "character", field: "condition", value: "tired" },
       { entity: "Wren", entityType: "character", field: "carried_items", value: "rope" },
     ]);
+  });
+});
+
+describe("v3.0 84 batch B: journalTold marks only the rows the told check retired", () => {
+  it("journals the told rows with a count and returns them; nothing told, nothing journalled", () => {
+    const journal = jest.fn();
+    const told = [sig("knows", "Oren", "Wren was thrown out of the hill clan, and the reasons.")];
+    const applied = applyEpistemicSignals(stored, [], { boundary: 9, messageId: 28, toldAloud: toldBy(told) }, ["unaware"]);
+    expect(journalTold(applied.retired, toldBy(told), journal).map((entry) => entry.id)).toEqual(["hide"]);
+    expect(journal).toHaveBeenCalledWith(`1 ${TOLD_RETIRED}`, `Wren hiding from Oren Vale: "${SECRET}"`);
+    const none = jest.fn();
+    expect(journalTold(applied.retired, toldBy([]), none)).toEqual([]);
+    expect(none).not.toHaveBeenCalled();
   });
 });

@@ -1,22 +1,15 @@
 import { askText } from "@extraction/modelRoute";
 import { stripChannelNoise } from "@extraction/parse";
 import { protectsSecret } from "@memory/epistemic";
-import { heldSecrets, keptFrom, withoutSecrets, type HeldSecret } from "@memory/heldSecrets";
+import { heldSecrets, keptFrom, withoutSecrets } from "@memory/heldSecrets";
 import type { MemoryEntry } from "@memory/index";
+import { privacySecrets } from "@memory/privacySecrets";
 import { gateSummary, K2C_WINDOW, k2PrivacyPrompt, privacyItems, type HeldItem } from "@memory/summaryPrivacy";
-import { contentWords, RESTATE_MIN_SHARED_WORDS } from "@memory/words";
 import type { MemoryCoordinatorDeps } from "./coordinators/memoryCoordinator";
 import { namesForRosterId } from "./roster";
 
 export const PRIVACY_READ_TOKENS = 256;
 
-export function privacySecrets(items: readonly HeldItem[], cast: readonly string[]): HeldSecret[] {
-  const names = new Set([...cast, ...items.flatMap((item) => [item.holder, item.hiddenFrom ?? ""])].flatMap((name) => [...contentWords(name)]));
-  return items.flatMap((item, at) => {
-    const kept = new Set([...contentWords(item.content)].filter((word) => !names.has(word)));
-    return kept.size < RESTATE_MIN_SHARED_WORDS ? [] : [{ entryId: `privacy-${at}`, phrasings: [kept], knowers: new Set<string>(), onlyFrom: null }];
-  });
-}
 
 export async function summaryPrivacy(deps: MemoryCoordinatorDeps, entry: MemoryEntry, window: { from: number; to: number }): Promise<MemoryEntry> {
   if (deps.getMemory().settings.tellingCheck !== true || !entry.text) return entry;

@@ -350,8 +350,8 @@ export class MemoryCoordinator {
       : common.filter((signal) => signal.tag !== "intends");
     const toldAloud = this.state.settings.toldRetires ? trialsKit()?.toldBy(signals) : undefined;
     const applied = applyEpistemicSignals(this.state.epistemic, kept, { boundary: this.boundaryStamp(), messageId, toldAloud }, retireIds);
+    if (toldAloud) trialsKit()?.journalTold(applied.retired, toldAloud, this.deps.journal);
     const held = this.injector.heldSecretsKey();
-    // Refresh here too, or a pass that lapses after this write injects the member an empty block.
     const entries = inner ? inner.capIntents(applied.entries) : applied.entries;
     this.patch({ epistemic: capKnowledge(this.state.epistemic, entries, this.deps.authorNote) }); this.updateInjection();
     if (this.state.wiBook && this.injector.heldSecretsKey() !== held) void this.syncWorldInfo(beginRun(this.deps.ownership));
