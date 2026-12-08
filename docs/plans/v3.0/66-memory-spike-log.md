@@ -459,9 +459,32 @@ Entries appended as rows finish: date/time UTC, row, arm, GPU, run n, headline r
   "No dropped or queued-out reads" per session: drained, 0 failed read requests, 0 scheduler errors, `coverageEnd >= lastStableId`;
   measured on pairs 2-3 only.
 
+### S3-8 continuation: run log (2026-12-07/08, Vast GPU0 via slot-pin proxy, lane 38)
+
+- 23:23 UTC proxy up, GPU0 in use; 23:25-23:28 capture smoke (3 turns, not counted). 23:29-01:58 UTC control-2, K4a-2, control-3, K4a-3,
+  every session exit 0, 30/30 turns, cleanup clean. `/slots` poll: 0 `foreign-slot` samples (GPU0 slot 1 never busy), so no foreign load.
+  GPU0 back to as found (untouched server, health ok); proxy stopped; lane 38 stopped.
+- First-token reply wait p50 / p95 (s), click-to-idle p95 (s):
+  - pair 1 (GPU1 `--parallel 1`, v1 capture): control 19.4 / 32.0, 129.2; K4a 17.4 / 34.7, 164.3; p95 ratio 1.08
+  - pair 2: control 15.1 / 28.3, 105.6; K4a 24.6 / 30.7, 87.6; p95 ratio 1.08
+  - pair 3: control 23.5 / 43.8, 193.1; K4a 20.3 / 34.4, 149.8; p95 ratio 0.79
+  - **pooled 90 turns per arm: control 18.7 / 34.0, 163.5; K4a 20.3 / 33.0, 122.4; first-token p95 ratio 0.97 (floor <= 1.25: met)**;
+    click-to-idle p95 ratio 0.75.
+- Reads (pairs 2-3, fixed capture): every session drained, 0 scheduler errors, 0 failed read-pass requests (control 43 + 57 `read`
+  requests, K4a 98 + 92), `coverageEnd` = `lastStableId` in all four (control 80/80, 89/89; K4a 64/64, 83/83), union of read windows
+  with no hole from message 1. K4a: 33 and 31 audits, every one with focused passes (wider windows under contention, fewer cycles, nothing
+  left unread); control 43 and 58. control-3 also had 3 side requests time out on the page while queued behind the one slot (2 `inner`
+  beats, 1 untagged non-stream call; proxy saw the client hang up); none was a read and the K4a arm had 0 failed requests of any kind.
+- **S3-8 verdict: PASS.** Latency floor met on the declared pooled 90-turn p95 (0.97x) and in every pair (max 1.08x); the no-dropped-reads
+  leg met in every measured session. Caveat: pair 1's coverage leg stays unmeasured (v1 capture, chat gone); pairs 2-3 ran on an
+  emulated one-slot server (slot pin), pair 1 on a restarted one.
+- GPU time: GPU0 23:23-01:58 UTC = **~2.6 GPU-h** (cap 3.5), incl. the smoke. Model calls: 4 x 30 live turns + 3 smoke turns. Sol 0.
+- Evidence (private, so-sessions `evidence/memory-eval/s3-gpu-1207/s3-8/`): `*-2|3.result.json`, logs, `run4.sh`, `run4.log`,
+  `slotpin.mjs`, `slotpin.jsonl`, `gen.py` (v2) + `gen.v1.py`, `an2.py`, `score-3pairs.txt`, `smoke3-control.*`.
+
 ### Owed
 
 - S3-1 full (58 windows, 470 reads; ~6.4 GPU-h at stage speeds, more with K4a's loops) for a verdict; K4a's knowledge-pass loops at
   product-length windows (19/104) want a look before it (they cost wall time and may cost recall).
-- S3-8: two more matched pairs, with the audit capture fixed (read the runtime's audit ring, not `chatMetadata`), for a verdict.
+- ~~S3-8: two more matched pairs with the audit capture fixed~~ done 2026-12-08: PASS (pooled p95 0.97x, reads covered), see above.
 - S3-6: no rerun (headline and precision both far under their floors). S3-5 moot. S3-7 not run (nothing adopted).
