@@ -273,3 +273,13 @@ quotes removed, `constructionSpans` loop rule after each reply), re-run after th
 - Total **18 firing replies of 1,270** (was 18 of ~918 plus small chats): the continued 2026-12-07 T2-2 chat (45 replies) and a
   2026-12-07 lane 66 chat (40 replies) add 0.
 - Verdict: still below 25; the blind rating was not built or run. Still owed.
+
+### B2 construction recount after the corpus run, 2026-12-08 (CPU only)
+
+Claude. Same method (lane group chats dated 2026-11/12 under `C:\dev\so-lanes\*`, largest copy per file name, narrator quotes removed,
+`constructionSpans` loop rule after each reply; one-off script, not committed), after the plan 84 "Corpus run 2026-12-08" (T2-1 lane 64,
+92 replies; T1-5 lane 65, 78 replies; T1-4 lane 38, 47 replies).
+- Total **18 firing replies of 1,336** (all chat sizes; 18 of 1,146 in chats >= 300 KB). The three new chats add **0 of 217**. The lane 38
+  chats of the earlier recount are no longer on lane 38 (re-seeded since), so the denominators are not comparable; the firing count is.
+- Verdict: still below 25; the blind rating was not built or run. On this evidence the loop is rarer on fresh play (0 in 217) than in the
+  11-29/11-30 playtests (18 of ~750), so more play alone is unlikely to close it soon. Still owed.
