@@ -39,6 +39,10 @@ export const createSetupFixes = (manager: RuntimeManager) => {
   };
 
   const fixSetup = async (action: OneClickFix): Promise<string | null> => {
+    if (action.kind === "reload-page") {
+      globalThis.location.reload();
+      return null;
+    }
     if (action.kind === "open-player-setup") {
       requestBriefing({ kind: "identity" });
       return null;

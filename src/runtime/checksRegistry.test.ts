@@ -72,6 +72,7 @@ const everything = (overrides: Record<string, unknown> = {}): RuntimeSnapshot =>
 });
 
 const EXCLUSIVE_VARIANTS: Record<string, Record<string, unknown>> = {
+  "session-expired": { saveHealth: { ...createSaveHealth(), pendingBoundary: 7, lastOutcome: "unsaved", lastStatus: 403, consecutiveFailures: 290 } },
   "gpu-broker-absent": { imageHealth: { ...IMAGE_HEALTH, broker: null, localText: true } },
   "living-route-unavailable": {
     living: { canSave: false, author: null, due: true },
@@ -340,5 +341,21 @@ describe("v3.0 74 C-living: a due director whose route cannot run is a row, not 
     expect(runCheck(check, quiet({ roleRoutes: [authoring] }))).toBeNull();
     expect(runCheck(check, quiet({ living: { canSave: true, author: null, due: true }, roleRoutes: [{ ...authoring, state: "ok" }] }))).toBeNull();
     expect(runCheck(check, quiet({ living: { canSave: true, author: null, due: true }, roleRoutes: [{ ...authoring, state: "not-answering", fallback: "Backup" }] }))).toBeNull();
+  });
+});
+
+describe("plan 86 G2: a stale page session is one blocks row with a reload, not a save line", () => {
+  const stale = quiet({ saveHealth: { ...createSaveHealth(), pendingBoundary: 7, lastOutcome: "unsaved", lastStatus: 403, consecutiveFailures: 3 } });
+
+  it("names the reload and replaces the save row", () => {
+    const steps = repairSteps(stale);
+    expect(steps.map((step) => step.check)).toEqual(["session-expired"]);
+    expect(steps[0]).toMatchObject({ severity: "blocks", action: { kind: "reload-page" } });
+    expect(setupAlert(stale)?.check).toBe("session-expired");
+  });
+
+  it("control: a 500 keeps the ordinary save row", () => {
+    const failed = quiet({ saveHealth: { ...createSaveHealth(), pendingBoundary: 7, lastOutcome: "unsaved", lastStatus: 500, consecutiveFailures: 1 } });
+    expect(repairSteps(failed).map((step) => step.check)).toEqual(["save-unconfirmed"]);
   });
 });

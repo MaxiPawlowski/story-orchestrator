@@ -15,9 +15,9 @@ export function markPending(health: SaveHealth, boundary: number): SaveHealth {
   return { ...health, pendingBoundary: boundary };
 }
 
-export function markSettled(health: SaveHealth, boundary: number, outcome: SaveOutcome, reason: string | null, at: string): SaveHealth {
+export function markSettled(health: SaveHealth, boundary: number, outcome: SaveOutcome, reason: string | null, at: string, status: number | null = null): SaveHealth {
   if (outcome === "applied") {
-    return { ...health, lastAppliedBoundary: boundary, pendingBoundary: null, lastOutcome: outcome, consecutiveFailures: 0, lastReason: null };
+    return { ...health, lastAppliedBoundary: boundary, pendingBoundary: null, lastOutcome: outcome, consecutiveFailures: 0, lastReason: null, lastStatus: null };
   }
   return {
     ...health,
@@ -28,6 +28,7 @@ export function markSettled(health: SaveHealth, boundary: number, outcome: SaveO
     consecutiveFailures: health.consecutiveFailures + 1,
     lastReason: reason,
     lastFailureAt: at,
+    lastStatus: status,
   };
 }
 
@@ -52,5 +53,8 @@ export const hasUnsavedChanges = (health: SaveHealth): boolean => health.pending
  * simply could not verify (the pipeline's `hasUnsavedChanges` is the sticky reading, and stays one).
  */
 export const saveWasLost = (health: SaveHealth): boolean => health.lastOutcome === "unsaved";
+
+/** ST answers every POST of a page whose CSRF token went stale with 403 while GETs still work; only a reload mints a new one. */
+export const sessionExpired = (health: SaveHealth): boolean => health.lastOutcome === "unsaved" && health.lastStatus === 403;
 
 export const playerSaveNotice = (health: SaveHealth): string | null => (hasUnsavedChanges(health) && saveWasLost(health) ? SAVE_PLAYER_TEXT : null);

@@ -110,10 +110,12 @@ const storedBlob = (): StoryOrchestratorMetadataBlob | null => {
   return recognized(existing) ? existing : null;
 };
 
+export const openChatLabel = (chatId: string | null): string => (chatId ? `chat ${chatId} is open` : "no chat is open");
+
 const noteMismatch = (next: BlobMismatch) => {
   if (JSON.stringify(mismatch) !== JSON.stringify(next)) {
     const tag = next.kind === "foreign" ? "blob-chat-mismatch" : "blob-unreadable";
-    log.warn(`${tag}: chat_metadata holds state ${describeMismatch(next)} while ${String(next.openChat)} is open; left untouched, read as no story selected`);
+    log.warn(`${tag}: chat_metadata holds state ${describeMismatch(next)} while ${openChatLabel(next.openChat)}; left untouched, read as no story selected`);
   }
   mismatch = next;
 };

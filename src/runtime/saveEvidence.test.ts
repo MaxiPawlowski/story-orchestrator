@@ -1,5 +1,5 @@
 import { recordSaveEvidence, type SaveEvidenceDeps } from "./saveEvidence";
-import { createSaveHealth, hasUnsavedChanges, SAVE_PLAYER_TEXT, saveWasLost, type SaveHealth } from "./saveHealth";
+import { createSaveHealth, hasUnsavedChanges, SAVE_PLAYER_TEXT, saveWasLost, sessionExpired, type SaveHealth } from "./saveHealth";
 
 // v2.3 plan 06's named gap: "the blocked-save recovery BY READ-BACK (fault injection still to write)".
 // `saveHealth.test.ts` covers the pure transitions; this drives the observation itself against a fake
@@ -209,5 +209,24 @@ describe("v3.0 64 A3: a save whose body could not be read", () => {
     expect(saveWasLost(h.health())).toBe(true);
     expect(h.health().lastReason).toEqual(expect.stringContaining("older state"));
     expect(h.health().lastReason).toEqual(expect.stringContaining(unreadable));
+  });
+});
+
+describe("plan 86 G2: a stale page session (every POST answered 403)", () => {
+  it("keeps the refusing status, so a 403 reads as an expired session and a 500 does not", async () => {
+    const stale = harness({ ok: false, status: 403, serverHolds: 12 });
+    await recordSaveEvidence(stale.deps, 12);
+    expect(stale.health()).toMatchObject({ lastOutcome: "unsaved", lastStatus: 403 });
+    expect(sessionExpired(stale.health())).toBe(true);
+    const failed = harness({ ok: false, status: 500, serverHolds: 12 });
+    await recordSaveEvidence(failed.deps, 12);
+    expect(sessionExpired(failed.health())).toBe(false);
+  });
+
+  it("the next save that lands clears it", async () => {
+    const h = harness({ ok: true, serverHolds: 12, start: { ...createSaveHealth(), lastOutcome: "unsaved", lastStatus: 403, pendingBoundary: 11, consecutiveFailures: 290 } });
+    await recordSaveEvidence(h.deps, 12);
+    expect(sessionExpired(h.health())).toBe(false);
+    expect(h.health().lastStatus).toBeNull();
   });
 });

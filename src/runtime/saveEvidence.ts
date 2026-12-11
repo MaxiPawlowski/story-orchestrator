@@ -84,7 +84,7 @@ export async function recordSaveEvidence(deps: SaveEvidenceDeps, boundary: numbe
     : observation.timedOut ? "no save request went out"
       : observation.failed ? "the save request failed before the server answered"
         : `the server answered ${String(observation.status)}`;
-  let settled = markSettled(health, boundary, observation.ok ? "applied" : deferred ? "unconfirmed" : "unsaved", reason, deps.now());
+  let settled = markSettled(health, boundary, observation.ok ? "applied" : deferred ? "unconfirmed" : "unsaved", reason, deps.now(), observation.ok ? null : observation.status);
   let summary: string | null = null;
   if (observation.ok) {
     // The request answered 2xx and the server does not hold what we wrote — either an OLDER boundary

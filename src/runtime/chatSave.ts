@@ -4,7 +4,7 @@ import { getContext } from "@services/STAPI";
 import { stripGlobalSettings } from "./extras";
 import { FingerprintKeeper } from "./fingerprints";
 import type { DecodeJournal } from "./messageIdentity";
-import { evictedStoryNotice, savePersistedRuntime, type ChatWrite, type ChatWriteKind } from "./persistence";
+import { evictedStoryNotice, openChatId, openChatLabel, savePersistedRuntime, type ChatWrite, type ChatWriteKind } from "./persistence";
 import type { RunOwner } from "./runOwner";
 import { beginRun, type RunGuard } from "./runToken";
 import { ServedRequests, type SaveEvidenceResult, type SaveObservation } from "./saveEvidence";
@@ -72,7 +72,7 @@ export class ChatSave {
     // whichever chat ST has open at this instant, so a runtime hydrated for another chat declines
     // rather than guessing. is the recorded case: a new group chat inherited the run.
     if (!this.deps.owner.ownsOpenChat()) {
-      this.deps.journal("save skipped: this run belongs to another chat", `claimed ${this.deps.owner.claimedChat()}, open chat is ${String(getContext().chatId ?? "")}`, true);
+      this.deps.journal("save skipped: this run belongs to another chat", `claimed ${this.deps.owner.claimedChat()}, ${openChatLabel(openChatId())}`, true);
       return;
     }
     this.adoptHeld();

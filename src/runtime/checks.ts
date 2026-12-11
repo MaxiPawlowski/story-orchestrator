@@ -8,7 +8,7 @@ import { EXTENSION_DEGRADE_CHECKS, EXTENSION_INFO_CHECKS } from "./checksExtensi
 import { TAVERNOS_CHECKS } from "./checksTavernOs";
 
 export type RepairArea = "memory-model" | "model-role" | "cast" | "lore" | "persona" | "save" | "chapter" | "privacy" | "thinking" | "group" | "image" | "quest"
-  | "characters" | "display" | "extension" | "judge";
+  | "characters" | "display" | "extension" | "judge" | "session";
 
 export type CheckScope = "install" | "chat" | "story";
 export type CheckAudience = "player" | "author";
@@ -36,7 +36,12 @@ export interface LibraryLostFix {
   label: string;
 }
 
-export type OneClickFix = RepairAction | MakeGroupFix | PersonaFix | LibraryLostFix;
+export interface ReloadPageFix {
+  kind: "reload-page";
+  label: string;
+}
+
+export type OneClickFix = RepairAction | MakeGroupFix | PersonaFix | LibraryLostFix | ReloadPageFix;
 
 export type ShowMe = { kind: "setting"; id: string } | { kind: "group-members" } | { kind: "st-extensions"; selector: string };
 
