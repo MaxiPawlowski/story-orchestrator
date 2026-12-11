@@ -64,11 +64,11 @@ export class ChapterPort {
   storySoFar(): string { return kit?.storySoFar(this.host) ?? ""; }
   due(): SealTarget | null { return kit?.due(this.host) ?? null; }
   fold(rows: Array<{ extra?: unknown }>, type: unknown, live: readonly unknown[]) { return kit?.fold(this.host, rows, type, live) ?? null; }
-  compact(rows: Array<{ extra?: unknown }>, type: unknown, live: readonly unknown[], contextTokens: number, readEnd: number | null) {
-    return kit?.compact(this, rows, type, live, contextTokens, readEnd) ?? null;
+  compact(rows: Array<{ extra?: unknown }>, type: unknown, live: readonly unknown[], contextTokens: number, readEnd: number | null, head: number | null = null) {
+    return kit?.compact(this, rows, type, live, contextTokens, readEnd, head) ?? null;
   }
-  async primeCompaction(rows: Array<{ extra?: unknown }>, type: unknown, contextTokens: number): Promise<number> {
-    return kit ? kit.primeCompaction(this, rows, type, contextTokens) : 0;
+  async primeCompaction(rows: Array<{ extra?: unknown }>, type: unknown, contextTokens: number, head: number | null = null): Promise<number> {
+    return kit ? kit.primeCompaction(this, rows, type, contextTokens, head) : 0;
   }
   carryBridge(type: unknown) { kit?.carryBridge(this, type); }
   restoreBridge() { kit?.restoreBridge(this); }

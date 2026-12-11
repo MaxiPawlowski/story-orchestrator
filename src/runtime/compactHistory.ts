@@ -47,8 +47,8 @@ const compacting = (port: ChapterPort): boolean => {
 
 const countsTokens = (port: ChapterPort): boolean => port.host.memory().settings.compactionTokens !== false;
 
-export async function primeCompaction(port: ChapterPort, rows: readonly CompactRow[], type: unknown, contextTokens: number): Promise<number> {
-  const band = compactionBand(contextTokens);
+export async function primeCompaction(port: ChapterPort, rows: readonly CompactRow[], type: unknown, contextTokens: number, head: number | null = null): Promise<number> {
+  const band = compactionBand(contextTokens, head);
   const host = port.host.deps.hosts?.tokens;
   if (!band || !host || withholds(type) || !compacting(port) || !countsTokens(port)) return 0;
   const texts = rows.filter((row) => !ignored(row)).map(textOf);
@@ -102,10 +102,12 @@ export function compactionCeiling(readEnd: number | null, shortTermSummaryEnd: n
   return readEnd === null || readEnd < 0 ? null : Math.min(readEnd, shortTermSummaryEnd);
 }
 
-export function compact(port: ChapterPort, rows: CompactRow[], type: unknown, live: readonly unknown[], contextTokens: number, readEnd: number | null): CompactOutcome | null {
+export function compact(
+  port: ChapterPort, rows: CompactRow[], type: unknown, live: readonly unknown[], contextTokens: number, readEnd: number | null, head: number | null = null,
+): CompactOutcome | null {
   const memory = port.host.memory();
   if (!compacting(port) || withholds(type)) return null;
-  const band = compactionBand(contextTokens);
+  const band = compactionBand(contextTokens, head);
   const ceiling = compactionCeiling(readEnd, memory.shortTermSummaryEnd);
   if (!band || ceiling === null) return null;
   const ids = liveIds(live);

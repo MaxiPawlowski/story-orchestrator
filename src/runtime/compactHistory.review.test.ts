@@ -45,10 +45,10 @@ const portOf = (chapters: Record<string, unknown>, shortTermSummaryEnd: number, 
 const kept = (rows: CompactRow[]) => rows.filter((row) => !isIgnored(row)).map((row) => row.mes);
 
 describe("chunked history compaction at the generate interceptor (v3.0 40 A3)", () => {
-  it("is off by default: the prompt keeps every row, as today", () => {
-    expect(DEFAULT_CHAPTER_SETTINGS.compact).toBe(false);
+  it("is on by default (plan 85 D1); switched off, the prompt keeps every row", () => {
+    expect(DEFAULT_CHAPTER_SETTINGS.compact).toBe(true);
     const { live, rows } = chatOf(200);
-    const { port } = portOf({}, 199);
+    const { port } = portOf({ compact: false }, 199);
     expect(compact(port, rows, "normal", live, 2000, 199)).toBeNull();
     expect(rows.some(isIgnored)).toBe(false);
   });
@@ -181,8 +181,21 @@ describe("v3.0 41 A1: compaction counts real tokens (memory.compactionTokens)", 
     expect(estimateTrims).toBeGreaterThan(0);
   });
 
+  it("plan 85 B4: a measured prompt head narrows the band, at an 8K and a 32K budget, and the kept rows fit the room", () => {
+    for (const [budget, head] of [[6792, 5600], [31368, 7500]] as const) {
+      const length = Math.ceil(budget / 8);
+      const plain = chatOf(length);
+      const measured = chatOf(length);
+      const without = compact(portOf({ compact: true }, length - 1).port, plain.rows, "normal", plain.live, budget, length - 1);
+      const withHead = compact(portOf({ compact: true }, length - 1).port, measured.rows, "normal", measured.live, budget, length - 1, head);
+      expect(withHead?.cutId ?? 0).toBeGreaterThan(without?.cutId ?? 0);
+      const keptTokens = measured.rows.filter((row) => !isIgnored(row)).reduce((sum, row) => sum + Math.ceil(String(row.mes).length / 4), 0);
+      expect(keptTokens).toBeLessThanOrEqual(budget - head);
+    }
+  });
+
   it("switch off, chunked dropping off, quiet runs or a short chat: no host count and the estimate decides", async () => {
-    for (const [chapters, settings, type, length] of [[{ compact: true }, { compactionTokens: false }, "normal", 200], [{}, {}, "normal", 200], [{ compact: true }, {}, "quiet", 200], [{ compact: true }, {}, "normal", 10]] as const) {
+    for (const [chapters, settings, type, length] of [[{ compact: true }, { compactionTokens: false }, "normal", 200], [{ compact: false }, {}, "normal", 200], [{ compact: true }, {}, "quiet", 200], [{ compact: true }, {}, "normal", 10]] as const) {
       const countTokens = jest.fn(doubled);
       const { rows } = chatOf(length);
       const { port } = portOf(chapters, length - 1, true, settings, countTokens);
