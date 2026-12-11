@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  abEntries, abSummary, errorEventOf, commitmentEntries, commitmentSummary, keptOutputs, packLeaksOf, packRow, pairSummary, parseAnswer, proposerEntries, proposerSummary, PROSE_CATEGORIES, PROSE_FLAGS,
+  AB_ARM_LABELS, abEntries, abSummary, errorEventOf, commitmentEntries, commitmentSummary, keptOutputs, packLeaksOf, packRow, pairSummary, parseAnswer, proposerEntries, proposerSummary, PROSE_CATEGORIES, PROSE_FLAGS,
   proseRepairEntries, reflectionEntries, reflectionSummary, rowOf, seedRowsFromLabels, type Entry,
 } from './solOwed.mts';
 import { keptOf } from '../so-journey.mts';
@@ -21,6 +21,19 @@ test('pack is blind: ids hide the source, batches cover every item once, key hol
 test('a pack that names a secret word or its source is refused', () => {
   const { pack, key } = packRow(rowOf('49-commitments'), [{ source: 'run1-SP.1-r3', payload: { player: [], name: 'Arin', text: 'run1-SP.1-r3 borrow' }, secret: {} }], 's');
   assert.equal(packLeaksOf(pack, key, ['borrow']).length, 2);
+});
+
+test('85 C2: the 50-ab guard passes the measured outcome and shared player words, and refuses arm labels', () => {
+  const entries: Entry[] = [
+    { source: 'on-t04', payload: { player: 'Ask the moneylender about a loan.', replies: [{ name: 'Member', mes: 'She means to borrow from the moneylender and keeps to her agenda.' }] }, secret: { arm: 'on', turn: 4 } },
+    { source: 'off-t04', payload: { player: 'Ask the moneylender about a loan.', replies: [{ name: 'Member', mes: 'She still wants to sell the boat.' }] }, secret: { arm: 'off', turn: 4 } },
+  ];
+  const { pack, key } = packRow(rowOf('50-ab'), entries, 's');
+  assert.deepEqual(packLeaksOf(pack, key, AB_ARM_LABELS), []);
+  for (const label of ['arm: on', 'arm off', 'agenda plan: borrow', 'methods on)']) {
+    const leaked = packRow(rowOf('50-ab'), [{ ...entries[0], payload: { ...entries[0].payload, replies: [{ name: 'Member', mes: label }] } }], 's');
+    assert.equal(packLeaksOf(leaked.pack, leaked.key, AB_ARM_LABELS).length, 1, label);
+  }
 });
 
 test('parse needs one verdict per item, numbered, with the row keys', () => {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nextScriptLine, rowBoundary, turnsStop } from './sessionTurns.mts';
+import { keptStreakStop, nextScriptLine, rowBoundary, turnOutcome, turnsStop } from './sessionTurns.mts';
 
 test('the line script cycles, so 40 lines can drive a 150-boundary session', () => {
   const lines = ['a', 'b', 'c'];
@@ -30,4 +30,21 @@ test('43 H2: a turn row holds boundary {from,to}; --until-boundary reads its to,
   }
   assert.equal(played, 2);
   assert.match(String(turnsStop({ played, maxTurns: Number.POSITIVE_INFINITY, boundary, untilBoundary: 2 })), /reached 2/);
+});
+
+test('85 C1: an empty reply the product kept after its own retry does not stop the loop; a harness failure does', () => {
+  const keptEmpty = { kind: 'turn', ok: false, problems: ['no reply text: 1 character message(s) came back empty (17 Member, 5299 chars of reasoning)'], emptyReplies: [{ messageId: 17, speaker: 'Member', reasoningLength: 5299 }], generations: { types: ['normal', 'swipe', 'swipe'] } };
+  const silence = { kind: 'turn', ok: false, problems: ['no reply: the send produced no non-empty character message (backend down, or silence under talk control)'] };
+  assert.equal(turnOutcome({ kind: 'turn', ok: true, problems: [] }), 'ok');
+  assert.equal(turnOutcome(keptEmpty), 'kept');
+  assert.equal(turnOutcome(silence), 'kept');
+  assert.equal(turnOutcome({ ok: false, problems: ['the line did not land: no player message was added to the chat'] }), 'failed');
+  assert.equal(turnOutcome({ ok: false, problems: [keptEmpty.problems[0], 'the open chat changed during the turn (a -> b)'] }), 'failed');
+  assert.equal(turnOutcome({ ok: false, problems: [] }), 'failed');
+  assert.equal(turnOutcome(null), 'failed');
+});
+
+test('85 C1: kept turns in a row stop the loop at --max-kept (a dead backend never loops)', () => {
+  assert.equal(keptStreakStop(2, 3), null);
+  assert.match(String(keptStreakStop(3, 3)), /3 turn\(s\) in a row/);
 });

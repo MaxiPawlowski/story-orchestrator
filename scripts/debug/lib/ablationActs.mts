@@ -131,3 +131,21 @@ export function actingPoints(rows: readonly ChatRow[], acts: readonly number[], 
   }
   return [...points.values()].sort((left, right) => right.start - left.start);
 }
+
+export interface ChatActs { key: string; rows: readonly ChatRow[]; acts: readonly number[] }
+
+export function multiChatPoints(chats: readonly ChatActs[], count: number, lead: number): AblationPoint[] {
+  const lists = chats.map((chat) => actingPoints(chat.rows, chat.acts, Number.POSITIVE_INFINITY, lead).map((point) => ({ ...point, id: `${chat.key}-${point.id}`, chat: chat.key })));
+  const picked: AblationPoint[] = [];
+  for (let round = 0; picked.length < count && lists.some((list) => round < list.length); round += 1) {
+    for (const list of lists) if (round < list.length && picked.length < count) picked.push(list[round]);
+  }
+  const order = new Map(chats.map((chat, index) => [chat.key, index]));
+  return picked.sort((left, right) => (order.get(left.chat!) ?? 0) - (order.get(right.chat!) ?? 0) || right.start - left.start);
+}
+
+export function summedActs(features: readonly string[], reports: ReadonlyArray<{ features: Partial<Record<string, { count: number }>> }>) {
+  const counts = Object.fromEntries(features.map((id) => [id, reports.reduce((sum, report) => sum + (report.features[id]?.count ?? 0), 0)]));
+  const counted = Object.fromEntries(features.map((id) => [id, reports.some((report) => report.features[id])]));
+  return { counts, short: features.filter((id) => !counted[id] || counts[id] < MIN_ACTING_POINTS) };
+}

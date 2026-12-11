@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ChatRow } from './ablation.mts';
 import {
-  actingPoints, corpusReads, decide, journalActs, MIN_ACTING_POINTS, placeBreakActs, recordedSummaries, removalHoldActs, summaryPrivacyActs, toldRetiresActs,
+  actingPoints, corpusReads, decide, journalActs, MIN_ACTING_POINTS, multiChatPoints, placeBreakActs, recordedSummaries, removalHoldActs, summaryPrivacyActs, toldRetiresActs, summedActs,
   type ActsKit, type Markers,
 } from './ablationActs.mts';
 
@@ -89,4 +89,18 @@ test('actingPoints opens each window on the turn holding the act, latest first, 
   assert.equal(points[0].turns[0].player, null);
   assert.equal(points[0].turns[1].player, 'player 3');
   assert.equal(actingPoints(rows, [3, 5], 1, 2).length, 1);
+});
+
+test('85 C3: points from several chats carry their chat, ids stay unique, picks alternate chats, each chat latest first', () => {
+  const points = multiChatPoints([{ key: 'c1', rows: chat(6), acts: [3, 5, 9] }, { key: 'c2', rows: chat(4), acts: [1, 5] }], 4, 0);
+  assert.deepEqual(points.map((point) => [point.id, point.chat, point.start]), [['c1-p0009', 'c1', 8], ['c1-p0005', 'c1', 4], ['c2-p0005', 'c2', 4], ['c2-p0001', 'c2', 0]]);
+  assert.equal(new Set(points.map((point) => point.id)).size, points.length);
+  assert.equal(multiChatPoints([{ key: 'c1', rows: chat(6), acts: [3, 5, 9] }, { key: 'c2', rows: chat(4), acts: [1, 5] }], 10, 0).length, 5);
+});
+
+test('85 C3: the acting-point minimum is the sum across chats; an uncounted feature stays short', () => {
+  const report = (count: number) => ({ features: { removalHold: { count } } });
+  assert.deepEqual(summedActs(['removalHold'], [report(17), report(13), report(6)]), { counts: { removalHold: 36 }, short: [] });
+  assert.deepEqual(summedActs(['removalHold'], [report(17)]).short, ['removalHold']);
+  assert.deepEqual(summedActs(['placeBreaks'], [report(30)]).short, ['placeBreaks']);
 });

@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROJECT_ROOT } from './lib/connection.mts';
 import { lanesRootFor } from '../lib/stRoot.mjs';
-import { copyArchive, destinationProblems, planArchive, verifyArchive } from './lib/evidenceArchive.mts';
+import { copyArchive, destinationProblems, dropArchived, planArchive, priorArchives, verifyArchive } from './lib/evidenceArchive.mts';
 import { rowEvidenceProblems, ROW_FILES } from './lib/rowEvidence.mts';
 import { releaseVerdict } from './so-pod.mts';
 import { podDir } from './lib/podCapture.mts';
@@ -19,7 +19,7 @@ commits and pushes the private repo. Nothing here is ever written into the publi
   check [--lanes 1,2] [--pods 0]
                  every batch row under the lanes' debug/batch: re-check its evidence.json / required files;
                  every pod: the teardown check. Exit 1 on any INCOMPLETE row or unreleased pod
-  archive --label <name> [--lanes 1,2] [--pods 0] [--since <iso>] [--dry-run] [--allow-incomplete] [--records-only] [--with <dir>]
+  archive --label <name> [--lanes 1,2] [--pods 0] [--since <iso>] [--dry-run] [--allow-incomplete] [--records-only] [--with <dir>] [--recopy]
                  copy lanes' debug/{batch,runs,b1,payload,screenshots,ablate}, run headers, journey records, journals,
                  tails (*.jsonl), scenario results, server.log, pod.json, adolion-fresh reports, the batch
                  summaries and every pods/<k>/ file into <so-sessions>/evidence/phase-c/<label>/ with ARCHIVE.json
@@ -28,7 +28,9 @@ commits and pushes the private repo. Nothing here is ever written into the publi
                  so-sessions work tree and ignored by the public repo. --since also limits the check to batches written since.
                  --records-only (v3.0 73 W-J): only row runner logs and record/failure/evidence/batch/bundle json, run headers; no page
                  captures, journals, server logs, pod samples or debug-root duplicates (pods only when --pods names them). --with <dir> adds that
-                 dir's .json/.md files under with/ (the nightly digest and results)
+                 dir's .json/.md files under with/ (the nightly digest and results). A file an earlier label already holds
+                 (same source path, size and sha256) is not copied again: ARCHIVE.json lists it under "previously" with that
+                 label and path (plan 85 C4); --recopy copies it anyway
   verify <dir>   re-hash an archive against its ARCHIVE.json`;
 
 const LANES_ROOT = lanesRootFor(process.env, PROJECT_ROOT);
@@ -120,14 +122,16 @@ async function main() {
     if (problems.length) throw new Error(`archive refused: ${problems.join('; ')}`);
     if (existsSync(resolve(dest, 'ARCHIVE.json'))) throw new Error(`${dest} already holds an archive: pick a new --label`);
     const withDir = argValue(rest, '--with');
-    const plan = planArchive(LANES_ROOT, { lanes, pods, since: since ? Date.parse(since) : 0, recordsOnly: rest.includes('--records-only'), extra: withDir ? { dir: resolve(withDir), as: 'with' } : null });
+    const planned = planArchive(LANES_ROOT, { lanes, pods, since: since ? Date.parse(since) : 0, recordsOnly: rest.includes('--records-only'), extra: withDir ? { dir: resolve(withDir), as: 'with' } : null });
+    const deduped = rest.includes('--recopy') ? { plan: planned, archived: [], previously: {} } : dropArchived(planned, priorArchives(resolve(dest, '..'), label));
+    const plan = deduped.plan;
     if (rest.includes('--dry-run')) {
-      console.log(JSON.stringify({ dest, files: plan.items.length, bytes: plan.items.reduce((sum, item) => sum + item.bytes, 0), skipped: plan.skipped, list: plan.items.map((item) => item.to) }, null, 2));
+      console.log(JSON.stringify({ dest, files: plan.items.length, bytes: plan.items.reduce((sum, item) => sum + item.bytes, 0), previously: deduped.previously, skipped: plan.skipped, list: plan.items.map((item) => item.to) }, null, 2));
       return;
     }
-    const manifest = copyArchive(plan, dest, { label, lanes, pods, since, lanesRoot: LANES_ROOT, verdict });
+    const manifest = copyArchive(plan, dest, { label, lanes, pods, since, lanesRoot: LANES_ROOT, verdict, previously: { counts: deduped.previously, list: deduped.archived } });
     const after = verifyArchive(dest);
-    console.log(JSON.stringify({ dest, files: manifest.files, bytes: manifest.bytes, problems: after, next: 'npm run sessions:archive (private repo; run it from the main checkout)' }, null, 2));
+    console.log(JSON.stringify({ dest, files: manifest.files, bytes: manifest.bytes, previously: deduped.previously, problems: after, next: 'npm run sessions:archive (private repo; run it from the main checkout)' }, null, 2));
     process.exitCode = after.length ? 1 : 0;
   } else if (command === 'verify') {
     const dir = rest[0];

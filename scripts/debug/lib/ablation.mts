@@ -99,7 +99,7 @@ export const sha = (text: string) => createHash('sha256').update(text, 'utf-8').
 
 export interface ChatRow { is_user?: boolean; is_system?: boolean; name?: string; mes?: string; extra?: Record<string, any> }
 
-export interface AblationPoint { id: string; start: number; turns: Array<{ player: string | null; playerAt: number; member: string; replyAt: number }> }
+export interface AblationPoint { id: string; chat?: string; start: number; turns: Array<{ player: string | null; playerAt: number; member: string; replyAt: number }> }
 
 export function playerTurns(rows: readonly ChatRow[]) {
   const turns: Array<{ playerAt: number; replyAt: number; member: string }> = [];

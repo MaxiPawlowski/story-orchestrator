@@ -103,3 +103,27 @@ test('stop metering: reads payloads.jsonl and every chat\'s evidence file, match
   assert.equal(spend.judge.calls, 2);
   assert.equal(spend.judge.input, 30);
 });
+
+test('85 C6: model-call timeouts while another lane played on the same server are environment; alone they need a look', async () => {
+  const { modelCallTimeouts, sharedBackendSessions } = await import('./sessionSpend.mts');
+  const pin = (url: string) => ({ routing: { profiles: [{ url }, { url: `${url}/` }] } });
+  const self = { dir: 'T2/a', lane: 64, playFrom: '2026-12-07T23:02:00Z', stoppedAt: null, pin: pin('http://127.0.0.1:18087') };
+  const others = [
+    { dir: 'T1/b', lane: 65, playFrom: '2026-12-07T23:10:00Z', stoppedAt: '2026-12-08T03:19:00Z', pin: pin('http://127.0.0.1:18087') },
+    { dir: 'T1/c', lane: 38, playFrom: '2026-12-07T23:05:00Z', stoppedAt: '2026-12-08T03:30:00Z', pin: pin('http://127.0.0.1:18088') },
+    { dir: 'T1/d', lane: 66, playFrom: '2026-12-06T10:00:00Z', stoppedAt: '2026-12-06T12:00:00Z', pin: pin('http://127.0.0.1:18087') },
+    self,
+  ];
+  const now = Date.parse('2026-12-08T03:20:00Z');
+  assert.deepEqual(sharedBackendSessions(self, others, now), ['T1/b']);
+  const calls = [
+    { at: '2026-12-08T00:31:00Z', role: 'director', result: 'timeout' }, { at: '2026-12-08T00:32:00Z', role: 'director', result: 'timeout' },
+    { at: '2026-12-08T00:49:00Z', role: 'synthesis', result: 'timeout' }, { at: '2026-12-08T00:50:00Z', role: 'inner', result: 'ok' },
+    { at: '2026-12-07T22:00:00Z', role: 'inner', result: 'timeout' },
+  ];
+  const shared = modelCallTimeouts(calls, self.playFrom, ['T1/b']);
+  assert.deepEqual([shared.total, shared.byRole, shared.verdict], [3, { director: 2, synthesis: 1 }, 'environment']);
+  assert.match(String(shared.note), /environment, not a product fault/);
+  assert.equal(modelCallTimeouts(calls, self.playFrom, []).verdict, 'review');
+  assert.equal(modelCallTimeouts([], null, ['T1/b']).verdict, 'none');
+});

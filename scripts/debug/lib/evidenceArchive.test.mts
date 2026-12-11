@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { copyArchive, destinationProblems, inside, planArchive, verifyArchive } from './evidenceArchive.mts';
+import { copyArchive, destinationProblems, dropArchived, inside, planArchive, priorArchives, verifyArchive } from './evidenceArchive.mts';
 import { checkRows } from '../so-evidence.mts';
 import { ROW_FILES } from './rowEvidence.mts';
 import { testTempDirSync } from '../../lib/testTemp.mjs';
@@ -114,4 +114,21 @@ test('check: a finished batch row whose evidence is incomplete, or never checked
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('85 C4: a file an earlier label already archived unchanged is not copied again; a changed or new file is', () => {
+  const lanes = testTempDirSync('so-ev-lanes-');
+  const phaseC = testTempDirSync('so-ev-phasec-');
+  lanesFixture(lanes);
+  const first = copyArchive(planArchive(lanes, { lanes: [3], pods: [] }), join(phaseC, 'batchA'));
+  assert.ok(first.files > 0);
+  writeFileSync(join(lanes, '3/debug/batch/S/x-run1/runner.log'), 'log, run again');
+  writeFileSync(join(lanes, '3/debug/run-header-after.json'), '{}');
+  const prior = priorArchives(phaseC);
+  const { plan, archived, previously } = dropArchived(planArchive(lanes, { lanes: [3], pods: [] }), prior);
+  assert.deepEqual(plan.items.map((item) => item.to).sort(), ['lane-3/debug/batch/S/x-run1/runner.log', 'lane-3/debug/run-header-after.json']);
+  assert.equal(previously.batchA, first.files - 1);
+  assert.ok(archived.every((entry) => entry.label === 'batchA' && entry.path === entry.to));
+  assert.equal(priorArchives(phaseC, 'batchA').size, 0);
+  assert.equal(priorArchives(join(phaseC, 'missing')).size, 0);
 });

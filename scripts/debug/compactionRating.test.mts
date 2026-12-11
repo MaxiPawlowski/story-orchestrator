@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { armPrompts, buildPairs, packLeaks, parseJudge, parsePrompt, stability, verdict, type Judged } from './lib/compactionRating.mts';
-import { splitReasoning } from './so-compaction-rating.mts';
+import { promptOpensThought, splitReasoning } from './so-compaction-rating.mts';
 
 const turn = (role: string, text: string) => `<|turn>${role}\n${text}<turn|>\n`;
 const promptOf = (messages: number, extra = '') =>
@@ -57,6 +57,28 @@ test('parseJudge refuses an out-of-range score and splitReasoning keeps the thou
   const flat = '{"continuity":3,"voice":3,"scene":3,"agency":3,"overall":3}';
   assert.equal((parseJudge(`x {"A":${flat},"B":${flat},"prefer":"tie"}`) as Judged).prefer, 'tie');
   assert.deepEqual(splitReasoning('<|channel>thought\nhm<channel|>Hello'), { text: 'Hello', reasoning: '<|channel>thought\nhm<channel|>' });
+});
+
+test('85 C2: a prompt ending in the opening thought tag leaves the thought body and its close in the reply; split after the close', () => {
+  const prompt = '<|turn>user\nhi<turn|>\n<|turn>model\n<|channel>thought\n';
+  assert.equal(promptOpensThought(prompt), true);
+  assert.equal(promptOpensThought('<|channel>thought\nx<channel|>done'), false);
+  assert.deepEqual(splitReasoning('weighing it<channel|>Hello there', true), { text: 'Hello there', reasoning: 'weighing it<channel|>' });
+  assert.deepEqual(splitReasoning('still thinking, never closed', true), { text: '', reasoning: 'still thinking, never closed' });
+  assert.deepEqual(splitReasoning('Hello there', false), { text: 'Hello there', reasoning: null });
+});
+
+test('85 C2: the pack guard ignores the ordinary word arm in shared context and still refuses real arm tokens', () => {
+  const replies = { trim: { text: 'one' }, compact: { text: 'two' } };
+  const { pairs } = buildPairs('s', [{ id: 'p0', prompt: promptOf(4), replies }]);
+  const ordinary = [{ ...pairs[0], context: [{ who: 'Member', text: 'She took his arm and helped trim the sail; they packed it compact.' }] }];
+  assert.deepEqual(packLeaks(ordinary), []);
+  assert.deepEqual(packLeaks([{ ...pairs[0], replies: { A: { text: 'arm: trim' }, B: { text: 'x' } } }]), ['arm label']);
+  assert.deepEqual(packLeaks([{ ...pairs[0], replies: { A: { text: 'the compact arm' }, B: { text: 'x' } } }]), ['arm label']);
+  assert.deepEqual(packLeaks([{ ...pairs[0], context: [{ who: 'system', text: '[Earlier chapters, compaction summary]' }] }]), ['compaction']);
+  assert.deepEqual(packLeaks([{ ...pairs[0], id: 'p0-trim' }]), ['p0-trim: the id names an arm']);
+  assert.deepEqual(packLeaks([{ ...pairs[0], arm: 'trim' } as any]), ['p0: fields beyond the blind shape (arm)']);
+  assert.deepEqual(packLeaks([{ ...pairs[0], replies: { A: { text: 'x', arm: 'trim' }, B: { text: 'y' } } } as any]), ['p0: fields beyond the blind shape (A.arm)']);
 });
 
 test('v3.0 41 A1: real counts split a tokenized prompt at each turn start, and the fit trims nothing a real-token cut already made room for', async () => {

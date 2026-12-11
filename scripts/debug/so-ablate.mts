@@ -16,8 +16,8 @@ import {
 } from './lib/ablationV2.mts';
 import { claudeRunner, DEFAULT_CLAUDE } from './lib/claudeRater.mts';
 import {
-  ACT_FEATURES, actingPoints, ACTS_FORMAT, corpusReads, decide, journalActs, MIN_ACTING_POINTS, placeBreakActs, recordedSummaries, removalHoldActs,
-  summaryPrivacyActs, toldRetiresActs, type ActFeature, type FeatureActs,
+  ACT_FEATURES, actingPoints, ACTS_FORMAT, corpusReads, decide, journalActs, MIN_ACTING_POINTS, multiChatPoints, placeBreakActs, recordedSummaries, removalHoldActs,
+  summaryPrivacyActs, summedActs, toldRetiresActs, type ActFeature, type FeatureActs,
 } from './lib/ablationActs.mts';
 import { loadJournalRows } from './lib/journalLoad.mts';
 
@@ -31,7 +31,9 @@ guardrail rates per arm and paired deltas; pack/rate/score run a blind Sol A/B p
 
   plan     --chat <lane chat .jsonl | transcript .json> --features ${Object.keys(FEATURES).join(',')} [--points 10] [--seeds 1,2]
            [--lead 0] [--group <id>] [--chat-id <id>] [--acts <acts.json>]   offline; writes plan.json (rule, schedule) and rows.json (chat text, private);
-           with --acts, one point per message where the plan's features acted (latest first), refused unless each counted >= ${MIN_ACTING_POINTS}
+           with --acts, one point per message where the plan's features acted (latest first), refused unless each counted >= ${MIN_ACTING_POINTS};
+           --chat and --acts repeat (plan 85 D3): points from several chats in one pack, the counts summed across chats, each point
+           carries its chat (c1, c2, ... in --chat order; --group/--chat-id once for all chats or once per chat); run opens each chat
   acts     --chat <corpus chat .jsonl with its metadata line> --journal <journal.jsonl> [--chat-id <id>] [--privacy-url <llama-server>]
            offline (CPU, product checks over the recorded reads; needs node --experimental-transform-types); acts.json = per ${ACT_FEATURES.join('/')}: acting messages, count, decision
            run | too-rare | needs-model; journal markers win when the corpus ran with the switch on; --privacy-url makes the one model read
@@ -60,15 +62,26 @@ Rule (predeclared, never retuned): ${DECISION_RULE.text}
 Out dir holds chat text: keep it under the lanes root (e.g. <lane>/debug/ablate/<label>), never in the repo.`;
 
 const argValue = (args: string[], name: string) => { const at = args.indexOf(name); return at >= 0 ? args[at + 1] ?? null : null; };
+export const argValues = (args: string[], name: string) => args.flatMap((arg, at) => (arg === name && args[at + 1] !== undefined ? [args[at + 1]] : []));
 const writeJson = (path: string, value: unknown) => writeFile(path, `${JSON.stringify(value, null, 1)}\n`, 'utf-8');
 const readJson = async <T,>(path: string): Promise<T> => JSON.parse(await readFile(path, 'utf-8'));
 const readJsonl = async <T,>(path: string): Promise<T[]> => (existsSync(path) ? (await readFile(path, 'utf-8')).split(/\r?\n/).filter((line) => line.trim()).map((line) => JSON.parse(line)) : []);
 
+export interface PlanChat { key?: string; source: string; chatId: string | null; groupId: string | null; rows: number; sha: string }
+
 export interface Plan {
   format: string; createdAt: string; rule: typeof DECISION_RULE; ruleSha: string; features: string[]; seeds: number[]; lead: number;
-  chat: { source: string; chatId: string | null; groupId: string | null; rows: number; sha: string }; points: AblationPoint[]; schedule: ScheduledRun[];
-  acts?: { source: string; counts: Record<string, number> };
+  chat: PlanChat; chats?: PlanChat[]; points: AblationPoint[]; schedule: ScheduledRun[];
+  acts?: { source: string | string[]; counts: Record<string, number> };
 }
+
+export type PlanRows = ChatRow[] | Record<string, ChatRow[]>;
+
+export const chatOfPoint = (plan: Pick<Plan, 'chat' | 'chats'>, point: AblationPoint): PlanChat => plan.chats?.find((chat) => chat.key === point.chat) ?? plan.chat;
+
+export const rowsOfPoint = (rows: PlanRows, point: AblationPoint): ChatRow[] => (Array.isArray(rows) ? rows : rows[point.chat ?? ''] ?? []);
+
+export const backupFileOf = (plan: Pick<Plan, 'chats'>, chat: PlanChat) => (plan.chats ? `backup-${chat.key}.json` : 'backup.json');
 
 export interface ActsReport { format: string; createdAt: string; min: number; chat: { source: string; chatId: string | null; rows: number; sha: string }; journal: string; reads: number; features: Record<ActFeature, FeatureActs> }
 
@@ -136,8 +149,8 @@ export function readChatFile(name: string, text: string): { rows: ChatRow[]; cha
 }
 
 export async function planCommand(args: string[], out: string): Promise<Plan> {
-  const file = argValue(args, '--chat');
-  if (!file) throw new Error('--chat <file> is required');
+  const files = argValues(args, '--chat');
+  if (!files.length) throw new Error('--chat <file> is required');
   const features = (argValue(args, '--features') ?? '').split(',').map((id) => id.trim()).filter(Boolean);
   if (!features.length) throw new Error('--features is required');
   const unknown = unknownFeatures(features);
@@ -146,27 +159,45 @@ export async function planCommand(args: string[], out: string): Promise<Plan> {
   if (seeds.some((seed) => !Number.isInteger(seed) || seed < 0)) throw new Error('--seeds takes whole numbers >= 0');
   const lead = Number(argValue(args, '--lead') ?? 0);
   const count = Number(argValue(args, '--points') ?? 10);
-  const text = await readFile(resolve(file), 'utf-8');
-  const chat = readChatFile(file, text);
-  const actsFile = argValue(args, '--acts');
-  const acts = actsFile ? await readJson<ActsReport>(resolve(actsFile)) : null;
-  if (acts) {
-    if (acts.chat.sha !== sha(text)) throw new Error(`${actsFile} counted another chat file (sha ${acts.chat.sha.slice(0, 8)})`);
-    const short = features.filter((id) => acts.features[id as ActFeature]?.decision !== 'run');
-    if (short.length) throw new Error(`not enough acting points (${MIN_ACTING_POINTS} needed): ${short.map((id) => `${id} ${acts.features[id as ActFeature]?.count ?? 'not counted'}`).join(', ')}`);
-  }
-  const points = acts ? actingPoints(chat.rows, features.flatMap((id) => acts.features[id as ActFeature].messages), count, lead) : choosePoints(chat.rows, count, lead);
+  const multi = files.length > 1;
+  const actsFiles = argValues(args, '--acts');
+  const groups = argValues(args, '--group');
+  const chatIds = argValues(args, '--chat-id');
+  if (multi && actsFiles.length !== files.length) throw new Error(`${files.length} --chat files need one --acts each (${actsFiles.length} given): several chats are planned by their acting points only`);
+  if (!multi && actsFiles.length > 1) throw new Error('one --chat takes one --acts');
+  if (groups.length > 1 && groups.length !== files.length) throw new Error(`--group once for all chats or once per --chat (${groups.length} for ${files.length})`);
+  if (multi && chatIds.length && chatIds.length !== files.length) throw new Error(`--chat-id once per --chat (${chatIds.length} for ${files.length})`);
+  const chats = await Promise.all(files.map(async (file, index) => {
+    const text = await readFile(resolve(file), 'utf-8');
+    const read = readChatFile(file, text);
+    const entry: PlanChat = { ...(multi ? { key: `c${index + 1}` } : {}), source: resolve(file), chatId: chatIds[index] ?? read.chatId, groupId: groups[index] ?? groups[0] ?? null, rows: read.rows.length, sha: sha(text) };
+    return { entry, rows: read.rows };
+  }));
+  const reports = await Promise.all(actsFiles.map(async (file) => ({ file: resolve(file), report: await readJson<ActsReport>(resolve(file)) })));
+  const actsOf = chats.map(({ entry }, index) => {
+    if (!reports.length) return null;
+    const matching = reports.filter(({ report }) => report.chat.sha === entry.sha);
+    if (matching.length !== 1) throw new Error(multi ? `--chat ${files[index]}: ${matching.length} --acts file(s) counted this chat file (sha ${entry.sha.slice(0, 8)}); each chat needs exactly one` : `${actsFiles[0]} counted another chat file (sha ${reports[0].report.chat.sha.slice(0, 8)})`);
+    return matching[0];
+  });
+  const summed = reports.length ? summedActs(features, reports.map(({ report }) => report)) : null;
+  if (summed?.short.length) throw new Error(`not enough acting points (${MIN_ACTING_POINTS} needed${multi ? `, summed over ${files.length} chats` : ''}): ${summed.short.map((id) => `${id} ${reports.some(({ report }) => report.features[id as ActFeature]) ? summed.counts[id] : 'not counted'}`).join(', ')}`);
+  const messagesOf = (index: number) => features.flatMap((id) => actsOf[index]?.report.features[id as ActFeature]?.messages ?? []);
+  const points = !reports.length ? choosePoints(chats[0].rows, count, lead)
+    : multi ? multiChatPoints(chats.map(({ entry, rows }, index) => ({ key: String(entry.key), rows, acts: messagesOf(index) })), count, lead)
+    : actingPoints(chats[0].rows, messagesOf(0), count, lead);
   if (!points.length) throw new Error('the chat has no player line followed by a reply');
-  if (acts && points.length < Math.min(count, MIN_ACTING_POINTS)) throw new Error(`only ${points.length} distinct acting points with lead ${lead}`);
+  if (reports.length && points.length < Math.min(count, MIN_ACTING_POINTS)) throw new Error(`only ${points.length} distinct acting points with lead ${lead}`);
   const plan: Plan = {
     format: ABLATION_FORMAT, createdAt: new Date().toISOString(), rule: DECISION_RULE, ruleSha: sha(JSON.stringify(DECISION_RULE)), features, seeds, lead,
-    chat: { source: resolve(file), chatId: argValue(args, '--chat-id') ?? chat.chatId, groupId: argValue(args, '--group'), rows: chat.rows.length, sha: sha(text) },
+    chat: chats[0].entry, ...(multi ? { chats: chats.map(({ entry }) => entry) } : {}),
     points, schedule: schedule(points, seeds, features),
-    ...(acts ? { acts: { source: resolve(actsFile as string), counts: Object.fromEntries(features.map((id) => [id, acts.features[id as ActFeature].count])) } } : {}),
+    ...(summed ? { acts: { source: multi ? actsOf.map((acts) => acts!.file) : actsOf[0]!.file, counts: summed.counts } } : {}),
   };
   await mkdir(out, { recursive: true });
   if (existsSync(join(out, 'plan.json'))) throw new Error(`${join(out, 'plan.json')} exists: a plan is never rewritten under its runs; use a new --out`);
-  await writeJson(join(out, 'rows.json'), chat.rows.map((row) => ({ is_user: Boolean(row.is_user), is_system: Boolean(row.is_system), name: row.name ?? '', mes: row.mes ?? '' })));
+  const plainRows = (rows: ChatRow[]) => rows.map((row) => ({ is_user: Boolean(row.is_user), is_system: Boolean(row.is_system), name: row.name ?? '', mes: row.mes ?? '' }));
+  await writeJson(join(out, 'rows.json'), multi ? Object.fromEntries(chats.map(({ entry, rows }) => [entry.key, plainRows(rows)])) : plainRows(chats[0].rows));
   await writeJson(join(out, 'plan.json'), plan);
   return plan;
 }
@@ -290,15 +321,17 @@ async function tokenCount(url: string | null, prompt: { kind: 'prompt' | 'messag
   }
 }
 
-async function ensurePlace(page: any, kit: Kit, plan: Plan) {
+async function ensurePlace(page: any, kit: Kit, target: PlanChat) {
   const now = await kit.place(page);
-  if (now.chatId === plan.chat.chatId && (!plan.chat.groupId || now.groupId === plan.chat.groupId)) return now;
-  if (!plan.chat.groupId || !plan.chat.chatId) throw new Error(`the open chat is ${now.chatId}; the plan's chat is ${plan.chat.chatId} (give plan --group to let run open it)`);
-  await kit.navigation.openGroup(page, plan.chat.groupId);
-  await kit.navigation.openChat(page, plan.chat.chatId);
+  if (now.chatId === target.chatId && (!target.groupId || now.groupId === target.groupId)) return now;
+  if (!target.groupId || !target.chatId) throw new Error(`the open chat is ${now.chatId}; the plan's chat is ${target.chatId} (give plan --group to let run open it)`);
+  await kit.actions.waitForIdle(page, 600000);
+  await kit.sessionLive.waitSchedulerIdle(page, 300000, 2000);
+  await kit.navigation.openGroup(page, target.groupId);
+  await kit.navigation.openChat(page, target.chatId);
   await kit.navigation.waitForSettledChat(page, { quietMs: 1500, timeoutMs: 60000 });
   const after = await kit.place(page);
-  if (after.chatId !== plan.chat.chatId || after.groupId !== plan.chat.groupId) throw new Error(`could not open ${plan.chat.groupId}/${plan.chat.chatId} (open: ${after.groupId}/${after.chatId})`);
+  if (after.chatId !== target.chatId || after.groupId !== target.groupId) throw new Error(`could not open ${target.groupId}/${target.chatId} (open: ${after.groupId}/${after.chatId})`);
   return after;
 }
 
@@ -312,8 +345,9 @@ async function truncateTo(page: any, kit: Kit, start: number, timeoutMs: number)
   return kit.tail(page);
 }
 
-async function oneRun(page: any, kit: Kit, plan: Plan, rows: ChatRow[], cell: ScheduledRun, baseline: Record<string, unknown>, options: { tokenizeUrl: string | null; settleTimeout: number; payloadIndex: { next: number } }): Promise<RunRecord> {
+async function oneRun(page: any, kit: Kit, plan: Plan, planRows: PlanRows, cell: ScheduledRun, baseline: Record<string, unknown>, options: { tokenizeUrl: string | null; settleTimeout: number; payloadIndex: { next: number } }): Promise<RunRecord> {
   const point = plan.points.find((entry) => entry.id === cell.point)!;
+  const rows = rowsOfPoint(planRows, point);
   const problems: string[] = [];
   const settled = await truncateTo(page, kit, point.start, options.settleTimeout);
   const expected = String(rows[point.start]?.mes ?? '');
@@ -385,9 +419,11 @@ async function oneRun(page: any, kit: Kit, plan: Plan, rows: ChatRow[], cell: Sc
   return record;
 }
 
+interface Backup { at?: string; chatId: string; groupId?: string | null; chat: unknown[]; stored: { present: boolean; value: unknown }; effective: Record<string, unknown>; seed: number | null }
+
 async function runCommand(args: string[], out: string) {
   const plan = await readJson<Plan>(join(out, 'plan.json'));
-  const rows = await readJson<ChatRow[]>(join(out, 'rows.json'));
+  const rows = await readJson<PlanRows>(join(out, 'rows.json'));
   const limit = Number(argValue(args, '--limit') ?? Infinity);
   const tokenizeUrl = (argValue(args, '--tokenize-url') ?? '').replace(/\/$/, '') || null;
   const settleTimeout = Number(argValue(args, '--settle-timeout') ?? 300000);
@@ -395,20 +431,30 @@ async function runCommand(args: string[], out: string) {
   const summary: Record<string, unknown> = {};
   await runCli(async (page) => {
     const kit = await pageKit();
-    const opened = await ensurePlace(page, kit, plan);
-    const chatId = String(opened.chatId);
-    const backupPath = join(out, 'backup.json');
     const paths = [...allPaths(plan.features), ...Object.keys(HYGIENE)];
-    if (!existsSync(backupPath)) {
-      const chat = await kit.groupChat(page, chatId);
-      if (!Array.isArray(chat)) throw new Error(`could not read chat ${chatId} for the backup`);
-      await writeJson(backupPath, { at: new Date().toISOString(), chatId, groupId: opened.groupId, chat, stored: await kit.storedSettings(page), effective: await kit.effective(page, paths), seed: await kit.seedOf(page) });
-    }
-    const backup = await readJson<{ chatId: string; chat: unknown[]; stored: { present: boolean; value: unknown }; effective: Record<string, unknown>; seed: number | null }>(backupPath);
-    if (backup.chatId !== chatId) throw new Error(`backup.json is for chat ${backup.chatId}, the open chat is ${chatId}`);
+    const backups = new Map<string, { target: PlanChat; backup: Backup }>();
+    let first: Backup | null = null;
+    let current: string | null = null;
+    const enter = async (target: PlanChat) => {
+      const opened = await ensurePlace(page, kit, target);
+      const chatId = String(opened.chatId);
+      const backupPath = join(out, backupFileOf(plan, target));
+      if (!existsSync(backupPath)) {
+        const chat = await kit.groupChat(page, chatId);
+        if (!Array.isArray(chat)) throw new Error(`could not read chat ${chatId} for the backup`);
+        const settings = first ? { stored: first.stored, effective: first.effective, seed: first.seed } : { stored: await kit.storedSettings(page), effective: await kit.effective(page, paths), seed: await kit.seedOf(page) };
+        await writeJson(backupPath, { at: new Date().toISOString(), chatId, groupId: opened.groupId, chat, ...settings });
+      }
+      const backup = await readJson<Backup>(backupPath);
+      if (backup.chatId !== chatId) throw new Error(`${backupFileOf(plan, target)} is for chat ${backup.chatId}, the open chat is ${chatId}`);
+      backups.set(chatId, { target, backup });
+      current = chatId;
+      return backup;
+    };
+    first = await enter(plan.chats?.[0] ?? plan.chat);
     const hygiene = await kit.writePaths(page, HYGIENE);
     if (hygiene.problems.length) throw new Error(`images/sprites could not be switched off: ${hygiene.problems.join('; ')}`);
-    const baseline = Object.fromEntries(allPaths(plan.features).map((path) => [path, backup.effective[path]]));
+    const baseline = Object.fromEntries(allPaths(plan.features).map((path) => [path, first!.effective[path]]));
     await kit.payload.armPayloadCapture(page);
     const payloadIndex = { next: (await kit.payload.drainPayloads(page, Number.MAX_SAFE_INTEGER)).nextIndex };
     const file = join(out, 'runs.jsonl');
@@ -419,6 +465,8 @@ async function runCommand(args: string[], out: string) {
     try {
       for (const cell of plan.schedule) {
         if (done.has(cell.key) || ran >= limit) continue;
+        const target = chatOfPoint(plan, plan.points.find((point) => point.id === cell.point)!);
+        if (target.chatId !== current) await enter(target);
         const record = await oneRun(page, kit, plan, rows, cell, baseline, { tokenizeUrl, settleTimeout, payloadIndex });
         await appendFile(file, `${JSON.stringify(record)}\n`, 'utf-8');
         ran += 1;
@@ -427,7 +475,7 @@ async function runCommand(args: string[], out: string) {
         if (failed >= 3 && failed === ran) throw new Error('the first three runs all failed; stopping');
       }
     } finally {
-      Object.assign(cleanup, await restoreAll(page, kit, backup));
+      Object.assign(cleanup, await restoreChats(page, kit, [...backups.values()]));
       await writeJson(join(out, 'cleanup.json'), { at: new Date().toISOString(), ...cleanup });
     }
     Object.assign(summary, { ran, failed, cleanup });
@@ -437,7 +485,21 @@ async function runCommand(args: string[], out: string) {
   return summary;
 }
 
-async function restoreAll(page: any, kit: Kit, backup: { chatId: string; chat: unknown[]; stored: { present: boolean; value: unknown }; seed: number | null }) {
+async function restoreChats(page: any, kit: Kit, entries: Array<{ target: PlanChat; backup: Backup }>) {
+  if (entries.length === 1) return restoreAll(page, kit, entries[0].backup);
+  const results: Array<Record<string, unknown>> = [];
+  for (const [index, { target, backup }] of [...entries.slice(1), entries[0]].entries()) {
+    try {
+      await ensurePlace(page, kit, target);
+      results.push({ chatId: backup.chatId, ...(await restoreAll(page, kit, backup, index === entries.length - 1)) });
+    } catch (error) {
+      results.push({ chatId: backup.chatId, ok: false, problems: [error instanceof Error ? error.message : String(error)] });
+    }
+  }
+  return { ok: results.every((result) => result.ok === true), chats: results };
+}
+
+async function restoreAll(page: any, kit: Kit, backup: Pick<Backup, 'chatId' | 'chat' | 'stored' | 'seed'>, withSettings = true) {
   const problems: string[] = [];
   await kit.actions.waitForIdle(page, 600000).catch(() => undefined);
   await kit.sessionLive.waitSchedulerIdle(page, 300000, 2000).catch((error: unknown) => problems.push(`scheduler before restore: ${error instanceof Error ? error.message : String(error)}`));
@@ -447,6 +509,7 @@ async function restoreAll(page: any, kit: Kit, backup: { chatId: string; chat: u
   const length = (await kit.place(page)).length;
   const expected = backup.chat.filter((row: any) => !row?.chat_metadata).length;
   if (length !== expected) problems.push(`the chat holds ${length} messages after the restore, ${expected} expected`);
+  if (!withSettings) return { ok: !problems.length, chatMessages: length, problems };
   const settings = await kit.restoreStored(page, backup.stored);
   if (!settings) problems.push('stored settings differ from the backup after the restore');
   if (!(await kit.setSeed(page, backup.seed))) problems.push('the seed was not put back');
@@ -454,14 +517,21 @@ async function restoreAll(page: any, kit: Kit, backup: { chatId: string; chat: u
 }
 
 async function restoreCommand(out: string) {
-  const backup = await readJson<any>(join(out, 'backup.json'));
+  const plan = await readJson<Plan>(join(out, 'plan.json'));
   const { runCli } = await import('./lib/cli.mts');
   const result: Record<string, unknown> = {};
   await runCli(async (page) => {
     const kit = await pageKit();
-    const now = await kit.place(page);
-    if (now.chatId !== backup.chatId) throw new Error(`open chat ${now.chatId} is not the backed-up chat ${backup.chatId}`);
-    Object.assign(result, await restoreAll(page, kit, backup));
+    if (plan.chats) {
+      const entries = (await Promise.all(plan.chats.map(async (target) => (existsSync(join(out, backupFileOf(plan, target))) ? [{ target, backup: await readJson<Backup>(join(out, backupFileOf(plan, target))) }] : [])))).flat();
+      if (!entries.length) throw new Error('no backup-<chat>.json to restore');
+      Object.assign(result, await restoreChats(page, kit, entries));
+    } else {
+      const backup = await readJson<Backup>(join(out, 'backup.json'));
+      const now = await kit.place(page);
+      if (now.chatId !== backup.chatId) throw new Error(`open chat ${now.chatId} is not the backed-up chat ${backup.chatId}`);
+      Object.assign(result, await restoreAll(page, kit, backup));
+    }
     await writeJson(join(out, 'cleanup.json'), { at: new Date().toISOString(), via: 'restore', ...result });
     console.log(JSON.stringify(result, null, 1));
     return { ok: Boolean(result.ok) };
@@ -523,14 +593,21 @@ export async function kpiCommand(out: string) {
   return report;
 }
 
+export function contextOfPlan(plan: Pick<Plan, 'points'>, rows: PlanRows) {
+  const points = new Map(plan.points.map((point) => [point.id, point]));
+  return (id: string) => {
+    const point = points.get(id);
+    return point ? contextLines(rowsOfPoint(rows, point), point.start) : contextLines(Array.isArray(rows) ? rows : [], 0);
+  };
+}
+
 async function packCommand(args: string[], out: string) {
   const plan = await readJson<Plan>(join(out, 'plan.json'));
-  const rows = await readJson<ChatRow[]>(join(out, 'rows.json'));
+  const rows = await readJson<PlanRows>(join(out, 'rows.json'));
   if (existsSync(join(out, 'key.sealed.json'))) throw new Error('key.sealed.json exists: a pack is built once (ratings key on its ids)');
   const seed = argValue(args, '--seed') ?? sha(String(Date.now())).slice(0, 16);
   const runs = await loadRuns(out);
-  const starts = new Map(plan.points.map((point) => [point.id, point.start]));
-  const built = buildPack(seed, runs, plan.features, (point) => contextLines(rows, starts.get(point) ?? 0));
+  const built = buildPack(seed, runs, plan.features, contextOfPlan(plan, rows));
   const leaks = packLeaks(built.pairs, ['off:', 'ablat', ...plan.features.map((id) => FEATURES[id].label)]);
   if (leaks.length) throw new Error(`the pack names ${leaks.join(', ')}`);
   const keyText = JSON.stringify(built.key, null, 1);
@@ -593,13 +670,12 @@ export async function scoreCommand(out: string) {
 
 async function pack2Command(args: string[], out: string) {
   const plan = await readJson<Plan>(join(out, 'plan.json'));
-  const rows = await readJson<ChatRow[]>(join(out, 'rows.json'));
+  const rows = await readJson<PlanRows>(join(out, 'rows.json'));
   if (existsSync(join(out, 'key2.sealed.json'))) throw new Error('key2.sealed.json exists: a pack is built once (ratings key on its ids)');
   const seed = argValue(args, '--seed') ?? sha(String(Date.now())).slice(0, 16);
   const planted = Number(argValue(args, '--planted') ?? DECISION_RULE_V2.minPlanted);
   if (!Number.isInteger(planted) || planted < 0) throw new Error('--planted takes a whole number');
-  const starts = new Map(plan.points.map((point) => [point.id, point.start]));
-  const built = buildPackV2(seed, await loadRuns(out), plan.features, plan.lead, (point) => contextLines(rows, starts.get(point) ?? 0), planted);
+  const built = buildPackV2(seed, await loadRuns(out), plan.features, plan.lead, contextOfPlan(plan, rows), planted);
   const leaks = packLeaksV2(built.pairs, plan.features);
   if (leaks.length) throw new Error(`the pack names ${leaks.join(', ')}`);
   const keyText = JSON.stringify(built.key, null, 1);

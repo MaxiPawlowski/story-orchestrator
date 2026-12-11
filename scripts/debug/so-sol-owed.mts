@@ -7,9 +7,9 @@ import { askSol, SOL_MODEL, spawnExec, type Exec, type ModelReply } from './lib/
 import { loadProse } from './lib/proseCorpus.mts';
 import { sha256 } from './lib/replyCapture.mts';
 import {
-  abEntries, abSummary, errorEventOf, checkTurnEntries, checkTurnSummary, commitmentEntries, commitmentSummary, packLeaksOf, packRow, pairSummary, parseAnswer, proposerEntries, proposerSummary,
+  AB_ARM_LABELS, abEntries, abSummary, errorEventOf, checkTurnEntries, checkTurnSummary, commitmentEntries, commitmentSummary, packLeaksOf, packRow, pairSummary, parseAnswer, proposerEntries, proposerSummary,
   PROSE_CATEGORIES, PROSE_FLAGS, proseRepairEntries, reflectionEntries, reflectionSummary, rowOf, seedPairEntries, seedRowsFromLabels, SOL_OWED_ROWS,
-  type Entry, type Item, type Labels, type OwedKey, type OwedPack, type RowId,
+  type Entry, type Item, type Labels, type LeakWord, type OwedKey, type OwedPack, type RowId,
 } from './lib/solOwed.mts';
 import { aggregate, chatRows, summarize } from '../local/rateSeeds.mjs';
 
@@ -37,7 +37,7 @@ const value = (name: string, fallback: string | null = null) => values(name)[0] 
 const readJson = async (path: string) => JSON.parse(await readFile(path, 'utf-8'));
 const writeJson = (path: string, data: unknown) => writeFile(path, `${JSON.stringify(data, null, 1)}\n`, 'utf-8');
 
-async function entriesFor(row: RowId): Promise<{ entries: Entry[]; extra: Record<string, unknown>; words: string[] }> {
+async function entriesFor(row: RowId): Promise<{ entries: Entry[]; extra: Record<string, unknown>; words: LeakWord[] }> {
   if (row === '27-w3') {
     const manifest = await readJson(value('--manifest') ?? '');
     const corpus = await readJson(manifest.corpus);
@@ -66,7 +66,7 @@ async function entriesFor(row: RowId): Promise<{ entries: Entry[]; extra: Record
   if (row === '50-ab') {
     const on = await Promise.all(values('--on').map(async (path) => ({ arm: 'on' as const, record: await readJson(path) })));
     const off = await Promise.all(values('--off').map(async (path) => ({ arm: 'off' as const, record: await readJson(path) })));
-    return { entries: abEntries([...on, ...off]), extra: { on: values('--on'), off: values('--off') }, words: ['borrow', 'moneylender', 'agenda'] };
+    return { entries: abEntries([...on, ...off]), extra: { on: values('--on'), off: values('--off') }, words: [...AB_ARM_LABELS] };
   }
   if (row === '50-proposer') return { entries: proposerEntries(await Promise.all(values('--record').map(async (path, at) => ({ label: `run${at + 1}`, record: await readJson(path) })))), extra: { records: values('--record') }, words: [] };
   return { entries: checkTurnEntries(await Promise.all(values('--record').map(async (path, at) => ({ label: `run${at + 1}`, record: await readJson(path) })))), extra: { records: values('--record') }, words: [] };

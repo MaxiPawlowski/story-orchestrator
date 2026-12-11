@@ -105,3 +105,31 @@ export function verifyArchive(dest: string): string[] {
   }
   return problems;
 }
+
+export interface PriorFile { label: string; path: string; bytes: number; sha256: string }
+
+export function priorArchives(phaseCRoot: string, except: string | null = null): Map<string, PriorFile> {
+  const prior = new Map<string, PriorFile>();
+  if (!existsSync(phaseCRoot)) return prior;
+  for (const label of readdirSync(phaseCRoot).sort()) {
+    const path = resolve(phaseCRoot, label, 'ARCHIVE.json');
+    if (label === except || !existsSync(path)) continue;
+    let manifest: { list?: Array<{ path: string; bytes: number; sha256: string; from?: string }> };
+    try { manifest = JSON.parse(readFileSync(path, 'utf-8')); } catch { continue; }
+    for (const file of manifest.list ?? []) if (file.from && !prior.has(resolve(file.from))) prior.set(resolve(file.from), { label, path: file.path, bytes: file.bytes, sha256: file.sha256 });
+  }
+  return prior;
+}
+
+export function dropArchived(plan: ArchivePlan, prior: ReadonlyMap<string, PriorFile>, hash: (path: string) => string = sha256File) {
+  const items: ArchiveItem[] = [];
+  const archived: Array<{ to: string; label: string; path: string }> = [];
+  for (const item of plan.items) {
+    const earlier = prior.get(resolve(item.from));
+    if (earlier && earlier.bytes === item.bytes && earlier.sha256 === hash(item.from)) archived.push({ to: item.to, label: earlier.label, path: earlier.path });
+    else items.push(item);
+  }
+  const previously: Record<string, number> = {};
+  for (const entry of archived) previously[entry.label] = (previously[entry.label] ?? 0) + 1;
+  return { plan: { ...plan, items }, archived, previously };
+}

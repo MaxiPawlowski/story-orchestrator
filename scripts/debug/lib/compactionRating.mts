@@ -116,9 +116,29 @@ export function buildPairs(seed: string, points: Array<{ id: string; prompt: str
   return { pairs, key };
 }
 
+const ARM_WORD = /\b(trim|compact)\b/i;
+
+export const ARM_LABELS: ReadonlyArray<readonly [string, RegExp]> = [
+  ['compaction', /\bcompaction\b/i],
+  ['arm label', /\barms?\s*[:=]\s*["']?(trim|compact)\b/i],
+  ['arm label', /\b(trim|compact)[\s_-]+arm\b/i],
+  ['arm label', /\barm[\s_-]+(trim|compact)\b/i],
+  ['arm label', /\[(trim|compact)\]/i],
+];
+
+const PAIR_KEYS = ['context', 'id', 'replies'];
+const REPLY_KEYS = ['reasoning', 'text'];
+
 export const packLeaks = (pairs: PackPair[]) => {
-  const text = JSON.stringify(pairs);
-  return ['trim', 'compact', 'compaction', 'arm'].filter((word) => new RegExp(`\\b${word}\\b`, 'i').test(text));
+  const leaks = new Set<string>();
+  for (const pair of pairs) {
+    if (ARM_WORD.test(pair.id)) leaks.add(`${pair.id}: the id names an arm`);
+    const extra = [...Object.keys(pair).filter((key) => !PAIR_KEYS.includes(key)), ...(['A', 'B'] as const).flatMap((letter) => Object.keys(pair.replies?.[letter] ?? {}).filter((key) => !REPLY_KEYS.includes(key)).map((key) => `${letter}.${key}`))];
+    if (extra.length) leaks.add(`${pair.id}: fields beyond the blind shape (${extra.join(', ')})`);
+    const text = JSON.stringify(pair);
+    for (const [name, pattern] of ARM_LABELS) if (pattern.test(text)) leaks.add(name);
+  }
+  return [...leaks];
 };
 
 export function judgePrompt(pair: PackPair): string {

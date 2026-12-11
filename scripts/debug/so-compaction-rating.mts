@@ -175,10 +175,17 @@ async function trims(args: string[], out: string) {
 }
 
 const THOUGHT = /^\s*<\|channel>[\s\S]*?<channel\|>/;
+const THOUGHT_OPEN = '<|channel>';
+const THOUGHT_CLOSE = '<channel|>';
 
-export const splitReasoning = (content: string): PairReply => {
+export const promptOpensThought = (prompt: string) => prompt.lastIndexOf(THOUGHT_OPEN) > prompt.lastIndexOf(THOUGHT_CLOSE);
+
+export const splitReasoning = (content: string, opened = false): PairReply => {
   const match = content.match(THOUGHT);
-  return match ? { text: content.slice(match[0].length).trim(), reasoning: match[0] } : { text: content.trim(), reasoning: null };
+  if (match) return { text: content.slice(match[0].length).trim(), reasoning: match[0] };
+  if (!opened) return { text: content.trim(), reasoning: null };
+  const close = content.indexOf(THOUGHT_CLOSE);
+  return close < 0 ? { text: '', reasoning: content } : { text: content.slice(close + THOUGHT_CLOSE.length).trim(), reasoning: content.slice(0, close + THOUGHT_CLOSE.length) };
 };
 
 async function gen(args: string[], out: string) {
@@ -192,7 +199,7 @@ async function gen(args: string[], out: string) {
     if (done.has(`${point.id}|${arm}|${seed}`)) continue;
     const response = await fetch(`${url}/completion`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...point.body, prompt: point.prompts[arm], seed, stream: false, cache_prompt: false }) });
     if (!response.ok) throw new Error(`${url}/completion answered ${response.status} for ${point.id} ${arm} seed ${seed}`);
-    const reply = splitReasoning(String((await response.json())?.content ?? ''));
+    const reply = splitReasoning(String((await response.json())?.content ?? ''), promptOpensThought(point.prompts[arm]));
     await writeFile(file, `${JSON.stringify({ id: point.id, arm, seed, ...reply })}\n`, { encoding: 'utf-8', flag: 'a' });
     written += 1;
   }
@@ -205,7 +212,9 @@ async function pack(args: string[], out: string) {
   const replies = new Map<string, Partial<Record<Arm, PairReply>>>();
   for (const row of await readJsonl(join(out, 'replies.jsonl'))) {
     const id = `${row.id}-s${row.seed}`;
-    replies.set(id, { ...replies.get(id), [row.arm]: { text: row.text, reasoning: row.reasoning } });
+    const prompt = points.get(row.id)?.prompts[row.arm as Arm];
+    const reply = row.reasoning == null && prompt ? splitReasoning(String(row.text ?? ''), promptOpensThought(prompt)) : { text: row.text, reasoning: row.reasoning };
+    replies.set(id, { ...replies.get(id), [row.arm]: reply });
   }
   const complete = [...replies].flatMap(([id, pair]) => (pair.trim && pair.compact && points.has(id.replace(/-s\d+$/, '')) ? [{ id, prompt: points.get(id.replace(/-s\d+$/, ''))!.prompts.trim, replies: pair as Record<Arm, PairReply> }] : []));
   const built = buildPairs(seed, complete);

@@ -10,7 +10,12 @@ export interface SessionSpend {
   judge: { calls: number; cached: number; fallbacks: number; input: number; output: number; costUsd: number | null };
   main: { calls: number };
   responsesCaptured: number;
+  timeouts?: CallTimeouts;
 }
+
+export interface CallTimeouts { total: number; byRole: Record<string, number>; sharedWith: string[]; verdict: 'none' | 'environment' | 'review'; note: string | null }
+
+export interface SessionWindow { dir?: unknown; lane?: unknown; playFrom?: unknown; startedAt?: unknown; stoppedAt?: unknown; pin?: { routing?: { profiles?: Array<{ url?: unknown }> } } }
 
 export const estimateTokens = (text: string) => Math.ceil(String(text ?? '').length / CHARS_PER_TOKEN);
 
@@ -144,4 +149,28 @@ export function updateBudgetDocument(current: string | null, rows: BudgetRow[]):
   const start = base.indexOf(BUDGET_START) + BUDGET_START.length;
   const end = base.indexOf(BUDGET_END);
   return `${base.slice(0, start)}\n${renderBudgetTable(rows)}\n${base.slice(end)}`;
+}
+
+export const backendUrls = (session: SessionWindow) => [...new Set((session.pin?.routing?.profiles ?? []).map((profile) => String(profile?.url ?? '').replace(/\/+$/, '')).filter(Boolean))];
+
+const windowOf = (session: SessionWindow, now: number) => ({ from: timeOf(session.playFrom ?? session.startedAt) ?? now, to: timeOf(session.stoppedAt) ?? now });
+
+export function sharedBackendSessions(self: SessionWindow, others: readonly SessionWindow[], now = Date.now()): string[] {
+  const urls = backendUrls(self);
+  const mine = windowOf(self, now);
+  return others.filter((other) => String(other.dir) !== String(self.dir) && String(other.lane) !== String(self.lane))
+    .filter((other) => { const theirs = windowOf(other, now); return theirs.from < mine.to && mine.from < theirs.to; })
+    .filter((other) => backendUrls(other).some((url) => urls.includes(url)))
+    .map((other) => String(other.dir));
+}
+
+export function modelCallTimeouts(modelCalls: readonly any[], playFrom: string | null, sharedWith: readonly string[]): CallTimeouts {
+  const from = timeOf(playFrom);
+  const byRole: Record<string, number> = {};
+  for (const call of modelCalls) if (call?.result === 'timeout' && inPlay(call.at, from)) byRole[String(call.role ?? 'unknown')] = (byRole[String(call.role ?? 'unknown')] ?? 0) + 1;
+  const total = Object.values(byRole).reduce((sum, count) => sum + count, 0);
+  const roles = Object.entries(byRole).map(([role, count]) => `${role} ${count}`).join(', ');
+  if (!total) return { total, byRole, sharedWith: [...sharedWith], verdict: 'none', note: null };
+  if (sharedWith.length) return { total, byRole, sharedWith: [...sharedWith], verdict: 'environment', note: `${total} model-call timeout(s) (${roles}) while ${sharedWith.length} other session(s) played on the same model server (${sharedWith.join(', ')}): fixed call deadlines met a shared GPU; environment, not a product fault (plan 85 C6)` };
+  return { total, byRole, sharedWith: [], verdict: 'review', note: `${total} model-call timeout(s) (${roles}) with no other session on the model server: look at them before calling them environment (plan 85 C6)` };
 }

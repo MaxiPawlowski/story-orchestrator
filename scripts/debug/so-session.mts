@@ -29,11 +29,11 @@ import { BOOK_ANSWERS, type BookAnswer } from './lib/sessionDelete.mts';
 import { PRESET_OVERLAY_RECORD, profileProblems, replyEffortProblems, sessionOverlay, thinkingExpected } from './lib/presetOverlay.mts';
 import { DEFAULT_MAIN_PROFILE, DEFAULT_ORCHESTRATOR, judgeExpectation, pinVerdict, sessionHarnessRoles } from './lib/sessionPin.mts';
 import { scoreRow } from './lib/sessionRubric.mts';
-import { meterSession, updateBudgetDocument, type BudgetRow } from './lib/sessionSpend.mts';
+import { meterSession, modelCallTimeouts, sharedBackendSessions, updateBudgetDocument, type BudgetRow } from './lib/sessionSpend.mts';
 import { renderRunbook } from './lib/sessionRunbook.mts';
 import { laneIssue, lanePorts } from './lib/laneRange.mts';
 import { readLaneBundle, servedBundleInPage, sessionBundleProblem } from './lib/laneBundle.mts';
-import { nextScriptLine, rowBoundary, turnsStop } from './lib/sessionTurns.mts';
+import { DEFAULT_MAX_KEPT_STREAK, keptStreakStop, nextScriptLine, rowBoundary, turnOutcome, turnsStop } from './lib/sessionTurns.mts';
 import { grepLog } from './lib/logScan.mts';
 import { parseJournal } from './lib/journalLoad.mts';
 import { guardrailKpis, renderKpi, replyRoutes } from './lib/guardrailKpi.mts';
@@ -76,10 +76,12 @@ v2.6 plan 14: one human play session per charter card, on its own adolion-fresh 
       start. --preset-overlay picks the variant (default thinking; fix = the thinking-off control);
       --no-preset-overlay seeds without it (the pre-overlay condition, recorded as such).
   setting <dir> <path> <json>                write one install-wide setting mid-session (a rating arm)
-  turns <dir> <lines.txt> [--until-boundary n] [--max-turns n] [--start-line n] [--chat id] [--timeout-ms n] [--arm <label>]
+  turns <dir> <lines.txt> [--until-boundary n] [--max-turns n] [--start-line n] [--max-kept n] [--chat id] [--timeout-ms n] [--arm <label>]
       play the file's lines (one per line, cycled when it runs out) as turns until the session chat's boundary
       reaches --until-boundary (a 150-boundary recipe) or --max-turns turns ran (default: one pass); stops at the
-      first failed turn. Each turn is an ordinary turn row in turns.jsonl
+      first failed turn. A turn whose only problem is no reply text (the product kept an empty reply after its own
+      retry, or talk control chose silence) is recorded ok:false and the loop goes on, until --max-kept n (default 3)
+      such turns come in a row. Each turn is an ordinary turn row in turns.jsonl
   turn <dir> "<line>" [--chat id] [--timeout-ms n] [--no-expect-reply] [--arm <label> [--gate C3|R4|Q-M]]
       one real turn on the open chat (refused when it is not one of the session's chats; --chat names
       another): send, wait for the reply(ies) and the scheduler, append to turns.jsonl with the
@@ -504,14 +506,15 @@ export async function readEvidenceFiles(dir: string) {
   return out;
 }
 
-export async function meterDir(dir: string, session: any) {
+export async function meterDir(dir: string, session: any, others: any[] = []) {
   const evidence = await readEvidenceFiles(dir);
   const payloads = existsSync(resolve(dir, 'payloads.jsonl')) ? parseJsonl(await readFile(resolve(dir, 'payloads.jsonl'), 'utf-8')) : [];
   const modelCalls = Object.values(evidence).flatMap((entry: any) => entry?.slices?.modelCalls ?? []);
   const judgeCalls = Object.values(evidence).flatMap((entry: any) => entry?.slices?.judgeCalls ?? []);
   const orchestratorRoutes = (session.pin?.routing?.roles ?? []).map((role: any) => role.profileId).filter(Boolean);
   const pattern = session.pin?.orchestrator ? new RegExp(session.pin.orchestrator, 'i') : DEFAULT_ORCHESTRATOR;
-  return meterSession({ payloads, modelCalls, judgeCalls, playFrom: session.playFrom ?? null, pattern, orchestratorRoutes });
+  const spend = meterSession({ payloads, modelCalls, judgeCalls, playFrom: session.playFrom ?? null, pattern, orchestratorRoutes });
+  return { ...spend, timeouts: modelCallTimeouts(modelCalls, session.playFrom ?? null, sharedBackendSessions(session, others)) };
 }
 
 export async function writeBudget(budgetPath = BUDGET_PATH) {
@@ -632,7 +635,8 @@ async function stop(arg: string | undefined, stopLane: boolean) {
       return [...verified.invalid, ...await comfyGuard(session, dir)];
     },
   });
-  const spend = await meterDir(dir, session);
+  const spend = await meterDir(dir, session, (await allSessions()).map((entry) => entry.session));
+  const timeoutNote = spend.timeouts?.note ? [spend.timeouts.note] : [];
   const rubricPath = resolve(dir, 'rubric.json');
   const unexercised: MediaKind[] = session.media?.unexercised ?? [];
   const rubric = existsSync(rubricPath) ? await readJson(rubricPath) : rubricTemplate(card, { dir: session.dir, lane: session.lane, startedAt: session.startedAt, media: session.media?.variant ?? 'unknown' }, unexercised);
@@ -643,7 +647,7 @@ async function stop(arg: string | undefined, stopLane: boolean) {
     evidence: { files: pageEnd.files ?? [], problems: pageEnd.evidenceProblems ?? {} }, playerClean: rubric.playerClean, spend,
     tails: outcome.acks, valid: outcome.valid, invalid: outcome.invalid,
     problems: [...(session.problems ?? []), ...outcome.problems],
-    warnings: [...(session.warnings ?? []), ...outcome.warnings, ...verifyWarnings],
+    warnings: [...(session.warnings ?? []), ...outcome.warnings, ...verifyWarnings, ...timeoutNote],
   };
   await writeFile(resolve(dir, 'session.json'), JSON.stringify(stopped, null, 2), 'utf-8');
   await writeBudget();
@@ -657,7 +661,7 @@ async function stop(arg: string | undefined, stopLane: boolean) {
   console.log(JSON.stringify({
     dir: session.dir, stoppedAt: stopped.stoppedAt, valid: outcome.valid, invalid: outcome.invalid, steps: outcome.steps, runHeaderDiff: outcome.runHeaderDiff,
     runHeaderDiffTail: outcome.runHeaderDiff.ok ? undefined : diffOutput.slice(-600), chats: stopped.chats.map((chat: any) => chat.chatId), evidence: stopped.evidence,
-    playerClean: rubric.playerClean?.ok ?? rubric.playerClean, spend, rubric: rel(rubricPath), rubricSummary: rubricSummary(rubric), packs, lease, problems: stopped.problems, warnings: [...outcome.warnings, ...verifyWarnings], laneStopped: stopLane,
+    playerClean: rubric.playerClean?.ok ?? rubric.playerClean, spend, rubric: rel(rubricPath), rubricSummary: rubricSummary(rubric), packs, lease, problems: stopped.problems, warnings: [...outcome.warnings, ...verifyWarnings, ...timeoutNote], laneStopped: stopLane,
   }, null, 2));
   if (!outcome.valid) process.exitCode = 1;
   return stopped;
@@ -850,7 +854,7 @@ async function live(cli: LiveCli) {
 export const BUNDLE_FREE_VERBS: readonly LiveVerb[] = ['flag', 'shot', 'delete-chat'];
 
 async function turnsCommand(rest: string[]) {
-  const flags = new Set(['--chat', '--timeout-ms', '--arm', '--gate', '--until-boundary', '--max-turns', '--start-line']);
+  const flags = new Set(['--chat', '--timeout-ms', '--arm', '--gate', '--until-boundary', '--max-turns', '--start-line', '--max-kept']);
   const positional = rest.filter((arg, index) => !arg.startsWith('--') && !flags.has(rest[index - 1] ?? ''));
   const [dir, linesPath] = positional;
   if (!dir || !linesPath) { console.log(USAGE); process.exitCode = 2; return; }
@@ -862,15 +866,23 @@ async function turnsCommand(rest: string[]) {
   let at = Number(argValue(rest, '--start-line') ?? 0);
   let played = 0;
   let boundary: number | null = null;
+  const maxKept = Number(argValue(rest, '--max-kept') ?? DEFAULT_MAX_KEPT_STREAK);
+  let kept = 0;
+  let streak = 0;
   for (;;) {
     const stop = turnsStop({ played, maxTurns, boundary, untilBoundary });
-    if (stop) { console.log(`turns: ${stop} (${played} turn(s), boundary ${String(boundary)}, next line ${at})`); return; }
+    if (stop) { console.log(`turns: ${stop} (${played} turn(s), ${kept} kept with no reply text, boundary ${String(boundary)}, next line ${at})`); return; }
     const line = nextScriptLine(lines, at);
     at += 1;
     const row: any = await live(parseLiveArgs('turn', [dir, line, ...passOn]));
     played += 1;
     boundary = rowBoundary(row, boundary);
-    if (!row || row.ok === false) { console.log(`turns: stopped at a failed turn (${played} turn(s), boundary ${String(boundary)}, next line ${at})`); process.exitCode = 1; return; }
+    const outcome = turnOutcome(row);
+    if (outcome === 'failed') { console.log(`turns: stopped at a failed turn (${played} turn(s), boundary ${String(boundary)}, next line ${at})`); process.exitCode = 1; return; }
+    streak = outcome === 'kept' ? streak + 1 : 0;
+    kept += outcome === 'kept' ? 1 : 0;
+    const streakStop = keptStreakStop(streak, maxKept);
+    if (streakStop) { console.log(`turns: stopped at a failed turn: ${streakStop} (${played} turn(s), boundary ${String(boundary)}, next line ${at})`); process.exitCode = 1; return; }
   }
 }
 

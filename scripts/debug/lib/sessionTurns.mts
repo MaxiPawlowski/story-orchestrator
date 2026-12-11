@@ -12,3 +12,19 @@ export function rowBoundary(row: unknown, previous: number | null): number | nul
   const to = (boundary as { to?: unknown } | null)?.to;
   return typeof to === 'number' && Number.isFinite(to) ? to : previous;
 }
+
+export const KEPT_TURN_PROBLEM = /^no reply( text)?:/;
+
+export const DEFAULT_MAX_KEPT_STREAK = 3;
+
+export function turnOutcome(row: unknown): 'ok' | 'kept' | 'failed' {
+  const value = row as { ok?: unknown; problems?: unknown } | null;
+  if (!value) return 'failed';
+  if (value.ok !== false) return 'ok';
+  const problems = Array.isArray(value.problems) ? value.problems.map(String) : [];
+  return problems.length > 0 && problems.every((problem) => KEPT_TURN_PROBLEM.test(problem)) ? 'kept' : 'failed';
+}
+
+export function keptStreakStop(streak: number, maxStreak: number): string | null {
+  return streak >= maxStreak ? `${streak} turn(s) in a row came back with no reply text (backend down?)` : null;
+}

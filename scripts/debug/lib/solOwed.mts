@@ -213,9 +213,18 @@ export function packRow(row: Row, entries: Entry[], seed: string): { pack: OwedP
 
 export const parseAnswer = (row: Row, text: string, items: Item[]) => row.parse(jsonObject(text), items);
 
-export function packLeaksOf(pack: OwedPack, key: OwedKey, words: string[]): string[] {
+export const AB_ARM_LABELS: readonly RegExp[] = [
+  /\barms?\s*[:=]\s*["']?(on|off)\b/i,
+  /\barm[\s_-]+(on|off)\b/i,
+  /\b(agendas?|methods?|adaptive)[\s_-]*(arm|on|off)\b\s*[:=)\]]/i,
+  /\bagenda[\s_-]*(plan|step|method)s?\s*[:=]/i,
+];
+
+export type LeakWord = string | RegExp;
+
+export function packLeaksOf(pack: OwedPack, key: OwedKey, words: readonly LeakWord[]): string[] {
   const text = JSON.stringify(pack.items);
-  const leaks = words.filter((word) => word && text.includes(word)).map((word) => `the pack names ${JSON.stringify(word)}`);
+  const leaks = words.filter((word) => (typeof word === 'string' ? word && text.includes(word) : word.test(text))).map((word) => `the pack names ${typeof word === 'string' ? JSON.stringify(word) : `an arm label ${word}`}`);
   for (const [id, secret] of Object.entries(key.items)) if (text.includes(secret.source)) leaks.push(`${id}: the pack names its source ${secret.source}`);
   return leaks;
 }
