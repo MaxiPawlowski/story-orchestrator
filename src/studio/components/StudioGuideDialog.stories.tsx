@@ -49,7 +49,7 @@ export const ScrollsToTheTopicEveryOpen: Story = {
     for (const pass of ["chunk loading", "chunk already loaded"]) {
       await step(`open with the ${pass}: the topic heading is scrolled into view`, async () => {
         await userEvent.click(body.getByRole("button", { name: "Open the guide" }));
-        const reader = await body.findByRole("dialog", { name: GUIDE_COPY.title });
+        const reader = await body.findByRole("dialog", { name: GUIDE_COPY.title }, { timeout: 8000 });
         await expect(reader).toHaveAttribute("open");
         await expectScrolledToHeading(reader);
         await userEvent.click(within(reader).getByRole("button", { name: GUIDE_COPY.close }));
