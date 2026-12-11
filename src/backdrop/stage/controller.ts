@@ -66,6 +66,8 @@ export interface BackdropView {
 
 const sameSpecs = (left: readonly BackdropLayerSpec[], right: readonly BackdropLayerSpec[]): boolean => JSON.stringify(left) === JSON.stringify(right);
 
+export const BASE_MISS_MS = 10 * 60_000;
+
 export const effectFor = (story: BackdropStory | null, checkpointId: string | null): BackdropEffect | null =>
   story ? mergeEffect(story.backdrop_defaults, checkpointId ? story.checkpointById[checkpointId]?.effects?.backdrop : undefined) : null;
 
@@ -106,6 +108,7 @@ export class BackdropController {
   private dim = 0;
   private shownIntensity: number | null = null;
   private contextGone = false;
+  private readonly misses = new Map<string, number>();
 
   constructor(private readonly host: BackdropHost, private readonly sources: BackdropSources, private readonly makeRenderer: () => BackdropRenderer | null,
     private readonly showCanvas: (shown: boolean) => void) {}
@@ -168,7 +171,10 @@ export class BackdropController {
 
   private chooseBase(still: BackdropBase | null, effect: BackdropEffect | null, settings: BackdropSettings): BackdropBase | null {
     if (!still) return null;
-    if (settings.loops !== "off" && this.assets.loopUrl && effect?.loop !== false && !this.reduced && this.assetsKey === still.key) return { kind: "video", url: this.assets.loopUrl, key: still.key };
+    const loop = this.assets.loopUrl;
+    if (settings.loops !== "off" && loop && !this.missed("video", loop) && effect?.loop !== false && !this.reduced && this.assetsKey === still.key) {
+      return { kind: "video", url: loop, key: still.key };
+    }
     return still;
   }
 
@@ -194,7 +200,7 @@ export class BackdropController {
       const entry = registeredLayer(spec.kind);
       return entry !== null && gateOpen(entry.gate, settings) && !(loopsOff && entry.gate === "loops");
     });
-    const wantActive = Boolean(base) && settings.enabled;
+    const wantActive = Boolean(base) && settings.enabled && !(base && this.missed(base.kind, base.url));
     if (!wantActive) { this.deactivate(); return; }
     if (!this.ensureRenderer()) { this.deactivate(); return; }
     if (base && (base.url !== this.base?.url || base.kind !== this.base?.kind)) void this.loadBase(base);
@@ -244,6 +250,11 @@ export class BackdropController {
     noteBaseShown(null);
   }
 
+  private missed(kind: BackdropBase["kind"], url: string): boolean {
+    const at = this.misses.get(`${kind}:${url}`);
+    return at !== undefined && this.host.now() - at < BASE_MISS_MS;
+  }
+
   private async loadBase(base: BackdropBase): Promise<void> {
     const wanted = `${base.kind}:${base.url}`;
     if (this.loadingBase === wanted) return;
@@ -255,6 +266,7 @@ export class BackdropController {
     catch (error) {
       log.warn(`The backdrop could not load ${base.kind === "video" ? "its video loop" : "the background"}; ${base.kind === "video" ? "using the still" : "SillyTavern's background stays"}`, error);
       if (this.loadingKey !== ticket) return;
+      this.misses.set(wanted, this.host.now());
       this.loadingKey = "";
       this.loadingBase = "";
       if (base.kind === "video") { this.assets = { ...this.assets, loopUrl: undefined }; this.refresh(); }
@@ -263,6 +275,7 @@ export class BackdropController {
     }
     if (this.stopped || this.loadingKey !== ticket || !this.renderer) { if (base.kind === "video") (source as HTMLVideoElement).pause(); return; }
     this.loadingBase = "";
+    this.misses.delete(wanted);
     if (base.kind === "video" && this.host.hidden()) (source as HTMLVideoElement).pause();
     this.renderer.setBase(base, source, this.host.now(), this.reduced);
     if (base.kind === "image") { this.sample = this.host.sampleColumn(source, this.host.chatColumn()); this.updateDim(); }

@@ -62,6 +62,7 @@ export function wireLiving(wiring: LivingWiring): LivingPort {
       loaded.record = { ...loaded.record, raw };
       wiring.replaceStory(expansion.mergedStoryOrBase(raw, { ...parsed, id: loaded.record.id }));
     },
+    playedRaw: (raw) => expansion.mergedRawOrBase(raw),
     pruneExpansion: (story) => expansion.pruneMissing(story),
     discardUnknownPending: () => engine.discardPendingUnknown(),
     ensureActive: () => engine.ensureActiveCheckpoint(),

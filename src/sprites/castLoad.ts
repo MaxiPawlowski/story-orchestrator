@@ -65,6 +65,39 @@ export class SpriteListCache {
   }
 }
 
+export class RepeatedStaleSource extends Error {
+  constructor(readonly first: unknown) {
+    super(first instanceof Error ? first.message : String(first));
+  }
+}
+
+const sourceKey = (source: VisualManifest): string =>
+  JSON.stringify([source.character, source.card.path, source.card.sha256, source.base.path, source.base.sha256, source.bust.path, source.bust.sha256]);
+
+export class SourceVerifyCache {
+  private failed = new Map<string, unknown>();
+  private pending = new Map<string, Promise<void>>();
+
+  constructor(private readonly check: (source: VisualManifest) => Promise<void>) {}
+
+  verify = (source: VisualManifest): Promise<void> => {
+    const key = sourceKey(source);
+    if (this.failed.has(key)) return Promise.reject(new RepeatedStaleSource(this.failed.get(key)));
+    const known = this.pending.get(key);
+    if (known) return known.catch((error: unknown) => { throw new RepeatedStaleSource(error); });
+    const run = this.check(source).catch((error: unknown) => {
+      this.failed.set(key, error);
+      throw error;
+    }).finally(() => this.pending.delete(key));
+    this.pending.set(key, run);
+    return run;
+  };
+
+  clear(): void {
+    this.failed = new Map();
+  }
+}
+
 export interface CastLoadDeps {
   list: (folder: string) => Promise<SpriteFile[]>;
   keysFor: (name: string) => string[];
@@ -81,7 +114,7 @@ async function loadMember(member: SpriteCastMember, deps: CastLoadDeps): Promise
   if (accepted && deps.verifySource) {
     try { await deps.verifySource(accepted); }
     catch (error) {
-      log.warn("prepared cast source is stale; the stage uses the card folder", error);
+      if (!(error instanceof RepeatedStaleSource)) log.warn("prepared cast source is stale; the stage uses the card folder", error);
       const fallback = await loadMember(member, { ...deps, sources: undefined });
       return "avatar" in fallback ? { ...fallback, staleSource: true } : { name: member.name, folder: member.folder, muted: member.muted, reason: "stale-source" };
     }

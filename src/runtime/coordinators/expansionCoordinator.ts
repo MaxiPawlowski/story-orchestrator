@@ -1,6 +1,6 @@
 import type { EngineState, NormalizedStory } from "@engine/index";
 import { EXPANSION_CONTRACT } from "@generation/types";
-import { collectExpansionGateSources, insertedCheckpointIds, mergeExpansions } from "@generation/merge";
+import { collectExpansionGateSources, insertedCheckpointIds, mergeExpansions, mergeExpansionsRaw } from "@generation/merge";
 import { findEncounterCandidate, findStubExpansionCandidate, findStubExpansionCandidates, planEncounterPool, planExpansion } from "@generation/planner";
 import { isLivingId, offersEncounters } from "@engine/index";
 import { isEncounterPool } from "@generation/paths";
@@ -90,6 +90,15 @@ export class ExpansionCoordinator {
       log.warn("expansion merge failed", error);
       this.deps.setStatus("Expansion merge failed; the story plays its authored graph");
       return base;
+    }
+  }
+
+  mergedRawOrBase(raw: Record<string, unknown>): Record<string, unknown> {
+    try {
+      return mergeExpansionsRaw(raw, this.entries) as unknown as Record<string, unknown>;
+    } catch (error) {
+      log.warn("expansion merge failed", error);
+      return raw;
     }
   }
 

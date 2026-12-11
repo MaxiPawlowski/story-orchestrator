@@ -19,7 +19,9 @@ import {
 } from "@generation/living/types";
 import { beginRun, type RunGuard, type RunOwnership } from "../runToken";
 import type { LivingInputs } from "../livingInputs";
-import { candidateCheck, capProposals, isWaiting, now, patchProposal, proposalFrom, proposalJournal, type ProposalBase } from "../livingProposals";
+import {
+  candidateCheck, capProposals, isWaiting, LIVING_REPEAT_REFUSALS, now, patchProposal, proposalFrom, proposalJournal, repeatedRefusal, type ProposalBase,
+} from "../livingProposals";
 import { choiceFor, choiceShown, dropChoicesAfter, retainChoices, type DirectorCandidate } from "@generation/living/candidates";
 import { planDirectorChoice, type ChoiceSources } from "../directorChoice";
 
@@ -43,6 +45,7 @@ export interface LivingCoordinatorDeps {
   getLiving: () => LivingRuntimeState | undefined;
   setLiving: (next: LivingRuntimeState) => void;
   setPlayedRaw: (raw: Record<string, unknown>) => void;
+  playedRaw?: (raw: Record<string, unknown>) => Record<string, unknown>;
   pruneExpansion: (story: NormalizedStory) => number;
   discardUnknownPending: () => ApplyQueueEntry[];
   ensureActive: () => string | null;
@@ -88,6 +91,7 @@ export interface PlacedJob {
 
 export class LivingCoordinator {
   private inFlight = false;
+  private repeatNoted: string | null = null;
 
   constructor(private readonly deps: LivingCoordinatorDeps) {}
 
@@ -147,8 +151,20 @@ export class LivingCoordinator {
     return Boolean(this.frontier()) && !this.waitingNow() && !this.held(this.frontier());
   }
 
-  private held(frontierId: string | null): boolean {
-    return Boolean(frontierId && this.deps.paused?.(frontierId, this.state.proposals));
+  private played(loaded: LivingLoaded): Record<string, unknown> {
+    return this.deps.playedRaw?.(loaded.raw) ?? loaded.raw;
+  }
+
+  private held(frontierId: string | null, kind?: "branch"): boolean {
+    if (!frontierId) return false;
+    if (this.deps.paused?.(frontierId, this.state.proposals)) return true;
+    const repeated = repeatedRefusal(frontierId, this.state.proposals, kind);
+    const key = `${kind ?? "next"}:${frontierId}`;
+    if (repeated && this.repeatNoted !== key) {
+      this.repeatNoted = key;
+      this.deps.journal("living director stopped redrafting here", `${frontierId}: the same refusal came back ${LIVING_REPEAT_REFUSALS} times (${repeated}); it tries again at the next frontier`);
+    }
+    return Boolean(repeated);
   }
 
   schedule(place: (job: SchedulerJob) => unknown): boolean {
@@ -196,7 +212,7 @@ export class LivingCoordinator {
     try {
       const unit = await loadUnit();
       const outcome = await unit.directNext({
-        story, raw: loaded.raw, frontierId, state, sealsOn: this.deps.sealsOn(), inputs, model: this.deps.model, sceneTest, choice, ...this.deps.director?.(),
+        story, raw: this.played(loaded), frontierId, state, sealsOn: this.deps.sealsOn(), inputs, model: this.deps.model, sceneTest, choice, ...this.deps.director?.(),
         recent: await this.deps.recentTurns(),
         signal: run.signal, debugResponse: debugResponse ?? this.deps.model.planted?.("living") ?? null,
       });
@@ -248,7 +264,7 @@ export class LivingCoordinator {
   async checkDivergence(at: { boundary: number; messageId: number }, place: (job: SchedulerJob) => unknown): Promise<boolean> {
     const story = this.deps.getStory();
     const state = this.deps.getState();
-    if (!this.deps.branching() || this.inFlight || !story || !state || this.atCap() || this.waitingNow() || this.held(state.activeCheckpointId)) return false;
+    if (!this.deps.branching() || this.inFlight || !story || !state || this.atCap() || this.waitingNow() || this.held(state.activeCheckpointId, "branch")) return false;
     const activeId = state.activeCheckpointId;
     const live = liveBranch(story, this.state, activeId);
     if (followsPlayer(story, activeId) || !(story.outgoingByCheckpoint[activeId] ?? []).length || (hasLiveBranch(story, activeId) && !live)) return false;
@@ -271,7 +287,7 @@ export class LivingCoordinator {
   prefetchDue(): boolean {
     const story = this.deps.getStory();
     const state = this.deps.getState();
-    if (!this.deps.branching() || !this.deps.prefetch() || this.inFlight || !story || !state || this.atCap() || this.waitingNow() || this.held(state.activeCheckpointId)) return false;
+    if (!this.deps.branching() || !this.deps.prefetch() || this.inFlight || !story || !state || this.atCap() || this.waitingNow() || this.held(state.activeCheckpointId, "branch")) return false;
     const activeId = state.activeCheckpointId;
     if (state.boundary < 1 || followsPlayer(story, activeId) || this.divergence.branchedFrom.includes(activeId) || !(story.outgoingByCheckpoint[activeId] ?? []).length) return false;
     return !hasLiveBranch(story, activeId) && Boolean(branchTarget(story, activeId));
@@ -302,7 +318,7 @@ export class LivingCoordinator {
     try {
       const unit = await loadUnit();
       const outcome = await unit.branchNext({
-        story, raw: loaded.raw, sourceId, targetId, branchId: nextBranchId(story), state, why, ...(prepared ? { prepared: true } : {}),
+        story, raw: this.played(loaded), sourceId, targetId, branchId: nextBranchId(story), state, why, ...(prepared ? { prepared: true } : {}),
         recent: await this.deps.recentTurns(), inputs: this.disclosed(story, state).inputs,
         model: this.deps.model, signal: run.signal, debugResponse: debugResponse ?? this.deps.model.planted?.("living") ?? null, judgeCritic: this.deps.director?.().judgeCritic,
       });
@@ -371,6 +387,7 @@ export class LivingCoordinator {
     if (!story || !state || !loaded || !accepted.length) return retired ? this.settle(run, 0) : 0;
     const epoch = graphEpoch(this.state);
     let current: LivingRuntimeState = this.state.authored ? this.state : { ...this.state, authored: { raw: loaded.raw, hash: loaded.hash } };
+    const played = this.played(loaded);
     const applied: string[] = [];
     const switched: string[] = [];
     let inputs: LivingInputs | null = null;
@@ -384,7 +401,7 @@ export class LivingCoordinator {
       }
       const stale = proposal.epoch !== epoch || applied.length > 0;
       const check = stale ? null : checkDirectorOps({
-        raw: loaded.raw, story, frontierId: proposal.frontierId, ops: proposal.ops, values: state.blackboard.values, latched: state.blackboard.latched ?? {},
+        raw: played, story, frontierId: proposal.frontierId, ops: proposal.ops, values: state.blackboard.values, latched: state.blackboard.latched ?? {},
         playerNames: (inputs ??= this.deps.inputs()).playerNames,
         ...(proposal.convergeTo ? { convergeTo: proposal.convergeTo } : {}),
       });
