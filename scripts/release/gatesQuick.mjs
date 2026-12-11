@@ -3,6 +3,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { lowerPriority } from "./gates.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -60,6 +61,7 @@ function run(label, command, args) {
 const node = (script, args = []) => [process.execPath, [join(root, script), ...args]];
 
 async function main(argv) {
+  lowerPriority();
   if (argv.includes("--help")) {
     console.log(USAGE);
     return 0;

@@ -2,7 +2,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { availableParallelism } from "node:os";
+import { availableParallelism, constants, setPriority } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -24,7 +24,7 @@ export const GATE_DEPS = {
 
 export const GATE_STEPS = Object.keys(GATE_DEPS);
 
-export const DEFAULT_JOBS = Math.max(2, Math.min(6, Math.floor(availableParallelism() / 3)));
+export const DEFAULT_JOBS = Math.max(2, Math.min(6, Math.floor(availableParallelism() / 4)));
 
 export const REPLAY_WORKERS_UNDER_GATES = "4";
 
@@ -140,7 +140,17 @@ function runStep(step, live, env) {
   });
 }
 
+export function lowerPriority() {
+  try {
+    setPriority(constants.priority.PRIORITY_LOW);
+  } catch {
+    return false;
+  }
+  return true;
+}
+
 async function main() {
+  lowerPriority();
   const { steps, skipped, unknown, serial, jobs, resume, help } = gateSteps(process.argv.slice(2));
   if (help) {
     console.log(USAGE);
