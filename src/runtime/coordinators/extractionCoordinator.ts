@@ -1,6 +1,6 @@
 import { PARTY_LOCATION_KEY, type EngineState, type NormalizedStory, type NormalizedTransition } from "@engine/index";
 import { maxTokensForInput } from "@extraction/callBudget";
-import { agedNote, agedWindow, CompactionAttempts, compactionKey, refusedNote } from "../shortTermVerdict";
+import { agedNote, agedWindow, CompactionAttempts, compactionKey, fullNote, refusedNote } from "../shortTermVerdict";
 import { defaultContextLimit } from "@extraction/inputBudget";
 import { isLapse } from "@extraction/modelError";
 import { askText } from "@extraction/modelRoute";
@@ -455,7 +455,8 @@ export class ExtractionCoordinator {
       return this.deps.journal?.("compaction-refused", refusedNote(span, verdict.reason));
     }
     this.compactions.accepted(key, anchor);
-    if (verdict.lossy) this.deps.journal?.("compaction-aged", agedNote(span, anchorEnd, verdict.lossy));
+    const aged = agedWindow(anchorEnd, window.to);
+    if (verdict.lossy) this.deps.journal?.(aged ? "compaction-aged" : "compaction-full", aged ? agedNote(span, anchorEnd, verdict.lossy) : fullNote(span, verdict.lossy));
     const entry = this.newEntry({ provenance: this.provenanceFor(span, "short-term-compaction"), tier: "short_term",
         text: summary, type: "scene", importance: 2, expiration: "session", entities: verdict.entities,
         evidence: fit.text, messageId: span.to });

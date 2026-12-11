@@ -72,3 +72,24 @@ describe("v3.0 84 batch B: a told-aloud retirement leaves an author journal mark
     expect(sanitizeGlobalSettings(undefined).memory.toldRetires).toBe(false);
   });
 });
+
+describe("plan 85 A1: the read that tells a secret does not re-hold it", () => {
+  const read: ParsedEpistemicSignal[] = [
+    told,
+    { tag: "hiding", subject: "Wren", hiddenFrom: "everyone", content: SECRET },
+    { tag: "hiding", subject: "Wren", hiddenFrom: "Oren Vale", content: SECRET },
+  ];
+  const fresh = (h: ReturnType<typeof harness>) => h.coordinator.getEpistemic().filter((entry) => entry.id !== "hide" && entry.tag === "hiding");
+
+  it("on: the told row retires and neither fresh hiding row is added", () => {
+    const h = harness(true);
+    h.coordinator.applyEpistemic(read, 6);
+    expect([h.retired(), fresh(h).length]).toEqual([1, 0]);
+  });
+
+  it("off: the everyone row is kept as written (the whole cast knows it here; the other duplicates the stored row)", () => {
+    const h = harness(false);
+    h.coordinator.applyEpistemic(read, 6);
+    expect(fresh(h).map((entry) => entry.hiddenFrom).sort()).toEqual(["everyone"]);
+  });
+});

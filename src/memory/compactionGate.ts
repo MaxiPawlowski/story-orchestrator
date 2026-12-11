@@ -8,6 +8,16 @@ export const SHORT_TERM_AGED_MESSAGES = 3 * SHORT_TERM_COMPACTION_MESSAGES;
 
 export const agedWindow = (anchorEnd: number, to: number): boolean => to - anchorEnd >= SHORT_TERM_AGED_MESSAGES;
 
+export const SHORT_TERM_MAX_SENTENCES = 5;
+export const FULL_ROOM_SHARE = 0.75;
+
+const sentenceCount = (text: string): number => text.trim().split(/(?<=[.!?]["'’”)\]]?)\s+/).filter(Boolean).length;
+
+export const fullSummary = (previous: string | null, budgetTokens: number, count: (text: string) => number): boolean => {
+  const text = previous?.trim() ?? "";
+  return Boolean(text) && (sentenceCount(text) > SHORT_TERM_MAX_SENTENCES || (Number.isFinite(budgetTokens) && count(text) >= budgetTokens * FULL_ROOM_SHARE));
+};
+
 export interface CompactionCandidate {
   summary: string;
   previous: string | null;

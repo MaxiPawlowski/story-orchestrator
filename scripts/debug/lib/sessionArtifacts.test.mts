@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { REPO_ROOT } from '../../lib/stRoot.mjs';
 import {
-  artifactInventory, artifactProblems, artifactWaivers, comfyCalls, comfyContacts, featureProblems, HARVEST_HEADER, HARVEST_WAIVED, replyReasoning, THINKING_SILENT, newChats, requiredArtifacts, requiredFeatures, runtimeProblems, storyFeatures, trackChat, type ChatRef,
+  artifactInventory, artifactProblems, artifactWaivers, chapterNote, sealsDue, comfyCalls, comfyContacts, featureProblems, HARVEST_HEADER, HARVEST_WAIVED, replyReasoning, THINKING_SILENT, newChats, requiredArtifacts, requiredFeatures, runtimeProblems, storyFeatures, trackChat, type ChatRef,
 } from './sessionArtifacts.mts';
 import { cardGates, findCard, liveTag, loadCards, loadIndex, verifySession } from '../so-session.mts';
 
@@ -193,4 +193,20 @@ test('T6-3-3 ComfyUI guard: a clean log and clean page requests pass', () => {
   assert.deepEqual(comfyContacts('Story Orchestrator ready\nPOST /api/chats/save 200', rows), []);
   assert.deepEqual(comfyContacts('', ''), []);
   assert.deepEqual(comfyContacts('', 'not json\n{"type":"request"}'), []);
+});
+
+test('plan 85 A4: a missing chapter record says whether any seal was due on the visited path', () => {
+  const story = {
+    chapters: [{ id: 'one' }, { id: 'rest', kind: 'interlude' }, { id: 'two' }],
+    checkpoints: [{ id: 'a', chapter: 'one' }, { id: 'b', chapter: 'one' }, { id: 'r', chapter: 'rest' }, { id: 'c', chapter: 'two' }],
+  };
+  const blob = (path: string[]) => ({ selectedStoryId: 's', stories: { s: { pinnedStory: story, engineState: { visitedPath: path }, extras: { memory: { chapters: [] } } } } });
+  assert.deepEqual(sealsDue(blob(['a', 'b', 'gen_x', 'b'])), { path: 4, due: 0 });
+  assert.deepEqual(sealsDue(blob(['a', 'r', 'c'])), { path: 3, due: 1 });
+  assert.deepEqual(sealsDue(blob(['a', 'c'])), { path: 2, due: 1 });
+  assert.equal(sealsDue({ selectedStoryId: 's', stories: { s: { pinnedStory: { chapters: [] }, engineState: { visitedPath: ['a'] } } } }), null);
+  const quiet = artifactProblems({ chapterRecords: 1 }, { chapterRecords: 0 }, { chapterRecords: chapterNote({ c1: blob(['a', 'b']) }) });
+  assert.deepEqual(quiet, ['required artifact chapterRecords: 0 captured, the card needs at least 1; no seal was due: the visited path (2 checkpoints) never left its first chapter']);
+  assert.match(artifactProblems({ chapterRecords: 1 }, { chapterRecords: 0 }, { chapterRecords: chapterNote({ c1: blob(['a', 'c']) }) })[0], /1 seal\(s\) were due/);
+  assert.equal(chapterNote({}), undefined);
 });

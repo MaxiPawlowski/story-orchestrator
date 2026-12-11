@@ -289,7 +289,21 @@ export function promptSections(prompt: string): Array<{ name: string; text: stri
 const digest = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 12);
 
 export interface SectionParity { name: string; match: boolean; expected: string | null; actual: string | null; firstDiff: number | null }
-export interface PromptParity { exact: boolean; firstDiff: number | null; sections: SectionParity[]; diverging: string[] }
+export interface PromptParity { exact: boolean; firstDiff: number | null; sections: SectionParity[]; diverging: string[]; declared?: string[] }
+
+export interface DeclaredChange { id: string; since: string; date: string; section: string; reason: string; text: string }
+
+export const UNLISTED_PLACE_TEXT = ' If the party has moved somewhere no allowed value names, write value="other: <short place name>" instead of the nearest value.';
+
+/** Intended product read changes since the recorded sessions: the rebuilt prompt minus these is compared byte for byte (plan 85 A3). */
+export const PARITY_DECLARED: readonly DeclaredChange[] = [
+  { id: 'unlisted-place', since: 'c90f7b669', date: '2026-12-11', section: 'questions', reason: 'plan 74 C-scene: the enum location question lets the read write "other: <place>" (UNLISTED_PLACE_RULE); intended, decided plan 85 A3', text: UNLISTED_PLACE_TEXT },
+];
+
+const withoutDeclared = (prompt: string, changes: readonly DeclaredChange[]): { text: string; used: string[] } => changes.reduce((acc, change) => (
+  acc.text.includes(change.text) ? { text: acc.text.split(change.text).join(''), used: [...acc.used, change.id] } : acc), { text: prompt, used: [] as string[] });
+
+export const declaredOnly = (prompt: string, changes: readonly DeclaredChange[] = PARITY_DECLARED): string => withoutDeclared(prompt, changes).text;
 
 const firstDiff = (a: string, b: string): number | null => {
   if (a === b) return null;
@@ -308,7 +322,10 @@ export function promptParity(expected: string, actual: string): PromptParity {
     const b = got.find((section) => section.name === name)?.text ?? null;
     return { name, match: a === b, expected: a === null ? null : digest(a), actual: b === null ? null : digest(b), firstDiff: a !== null && b !== null ? firstDiff(a, b) : null };
   });
-  return { exact: expected === actual, firstDiff: firstDiff(expected, actual), sections, diverging: sections.filter((section) => !section.match).map((section) => section.name) };
+  const diverging = sections.filter((section) => !section.match).map((section) => section.name);
+  const stripped = expected === actual ? null : withoutDeclared(actual, PARITY_DECLARED);
+  const declared = stripped && stripped.used.length && stripped.text === expected ? { declared: stripped.used } : {};
+  return { exact: expected === actual, firstDiff: firstDiff(expected, actual), sections, diverging, ...declared };
 }
 
 export interface WireTemplate { prefix: string; suffix: string; params: Record<string, unknown> }
@@ -335,16 +352,19 @@ export function paritySample<T>(reads: readonly T[], n = PARITY_SAMPLE): T[] {
   return Array.from({ length: n }, (_, at) => reads[Math.floor((at * reads.length) / n)]);
 }
 
-export interface ParityRecord { session: string; read: number; reason: string; window: { from: number; to: number }; prompt: PromptParity; wire: 'exact' | 'differs' | 'no-payload' }
+export interface ParityRecord { session: string; read: number; reason: string; window: { from: number; to: number }; prompt: PromptParity; wire: 'exact' | 'declared' | 'differs' | 'no-payload' }
 
-export interface ParitySummary { schema: typeof REPLAY_SCHEMA; head: string; sample: number; exact: number; wireExact: number; wireChecked: number; proven: boolean; divergingSections: Record<string, number>; records: ParityRecord[] }
+export interface ParitySummary { schema: typeof REPLAY_SCHEMA; head: string; sample: number; exact: number; declared: number; wireExact: number; wireChecked: number; proven: boolean; divergingSections: Record<string, number>; declaredChanges: DeclaredChange[]; records: ParityRecord[] }
 
 export function paritySummary(head: string, records: ParityRecord[], need = PARITY_SAMPLE): ParitySummary {
   const divergingSections = records.flatMap((record) => record.prompt.diverging).reduce<Record<string, number>>((acc, name) => ({ ...acc, [name]: (acc[name] ?? 0) + 1 }), {});
   const exact = records.filter((record) => record.prompt.exact).length;
+  const declared = records.filter((record) => !record.prompt.exact && record.prompt.declared?.length).length;
   const wireChecked = records.filter((record) => record.wire !== 'no-payload').length;
-  const wireExact = records.filter((record) => record.wire === 'exact').length;
-  return { schema: REPLAY_SCHEMA, head, sample: records.length, exact, wireExact, wireChecked, proven: records.length >= need && exact === records.length && wireExact === wireChecked, divergingSections, records };
+  const wireExact = records.filter((record) => record.wire === 'exact' || record.wire === 'declared').length;
+  const used = new Set(records.flatMap((record) => record.prompt.declared ?? []));
+  return { schema: REPLAY_SCHEMA, head, sample: records.length, exact, declared, wireExact, wireChecked, proven: records.length >= need && exact + declared === records.length && wireExact === wireChecked,
+    divergingSections, declaredChanges: PARITY_DECLARED.filter((change) => used.has(change.id)), records };
 }
 
 export type ExperimentKind = 'product-read' | 'isolated-window';

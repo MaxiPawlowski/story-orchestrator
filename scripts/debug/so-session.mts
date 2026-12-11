@@ -17,7 +17,7 @@ import {
 } from './lib/sessionLanes.mts';
 import { applyOverBaseline, baselineProblems, effectiveProblems, effectiveSettings, hostImageGenerationProblems, hostSwipesProblems, loadBaseline, mediaPlan, overrideChain } from './lib/sessionBaseline.mts';
 import {
-  artifactInventory, artifactProblems, artifactWaivers, COMFY_LINE, COMFY_REQUEST, comfyContacts, replyReasoning, featureProblems, newChats, requiredArtifacts, runtimeProblems, storyFeatures, trackChat, type ChatRef,
+  artifactInventory, artifactProblems, artifactWaivers, chapterNote, COMFY_LINE, COMFY_REQUEST, comfyContacts, replyReasoning, featureProblems, newChats, requiredArtifacts, runtimeProblems, storyFeatures, trackChat, type ChatRef,
 } from './lib/sessionArtifacts.mts';
 import { refresherFor, settingLanded } from './lib/sessionSetting.mts';
 import { ackPaths, readTailAcks, tailProblems, TAIL_FILES, TAIL_NAMES, waitFor, READY_TIMEOUT_MS, DRAIN_TIMEOUT_MS } from './lib/sessionTails.mts';
@@ -558,7 +558,7 @@ export async function verifySession(dir: string, session: any, doc: CardDoc, car
     wizardDrafts: (drafts?.sessions?.length ?? 0) + (drafts?.openDraft?.checkpoints?.length ? 1 : 0),
     ratingCandidates: ratingCandidateCount(card, session, turnRows, drafts, rel(dir)),
   });
-  invalid.push(...artifactProblems(required, inventory));
+  invalid.push(...artifactProblems(required, inventory, { chapterRecords: chapterNote(runtimes) }));
   return { invalid, inventory, required, warnings, replyReasoning: reasoningCount };
 }
 

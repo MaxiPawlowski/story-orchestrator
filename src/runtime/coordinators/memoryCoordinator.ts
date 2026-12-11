@@ -20,6 +20,7 @@ import {
 import { PAIR_JACCARD_FLOOR } from "@judge/policy";
 import type { Provenance } from "@memory/provenance";
 import { sceneConflictValues } from "@memory/conflicts";
+import { settleHidingTargets } from "@memory/hidingTargets";
 import { MirrorSync, type MemoryMirrorSummary } from "../memoryMirror";
 import { MemoryInjector } from "../memoryInjector";
 import { CanonPort } from "../canonView";
@@ -344,7 +345,9 @@ export class MemoryCoordinator {
 
   applyEpistemic(signals: ParsedEpistemicSignal[], messageId: number, retireIds: string[] = [], window?: { from: number; to: number }) {
     const inner = innerRender(), story = this.deps.getStory();
-    const common = dropCommonKnowledge(foldEpistemicSignals(nameIndexOf(story), signals), enabledCharacterNames(story, this.deps.hosts.roster), this.state.epistemic);
+    const present = enabledCharacterNames(story, this.deps.hosts.roster), cast = [...present, lastPlayerName(this.deps.hosts.chat.chatRows())];
+    const folded = foldEpistemicSignals(nameIndexOf(story), signals);
+    const common = settleHidingTargets(dropCommonKnowledge(folded, present, this.state.epistemic), folded, cast, this.state.settings.toldRetires === true);
     const kept = inner && window
       ? inner.admitIntents(common, inner.intentEvidence(this.deps.hosts.chat.chatWindow(window.from, window.to).messages, story?.requirements?.personas ?? []))
       : common.filter((signal) => signal.tag !== "intends");

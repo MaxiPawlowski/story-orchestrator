@@ -88,10 +88,30 @@ export function artifactWaivers(required: Partial<Record<ArtifactKey, number>>, 
 
 export interface ArtifactInventory extends Record<ArtifactKey, number> {}
 
-export function artifactProblems(required: Partial<Record<ArtifactKey, number>>, inventory: Partial<ArtifactInventory>): string[] {
+export function artifactProblems(required: Partial<Record<ArtifactKey, number>>, inventory: Partial<ArtifactInventory>, notes: Partial<Record<ArtifactKey, string>> = {}): string[] {
   return Object.entries(required)
     .filter(([key, count]) => (inventory[key as ArtifactKey] ?? 0) < Number(count))
-    .map(([key, count]) => `required artifact ${key}: ${inventory[key as ArtifactKey] ?? 0} captured, the card needs at least ${count}`);
+    .map(([key, count]) => `required artifact ${key}: ${inventory[key as ArtifactKey] ?? 0} captured, the card needs at least ${count}${notes[key as ArtifactKey] ? `; ${notes[key as ArtifactKey]}` : ''}`);
+}
+
+export function sealsDue(blob: any): { path: number; due: number } | null {
+  const record = isRecord(blob?.stories) && blob.selectedStoryId ? blob.stories[blob.selectedStoryId] : null;
+  const story = record?.pinnedStory;
+  const path: unknown = record?.engineState?.visitedPath;
+  if (!isRecord(story) || !Array.isArray(story.chapters) || !story.chapters.length || !Array.isArray(path)) return null;
+  const interlude = new Set(story.chapters.filter((chapter: any) => chapter?.kind === 'interlude').map((chapter: any) => chapter.id));
+  const chapterOf = new Map((Array.isArray(story.checkpoints) ? story.checkpoints : []).map((checkpoint: any) => [checkpoint?.id, checkpoint?.chapter]));
+  const runs = path.map((id) => chapterOf.get(id)).filter((chapter): chapter is string => typeof chapter === 'string')
+    .reduce<string[]>((acc, chapter) => (acc[acc.length - 1] === chapter ? acc : [...acc, chapter]), []);
+  const seals = runs.slice(0, -1).filter((chapter) => !interlude.has(chapter)).length;
+  return { path: path.length, due: seals };
+}
+
+export function chapterNote(runtimes: Record<string, unknown>): string | undefined {
+  const due = Object.values(runtimes).map(sealsDue).filter((value): value is { path: number; due: number } => value !== null);
+  if (!due.length) return undefined;
+  const most = due.reduce((best, value) => (value.due > best.due || (value.due === best.due && value.path > best.path) ? value : best));
+  return most.due ? `${most.due} seal(s) were due on the visited path: a seal that never landed` : `no seal was due: the visited path (${most.path} checkpoints) never left its first chapter`;
 }
 
 export interface InventoryInput {
