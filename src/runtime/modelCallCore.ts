@@ -61,6 +61,7 @@ export type NoteCall = (route: ModelRoute, startedAt: number, result: ModelCallR
 const OBSERVED = ["reasoning-exhausted", "auth", "quota"];
 const FALLBACK_KINDS = ["auth", "quota", "transport", "timeout"];
 const FAILOVER_KINDS = ["transport", "timeout"];
+const RACE_PASSES: ReadonlySet<ModelPass> = new Set(["director", "inner"]);
 const UNTURNED_PASSES: Partial<Record<ModelPass, string>> = { copilot: "author", ask: "author", briefing: "briefing" };
 const LAPSED_BEFORE_FALLBACK = "the call's chat went away before the fallback could answer";
 
@@ -70,8 +71,11 @@ const divert = (route: ModelRoute | null, fallback: ModelRoute | null, gate: Fai
 const retries = (used: ModelRoute, kind: string, diverted: boolean, fallback: ModelRoute | null, gate: FailoverGate | undefined): boolean =>
   (used.kind === "harness" ? FALLBACK_KINDS.includes(kind) : !diverted && FAILOVER_KINDS.includes(kind) && fallback !== null && !gate?.open(routeKey(fallback)));
 
-const noteFailover = (gate: FailoverGate | undefined, used: ModelRoute, kind: string, error: unknown) => {
-  if (gate && used.kind === "profile" && FAILOVER_KINDS.includes(kind)) gate.failed(used.profileId, kind as FailoverFailure, (error as Error).message);
+const routeFailed = (kind: string, pass: ModelPass, callerGaveUp: boolean): boolean =>
+  FAILOVER_KINDS.includes(kind) && !callerGaveUp && !(kind === "timeout" && RACE_PASSES.has(pass));
+
+const noteFailover = (gate: FailoverGate | undefined, used: ModelRoute, kind: string, error: unknown, pass: ModelPass, callerGaveUp: boolean) => {
+  if (gate && used.kind === "profile" && routeFailed(kind, pass, callerGaveUp)) gate.failed(used.profileId, kind as FailoverFailure, (error as Error).message);
 };
 
 export const failoverRoute = (route: ModelRoute | null, fallbackId: string | null | undefined, exists: (profileId: string) => boolean): ModelRoute | null =>
@@ -133,8 +137,9 @@ export const createModelCallVia = (reply: RouteReply, deps: ModelCallDeps): Mode
       if (!used || !kind) throw error;
       recordCall(used, startedAt, kind, undefined, from);
       if (observe && OBSERVED.includes(kind)) observe(Object.assign({ outcome: kind as "auth", detail: (error as Error).message }, seen));
-      noteFailover(gate, used, kind, error);
-      if (!retries(used, kind, diverted, fallback, gate)) throw error;
+      const callerGaveUp = ask.signal?.aborted === true;
+      noteFailover(gate, used, kind, error, ask.pass, callerGaveUp);
+      if (callerGaveUp || !retries(used, kind, diverted, fallback, gate)) throw error;
       if (used.kind === "profile" && token && deps.ownership && !deps.ownership.check(token).ok) throw new ModelCallError("lapsed", LAPSED_BEFORE_FALLBACK, routeKey(used));
       return await fallBack(error, used, used.kind === "profile" ? fallback : undefined);
     } finally {

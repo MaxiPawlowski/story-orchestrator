@@ -109,9 +109,19 @@ describe("T22/T23: the warden pass asks every family that is on", () => {
     expect(env.inputs).toEqual([]);
   });
 
+  it("plan 86 F5: never judges the story's scripted opening (greetings before the player's first line)", async () => {
+    mockChat.splice(0, mockChat.length, { name: "Narrator", mes: "Rain on the harbour.", is_user: false }, { name: "Guard", mes: "Halt.", is_user: false });
+    const env = harness({ continuity: true, agency: true, houseRules: RULES });
+    expect(await env.coordinator.runWardenPass(0)).toBe(false);
+    expect(await env.coordinator.runWardenPass(1)).toBe(false);
+    expect(env.inputs).toEqual([]);
+    expect(env.read().proposals).toEqual([]);
+  });
+
   it("sends facts only while continuity is on, and no agency block without a player line", async () => {
     mockChat.splice(0, 1);
     mockChat.unshift({ name: "Narrator", mes: "Rain.", is_user: false });
+    Object.assign(mockChat[1], { gen_started: "2026-12-11T10:00:00.000Z", gen_finished: "2026-12-11T10:00:05.000Z" });
     const env = harness({ agency: true, houseRules: RULES, findings: null });
     await env.coordinator.runWardenPass(1);
     expect(env.inputs[0]).toMatchObject({ facts: [], agency: null, houseRules: RULES });

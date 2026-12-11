@@ -107,6 +107,36 @@ describe("model fallback: the in-flight call", () => {
     expect(b.asked).toEqual(["artemis", "deepseek"]);
   });
 
+  it("a caller's own deadline is not an outage: no breaker strike, no fallback (plan 86 F2)", async () => {
+    const b = backend(["deepseek"]);
+    const { gate, failures } = fakeGate();
+    const model = createModelCallVia(replyOf(b), { settings: () => settingsWith(), exists, gate, planted: false });
+    const deadline = new AbortController();
+    deadline.abort(Object.assign(new Error("the director did not answer within 20000 ms"), { name: "TimeoutError" }));
+    await expect(model("p", { role: "director", pass: "director", signal: deadline.signal })).rejects.toMatchObject({ kind: "timeout" });
+    await expect(model("p", { role: "read", pass: "read", signal: deadline.signal })).rejects.toMatchObject({ kind: "timeout" });
+    expect(failures).toEqual([]);
+    expect(b.asked).toEqual(["deepseek", "deepseek"]);
+  });
+
+  it("a director or inner-beat timeout strikes nothing; the same timeout on a read still does (plan 86 F2)", async () => {
+    const b = backend(["deepseek"]);
+    const { gate, failures } = fakeGate();
+    const model = createModelCallVia(replyOf(b), { settings: () => settingsWith(null), exists, gate, planted: false });
+    for (const pass of ["director", "inner"] as const) await expect(model("p", { role: pass, pass })).rejects.toMatchObject({ kind: "timeout" });
+    expect(failures).toEqual([]);
+    await expect(model("p", { role: "read", pass: "read" })).rejects.toMatchObject({ kind: "timeout" });
+    expect(failures).toEqual([["deepseek", "timeout"]]);
+  });
+
+  it("a director that cannot reach the server at all still strikes the breaker (plan 86 F2)", async () => {
+    const b = backend(["deepseek"], transport);
+    const { gate, failures } = fakeGate();
+    const model = createModelCallVia(replyOf(b), { settings: () => settingsWith(null), exists, gate, planted: false });
+    await expect(model("p", { role: "director", pass: "director" })).rejects.toMatchObject({ kind: "transport" });
+    expect(failures).toEqual([["deepseek", "transport"]]);
+  });
+
   it("the fallback is a profile route only, never the primary itself, never a missing profile", () => {
     const primary: ModelRoute = { kind: "profile", profileId: "deepseek", effort: "low" };
     expect(failoverRoute(primary, "artemis", exists)).toEqual({ kind: "profile", profileId: "artemis", effort: "low" });

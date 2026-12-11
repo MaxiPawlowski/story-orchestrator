@@ -420,7 +420,7 @@ control("a warden note whose world moved is not recorded", async () => {
   // into that chat's next prompt.
   const h = harness();
   h.state.settings = { ...h.state.settings, wardenEnabled: true, wardenAcceptMode: "review" };
-  chatRef.current = [{ name: "Corin", mes: "The gate is open." }];
+  chatRef.current = [{ name: "Corin", mes: "The gate is open.", gen_started: "2026-12-11T10:00:00.000Z", gen_finished: "2026-12-11T10:00:05.000Z" }];
   wardenFacts.current = ["Corin owes a debt"];
   let release!: (value: { facts: string[]; text: string }) => void;
   wardenGate.check = () => new Promise((resolve) => { release = resolve; });
@@ -438,7 +438,7 @@ control("a warden note whose world moved is not recorded", async () => {
 control("a warden note in its own world is recorded", async () => {
   const h = harness();
   h.state.settings = { ...h.state.settings, wardenEnabled: true, wardenAcceptMode: "review" };
-  chatRef.current = [{ name: "Corin", mes: "The gate is open." }];
+  chatRef.current = [{ name: "Corin", mes: "The gate is open.", gen_started: "2026-12-11T10:00:00.000Z", gen_finished: "2026-12-11T10:00:05.000Z" }];
   wardenFacts.current = ["Corin owes a debt"];
   wardenGate.check = async () => ({ facts: ["Corin owes a debt"], text: "Corin said the gate was open." });
 
@@ -503,7 +503,7 @@ describe("v2.4 plan 04 T7: the warden reads the cleaned reply", () => {
   it("judges the text the player saw, not a hidden tracker block", async () => {
     const h = harness();
     h.state.settings = { ...h.state.settings, wardenEnabled: true, wardenAcceptMode: "review" };
-    chatRef.current = [{ name: "Corin", is_user: false, mes: "The gate is open.<div style=\"display:none\">debt: paid</div>" }];
+    chatRef.current = [{ name: "Corin", is_user: false, gen_started: "2026-12-11T10:00:00.000Z", gen_finished: "2026-12-11T10:00:05.000Z", mes: "The gate is open.<div style=\"display:none\">debt: paid</div>" }];
     wardenFacts.current = ["Corin owes a debt"];
     const seen: string[] = [];
     wardenGate.check = async (reply) => { seen.push(reply.text); return null; };

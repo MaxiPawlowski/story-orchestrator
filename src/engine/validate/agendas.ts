@@ -162,7 +162,7 @@ const stepCounters = (member: string, agenda: Agenda): Quality[] => (agenda.meth
 
 export const agendaQualities = (member: LifeMember): Quality[] => member.agenda.flatMap((agenda) => [
   ...stepCounters(member.id, agenda),
-  code(agendaWaitKey(member.id, agenda.id), "int", "In-fiction boundaries since the agenda last moved"),
+  code(agendaWaitKey(member.id, agenda.id), "int", "In-fiction boundaries since the agenda last moved, counted up to its pace (every)"),
   code(agendaChapterKey(member.id, agenda.id), "string", "The chapter the agenda last moved in"),
   ...(agenda.methods?.length
     ? [code(agendaMethodKey(member.id, agenda.id), "enum", `The way ${member.id} pursues agenda ${agenda.id} now`, { values: [...agenda.methods.map((method) => method.id), AGENDA_NO_METHOD] })]

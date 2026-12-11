@@ -47,7 +47,7 @@
     },
     "src/runtime/wiring/talk.ts#startTalk>gatedInterceptor": {
       "status": "local",
-      "note": "The generate interceptor awaits the drafted member's inner beat (DraftedBeat.settle, 2026-10-10) so ST posts the player's line before the beat call returns; settle only clears DraftedBeat's own pending field, and the beat's re-apply happens inside DraftedBeat only while the same member is still drafted. Tests: runtime/draftedBeat.test.ts."
+      "note": "The generate interceptor awaits the drafted member's inner beat (DraftedBeat.decided, 2026-10-10; since plan 86 F1 started only when speaker direction lets the member speak, none for a stopped member) so ST posts the player's line before the beat call returns; decided only clears DraftedBeat's own pending field, and the beat's re-apply happens inside DraftedBeat only while the same member is still drafted. Tests: runtime/draftedBeat.test.ts."
     },
     "src/runtime/liveSuite.ts#registerLiveSuite.handle.runWitnessRead.tracked": {
       "status": "local",
