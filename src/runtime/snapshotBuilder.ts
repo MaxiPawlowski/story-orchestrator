@@ -9,7 +9,7 @@ import { shownDeferred, castVoices, PUT_OFF_LABEL, sceneFieldsInConflict, withou
 import { curatorLorebooks, mineRepetition, replyTexts } from "@stagecraft/index";
 import { judgeRouteGaps } from "@judge/readiness";
 import { confirmedSceneFacts, isSceneStale } from "@judge/scene";
-import { judgeMeterView } from "@judge/settings";
+import { judgeMeterView, openBreakerOf } from "@judge/settings";
 import { buildConvergenceReadout, buildPendingDeltas, buildStoryIdentity, buildTensionSnapshot, playerLastTransition } from "./snapshot";
 import { currentThreads, latestScene } from "./recapCurrent";
 import { buildNarrativeStatus, inPlayerVoice, playerLocation, voicedRows, sceneHeadline, type NarrativeTransition, type RollbackNotice, type RollbackUnavailable } from "./narrative";
@@ -470,7 +470,7 @@ export function buildRuntimeSnapshot(sources: SnapshotSources): RuntimeSnapshot 
     publicStoryIntro: publishedIntro(story),
     imageStory: story?.illustrations ? { checkpoints: story.illustrations.checkpoints === true, scenes: story.illustrations.scenes === true } : null,
     imageHealth: imageHealth(), imageRetired: getGlobalSettings().image.retired, judgeRouteGaps: routeGaps(),
-    activeCheckpointId: active?.id ?? null,
+    activeCheckpointId: active?.id ?? null, judgeBreaker: openBreakerOf(extras.judge.calls, Date.now()),
     activeCheckpointName: active?.name ?? null,
     activeObjective: active?.objective ?? null,
     boundary: state?.boundary ?? 0,

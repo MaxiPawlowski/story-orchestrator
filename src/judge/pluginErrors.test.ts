@@ -5,7 +5,7 @@ const request: JudgeRequest = { state: { scene: "the hall" }, questions: { here:
 const failing = (status: number): JudgeTransport => async () => { throw new JudgePluginError(status); };
 
 describe("CR-J12: a judge plugin error is classified by its status", () => {
-  it.each([[504, "timeout"], [409, "unavailable"], [401, "auth"], [500, "error"]] as const)("%s answers %s", async (status, fallback) => {
+  it.each([[504, "timeout"], [409, "unavailable"], [401, "auth"], [402, "quota"], [500, "error"]] as const)("%s answers %s", async (status, fallback) => {
     await expect(askJudge(failing(status), request, { timeoutMs: 1000 })).resolves.toMatchObject({ answers: null, fallback });
   });
 

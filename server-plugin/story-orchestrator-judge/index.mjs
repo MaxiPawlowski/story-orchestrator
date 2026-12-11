@@ -62,6 +62,8 @@ export const MAX_COOL_MS = 300_000;
 export const PLUGIN_HEADER = 'x-so-plugin';
 const RETRY_STATUSES = new Set([429, 529]);
 const RETRY_DELAY_MS = 600;
+export const FAILURE_LOG_INTERVAL_MS = 60_000;
+const FAILURE_DETAIL_CHARS = 160;
 const DOTENV_FILE = path.join(os.homedir(), '.typesafe', 'api-key', '.env');
 
 export const info = {
@@ -608,6 +610,34 @@ export function createLaneStats() {
     };
 }
 
+const upstreamDetail = (text) => {
+    try {
+        const parsed = JSON.parse(text);
+        const detail = typeof parsed?.error === 'string' ? parsed.error : typeof parsed?.error?.message === 'string' ? parsed.error.message : typeof parsed?.message === 'string' ? parsed.message : null;
+        return detail ? detail.replace(/\s+/g, ' ').slice(0, FAILURE_DETAIL_CHARS) : null;
+    } catch {
+        return null;
+    }
+};
+
+export function createFailureLog({ now = Date.now, log, intervalMs = FAILURE_LOG_INTERVAL_MS } = {}) {
+    const rows = new Map();
+    return (provider, upstream) => {
+        if (!upstream || upstream.cancelled || (upstream.status >= 200 && upstream.status < 300) || RETRY_STATUSES.has(upstream.status)) return;
+        const key = `${provider}:${upstream.status}`;
+        const row = rows.get(key) ?? { at: -Infinity, held: 0 };
+        if (now() - row.at < intervalMs) {
+            row.held += 1;
+            rows.set(key, row);
+            return;
+        }
+        const detail = upstreamDetail(upstream.text);
+        const held = row.held ? `; ${row.held} more since the last line` : '';
+        log(`${provider} answered ${upstream.status}${detail ? ` (${detail})` : ''}; passed to the page${held}`);
+        rows.set(key, { at: now(), held: 0 });
+    };
+}
+
 const sendUpstream = (response, upstream) => {
     if (upstream.retryAfter) response.set?.('Retry-After', upstream.retryAfter);
     response.status(upstream.status).type('application/json').send(upstream.text);
@@ -647,7 +677,9 @@ export function createHandlers({ fetchImpl = globalThis.fetch, now = Date.now, a
         return { setup, health: read, problem: read.problem };
     };
     const upstreamOptions = (provider, signal) => ({ now, onBusy: (waitMs) => adaptive[provider].busy(waitMs), ...(signal ? { signal } : {}) });
+    const logFailure = createFailureLog({ now, log });
     const countUpstream = (provider, upstream) => {
+        logFailure(provider, upstream);
         refusals.upstreamBusyAnswers += upstream?.busyAnswers ?? 0;
         if (!RETRY_STATUSES.has(upstream?.status)) return;
         refusals.upstreamRefused += 1;

@@ -24,9 +24,11 @@ export class JudgePluginError extends Error {
   }
 }
 
-type PluginFallback = "timeout" | "unavailable" | "auth" | "too-large";
+type PluginFallback = "timeout" | "unavailable" | "auth" | "too-large" | "quota";
 
-const PLUGIN_FALLBACKS: Readonly<Record<number, PluginFallback>> = { 504: "timeout", 409: "unavailable", 401: "auth", 413: "too-large" };
+const PLUGIN_FALLBACKS: Readonly<Record<number, PluginFallback>> = { 504: "timeout", 409: "unavailable", 401: "auth", 402: "quota", 413: "too-large" };
+
+export const judgeErrorStatus = (error: unknown): number | undefined => (error instanceof JudgePluginError || error instanceof JudgeBusyError ? error.status : undefined);
 
 export const pluginFallback = (error: unknown): PluginFallback | null => (error instanceof JudgePluginError ? PLUGIN_FALLBACKS[error.status] ?? null : null);
 

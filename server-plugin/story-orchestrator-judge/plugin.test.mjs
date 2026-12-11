@@ -970,3 +970,37 @@ test('v2.8 14: the local judge is asked one call at a time by default (SO_JUDGE_
     await handlers.receiveLocal(pageRequest(question, { headers: { 'x-so-plugin': undefined } }), foreign.res);
     assert.equal(foreign.out.statusCode, 403);
 });
+
+test('plan 86 E1: every non-OK upstream status reaches the log, once a minute per provider and status', async () => {
+    process.env.TYPESAFE_API_KEY = 'sk-test-upstream-402';
+    let upstreamCalls = 0;
+    const fetchImpl = async () => {
+        upstreamCalls += 1;
+        return new Response('{"error":"Payment Required: credit exhausted"}', { status: 402 });
+    };
+    const logged = [];
+    let clock = 0;
+    const handlers = plugin.createHandlers({ accountsEnabled: false, fetchImpl, env: {}, now: () => clock, log: (line) => logged.push(line) });
+    for (const at of [0, 10_000, 20_000]) {
+        clock = at;
+        const { res, out } = fakeResponse();
+        await handlers.receive(pageRequest(question), res);
+        assert.equal(out.statusCode, 402, 'the status still reaches the page');
+    }
+    assert.equal(upstreamCalls, 3, 'a 402 is not retried');
+    assert.deepEqual(logged, ['typesafe answered 402 (Payment Required: credit exhausted); passed to the page']);
+    clock = 61_000;
+    await handlers.receive(pageRequest(question), fakeResponse().res);
+    assert.deepEqual(logged.slice(1), ['typesafe answered 402 (Payment Required: credit exhausted); passed to the page; 2 more since the last line']);
+});
+
+test('plan 86 E1: the failure log skips answers, busy statuses and cancellations', () => {
+    const logged = [];
+    const logFailure = plugin.createFailureLog({ now: () => 0, log: (line) => logged.push(line) });
+    logFailure('typesafe', { status: 200, text: '{}' });
+    logFailure('typesafe', { status: 429, text: '{}' });
+    logFailure('typesafe', { status: 499, text: '{}', cancelled: true });
+    logFailure('typesafe', { status: 500, text: 'not json' });
+    logFailure('llama-logprob', { status: 500, text: '{}' });
+    assert.deepEqual(logged, ['typesafe answered 500; passed to the page', 'llama-logprob answered 500; passed to the page']);
+});

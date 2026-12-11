@@ -160,6 +160,11 @@ request-size limits as for TypeSafe.
 
 The plugin never sends a request too large for the provider (it answers "too large" instead) and paces calls to the
 provider's documented rate, halving its rate after a "too many requests" answer and recovering over two minutes.
+Every other refusal from the provider is written to the SillyTavern server log (at most once a minute per status) and
+its HTTP status is kept on the call. When the provider says the account is out of credit (402) or refuses the key
+(401), the page stops calling the judge for 10 minutes; after 5 failed calls in a row it stops for 2 minutes. Every
+judge use takes its usual path meanwhile, and one Repair row, "The judge stopped answering", says why and until when.
+After the pause one call tries again.
 Environment variables on the server: `TYPESAFE_API_KEY`, `TYPESAFE_BASE_URL`, `SO_JUDGE_LLAMA_URL`,
 `SO_JUDGE_LLAMA_KEY`, `SO_JUDGE_LOCAL_URL`, `SO_JUDGE_MODELS_DIR`, `SO_JUDGE_LOCAL_MAX_IN_FLIGHT`,
 `SO_JUDGE_RATE_PER_MIN`, `SO_JUDGE_ACCOUNT_RATE_PER_MIN`, `SO_JUDGE_ACCOUNT_TOKENS_PER_SEC`, `SO_JUDGE_MAX_IN_FLIGHT`.

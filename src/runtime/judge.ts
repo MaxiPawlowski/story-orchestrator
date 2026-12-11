@@ -1,4 +1,5 @@
 import { askJudge } from "@judge/client";
+import { createJudgeBreaker, type JudgeBreaker, type JudgeBreakerState } from "@judge/breaker";
 import type { JudgeDirectorDecision, JudgeDirectorInput } from "@judge/director";
 import { directorJudgeEligible, directorOptionCount } from "@judge/directorEligible";
 import { createJudgeGate, type JudgeGate } from "@judge/gate";
@@ -84,6 +85,7 @@ export class JudgeRuntime {
   private availability: { key: string; at: number; status: JudgeStatusLike | null } | null = null;
   private readonly served: JudgeServedModels = {};
   private readonly gate: JudgeGate;
+  private readonly breakers = new Map<JudgeProviderId, JudgeBreaker>();
   private asking = 0;
   private readonly idleWaiters = new Set<() => void>();
 
@@ -116,6 +118,18 @@ export class JudgeRuntime {
 
   coolingFor(): number {
     return this.gate.coolingFor();
+  }
+
+  breakerState(provider: JudgeProviderId = DEFAULT_JUDGE_PROVIDER): JudgeBreakerState | null {
+    return this.breakerFor(provider).current((this.deps.now ?? Date.now)());
+  }
+
+  private breakerFor(provider: JudgeProviderId): JudgeBreaker {
+    const existing = this.breakers.get(provider);
+    if (existing) return existing;
+    const created = createJudgeBreaker();
+    this.breakers.set(provider, created);
+    return created;
   }
 
   private async currentStatus(): Promise<JudgeStatusLike | null> {
@@ -243,6 +257,12 @@ export class JudgeRuntime {
       this.deps.record({ ...this.fallbackRecord(use, "uncalibrated", request, asked), ...routed });
       return refuse("uncalibrated");
     }
+    const breaker = this.breakerFor(provider);
+    const open = breaker.current(askedAt);
+    if (open) {
+      this.deps.record({ ...this.fallbackRecord(use, "unavailable", request, asked), ...routed, breaker: open });
+      return refuse("unavailable");
+    }
     const token = this.deps.ownership.mint();
     const transport = this.transportFor(provider);
     if (!transport || !(await this.available(provider))) {
@@ -264,6 +284,8 @@ export class JudgeRuntime {
       ...(this.deps.now ? { now: this.deps.now } : {}),
     });
     if (result.fallback === "error") this.invalidateStatus();
+    const outcome = { answered: Boolean(result.answers), ...(result.fallback ? { fallback: result.fallback } : {}), ...(result.status !== undefined ? { status: result.status } : {}) };
+    const tripped = breaker.observe(outcome, (this.deps.now ?? Date.now)());
     if (provider !== DEFAULT_JUDGE_PROVIDER && result.model) {
       this.served[provider] = result.model;
       if (!route.keys.every((key) => providerCleared(provider, key, this.served))) {
@@ -286,6 +308,8 @@ export class JudgeRuntime {
       questionCount: result.questionCount,
       ...(result.fallback ? { fallback: result.fallback } : {}),
       ...(result.cached ? { cached: true } : {}),
+      ...(result.status !== undefined ? { status: result.status } : {}),
+      ...(tripped ? { breaker: tripped } : {}),
       lane,
       ...usageOf(result),
       ...routed,
