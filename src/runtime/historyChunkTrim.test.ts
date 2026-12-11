@@ -22,6 +22,11 @@ const promptRows = (live: typeof host.chat): TrimRow[] => live.map((message) => 
 const isIgnored = (row: TrimRow) => Boolean((row.extra as Record<symbol, unknown>)[IGNORE]);
 const stTrim = (rows: TrimRow[], capacityRows: number): string => rows.filter((row) => !isIgnored(row)).slice(-capacityRows).map((row) => `### ${String(row.mes)}`).join("\n");
 
+const stEmit = (rows: TrimRow[], capacityRows: number) => ({
+  mesSendString: "",
+  finalMesSend: rows.filter((row) => !isIgnored(row)).slice(-capacityRows).map((row) => ({ message: `### ${String(row.mes)}\n`, extensionPrompts: [] })),
+});
+
 const unitOf = (enabled = true, lastInContext: number | null = null) => new ChunkTrim({
   enabled: () => enabled, chatId: () => host.chatId, member: () => host.characterId ?? null, live: () => host.chat, estimate: (value) => Math.ceil(value.length / 4), withholds,
   lastInContext: () => lastInContext,
@@ -97,6 +102,34 @@ describe("ChunkTrim", () => {
     expect(unitOf(true, 58).apply(promptRows(host.chat), "normal", CONTEXT, 59)?.floor).toBe(0);
   });
 
+  it("refuses a seed or sample larger than the whole reply budget, then learns from the next trim (plan 85 B3)", () => {
+    const unit = unitOf(true, 1);
+    const rows = promptRows(host.chat);
+    const outcome = unit.apply(rows, "normal", CONTEXT, 59);
+    expect(outcome).toMatchObject({ floor: 0, capacity: null });
+    expect(unit.observe(stTrim(rows, 60), "chat-a")).toBeNull();
+    unit.apply(promptRows(host.chat), "normal", CONTEXT, 59);
+    const sample = unit.observe(stTrim(promptRows(host.chat), 20), "chat-a");
+    expect(sample).toBeGreaterThan(0);
+    expect(sample).toBeLessThanOrEqual(CONTEXT);
+    expect(unit.apply(promptRows(host.chat), "normal", CONTEXT, 59)?.floor).toBeGreaterThan(30);
+  });
+
+  it("the recorded 2026-12-07 shape: a seed from row 9 on a long chat at a 31,368 budget is refused", () => {
+    host.chat = Array.from({ length: 480 }, (_, index) => ({ mes: `row ${index} ${"word ".repeat(150)}`.trim(), is_user: index % 3 === 0, extra: {} as Record<string | symbol, unknown> }));
+    const unit = unitOf(true, 9);
+    const outcome = unit.apply(promptRows(host.chat), "normal", 31368, 479);
+    expect(outcome).toMatchObject({ floor: 0, capacity: null });
+    expect(outcome!.remainder).toBeGreaterThan(70000);
+  });
+
+  it("an empty history block is no evidence", () => {
+    const unit = unitOf();
+    unit.apply(promptRows(host.chat), "normal", CONTEXT, 59);
+    expect(unit.observe("", "chat-a")).toBeNull();
+    expect(unit.capacity(keyOf("chat-a", 3, CONTEXT))).toBeNull();
+  });
+
   it("refuses an implausibly small sample", () => {
     const unit = unitOf();
     unit.apply(promptRows(host.chat), "normal", CONTEXT, 59);
@@ -109,7 +142,7 @@ describe("startChunkTrim (host wiring)", () => {
     const live = startChunkTrim(() => true);
     const first = promptRows(host.chat);
     live.apply(first, "normal", CONTEXT, 59);
-    handlers.get("GENERATE_BEFORE_COMBINE_PROMPTS")?.({ mesSendString: stTrim(first, 20) });
+    handlers.get("GENERATE_BEFORE_COMBINE_PROMPTS")?.(stEmit(first, 20));
     handlers.get("GENERATE_AFTER_DATA")?.({ prompt: "whole prompt" }, false);
     expect(globalThis.storyOrchestratorChunkTrim?.capacity(keyOf("chat-a", 3, CONTEXT))).toBeGreaterThan(0);
     const next = promptRows(host.chat);
@@ -118,6 +151,20 @@ describe("startChunkTrim (host wiring)", () => {
     expect(outcome?.fits).toBe(true);
     live.dispose();
     expect(globalThis.storyOrchestratorChunkTrim).toBeUndefined();
+  });
+
+  it("reads the kept rows from finalMesSend: ST fills mesSendString only after the event (plan 85 B3)", () => {
+    const live = startChunkTrim(() => true);
+    const rows = promptRows(host.chat);
+    live.apply(rows, "normal", CONTEXT, 59);
+    handlers.get("GENERATE_BEFORE_COMBINE_PROMPTS")?.({ mesSendString: "" });
+    handlers.get("GENERATE_AFTER_DATA")?.({ prompt: "whole prompt" }, false);
+    expect(globalThis.storyOrchestratorChunkTrim?.capacity(keyOf("chat-a", 3, CONTEXT))).toBeNull();
+    live.apply(rows, "normal", CONTEXT, 59);
+    handlers.get("GENERATE_BEFORE_COMBINE_PROMPTS")?.(stEmit(rows, 20));
+    handlers.get("GENERATE_AFTER_DATA")?.({ prompt: "whole prompt" }, false);
+    expect(globalThis.storyOrchestratorChunkTrim?.capacity(keyOf("chat-a", 3, CONTEXT))).toBeGreaterThan(0);
+    live.dispose();
   });
 
   it("ignores a dry run and reads Chat Completion history from user and assistant messages", () => {
