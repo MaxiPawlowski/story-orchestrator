@@ -47,3 +47,15 @@ describe("v2.4 plan 04 T15: the judged typed read carries the speaker kind and t
     expect(read?.deltas).toEqual([expect.objectContaining({ delta: expect.objectContaining({ q: "idol_taken", v: true }), messageId: 5 })]);
   });
 });
+
+describe("plan 86 E4: no typed read for an empty window", () => {
+  it("asks nothing when the window holds no message", async () => {
+    const s = story();
+    const engine = new StoryEngine();
+    engine.loadStory(s);
+    const ask = jest.fn();
+    const judge = { active: () => true, ask } as unknown as JudgeRuntime;
+    expect(await createTypedJudge(() => judge)({ story: s, state: engine.serialize(), qualities: [s.qualityByKey.idol_taken], window: { from: 0, to: -1, messages: [] } })).toBeNull();
+    expect(ask).not.toHaveBeenCalled();
+  });
+});

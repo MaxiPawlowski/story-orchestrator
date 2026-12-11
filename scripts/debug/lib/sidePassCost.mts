@@ -146,7 +146,8 @@ export const VALUE_RULES: { feature: string; signal: string; pattern: RegExp; co
   { feature: 'meanwhile', signal: 'landed', pattern: /^(\d+) meanwhile event\(s\) landed/, count: 1 },
   { feature: 'meanwhile', signal: 'refused', pattern: /^(\d+) meanwhile line\(s\) refused/, count: 1 },
   { feature: 'thoughtCarry', signal: 'none', pattern: /^No thought to carry for / },
-  { feature: 'stall', signal: 'resolved', pattern: /^stall re-check resolved/ },
+  { feature: 'stall', signal: 'checked', pattern: /^stall re-check (resolved|done)/ },
+  { feature: 'stall', signal: 'read', pattern: /^stall re-check done: [1-9]/ },
   { feature: 'stall', signal: 'queued', pattern: /^stall re-check queued/ },
 ];
 

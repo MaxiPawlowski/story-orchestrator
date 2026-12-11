@@ -162,6 +162,13 @@ const pendingEvents = (pending: ApplyQueueEntry[], audits: SharedReadAudit[], se
   };
 });
 
+const NOTHING_SHOWN = "judge: nothing shown";
+
+export const reconciliationOutcome = (evidence: string[]): string => {
+  const read = evidence.filter((line) => !line.startsWith(NOTHING_SHOWN)).length;
+  return read ? `stall re-check done: ${read} value${read === 1 ? "" : "s"} read` : "stall re-check done: nothing shown, still unmet";
+};
+
 const reconciliationEvents = (events: ReconciliationEvent[]): JournalEvent[] => events.flatMap((event) => {
   const rows: JournalEvent[] = [{
     at: event.scheduledAt,
@@ -177,7 +184,7 @@ const reconciliationEvents = (events: ReconciliationEvent[]): JournalEvent[] => 
       boundary: event.boundary,
       messageId: event.messageId ?? -1,
       kind: "reconciliation",
-      summary: `stall re-check resolved (${event.evidence.length} evidence)`,
+      summary: reconciliationOutcome(event.evidence),
       detail: { evidence: event.evidence },
     });
   }

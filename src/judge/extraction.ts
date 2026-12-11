@@ -4,7 +4,7 @@ import {
 } from "@engine/index";
 import { findNumbers, findStringCandidates } from "./numbers";
 import { EXTRACTION_CONFIDENCE, EXTRACTION_LATCHING_BUMP, STALL_DIRECT_P, STALL_GENUINE_P, TYPED_EVIDENCE_CHARS } from "./policy";
-import { choice, choiceAnswer, judgeSizeIssues, noul, noulAnswer, scoreAnswer, score } from "./questions";
+import { choice, choiceAnswer, judgeShapeIssues, judgeSizeIssues, noul, noulAnswer, scoreAnswer, score } from "./questions";
 import type { JudgeAnswer, JudgeOption, JudgeQuestion, JudgeRequest } from "./types";
 
 export const TYPED_NOT_SHOWN = "not shown";
@@ -120,6 +120,7 @@ const ratingAsk = (quality: Quality, id: string, current: PrimitiveValue | undef
 // The spike's strategies (experiments/extraction.mts planCase), one request for every hinted quality
 // in scope plus one evidence choice each. Only qualities with a `read_as` hint are ever asked.
 export function buildTypedPlan(qualities: Quality[], window: TypedWindowMessage[], story: TypedStoryContext, values: Readonly<Record<string, PrimitiveValue>> = {}): TypedPlan | null {
+  if (!window.length) return null;
   const plan: TypedPlan = { request: { state: {}, questions: {} }, decoders: [], messageIds: Object.fromEntries(window.map((message) => [msgKey(message), message.id])) };
   const texts = window.map((message) => ({ id: msgKey(message), text: message.text }));
   for (const quality of qualities) {
@@ -186,6 +187,32 @@ export function buildTypedPlan(qualities: Quality[], window: TypedWindowMessage[
     transcript: window.map((message) => ({ id: msgKey(message), speaker: message.speaker, text: message.text })),
   };
   return plan;
+}
+
+export interface FittedTypedPlan {
+  plan: TypedPlan;
+  window: TypedWindowMessage[];
+  dropped: number;
+}
+
+export function fitTypedPlan(qualities: Quality[], window: TypedWindowMessage[], story: TypedStoryContext, values: Readonly<Record<string, PrimitiveValue>> = {}): FittedTypedPlan | null {
+  const planFor = (start: number) => buildTypedPlan(qualities, window.slice(start), story, values);
+  const fits = (start: number) => {
+    const plan = planFor(start);
+    return !plan || !(judgeSizeIssues(plan.request).length || judgeShapeIssues(plan.request).length);
+  };
+  const whole = planFor(0);
+  if (!whole) return null;
+  if (fits(0) || !fits(window.length - 1)) return { plan: whole, window, dropped: 0 };
+  let low = 1;
+  let high = window.length - 1;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (fits(middle)) high = middle;
+    else low = middle + 1;
+  }
+  const plan = planFor(low);
+  return plan ? { plan, window: window.slice(low), dropped: low } : null;
 }
 
 export const typedFloor = (quality: Pick<Quality, "latching">) => EXTRACTION_CONFIDENCE + (quality.latching ? EXTRACTION_LATCHING_BUMP : 0);

@@ -8,11 +8,12 @@ import type { JudgeRuntime } from "./judge";
 export const createTypedJudge = (getJudge: () => JudgeRuntime | null): TypedJudge => async ({ story, state, qualities, window }) => {
   const judge = getJudge();
   const checkpoint = story.checkpointById[state.activeCheckpointId];
-  if (!judge?.active("typedExtraction") || !checkpoint || onlyOutOfCharacter(window)) return null;
-  const messages = window.messages.map((message) => ({ id: message.index, speaker: message.speaker, text: message.text, isUser: message.isUser }));
-  const { buildTypedPlan, readTypedDeltas } = await import("@judge/extraction");
-  const plan = buildTypedPlan(qualities, messages, { title: story.title, checkpointName: checkpoint.name, objective: checkpoint.objective }, state.blackboard.values);
-  if (!plan) return null;
+  if (!judge?.active("typedExtraction") || !checkpoint || !window.messages.length || onlyOutOfCharacter(window)) return null;
+  const { fitTypedPlan, readTypedDeltas } = await import("@judge/extraction");
+  const fitted = fitTypedPlan(qualities, window.messages.map((message) => ({ id: message.index, speaker: message.speaker, text: message.text, isUser: message.isUser })),
+    { title: story.title, checkpointName: checkpoint.name, objective: checkpoint.objective }, state.blackboard.values);
+  if (!fitted) return null;
+  const { plan, window: messages } = fitted;
   const result = await judge.ask("typed", plan.request, { timeoutMs: TYPED_TIMEOUT_MS });
   if (!result.answers) return { deltas: [], answered: [], model: result.model, confidences: {}, ...(result.fallback ? { fallback: result.fallback } : {}) };
   const read = readTypedDeltas(result.answers, plan, qualities, messages);

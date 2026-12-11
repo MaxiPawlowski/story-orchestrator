@@ -1,6 +1,6 @@
 import type { BoundaryLogEntry } from "@engine/index";
 import type { SharedReadAudit } from "@extraction/index";
-import { buildSessionJournal, JOURNAL_LIMIT, PAYLOAD_CAPTURE_LIMIT, sanitizeJournalRecords, SessionJournal, type JournalRecord } from "./journal";
+import { buildSessionJournal, JOURNAL_LIMIT, PAYLOAD_CAPTURE_LIMIT, reconciliationOutcome, sanitizeJournalRecords, SessionJournal, type JournalRecord } from "./journal";
 import type { PayloadCapture, TalkDecisionAudit } from "./types";
 
 const at = (seconds: number) => new Date(Date.parse("2026-08-11T10:00:00.000Z") + seconds * 1000).toISOString();
@@ -88,10 +88,16 @@ describe("buildSessionJournal", () => {
     expect(event?.detail?.evidence).toBe("I take the notice.");
   });
 
-  it("emits scheduled and resolved reconciliation events", () => {
+  it("emits scheduled and answered reconciliation events", () => {
     const events = journal.filter((item) => item.kind === "reconciliation");
     expect(events[0].summary).toContain("queued for luke_decision");
-    expect(events[1].summary).toContain("resolved");
+    expect(events[1].summary).toBe("stall re-check done: 1 value read");
+  });
+
+  it("plan 86 E2: a re-check that read nothing says the stall is still unmet, never resolved", () => {
+    expect(reconciliationOutcome(["judge: nothing shown (max p 0.04)"])).toBe("stall re-check done: nothing shown, still unmet");
+    expect(reconciliationOutcome([])).toBe("stall re-check done: nothing shown, still unmet");
+    expect(reconciliationOutcome(["a=true (x)", "b=2 (y)"])).toBe("stall re-check done: 2 values read");
   });
 
   it("derives judge events from the call ring, fallbacks included, without persisting them as records", () => {
