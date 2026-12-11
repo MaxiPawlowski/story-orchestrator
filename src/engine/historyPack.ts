@@ -31,7 +31,9 @@ export const sameValue = (left: unknown, right: unknown): boolean => {
   return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && sameValue(a[key], b[key]));
 };
 
-export function diffOf(base: Dict, next: Dict, depth: number): Delta {
+export function diffOf(left: object, right: object, depth: number): Delta {
+  const base = left as Dict;
+  const next = right as Dict;
   const delta: Delta = {};
   Object.keys(next).forEach((key) => {
     const was = base[key];
@@ -45,7 +47,8 @@ export function diffOf(base: Dict, next: Dict, depth: number): Delta {
   return delta;
 }
 
-export function applyDelta(base: Dict, delta: Delta): Dict {
+export function applyDelta<T extends object>(source: T, delta: Delta): T {
+  const base = source as Dict;
   const out: Dict = {};
   const gone = new Set(delta.d ?? []);
   Object.keys(base).forEach((key) => {
@@ -54,7 +57,7 @@ export function applyDelta(base: Dict, delta: Delta): Dict {
     out[key] = nested && isDict(base[key]) ? applyDelta(base[key] as Dict, nested) : delta.r && Object.hasOwn(delta.r, key) ? delta.r[key] : base[key];
   });
   Object.entries(delta.r ?? {}).forEach(([key, value]) => { if (!Object.hasOwn(out, key)) out[key] = value; });
-  return out;
+  return out as T;
 }
 
 const exactly = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
@@ -64,12 +67,12 @@ const packCache = new WeakMap<object, { previous: object; before: object; afterD
 const packedParts = (entry: BoundaryLogEntry, previous: EngineState) => {
   const cached = packCache.get(entry.after);
   if (cached && cached.previous === previous && cached.before === entry.before && cached.evaluated === entry.evaluated) return cached;
-  const afterDelta = diffOf(previous as unknown as Dict, entry.after as unknown as Dict, STATE_DEPTH);
+  const afterDelta = diffOf(previous, entry.after, STATE_DEPTH);
   const evaluatedBase = previous.blackboard.values as Dict;
   const evaluatedDelta = entry.evaluated ? diffOf(evaluatedBase, entry.evaluated, 0) : null;
   const parts = {
     previous, before: entry.before, evaluated: entry.evaluated,
-    afterDelta: exactly(applyDelta(previous as unknown as Dict, afterDelta), entry.after) ? afterDelta : null,
+    afterDelta: exactly(applyDelta(previous, afterDelta), entry.after) ? afterDelta : null,
     evaluatedDelta: evaluatedDelta && entry.evaluated && exactly(applyDelta(evaluatedBase, evaluatedDelta), entry.evaluated) ? evaluatedDelta : null,
   };
   packCache.set(entry.after, parts);
@@ -99,7 +102,7 @@ export function unpackHistory(history: StoredEngineHistory): EngineHistory {
   const log = history.log.map((stored): BoundaryLogEntry => {
     const { before: storedBefore, after: storedAfter, afterDelta, evaluated: storedEvaluated, evaluatedDelta, ...rest } = stored;
     const before = storedBefore ?? previous;
-    const after = storedAfter ?? (applyDelta(before as unknown as Dict, afterDelta ?? {}) as unknown as EngineState);
+    const after = storedAfter ?? applyDelta(before, afterDelta ?? {});
     const evaluated = evaluatedDelta ? applyDelta(before.blackboard.values as Dict, evaluatedDelta) as BoundaryLogEntry["evaluated"] : storedEvaluated ?? null;
     previous = after;
     return { ...rest, before, after, evaluated };

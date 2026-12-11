@@ -38,9 +38,11 @@ const packAuthored = (authored: { raw: Raw; hash: string }, pinned: Raw): Stored
   return prefix ? { hash: authored.hash, pinnedPrefix: prefix } : authored;
 };
 
-const unpackAuthored = (authored: unknown, pinned: Raw): unknown => (isRecord(authored) && isRecord(authored.pinnedPrefix) && Array.isArray(authored.pinnedPrefix.keys)
-  && isRecord(authored.pinnedPrefix.cut) && typeof authored.hash === "string"
-  ? { raw: fromPinned(pinned, authored.pinnedPrefix as unknown as PinnedPrefix), hash: authored.hash } : authored);
+const isPinnedPrefix = (value: unknown): value is PinnedPrefix => isRecord(value) && Array.isArray(value.keys) && value.keys.every((key) => typeof key === "string")
+  && isRecord(value.cut) && Object.values(value.cut).every((cut) => typeof cut === "number");
+
+const unpackAuthored = (authored: unknown, pinned: Raw): unknown => (isRecord(authored) && isPinnedPrefix(authored.pinnedPrefix) && typeof authored.hash === "string"
+  ? { raw: fromPinned(pinned, authored.pinnedPrefix), hash: authored.hash } : authored);
 
 export const droppedPrompt = (chars: number): string => `[prompt not kept in the chat after it was read: ${chars} chars]`;
 
