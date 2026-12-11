@@ -9,7 +9,7 @@ const DOUBLED_ALLOWED = new Set(['had', 'that', 'bye', 'no', 'yes', 'so', 'very'
 const FUNCTION_WORDS = '(?:the|and|of|to|in|is|was|are)';
 const CORRUPT_RULES: Array<[string, RegExp]> = [
   ['spelled letters', /\b(?:[A-Za-z]-){3,}[A-Za-z]\b/],
-  ['bad contraction', /\b(?:this|the|these|those|a|an)'(?:ve|re|ll|d)\b/i],
+  ['bad contraction', /\b(?:(?:the|these|those|a|an)'(?:ve|re|ll|d)|this'(?:ve|re))\b/i],
   ['glued function words', new RegExp(`\\b${FUNCTION_WORDS}${FUNCTION_WORDS.replace('to|', '')}\\b`, 'i')],
 ];
 

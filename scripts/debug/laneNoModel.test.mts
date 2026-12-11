@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { offlineSettings, REMOTE_AUTHORING_PATHS, remoteAuthoringOn, withRemoteAuthoringOff, withRemoteAuthoringRestored } from './lib/laneModel.mts';
-import { requiresProblems } from './lib/scenarioRequires.mts';
+import { readFileSync } from 'node:fs';
+import { remoteAuthoringProblems, requiresProblems } from './lib/scenarioRequires.mts';
 
 const install = (ours: Record<string, unknown>) => ({ other: 1, extension_settings: { tts: {}, 'story-orchestrator': { keep: true, settings: ours } } });
 const ours = (settings: Record<string, any>) => settings.extension_settings['story-orchestrator'].settings;
@@ -52,4 +53,12 @@ test('a no-model scenario is not runnable while something would still call a rem
   assert.match(problems[0], /stagecraft\.livingEnabled, extraction\.profiles\.authoring/);
   assert.deepEqual(requiresProblems({ lane: 'no-model' }, { modelReachable: false, remoteAuthoring: [] }), []);
   assert.deepEqual(requiresProblems({ lane: 'model' }, { modelReachable: true, remoteAuthoring: ['stagecraft.livingEnabled'] }), []);
+});
+
+test('a --model none journey runs the same remote-authoring guard as a no-model scenario (plan 86 I2)', () => {
+  assert.deepEqual(remoteAuthoringProblems([]), []);
+  assert.match(remoteAuthoringProblems(['display.briefingDraft'])[0], /would still call a remote model: display\.briefingDraft/);
+  const journey = readFileSync(new URL('./so-journey.mts', import.meta.url), 'utf-8');
+  assert.match(journey, /noModelFilter\(model\) \? remoteAuthoringProblems\(\(await readRequiresFacts\(page, \{ lane: 'no-model' \}, \{ probe: false \}\)\)\.remoteAuthoring\)/);
+  assert.match(journey, /record\(summary, 'not-runnable', noModelGuard\.join/);
 });

@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { REPO_ROOT } from '../../lib/stRoot.mjs';
 import { stepsShape } from '../../lib/suiteInventory.mjs';
-import { censusProblems, dependencyClosure, modelSelection, noModelRunnable, parseModelFilter, scenarioModelSkip, type CensusEntry } from './modelClass.mts';
+import { censusProblems, dependencyClosure, modelSelection, noModelFilter, noModelRunnable, parseModelFilter, partialLine, scenarioModelSkip, type CensusEntry } from './modelClass.mts';
 import { validateFixture } from './scenarioSchema.mts';
 import { itemArgs } from '../st-lanes.mts';
 
@@ -79,8 +79,18 @@ test('a model filter selects by class and pulls in declared dependencies', () =>
   assert.deepEqual(noModel.only, ['X.4', 'X.5', 'X.6']);
   assert.deepEqual(noModel.pulled, []);
   assert.ok('X.2' in noModel.deselected, 'a none check depending on a model check is not run by a none-only filter');
+  assert.equal(noModel.reasons['X.2'], 'depends on X.1 (model class any), which --model none does not run');
+  assert.equal(noModel.reasons['X.3'], 'model class judged not selected by --model none');
   assert.deepEqual(modelSelection(checks, ['none', 'any']).only, ['X.1', 'X.2', 'X.4', 'X.5', 'X.6']);
   assert.deepEqual(dependencyClosure(checks, ['X.5']), ['X.4', 'X.5']);
+});
+
+test('a partial journey record names what made it partial (plan 86 I5)', () => {
+  assert.equal(partialLine(null, ['none']), 'PARTIAL: --model none ran a subset; this record cannot stand for a gate.');
+  assert.equal(partialLine(['X.1'], null), 'PARTIAL: --only ran a subset; this record cannot stand for a gate.');
+  assert.equal(partialLine(['X.1'], ['none', 'any']), 'PARTIAL: --only and --model none,any ran a subset; this record cannot stand for a gate.');
+  assert.equal(noModelFilter(['none']), true);
+  assert.equal(noModelFilter(['none', 'any']), false);
 });
 
 test('only none checks whose dependencies are all none can run on a no-model lane', () => {

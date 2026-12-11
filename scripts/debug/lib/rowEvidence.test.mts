@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { collectRowEvidence, recordPathsIn, rowEvidenceProblems, ROW_FILES, sliceServerLog, type RowLane } from './rowEvidence.mts';
+import { collectRowEvidence, recordPathsIn, reloadProblem, rowEvidenceProblems, rowFailuresIn, ROW_FILES, sliceServerLog, type RowLane } from './rowEvidence.mts';
 import { POD_FILES } from './podCapture.mts';
 import { testTempDirSync } from '../../lib/testTemp.mjs';
 
@@ -198,4 +198,16 @@ test('B1b: a row whose server log shows a provider outage (DeepSeek 402 Insuffic
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('rowFailuresIn reads top-level scenario step failures without a label (plan 86 I3)', () => {
+  const output = ['1/12 import_story ok', '11/12 eval FAIL expected liv_1 to be applied', 'sub 2/5 wait FAIL timed out', 'FAIL v30-51-director-choice'].join('\n');
+  assert.deepEqual(rowFailuresIn(output, false), ['FAIL v30-51-director-choice', 'expected liv_1 to be applied', 'timed out']);
+  assert.deepEqual(rowFailuresIn('J6.9 3/11 eval FAIL x\nFAIL J6.9', true), ['FAIL J6.9']);
+});
+
+test('reloadProblem names a failed pre-row reload and stays quiet when a retry passes (plan 86 I4)', () => {
+  assert.equal(reloadProblem([]), null);
+  assert.equal(reloadProblem([{ code: 1, output: 'x' }, { code: 0, output: '' }]), null);
+  assert.equal(reloadProblem([{ code: 1, output: 'reloading\npage.reload: Timeout 30000ms exceeded\nbye' }, { code: 1, output: 'page.waitForFunction: Timeout 30000ms exceeded\n' }]), 'pre-row page reload failed 2x (code 1): page.waitForFunction: Timeout 30000ms exceeded');
 });

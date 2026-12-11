@@ -182,3 +182,16 @@ export function recordPathsIn(output: string): { record: string | null; failure:
   const failure = [...wrote].reverse().find((path) => /so-scenario-failure\.json$/.test(path)) ?? null;
   return { record, failure };
 }
+
+export function rowFailuresIn(output: string, journey: boolean): string[] {
+  const lines = [...output.matchAll(/^(FAIL|BLOCKED)\s+(\S+)/gm)].map((match) => `${match[1]} ${match[2]}`);
+  return journey ? lines : lines.concat([...output.matchAll(/^(?:\S+ )?\d+\/\d+ \S+ FAIL (.{0,160})/gm)].map((match) => match[1]));
+}
+
+export function reloadProblem(attempts: Array<{ code: number; output: string }>): string | null {
+  const last = attempts.at(-1);
+  if (!last || last.code === 0) return null;
+  const lines = last.output.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const reason = [...lines].reverse().find((line) => /timeout|error|refus|fail/i.test(line)) ?? lines.at(-1) ?? 'no output';
+  return `pre-row page reload failed ${attempts.length}x (code ${last.code}): ${reason.slice(0, 160)}`;
+}

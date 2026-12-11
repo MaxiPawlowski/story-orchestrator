@@ -14,7 +14,7 @@ import { firewalledServerEnv, laneExtraPorts, LOCAL_CONTROLLER_PORT, judgeEnable
 import { judgeShareEnv, LANE_POD_FILE, laneLogEnv, parsePodArg, podLoadProblem, podPortsIn, podTunnelPort, readLanePod, retargetPodUrls, retargetProfiles } from './lib/lanePods.mts';
 import { ROW_DIR_ENV } from './lib/pageCapture.mts';
 import { ramGateBytes, waitForFreeRam, type RamPause } from './lib/ramGate.mts';
-import { collectRowEvidence, fileSize, recordPathsIn, ROW_FILES, rowDirName, type RowLane } from './lib/rowEvidence.mts';
+import { collectRowEvidence, fileSize, recordPathsIn, reloadProblem, ROW_FILES, rowDirName, rowFailuresIn, type RowLane } from './lib/rowEvidence.mts';
 import { guardChildren } from './lib/childTree.mts';
 import { parseModelFilter } from './lib/modelClass.mts';
 import { batchReplayPlan, LANE_REPLAY_FILE, readLaneReplay, replayProfiles, replayStorePath, replayUrlsIn, restoreProfiles, type BatchReplayPlan } from './lib/laneReplay.mts';
@@ -528,6 +528,7 @@ export const itemArgs = (item: string, strict: boolean, group: string | null, wi
   : ['scripts/debug/so-scenario.mts', 'run', item, '--sandbox', ...(group ? ['--group', group] : []), ...(model ? ['--model', model] : [])]);
 
 export const BETWEEN_RUNS_SETTLE_MS = 10_000;
+export const PRE_ROW_RELOAD_ATTEMPTS = 2;
 export const betweenRunsArgs = (run: number, freshPage = false): string[] | null => (run > 1 || freshPage ? ['scripts/debug/st-session.mts', 'reload'] : null);
 
 async function batch(lanes: number[], items: string[], repeat: number, strict: boolean, group: string | null, wiGating: string | null = null, model: string | null = null, freshPage = false, replay: BatchReplayPlan | null = null, bundleSource: string | null = null) {
@@ -557,9 +558,15 @@ async function batchRows(lanes: number[], items: string[], repeat: number, stric
         const log = resolve(rowDir, ROW_FILES.runner);
         const reloadArgs = betweenRunsArgs(run, freshPage || (Boolean(frozen) && firstRow));
         firstRow = false;
-        const reload = reloadArgs ? await runNode(reloadArgs, laneEnv(n), { logPath: resolve(rowDir, 'reload.log') }) : null;
-        if (reload) console.log(`lane ${n} ${item} run ${run}: page reloaded before the run (${run > 1 ? 'rule 11, clears the judge cache' : freshPage ? '--fresh-page: no dialog, generation or page state from the row before' : '--bundle: the page loads the frozen bundle'}): code ${reload.code}`);
-        if (reload) await sleep(BETWEEN_RUNS_SETTLE_MS);
+        const reloads: Array<{ code: number; output: string }> = [];
+        for (let attempt = 1; reloadArgs && attempt <= PRE_ROW_RELOAD_ATTEMPTS; attempt += 1) {
+          const reload = await runNode(reloadArgs, laneEnv(n), { logPath: resolve(rowDir, attempt === 1 ? 'reload.log' : `reload-${attempt}.log`) });
+          reloads.push(reload);
+          console.log(`lane ${n} ${item} run ${run}: page reloaded before the run (${run > 1 ? 'rule 11, clears the judge cache' : freshPage ? '--fresh-page: no dialog, generation or page state from the row before' : '--bundle: the page loads the frozen bundle'}): code ${reload.code}${attempt > 1 ? ` (attempt ${attempt})` : ''}`);
+          await sleep(BETWEEN_RUNS_SETTLE_MS);
+          if (reload.code === 0) break;
+        }
+        const reloadFailed = reloadProblem(reloads);
         const ram = await waitForFreeRam(ramGateBytes(process.env), { freemem, sleep, log: (line) => console.log(line), now: Date.now }, `lane ${n} ${item} run ${run}`);
         const serverOffset = fileSize(lanePaths(n).log);
         const target = replay ? { url: DEFAULT_REPLAY_URL, session: laneSession(n) } : null;
@@ -574,6 +581,7 @@ async function batchRows(lanes: number[], items: string[], repeat: number, stric
         const bundle: RowBundle = { frozen: frozen?.[n]?.sha256 ?? null, start: bundleStart, end: await pageBundleSha(n) };
         const bundleProblems = rowBundleProblems(bundle);
         if (bundleProblems.length && !notRunnable) { evidence.problems.push(...bundleProblems); evidence.complete = false; }
+        if (reloadFailed && !notRunnable) { evidence.problems.unshift(reloadFailed); evidence.complete = false; }
         const replayStats = target ? await endSession(target).catch(() => null) : null;
         const replayVerdict = replay ? replayRowVerdict(replayStats, replay.mode) : null;
         if (replay) await writeFile(resolve(rowDir, 'replay.json'), JSON.stringify(replayStats ?? { error: 'stats unreadable' }, null, 2), 'utf-8');
@@ -586,7 +594,7 @@ async function batchRows(lanes: number[], items: string[], repeat: number, stric
           cleanup: output.match(/^cleanup: .*$/m)?.[0] ?? null,
           record: evidence.copied.record ? resolve(rowDir, ROW_FILES.record) : paths.record,
           notRunnable,
-          failures: [...output.matchAll(/^(FAIL|BLOCKED)\s+(\S+)/gm)].map((match) => `${match[1]} ${match[2]}`).concat(isJourneyItem(item) ? [] : [...output.matchAll(/^\S+ \d+\/\d+ \S+ FAIL (.{0,160})/gm)].map((match) => match[1])),
+          failures: rowFailuresIn(output, isJourneyItem(item)),
         };
         results.push(result);
         console.log(`lane ${n} ${item} run ${run}: ${result.status} code ${code}${result.automated ? ` · ${result.automated}` : ''}${result.notRunnable ? ` · NOT RUNNABLE: ${result.notRunnable}` : ''} (${Math.round(result.ms / 1000)} s)`);

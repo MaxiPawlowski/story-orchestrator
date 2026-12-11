@@ -17,6 +17,7 @@ import { type LibraryCapture } from './lib/configRestore.mts';
 import { captureLibrary, restoreLibrary } from './lib/librarySnapshot.mts';
 import { STORY_BOUND_VERBS, storylessStepError } from './lib/journeyArchive.mts';
 import { readExtractionSettings, restoreExtractionSettings } from './lib/extractionSettings.mts';
+import { captureScenarioSettings, restoreScenarioSettings, type SettingsCapture } from './lib/scenarioSettings.mts';
 import { readJudgeConfig, restoreJudgeConfig } from './lib/judgeHarness.mts';
 import { dismissBlocksPane, dismissBriefing, fixtureDrivesBriefing, isBriefingIntercept, readBriefingModal, restoreBriefing, restorePlayerSetup, restoreTransitionNote, suppressBriefing, suppressPlayerSetup, suppressTransitionNote, fixtureDrivesTransitionNote } from './lib/briefingHarness.mts';
 import { writeJSON } from './lib/output.mts';
@@ -1301,6 +1302,7 @@ async function runScenario(page, file, { sandbox = false, keep = false, group = 
 
   let libraryBefore: LibraryCapture | null = null;
   let extractionBefore = null;
+  let settingsBefore: SettingsCapture | null = null;
   let judgeBefore = null;
   let briefingBefore: boolean | null = null;
   let playerSetupBefore: boolean | null = null;
@@ -1333,6 +1335,7 @@ async function runScenario(page, file, { sandbox = false, keep = false, group = 
     // then inherit in silence. Measured 2026-09-20 with `so-run-header diff`. The journey runner
     // already captured and restored these; a scenario did not.
     extractionBefore = await readExtractionSettings(page);
+    settingsBefore = await captureScenarioSettings(page);
     // v2.4 plan 07: the judge settings are install-wide too, and a live judge scenario turns them on.
     judgeBefore = await readJudgeConfig(page);
     briefingBefore = (await suppressBriefing(page)).before;
@@ -1372,6 +1375,8 @@ async function runScenario(page, file, { sandbox = false, keep = false, group = 
       cleanup.briefing = await restoreBriefing(page, briefingBefore).catch((error) => ({ error: error.message }));
       cleanup.playerSetup = await restorePlayerSetup(page, playerSetupBefore).catch((error) => ({ error: error.message }));
       cleanup.transitionNote = await restoreTransitionNote(page, transitionNoteBefore).catch((error) => ({ error: error.message }));
+      cleanup.settings = await restoreScenarioSettings(page, settingsBefore).catch((error) => ({ ok: false, error: error.message }));
+      if ((cleanup.settings as { ok?: boolean }).ok === false) { result.ok = false; result.error = [result.error, `cleanup did not restore the install-wide settings: ${(cleanup.settings as { error?: string }).error}`].filter(Boolean).join('; '); }
       const residue = await sweepResidue(page, residueBefore).catch((error) => ({ swept: false, clean: false, error: error.message }));
       cleanup.residue = residue;
       if ('plan' in residue && residue.plan && residueCount(residue.plan)) console.log(`residue swept (this fixture left it behind): ${JSON.stringify(residue.plan)}`);

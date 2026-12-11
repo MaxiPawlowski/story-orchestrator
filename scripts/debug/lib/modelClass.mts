@@ -42,11 +42,19 @@ export interface ModelSelection {
   pulled: string[];
   only: string[];
   deselected: Record<string, ModelClass | null>;
+  reasons: Record<string, string>;
+}
+
+export const noModelFilter = (filter: ModelClass[]) => filter.every((entry) => entry === 'none');
+
+export function partialLine(only: string[] | null, filter: ModelClass[] | null): string {
+  const by = [only ? '--only' : null, filter ? `${MODEL_FLAG} ${filter.join(',')}` : null].filter(Boolean).join(' and ');
+  return `PARTIAL: ${by || '--only'} ran a subset; this record cannot stand for a gate.`;
 }
 
 export function modelSelection(checks: Check[], filter: ModelClass[], only: string[] | null = null): ModelSelection {
   const pool = only ? checks.filter((check) => only.includes(check.id)) : checks;
-  const noModel = filter.every((entry) => entry === 'none');
+  const noModel = noModelFilter(filter);
   const runnable = noModel ? new Set(noModelRunnable(checks, true)) : null;
   const selected = pool.filter((check) => {
     const found = classOf(check);
@@ -54,9 +62,17 @@ export function modelSelection(checks: Check[], filter: ModelClass[], only: stri
   }).map((check) => check.id);
   const run = dependencyClosure(checks, selected);
   const pulled = run.filter((id) => !selected.includes(id));
+  const byId = new Map(checks.map((check) => [check.id, check]));
   const deselected: Record<string, ModelClass | null> = {};
-  for (const check of pool) if (!run.includes(check.id)) deselected[check.id] = classOf(check);
-  return { filter, selected, pulled, only: run, deselected };
+  const reasons: Record<string, string> = {};
+  for (const check of pool) {
+    if (run.includes(check.id)) continue;
+    const found = classOf(check);
+    deselected[check.id] = found;
+    const blocker = found !== null && filter.includes(found) ? depsOf(check).find((dep) => !run.includes(dep)) : undefined;
+    reasons[check.id] = blocker ? `depends on ${blocker} (model class ${classOf(byId.get(blocker) ?? {}) ?? 'undeclared'}), which ${MODEL_FLAG} ${filter.join(',')} does not run` : deselectedDetail(found, filter);
+  }
+  return { filter, selected, pulled, only: run, deselected, reasons };
 }
 
 export function noModelRunnable(checks: Array<Check & { mode?: string }>, withHuman = false): string[] {

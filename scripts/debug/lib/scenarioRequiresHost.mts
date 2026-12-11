@@ -5,7 +5,7 @@ import { comfyCleared, harnessGaps } from './imageHarnessConfig.mts';
 import { laneHarness } from './imageHarness.mts';
 import { REMOTE_AUTHORING_PATHS } from './laneModel.mts';
 
-export async function readRequiresFacts(page, requires: ScenarioRequires): Promise<RequiresFacts> {
+export async function readRequiresFacts(page, requires: ScenarioRequires, { probe = true }: { probe?: boolean } = {}): Promise<RequiresFacts> {
   const imageCheck = Boolean(requires.comfy || requires.imageHarness?.length);
   const loaded = imageCheck ? laneHarness() : null;
   const cleared = Boolean(loaded && comfyCleared(process.env, loaded.config));
@@ -100,7 +100,7 @@ export async function readRequiresFacts(page, requires: ScenarioRequires): Promi
       comfy: comfyFacts,
       profileNames: profiles.map((profile) => String(profile?.name ?? '')).filter(Boolean),
     };
-  }, { probe: Boolean(requires.lane), comfy: Boolean(requires.comfy) && cleared, lane: requires.lane ?? null, plugins: requires.plugins ?? [], remotePaths: [...REMOTE_AUTHORING_PATHS] });
+  }, { probe: probe && Boolean(requires.lane), comfy: Boolean(requires.comfy) && cleared, lane: requires.lane ?? null, plugins: requires.plugins ?? [], remotePaths: [...REMOTE_AUTHORING_PATHS] });
   if (requires.comfy && !facts.comfy) facts.comfy = { cleared, plugin: null, discovered: null, probe: null };
   if (loaded) facts.harness = { path: loaded.path, gaps: harnessGaps(loaded, requires.imageHarness ?? []), config: loaded.config };
   return facts;

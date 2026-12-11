@@ -1162,10 +1162,22 @@ export interface PlayerCleanScope { textSurfaces: string[]; exemptControls: stri
 
 export const PLAYER_CLEAN_SCOPE: PlayerCleanScope = { textSurfaces: PLAYER_TEXT_SURFACES, exemptControls: AUTHOR_AFFORDANCE_CONTROLS };
 
-export function playerSurfaceFindings(records: PlayerSurfaceRecord[], tokens: string[] = [], scope: PlayerCleanScope = PLAYER_CLEAN_SCOPE) {
+const PLAYER_LINE_MIN = 8;
+const quotedPlayerLine = (line: string) => line.trim().replace(/^You:\s*/, '').replace(/(?:…|\.\.\.)$/, '').trim();
+
+export function withoutPlayerWords(text: string, playerWords: string[]): string {
+  const said = playerWords.map((words) => words.replace(/\s+/g, ' ').trim()).filter((words) => words.length >= PLAYER_LINE_MIN);
+  if (!said.length) return text;
+  return text.split('\n').filter((line) => {
+    const quoted = quotedPlayerLine(line).replace(/\s+/g, ' ');
+    return quoted.length < PLAYER_LINE_MIN || !said.some((words) => words.includes(quoted));
+  }).join('\n');
+}
+
+export function playerSurfaceFindings(records: PlayerSurfaceRecord[], tokens: string[] = [], scope: PlayerCleanScope = PLAYER_CLEAN_SCOPE, playerWords: string[] = []) {
   const player = (surface: string) => scope.textSurfaces.includes(surface);
   const exempt = (entry: { id?: string; controls?: string[] }) => [entry.id ?? '', ...(entry.controls ?? [])].some((id) => scope.exemptControls.includes(id));
-  const texts = records.flatMap((record) => record.texts.map((entry) => ({ tab: record.tab, surface: entry.surface, text: entry.text })));
+  const texts = records.flatMap((record) => record.texts.map((entry) => ({ tab: record.tab, surface: entry.surface, text: withoutPlayerWords(entry.text, playerWords) })));
   const attributes = records.flatMap((record) => record.attributes.map((entry) => ({ tab: record.tab, ...entry })));
   const drawerText = texts.filter((entry) => entry.surface === DRAWER_SURFACE && player(entry.surface))
     .flatMap(({ tab, text }) => PLAYER_FORBIDDEN.filter((needle) => text.includes(needle)).map((needle) => ({ tab, needle })));
@@ -1310,7 +1322,8 @@ export async function assertPlayerClean(page) {
     const story = globalThis.storyOrchestratorRuntime?.getStory?.();
     return story ? { checkpoints: story.checkpoints.map((checkpoint) => ({ id: checkpoint.id })), qualities: story.qualities.map((quality) => ({ type: quality.type, values: quality.values, player_labels: quality.player_labels })) } : null;
   }));
-  findings.push(...playerSurfaceFindings(records, tokens));
+  const playerWords = await evaluateInST(page, () => (globalThis.SillyTavern?.getContext?.().chat ?? []).filter((message) => message?.is_user && !message?.is_system).map((message) => String(message.mes ?? '')));
+  findings.push(...playerSurfaceFindings(records, tokens, PLAYER_CLEAN_SCOPE, playerWords));
   findings.push(...await inlinePlayerSweep(page, tokens));
   findings.push(...messageTextFindings(await soNodesInMessageText(page)));
   if (tabs.includes('Health')) await switchDrawerTab(page, 'Health');
