@@ -11,23 +11,17 @@ import { deriveScope } from "@extraction/scope";
 import type { ScopeSourceContext } from "@extraction/scopeSources";
 import { readPromptOptions, runSharedRead, sharedReadWindow } from "@extraction/sharedReadEntry";
 import { createTokenMeter } from "@extraction/tokenMeter";
-import type {
-  ExtraGateSource, ModelCall, ParsedDelta, ParsedFact, ReadOwnership, RequestBudget, PassRole, SchedulerJob,
-  SharedReadAudit,
-} from "@extraction/index";
+import type { ExtraGateSource, ModelCall, ParsedDelta, ParsedFact, ReadOwnership, RequestBudget, PassRole, SchedulerJob, SharedReadAudit } from "@extraction/index";
 import {
   innerRender, loadInnerRender, detectSceneBreakHeuristic, fitShortTerm, rowTags, storedHolders,
-  generateMemoryId, parseLedgerLine, provenance, readKnowledgeAnswer, summarizeScene, type ArcEntry,
-  type MemoryEntry, type ParsedArcSignal, type ParsedEpistemicSignal, type ParsedLedgerSignal, type ParsedMemoryLine,
+  generateMemoryId, parseLedgerLine, provenance, readKnowledgeAnswer, stampUnsourced, summarizeScene, type ArcEntry,
+  type MemoryEntry, type NameIndex, type ParsedArcSignal, type ParsedEpistemicSignal, type ParsedLedgerSignal, type ParsedMemoryLine,
 } from "@memory/index";
 import { loadMemoryContract } from "@memory/contractKit";
 import { SHORT_TERM_COMPACTION_MESSAGES } from "@constants/defaults";
 import { activeSpeakerId, cardScopeOwners, enabledCharacterNames } from "../roster";
 import type { MemoryCoordinator } from "./memoryCoordinator";
-import {
-  JUDGED_READ_LIMIT, type ExtractionRuntimeState, type JudgedReadRecord,
-  type VerifyDrop,
-} from "../types";
+import { JUDGED_READ_LIMIT, type ExtractionRuntimeState, type JudgedReadRecord, type VerifyDrop } from "../types";
 import { createTypedJudge } from "../typedRead";
 import type { JudgeRuntime } from "../judge";
 import { beginRun, type RunOwnership, type RunToken } from "../runToken";
@@ -75,6 +69,7 @@ export interface ExtractionCoordinatorDeps {
   witness?: Pick<WitnessPort, "present" | "ready" | "apply">;
   journal?: (summary: string, note: string) => void;
   heldReply?: (chatId: string | null) => number | null;
+  nameSources?: (rows: readonly unknown[], to: number) => Promise<NameIndex | null>;
 }
 
 // Owns extras.extraction and every off-path read: the shared-read audit pipeline, the
@@ -262,13 +257,15 @@ export class ExtractionCoordinator {
     const intents = epistemicSignals.some((signal) => signal.tag === "intends") ? loadInnerRender() : null;
     const run = beginRun(this.deps.ownership, { from: audit.window.from, to: audit.window.to });
     const verified = await this.verifyEntries(newMemoryEntries, audit.window);
+    const index = verified.kept.length ? await this.deps.nameSources?.(this.deps.hosts.chat.chatRows(), audit.window.to) : null;
+    const kept = index ? stampUnsourced(verified.kept, index) : verified.kept;
     if (intents) await intents;
     if (this.deps.promises) await this.deps.promises.ready(audit);
     await this.deps.witness?.ready(audit);
     if (!run.stillOwns()) return;
     this.deps.witness?.apply(audit);
     if (memory.capable && epistemicSignals.length) memory.applyEpistemic(epistemicSignals, audit.window.to, [], audit.window);
-    await memory.applyEntries(verified.kept, audit.window);
+    await memory.applyEntries(kept, audit.window);
     if (!run.stillOwns()) return;
     memory.recordVerifyDrops(verified.dropped);
     const arcs = this.deps.promises?.apply(audit, arcSignals) ?? arcSignals;

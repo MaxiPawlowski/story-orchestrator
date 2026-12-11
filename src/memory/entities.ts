@@ -3,6 +3,7 @@ import type { LedgerBinding } from "./ledger";
 import type { LedgerEntry, MemoryEntry } from "./types";
 import { isLive } from "./provenance";
 import { scoreEntry, type ScoreContext } from "./score";
+import { heldUnsourced } from "./sourcedNames";
 
 // Who and what the memory model is allowed to talk about, derived from the story and
 // the ledger rather than owned by a coordinator: the ledger pass, the extraction scope and the
@@ -48,5 +49,6 @@ export function selectCanonFacts(entries: MemoryEntry[], limit: number, context:
 
 /** The facts a synthesis is allowed to be built from: live, unretired, and worth carrying. */
 export function highImportanceFacts(entries: MemoryEntry[], limit: number): MemoryEntry[] {
-  return entries.filter((entry) => isLive(entry)).filter((entry) => entry.tier === "facts" && !entry.supersededBy && !entry.foldedInto && entry.importance >= 2).slice(0, limit);
+  return entries.filter((entry) => isLive(entry) && !heldUnsourced(entry))
+    .filter((entry) => entry.tier === "facts" && !entry.supersededBy && !entry.foldedInto && entry.importance >= 2).slice(0, limit);
 }

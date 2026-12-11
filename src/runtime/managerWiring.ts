@@ -319,6 +319,7 @@ export function wireCoordinators(port: ManagerPort) {
     judge: () => port.judge(),
     requestBudget: (role) => requestBudgetFor(role),
     spikes: () => getGlobalSettings().spikes, promises, witness, journal: (summary, note) => port.journal("story", summary, note), heldReply: heldStoppedReply,
+    nameSources: (rows, to) => import("./sourcedNamesHost").then((kit) => kit.readNameIndex(port.loaded()?.record.raw, view.getStory(), rows, to)),
     ...lifecycle,
   });
   const speech = wireSpeech(port);

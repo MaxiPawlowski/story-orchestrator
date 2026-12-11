@@ -251,6 +251,9 @@ export interface MemoryEntry {
   /** A lock freezes the story's truth: extraction and consolidation never supersede
    *  it, and a later contradicting candidate goes to the reconciliation queue instead. */
   locked?: boolean;
+  /** Names the row carries that no story source knows (story record, its lorebooks, cast cards, the
+   *  player's own first use): a reply made them up. Such a row stays out of synthesis inputs until the author settles it. */
+  unsourced?: string[];
   /** Where this claim came from and whether it is still valid. */
   provenance: Provenance;
   tokens?: number;
