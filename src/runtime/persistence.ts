@@ -1,5 +1,6 @@
 import { getContext, saveOpenChat, type SaveObservation } from "@services/STAPI";
 import type { PersistedStoryRuntime, StoryOrchestratorMetadataBlob } from "./types";
+import { packRecord, unpackRecord } from "./blobPack";
 import { isRecord } from "@utils/guards";
 import { log } from "@utils/log";
 
@@ -221,7 +222,7 @@ const detached = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 export function loadPersistedRuntime(id: string): PersistedStoryRuntime | null {
   const record = getMetadataBlob().stories[id];
-  return record ? detached(record) : null;
+  return record ? detached(unpackRecord(record)) : null;
 }
 
 export const hasPersistedRuntime = (id: string): boolean => Boolean(getMetadataBlob().stories[id]);
@@ -261,7 +262,7 @@ export function savePersistedRuntime(record: PersistedStoryRuntime): string[] {
   if (!blob) return [];
   const integrity = openChatIntegrity();
   if (integrity !== null) blob.integrity = integrity;
-  blob.stories[record.storyId] = detached(record);
+  blob.stories[record.storyId] = detached(packRecord(record));
   blob.selectedStoryId = record.storyId;
   return gcStories(blob);
 }

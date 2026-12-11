@@ -157,6 +157,7 @@ export interface SharedReadAudit {
   scope: string[];
   window: { from: number; to: number };
   prompt: string;
+  promptChars?: number;
   rawResponse: string;
   acceptedDeltas: ParsedDelta[];
   rejected: Array<{ line: string; reason: string }>;
