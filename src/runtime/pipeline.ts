@@ -58,6 +58,7 @@ export interface PipelineStatus {
 }
 
 export const RECHECK_CHIP_MS = 60_000;
+export const RECHECK_STALE_MS = 15 * 60_000;
 
 export const withFailedReply = (status: PipelineStatus, failed: PipelineStatus | null = failedReplyStatus()): PipelineStatus =>
   (!failed || status.state === "complete" ? status : failed);
@@ -152,7 +153,7 @@ function baseStatus(
   extraction: ExtractionRuntimeState, expansion: ExpansionActivity | undefined, health: ExtractionHealth | null, ended: boolean, active: { id: string } | null, now: number,
 ): PipelineStatus {
   if (ended) return { state: "complete", text: "The story has ended. You can keep playing on in the epilogue.", detail: null, needsSetup: false, nextAction: null };
-  const problem = pipelineProblem(extraction, health, active?.id ?? null);
+  const problem = pipelineProblem(extraction, health, active?.id ?? null, now);
   if (problem) return problem;
   if (editRereadPending(extraction.scheduler)) {
     return { state: "catching-up", text: EDIT_CATCH_UP_TEXT, detail: `re-reading after the edit (${extraction.scheduler.rereadReason})`, needsSetup: false, nextAction: "wait" };
@@ -171,7 +172,7 @@ function baseStatus(
   return { state: "idle", text: "Following along.", detail: null, needsSetup: false, nextAction: "wait" };
 }
 
-function pipelineProblem(extraction: ExtractionRuntimeState, health: ExtractionHealth | null, activeCheckpointId: string | null): PipelineStatus | null {
+function pipelineProblem(extraction: ExtractionRuntimeState, health: ExtractionHealth | null, activeCheckpointId: string | null, now: number): PipelineStatus | null {
   const { settings, scheduler, reconciliationEvents } = extraction;
   if (scheduler.lastError) {
     return { state: "error", text: "The story stopped keeping up — something went wrong reading the scene.", detail: scheduler.lastError, needsSetup: false, nextAction: "wait" };
@@ -194,7 +195,9 @@ function pipelineProblem(extraction: ExtractionRuntimeState, health: ExtractionH
   if (health?.kind === "transport" && !health.fallback) {
     return { state: "stalled-rechecking", text: TRANSPORT_PLAYER_TEXT, detail: health.detail, needsSetup: false, nextAction: "retry", retryable: true };
   }
-  const openHere = (event: { resolvedAt: string | null; checkpointId: string }) => event.resolvedAt === null && (activeCheckpointId === null || event.checkpointId === activeCheckpointId);
+  const fresh = (scheduledAt: string) => { const at = Date.parse(scheduledAt); return !Number.isFinite(at) || now - at < RECHECK_STALE_MS; };
+  const openHere = (event: { resolvedAt: string | null; checkpointId: string; scheduledAt: string }) =>
+    event.resolvedAt === null && fresh(event.scheduledAt) && (activeCheckpointId === null || event.checkpointId === activeCheckpointId);
   const rechecking = scheduler.inFlight || scheduler.queueDepth > 0;
   const open = reconciliationEvents.filter(openHere);
   if (rechecking && open.length) {
