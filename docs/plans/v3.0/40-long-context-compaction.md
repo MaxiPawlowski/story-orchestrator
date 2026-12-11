@@ -1,6 +1,6 @@
 # Plan 40 — A3 long context: chunked history compaction (+ D6 structural cut check)
 
-**Status 2026-10-30: BUILT on `v3.0-a3-compaction` (CPU), behind `memory.chapters.compact` = **off** until the blind Sol
+**Status 2026-12-11: ON by default (plan 85 D1/B5; A3-R passed 2026-12-07). Was 2026-10-30: BUILT on `v3.0-a3-compaction` (CPU), behind `memory.chapters.compact` = **off** until the blind Sol
 rating passes. D6: no clean structural cut found, nothing changed, miss stays recorded.** Source: `00-overview.md` A3,
 `gpu-queue-2026-10-30.md` §3 C-A3 / C-D6, research `research/context-chunking-web.md` §3 idea 3 and
 `research/fable-context-slicing.md` §7. Base: `v3.0-harvest-1030-fixes` @96e74c62 (chapter-fold M05 fix next door).
@@ -37,10 +37,11 @@ mark, keeps the prompt start fixed for many turns.
     short-term summary".
   - Thinking / inner voice untouched (no preset, sampler, reasoning or inner-beat path changed).
 
-### Exception to "every built feature on by default"
+### Default (was an exception to "every built feature on by default")
 
-`memory.chapters.compact` ships **off**: it changes what reaches the play prompt (owner decision 4, prompt layout is
-quality-rated). It flips on only when rating row **A3-R** below passes its predeclared floors.
+`memory.chapters.compact` shipped **off** until rating row **A3-R** passed (2026-12-07, record below). **On by default since
+2026-12-11** (owner, plan 85 D1; flipped in plan 85 B5). Since plan 85 B4 the band is sized from the room history actually gets
+(the prompt budget minus the measured head of the last prompts of that chat and member), see plan 85 §Gate record.
 
 ## Rating prep (A3-R, owed: GPU)
 
