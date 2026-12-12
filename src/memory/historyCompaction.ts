@@ -1,6 +1,8 @@
 export const COMPACTION_HIGH_SHARE = 0.75;
 export const COMPACTION_LOW_SHARE = 0.5;
 export const COMPACTION_KEEP_MESSAGES = 12;
+export const COMPACTION_ROOM_HIGH_SHARE = 0.85;
+export const COMPACTION_ROOM_LOW_SHARE = 0.55;
 
 export interface CompactionBand {
   high: number;
@@ -21,10 +23,18 @@ export interface CompactionPlan {
   clamped: boolean;
 }
 
-export const compactionBand = (contextTokens: number): CompactionBand | null =>
-  (Number.isFinite(contextTokens) && contextTokens > 0
-    ? { high: Math.floor(contextTokens * COMPACTION_HIGH_SHARE), low: Math.floor(contextTokens * COMPACTION_LOW_SHARE), keep: COMPACTION_KEEP_MESSAGES }
-    : null);
+export const historyRoom = (contextTokens: number, headTokens: number | null): number =>
+  (headTokens !== null && Number.isFinite(headTokens) && headTokens > 0 ? Math.max(0, contextTokens - headTokens) : contextTokens);
+
+export const compactionBand = (contextTokens: number, headTokens: number | null = null): CompactionBand | null => {
+  if (!Number.isFinite(contextTokens) || contextTokens <= 0) return null;
+  const room = historyRoom(contextTokens, headTokens);
+  return {
+    high: Math.floor(Math.min(contextTokens * COMPACTION_HIGH_SHARE, room * COMPACTION_ROOM_HIGH_SHARE)),
+    low: Math.floor(Math.min(contextTokens * COMPACTION_LOW_SHARE, room * COMPACTION_ROOM_LOW_SHARE)),
+    keep: COMPACTION_KEEP_MESSAGES,
+  };
+};
 
 export function compactionCut(costs: readonly number[], band: CompactionBand): number {
   let cut = 0;
@@ -33,6 +43,11 @@ export function compactionCut(costs: readonly number[], band: CompactionBand): n
     held += cost;
     if (held <= band.high) return;
     while (cut < index + 1 - band.keep && held > band.low) {
+      held -= costs[cut];
+      cut += 1;
+    }
+    if (held <= band.high) return;
+    while (cut < index && held > band.low) {
       held -= costs[cut];
       cut += 1;
     }

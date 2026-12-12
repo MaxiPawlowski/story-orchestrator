@@ -20,6 +20,18 @@ export const chatCompletionHistory = (messages: unknown[]): string => messages
   })
   .join("\n");
 
+const promptText = (item: unknown): string => {
+  if (!isRecord(item)) return "";
+  const injected = Array.isArray(item.extensionPrompts) ? item.extensionPrompts.filter((part) => typeof part === "string").join("") : "";
+  return `${injected}${typeof item.message === "string" ? item.message : ""}`;
+};
+
+export const combinedHistory = (data: unknown): string | null => {
+  if (!isRecord(data)) return null;
+  if (Array.isArray(data.finalMesSend)) return data.finalMesSend.map(promptText).join("");
+  return typeof data.mesSendString === "string" && data.mesSendString ? data.mesSendString : null;
+};
+
 const chatIdOf = (): string | null => {
   const id = getContext().chatId;
   return id ? String(id) : null;
@@ -46,7 +58,7 @@ export function startChunkTrim(enabled: () => boolean): ChunkTrimLive {
     {
       eventName: "GENERATE_BEFORE_COMBINE_PROMPTS",
       handler: (data: unknown) => {
-        combined = isRecord(data) && typeof data.mesSendString === "string" ? data.mesSendString : null;
+        combined = combinedHistory(data);
       },
     },
     {

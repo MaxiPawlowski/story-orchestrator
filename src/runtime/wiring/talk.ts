@@ -21,6 +21,7 @@ import { isThoughtOnlyReply, residueTags } from "../emptyReply";
 import { emptyReplyRetrying } from "../emptyReplyHost";
 import { withholds } from "../generationLifecycle";
 import { readCoverageEnd } from "@extraction/readCursor";
+import { promptRoom, roomKey } from "../promptRoom";
 import type { ChunkTrimLive } from "../historyChunkHost";
 
 const talkHost = (live: LiveParts, judgeRuntime: JudgeRuntime, { chatLastId, recentTurns }: WindowAccess): TalkControlHost => ({
@@ -170,8 +171,10 @@ export const startTalk = (live: LiveParts, judgeRuntime: JudgeRuntime, window: W
     if (!aborted && Array.isArray(chat)) await runtimeManager.chapters.recall(chat, type);
     const folded = !aborted && Array.isArray(chat) ? runtimeManager.chapters.fold(chat, type, getContext().chat ?? []) : null;
     if (folded) runtimeManager.noteFolded(folded.folded);
-    if (!aborted && Array.isArray(chat)) await runtimeManager.chapters.primeCompaction(chat, type, contextSize);
-    if (!aborted && Array.isArray(chat)) runtimeManager.chapters.compact(chat, type, getContext().chat ?? [], contextSize, readCoverageEnd(runtimeManager.getExtractionAudits()));
+    const room = roomKey(getContext().chatId, getContext().characterId);
+    const head = room ? promptRoom.head(room) : null;
+    if (!aborted && Array.isArray(chat)) await runtimeManager.chapters.primeCompaction(chat, type, contextSize, head);
+    if (!aborted && Array.isArray(chat)) runtimeManager.chapters.compact(chat, type, getContext().chat ?? [], contextSize, readCoverageEnd(runtimeManager.getExtractionAudits()), head);
     if (!aborted && Array.isArray(chat)) trimChunks(chat, type, contextSize);
     if (!aborted && Array.isArray(chat)) cleanHistory(chat);
     if (!aborted && Array.isArray(chat)) noteHistory(chat, type);

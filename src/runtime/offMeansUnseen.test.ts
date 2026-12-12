@@ -15,6 +15,7 @@ import { groundingStory, playGrounding } from "../../test/support/groundingStory
 import { storySoFar } from "./chapterKit";
 import type { ChapterHost, ChapterPort } from "./chapterPort";
 import { compact, type CompactRow } from "./compactHistory";
+import { chapterSettings } from "./chapters";
 import { resolveFeatures } from "./featureResolve";
 import { historyNotesPass, type NoteRow } from "./historyNotes";
 import type { ManagerPort } from "./managerWiring";
@@ -30,10 +31,10 @@ const offs = () => [sanitizeGlobalSettings({
 })];
 
 describe("harvest 2026-10-30 dooms P3: a default-off prompt setting leaves the prompt byte for byte as without the feature", () => {
-  it("ships six off; outward narration and history notes ship on since their blind ratings passed", () => {
-    expect([defaults().memory.historyNotes, defaults().memory.outwardNarration]).toEqual([true, true]);
-    expect([defaults().memory.deferredOutOfPrompt, defaults().memory.chapters?.compact === true, defaults().talk.swipeContrast, defaults().talk.skipAhead])
-      .toEqual([false, false, false, false]);
+  it("ships five off; outward narration, history notes and compaction ship on since their blind ratings passed", () => {
+    expect([defaults().memory.historyNotes, defaults().memory.outwardNarration, chapterSettings(defaults().memory.chapters).compact]).toEqual([true, true, true]);
+    expect([defaults().memory.deferredOutOfPrompt, defaults().talk.swipeContrast, defaults().talk.skipAhead])
+      .toEqual([false, false, false]);
     for (const settings of offs()) {
       expect(settings.extraction).not.toHaveProperty("readLayout");
       expect(settings.extraction).not.toHaveProperty("promiseAddressee");
@@ -120,7 +121,7 @@ describe("harvest 2026-10-30 dooms P3: a default-off prompt setting leaves the p
     expect(planted).toHaveLength(1);
   });
 
-  it("memory.chapters.compact: the interceptor leaves every row, adds no marker and journals nothing", () => {
+  it("memory.chapters.compact switched off: the interceptor leaves every row, adds no marker and journals nothing", () => {
     const live = Array.from({ length: 200 }, () => ({ extra: {} as Record<string | symbol, unknown> }));
     for (const settings of offs()) {
       const rows: CompactRow[] = live.map((entry, index) => ({ mes: `m${index} ${"word ".repeat(30)}`, extra: entry.extra }));

@@ -32,6 +32,7 @@ interface Pending {
   rows: TrimRow[];
   observe: boolean;
   chunk: number;
+  context: number;
 }
 
 const textOf = (row: TrimRow): string => (typeof row.mes === "string" ? row.mes : "");
@@ -66,7 +67,7 @@ export class ChunkTrim {
     if (!this.deps.enabled() || this.deps.withholds(type) || !chatId || chunk === null) return null;
     const key = keyOf(chatId, this.deps.member(), contextTokens);
     const shaped = this.chunkRows(rows);
-    if (!this.samples.has(key)) this.remember(key, seedSample(shaped, this.deps.lastInContext()), chunk);
+    if (!this.samples.has(key)) this.remember(key, seedSample(shaped, this.deps.lastInContext()), chunk, contextTokens);
     const capacity = capacityOf(this.samples.get(key) ?? []);
     const plan = planChunks(shaped, { capacity, chunk, ceiling: readEnd });
     let dropped = 0;
@@ -76,7 +77,7 @@ export class ChunkTrim {
       rows[index] = { ...rows[index], extra: { ...(extra && typeof extra === "object" ? extra : {}), [IGNORE]: true } };
       dropped += 1;
     }
-    this.pending = { key, chatId, rows, observe: type !== "continue", chunk };
+    this.pending = { key, chatId, rows, observe: type !== "continue", chunk, context: contextTokens };
     this.last = { key, floor: plan.floor, dropped, remainder: plan.remainder, capacity, fits: plan.fits, clamped: plan.clamped };
     return this.last;
   }
@@ -84,14 +85,14 @@ export class ChunkTrim {
   observe(history: string | null, chatId: string | null): number | null {
     const pending = this.pending;
     this.pending = null;
-    if (!pending || !pending.observe || history === null || chatId !== pending.chatId) return null;
+    if (!pending || !pending.observe || !history || chatId !== pending.chatId) return null;
     const probes = pending.rows.map((row) => (ignored(row) ? null : probeOf(textOf(row))));
     const sample = overflowSample(this.chunkRows(pending.rows), firstMissing(history, probes));
-    return this.remember(pending.key, sample, pending.chunk) ? sample : null;
+    return this.remember(pending.key, sample, pending.chunk, pending.context) ? sample : null;
   }
 
-  private remember(key: string, sample: number | null, chunk: number): boolean {
-    if (sample === null || sample < chunk * MIN_SAMPLE_CHUNKS) return false;
+  private remember(key: string, sample: number | null, chunk: number, context: number): boolean {
+    if (sample === null || sample < chunk * MIN_SAMPLE_CHUNKS || sample > context) return false;
     const kept = this.samples.get(key) ?? [];
     this.samples.delete(key);
     this.samples.set(key, addSample(kept, sample));

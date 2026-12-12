@@ -231,7 +231,7 @@ export const SETTING_COPY = {
   "memory.chapters.compact": copy(
     "Drop old messages in large chunks near the context limit",
     "When a long chat nears the model's context, the oldest messages the story has already read and summarised leave the prompt in one large step instead of one at a time, "
-      + "so the start of the prompt stays the same for many turns and a local backend can reuse its cache. Off until its blind rating passes.",
+      + "so the start of the prompt stays the same for many turns and a local backend can reuse its cache. On by default since its blind rating passed.",
   ),
   "memory.chapters.chronicleTokens": copy(
     "Story so far budget",

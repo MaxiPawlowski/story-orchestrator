@@ -1,7 +1,7 @@
 import { StoryEngine } from "../engine";
 import { parseStory, parseStoryOrThrow } from "../validate";
 import {
-  agendaEndKey, agendaLeftKey, agendaMethodKey, agendaStepKey, commitKey, methodStepKey, type NormalizedStory, type PrimitiveValue,
+  agendaEndKey, agendaLeftKey, agendaMethodKey, agendaRepeatsKey, agendaStepKey, commitKey, methodStepKey, type NormalizedStory, type PrimitiveValue,
 } from "../schema";
 import { deriveLife } from "./derive";
 import { landedSteps, lifeAuthorRows, privateLifeLines } from "./lines";
@@ -73,6 +73,14 @@ describe("v3.0 50: an agenda pursues its goal by authored ways", () => {
     const after = [run.turn({ ring_stolen: false }), run.turn(), run.turn()];
     after.forEach((values) => expect(method(values)).not.toBe("sell"));
     expect(run.values()[methodStepKey("arin", "debt", "sell")]).toBe(1);
+  });
+
+  it("lists a repeat step once however often it repeats (plan 85 B1)", () => {
+    const smuggle = { id: "smuggle", goal: "Clear the debt", pace: "per_n_boundaries", every: 1, steps: [{ text: "asked around" }, { text: "ran one cargo", repeat: true }] };
+    const story = parseStoryOrThrow(raw(smuggle));
+    const values = { [agendaStepKey("arin", "smuggle")]: 2, [agendaRepeatsKey("arin", "smuggle")]: 3 };
+    expect(agendaPlan("arin", story.roster[0].agenda![0], values).done.map((step) => step.text)).toEqual(["asked around", "ran one cargo"]);
+    expect(privateLifeLines(story, values, "arin").split("\n").filter((line) => line.includes("ran one cargo"))).toHaveLength(1);
   });
 
   it("sets aside a way whose when lapses, and takes it again when it holds", () => {

@@ -49,7 +49,8 @@ export const trackCount = (track: AgendaTrack, values: Read): number => Math.min
 export const trackDone = (track: AgendaTrack, values: Read): AgendaStep[] => {
   const steps = Math.min(track.steps.length, num(values[track.stepKey]));
   const last = track.steps.at(-1);
-  return [...track.steps.slice(0, steps), ...(last && num(values[track.repeatsKey]) > 0 ? [last] : [])];
+  const landed = track.steps.slice(0, steps);
+  return [...landed, ...(last && !landed.includes(last) && num(values[track.repeatsKey]) > 0 ? [last] : [])];
 };
 
 export const trackNext = (track: AgendaTrack, values: Read): NextStep | null => {
