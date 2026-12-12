@@ -21,6 +21,7 @@ import { loreEligibility } from "./loreRoute";
 import { createNearDups } from "./createNearDups";
 import { loreEvidence } from "./worldInfoEvidence";
 import type { JudgeRuntime } from "./judge";
+import { rereadReportingHidden } from "./hiddenReread";
 import type { JournalRecordKind } from "./journal";
 import { requestBudgetFor } from "./requestBudget";
 import { pacingTrials } from "./stuckLeads";
@@ -261,7 +262,9 @@ export function wireCoordinators(port: ManagerPort) {
     ...lifecycle,
     judge: () => port.judge(),
     getScene: () => port.extras().judge.scene,
-    rereadWindow: (window, reason) => extraction.runNow(undefined, reason, window),
+    rereadWindow: rereadReportingHidden(
+      () => view.hosts.chat.chatRows(), (summary, note) => port.journal("author", summary, note), (window, reason) => extraction.runNow(undefined, reason, window),
+    ),
     unsaved: () => port.unsaved(),
     beatFor: (rosterId) => inner.beatFor(rosterId),
     meanwhile: (rosterId) => landedMeanwhile(port.extras().agendaProposals, rosterId),
