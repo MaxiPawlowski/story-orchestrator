@@ -30,7 +30,7 @@ export { buildChapterView };
 
 export { restingRecords };
 
-export { compact, primeCompaction } from "./compactHistory";
+export { compact, firstVisible, primeCompaction } from "./compactHistory";
 
 export async function chapterSlash(manager: RuntimeManager, command: string, arg: string | undefined, dump: (text: string) => string, show: (text: string) => string): Promise<string> {
   const snapshot = manager.getSnapshot();
@@ -75,10 +75,10 @@ export function showPreviously(port: ChapterPort): boolean {
 
 export function registerChapterMacros(manager: RuntimeManager): () => void {
   const macros: Array<[string, () => string, string]> = [
-    ["story_chapter", () => manager.getCachedSnapshot().chapters?.current?.playerTitle ?? "(none)", "current chapter"],
-    ["story_chapter_number", () => String(manager.getCachedSnapshot().chapters?.current?.number || "(none)"), "current chapter number"],
-    ["story_so_far", () => manager.chapters.storySoFar() || "(none)", "chronicle + this chapter + open threads"],
-    ["story_previously", () => previouslySummary(manager.chapters) || "(none)", "the last ended chapter's summary"],
+    ["story_chapter", () => manager.getCachedSnapshot().chapters?.current?.playerTitle ?? "", "current chapter"],
+    ["story_chapter_number", () => String(manager.getCachedSnapshot().chapters?.current?.number || ""), "current chapter number"],
+    ["story_so_far", () => manager.chapters.storySoFar() || "", "chronicle + this chapter + open threads"],
+    ["story_previously", () => previouslySummary(manager.chapters) || "", "the last ended chapter's summary"],
   ];
   macros.forEach(([key, read, what]) => registerHostMacro(key, read, `Story Orchestrator: ${what}`));
   return () => macros.forEach(([key]) => unregisterHostMacro(key));

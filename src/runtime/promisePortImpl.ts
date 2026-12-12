@@ -3,7 +3,7 @@ import type { SharedReadAudit } from "@extraction/index";
 import { windowOf } from "@extraction/chatRows";
 import type { ParsedArcSignal } from "@memory/index";
 import { parsePromiseLine } from "@memory/promises/contract";
-import { applyPromiseLines, promiseReminderLines, restatesPromise } from "@memory/promises/impl";
+import { applyPromiseLines, promiseReminderLines, promiseSummaryTexts, restatesPromise, unrepresentedPromises } from "@memory/promises/impl";
 import { createPromises } from "@memory/promises/state";
 import type { ParsedPromiseLine, QuestStatusOf } from "@memory/promises/types";
 import type { PromisePortDeps } from "./promisePort";
@@ -48,8 +48,11 @@ function reminder(deps: PromisePortDeps, rosterId: string): string[] {
   const from = Math.min(...current.rows.filter((row) => row.promisee === rosterId).map((row) => row.source.messageId));
   if (!story || !Number.isFinite(from)) return [];
   const chat = windowOf(deps.chatRows(), from).messages.map((message) => ({ index: message.index, speaker: message.speaker, isUser: message.isUser, text: message.text }));
+  const visibleFrom = deps.visibleFrom?.() ?? null;
+  const view = { visibleFrom, texts: visibleFrom === null ? [] : promiseSummaryTexts(deps.extras().memory) };
   return promiseReminderLines(current, {
     rosterId, promiseeNames: namesForRosterId(story, rosterId), playerName: deps.playerName() || "{{user}}", chat, questStatus: statusOf(deps), storyDay: storyDay(deps),
+    unrepresented: unrepresentedPromises(current, view, statusOf(deps)), visibleFrom: view.visibleFrom,
   });
 }
 
