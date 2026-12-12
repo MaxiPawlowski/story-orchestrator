@@ -95,3 +95,13 @@ Then the calibration rows (above) for whichever local mode fits.
   2 questions), 7.9 s (6), 12.0 s (11); 20.4-22.3 s at 2,000 tokens; 34.3-37.4 s at 4,000. Extra questions are nearly free
   (one pass), state length dominates. Verdict: L4 (judge on CPU) is out for every use, off-path ones included; d1-2B needs the
   GPU (L1/L2). GPU S1-S3 pending (GPU lent to plan 89 renders).
+- S1 (2026-12-12, GPU lent back by plan 89): Artemis loaded by the controller (`fast`, 32K, MTP draft) = 23,377 of 24,576
+  MiB used (desktop baseline ~2.0 GB): the auto fit fills the card to the 1 GiB reserve, so L1 (a free slot beside Artemis
+  as configured) does not exist. Any resident judge needs room made (L2 layers to RAM, or L3).
+- S2 GPU alone (bf16, d1-2B; flash attention is absent from the Windows torch build and the model calls the flash kernel
+  directly on Ampere: the harness forces the model's own non-flash path `attention._fused = False`, no model file edited):
+  weights 3,661 MiB, load 6 s. Median per request: 83 ms (500-token state, 2-11 questions), 146-165 ms (2,000), 336-357 ms
+  (4,000). Peak memory 3.8 GB (500), 4.3-4.4 GB (2,000), 5.7-6.0 GB (4,000: the non-flash path grows with the state).
+  Answers identical in kind to the CPU run (same picks, P(yes) within 0.01). Verdict: fast enough for every use incl.
+  `loreSelect` (1.5 s); needs ~4-4.5 GB of VRAM for states up to ~2K tokens. Next: S3 (Artemis tok/s with layers off GPU)
+  to price ~4.5 GB of room (~15 layers at ~0.3 GB) vs the 8-bit/shorter-state alternatives.
