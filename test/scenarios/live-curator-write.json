@@ -1,9 +1,14 @@
 {
-  "_note": "v3.0 77 (overlay): a real-model curator pass in review mode (set by the check, restored at the end); the accepted op lands in this chat's overlay at the boundary, the book file stays as written, and the next reply's prompt carries the overlaid entry (or drops a switched-off one).",
+  "_note": "v3.0 77 (overlay): a real-model curator pass in review mode (set by the check, restored at the end and by cleanup.steps when a step fails); the accepted op lands in this chat's overlay at the boundary, the book file stays as written, and the next reply's prompt carries the overlaid entry (or drops a switched-off one).",
   "model": "judged",
   "requires": {
     "lane": "model",
     "group": "Group: Arin, DM Narrator"
+  },
+  "cleanup": {
+    "steps": [
+      { "eval": "const rt = globalThis.storyOrchestratorRuntime; if (globalThis.__soCuratorPrior) { rt.setStagecraftSettings(globalThis.__soCuratorPrior); delete globalThis.__soCuratorPrior; } const c = SillyTavern.getContext(); if (globalThis.__soCuratorPromptHandler) { c.eventSource.removeListener(c.eventTypes.GENERATE_AFTER_DATA, globalThis.__soCuratorPromptHandler); delete globalThis.__soCuratorPromptHandler; } return rt.getStagecraftState().settings.acceptMode;" }
+    ]
   },
   "steps": [
     {

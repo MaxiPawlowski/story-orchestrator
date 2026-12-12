@@ -314,6 +314,17 @@ test('T1 assert-player-clean: a planted leak on a player surface still fails, an
   assert.deepEqual(plant((record) => { record.attributes.push({ surface: '#story-orchestrator-settings', attr: 'title', value: 'Error: profile gone' }); }), ['#story-orchestrator-settings [title] shows raw error text (error prefix)']);
 });
 
+test('assert-player-clean: the player\'s own typed words quoted in the Journal are not a leak, anything else still is (plan 86 I8)', async () => {
+  const { playerSurfaceFindings, withoutPlayerWords } = await import('./so-ui.mts');
+  const said = ['Mara, what do you think the warden is hiding from us?'];
+  const journal = 'Journal\nYou: I ask everyone what we should do next.\nYou: Mara, what do you think the warden is hiding from us?\nYou: Mara, what do you think the warden is hid…';
+  assert.equal(withoutPlayerWords(journal, said), 'Journal\nYou: I ask everyone what we should do next.');
+  const record = (text: string) => [{ tab: 'Play/Journal', texts: [{ surface: '#so-workspace-modal[data-context="story"]', text }], attributes: [] }];
+  assert.deepEqual(playerSurfaceFindings(record(journal), [], undefined, said), []);
+  assert.equal(playerSurfaceFindings(record(journal), []).length, 1, 'control: without the player\'s words the line is flagged');
+  assert.deepEqual(playerSurfaceFindings(record(`${journal}\nThe warden is hiding from Mara`), [], undefined, said).map((finding: { needle: string }) => finding.needle), ['#so-workspace-modal[data-context="story"]: hiding from']);
+});
+
 type PlantedSpec = { tag?: string; id?: string; class?: string; attrs?: Record<string, string>; text?: string; children?: PlantedSpec[] };
 
 const splitTopLevel = (selector: string, separator: (char: string) => boolean) => {

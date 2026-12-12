@@ -35,7 +35,9 @@ import { assertRuntimeOnPage } from './lib/servedBundle.mts';
 import { quiesceBeforeSwitch, type QuiesceOptions } from './lib/generationQuiesce.mts';
 import { dumpEngineHistory } from './lib/engineHistoryDump.mts';
 import { currentPageCapture } from './lib/pageCapture.mts';
-import { classOf, deselectedDetail, MODEL_FLAG, modelSelection, parseModelFilter, type ModelClass } from './lib/modelClass.mts';
+import { classOf, deselectedDetail, MODEL_FLAG, modelSelection, noModelFilter, parseModelFilter, partialLine, type ModelClass } from './lib/modelClass.mts';
+import { notRunnableLine, remoteAuthoringProblems } from './lib/scenarioRequires.mts';
+import { readRequiresFacts } from './lib/scenarioRequiresHost.mts';
 
 const REPLAY_TARGET = replayTargetFromEnv();
 const JOURNEY_DIR = resolve(PROJECT_ROOT, 'test/journeys');
@@ -601,13 +603,16 @@ export async function runJourney(page, idOrFile, { strict = false, keep = false,
       await suppressPlayerSetup(page);
       // `reconcileExpected` lives in lib/journeyTallies.mts so it is unit-tested without a browser.
       const record = (summary, outcome, detail, extra = {}) => results.push({ ...reconcileExpected(summary, outcome, detail ?? ''), ...extra });
+      const noModelGuard = model && noModelFilter(model) ? remoteAuthoringProblems((await readRequiresFacts(page, { lane: 'no-model' }, { probe: false })).remoteAuthoring) : [];
+      if (noModelGuard.length) console.log(notRunnableLine(noModelGuard));
 
       for (const [index, check] of checks.entries()) {
         const summary = summarize(check);
         if (stopped) { results.push(stoppedRow(summary, stopped)); continue; }
-        if (selection && check.id in selection.deselected) { results.push({ ...summary, outcome: 'skipped', detail: deselectedDetail(classOf(check), selection.filter), deselected: true }); continue; }
+        if (selection && check.id in selection.deselected) { results.push({ ...summary, outcome: 'skipped', detail: selection.reasons[check.id] ?? deselectedDetail(classOf(check), selection.filter), deselected: true }); continue; }
         if (runOnly && !runOnly.includes(check.id)) { results.push({ ...summary, outcome: 'skipped', detail: 'not selected by --only' }); continue; }
         if (check.mode === 'human') { results.push({ ...summary, outcome: 'skipped', detail: 'human check — operator scores it' }); continue; }
+        if (noModelGuard.length) { record(summary, 'not-runnable', noModelGuard.join('; ')); continue; }
         const unmet = unselectedDependencies(check, runOnly);
         if (unmet.length) {
           record(summary, 'blocked', `depends on ${unmet.join(', ')} (state it leaves), which --only did not select`);
@@ -681,7 +686,7 @@ export async function runJourney(page, idOrFile, { strict = false, keep = false,
   for (const row of results) console.log(`${(OUTCOME_ICON[row.outcome] ?? row.outcome).padEnd(12)} ${row.id.padEnd(8)} ${row.goal ?? row.prompt ?? ''}${row.detail ? ` — ${row.detail}` : ''}`);
   console.log(`\n${journey.id}\n${renderTallies(tallies)}`);
   if (selection) console.log(`MODEL FILTER: ${MODEL_FLAG} ${selection.filter.join(',')} ran ${selection.selected.length} check(s)${selection.pulled.length ? ` plus dependencies ${selection.pulled.join(', ')}` : ''}; ${Object.keys(selection.deselected).length} deselected.`);
-  if (runOnly) console.log('PARTIAL: --only ran a subset; this record cannot stand for a gate.');
+  if (runOnly) console.log(partialLine(only, selection?.filter ?? null));
   for (const reason of reasons) console.log(`NOT GREEN: ${reason}`);
   console.log(renderChecklist(results));
 
@@ -696,7 +701,7 @@ export async function runJourney(page, idOrFile, { strict = false, keep = false,
     // full one later (T4: `--only` exited green over a handful of checks).
     partial: Boolean(runOnly),
     only: only ?? null,
-    model: selection ? { filter: selection.filter, selected: selection.selected, pulled: selection.pulled, deselected: selection.deselected } : null,
+    model: selection ? { filter: selection.filter, selected: selection.selected, pulled: selection.pulled, deselected: selection.deselected, reasons: selection.reasons } : null,
     tally,
     tallies,
     notGreen: reasons,

@@ -36,6 +36,10 @@ test('T1 loop guard: word-merge damage is corrupt (glued function words, bad con
   }
 });
 
+test('loop guard: this\'d and this\'ll are ordinary contractions (plan 86 I6)', () => {
+  assert.deepEqual(modelDefects([{ messageId: 38, text: '"I never thought this\'d end well, and this\'ll hurt," she says.' }]), []);
+});
+
 test('T1 loop guard: defect counts per session', () => {
   const loop = { kind: 'loop' as const, messageId: 1, speaker: null, sample: 's', rule: 'r' };
   const corrupt = { ...loop, kind: 'corrupt' as const };
