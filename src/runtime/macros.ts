@@ -10,7 +10,7 @@ const renderCurrentCheckpoint = (manager: RuntimeManager): string => currentChec
 
 const renderPastCheckpoints = (manager: RuntimeManager): string => {
   const names = manager.getCachedSnapshot().checkpoints.filter((checkpoint) => checkpoint.visited && !checkpoint.active).map((checkpoint) => checkpoint.name);
-  return names.length ? names.join("\n") : "(none)";
+  return names.join("\n");
 };
 
 export const roleMacroName = (rosterId: string): string => `story_role_${rosterId.trim().replace(/[^A-Za-z0-9_-]+/g, "_")}`;
@@ -45,10 +45,10 @@ export function registerRuntimeMacros(manager: RuntimeManager): () => void {
     staticKeys.push(args[0]);
   };
   register("story_title", () => manager.getCachedSnapshot().storyTitle || "(no story)", "Story Orchestrator story title");
-  register("story_description", () => manager.getCachedSnapshot().storyDescription || "(none)", "Story Orchestrator story description");
+  register("story_description", () => manager.getCachedSnapshot().storyDescription || "", "Story Orchestrator story description");
   register("story_current_checkpoint", () => renderCurrentCheckpoint(manager), "Story Orchestrator active checkpoint");
   register("story_past_checkpoints", () => renderPastCheckpoints(manager), "Story Orchestrator visited anchors");
-  register("story_possible_transitions", () => manager.getPossibleTransitions().join("\n") || "(none)", "Story Orchestrator outgoing transitions with gate text");
+  register("story_possible_transitions", () => manager.getPossibleTransitions().join("\n"), "Story Orchestrator outgoing transitions with gate text");
   register("story_tension", () => manager.getCachedSnapshot().tension.level ?? "(unknown)", "Story Orchestrator current tension level");
   register(
     "story_scene_location",
@@ -63,12 +63,12 @@ export function registerRuntimeMacros(manager: RuntimeManager): () => void {
   register("story_scene_present", () => confirmedSceneFacts(manager.getSceneRead())?.present.join(", ") || "(unknown)", "Story Orchestrator characters present (judge scene tracker)");
   register("story_player_name", () => getPlayerName() || "(player)", "Story Orchestrator player persona name");
   register("story_blackboard", () => renderBlackboardMemo(manager.getCachedSnapshot()), "Story Orchestrator blackboard");
-  register("story_canon", () => manager.getCanon() || "(none)", "Story Orchestrator derived canon");
+  register("story_canon", () => manager.getCanon() || "", "Story Orchestrator derived canon");
   MEMORY_TIERS.forEach((tier) => {
-    register(`story_memory_${tier}`, () => manager.getMemoryInjectionBlocks()[tier] || "(none)", `Story Orchestrator memory tier: ${tier}`);
+    register(`story_memory_${tier}`, () => manager.getMemoryInjectionBlocks()[tier] || "", `Story Orchestrator memory tier: ${tier}`);
   });
-  register("story_epistemic", () => manager.getEpistemicBlock() || "(none)", "Story Orchestrator active-speaker epistemic block");
-  register("story_ledger", () => manager.getLedgerBlock() || "(none)", "Story Orchestrator state ledger");
+  register("story_epistemic", () => manager.getEpistemicBlock() || "", "Story Orchestrator active-speaker epistemic block");
+  register("story_ledger", () => manager.getLedgerBlock() || "", "Story Orchestrator state ledger");
   const syncQualityMacros = createQualityMacroSync({
     register: (name, read) => registerHostMacro(name, read, `Story Orchestrator quality: ${name.slice(QUALITY_MACRO_PREFIX.length)}`),
     unregister: unregisterHostMacro,

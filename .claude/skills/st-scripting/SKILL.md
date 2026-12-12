@@ -54,7 +54,7 @@ Neighbouring skills own: card fields → `../st-character-authoring/SKILL.md`; W
 
 **Macros** — details `references/macros.md`
 18. Two engines. New ("Experimental Macro Engine", default, **on in this dev install** 2026-10-10) nests and has `{{if}}`; legacy nests `<user>` but not `{{user}}` inside `{{setvar::…}}` (verified: st:public/scripts/power-user.js:302; macros.js:610-700). Write for both.
-19. `{{story_*}}` macros never return `''` (placeholders like `(none)`), so truthiness tests always pass — compare against the placeholder.
+19. Empty `{{story_*}}` macros answer `''` (v3.0 47 F), so truthiness tests work; title/tension/scene/player-name/quality macros keep a placeholder (`(no story)`, `(unknown)`, `(player)`, `(unset)`) — compare against it.
 
 ## Workflows
 

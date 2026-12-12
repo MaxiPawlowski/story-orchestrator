@@ -43,21 +43,21 @@ Registered in `src/runtime/macros.ts` through `registerHostMacro` → `MacrosPar
 
 | Macro | Value | Empty value |
 |---|---|---|
-| `{{story_title}}` / `{{story_description}}` | story metadata | `(no story)` / `(none)` |
-| `{{story_current_checkpoint}}` | `Name — objective` | `(none)` |
-| `{{story_past_checkpoints}}` | visited names, one per line | `(none)` |
-| `{{story_possible_transitions}}` | outgoing transitions with gate text | `(none)` |
+| `{{story_title}}` / `{{story_description}}` | story metadata | `(no story)` / `''` |
+| `{{story_current_checkpoint}}` | `Name — objective` | `''` |
+| `{{story_past_checkpoints}}` | visited names, one per line | `''` |
+| `{{story_possible_transitions}}` | outgoing transitions with gate text | `''` |
 | `{{story_tension}}` | current tension level | `(unknown)` |
 | `{{story_scene_location}}` · `{{story_scene_time}}` · `{{story_scene_present}}` | judge scene tracker | `(unknown)` |
 | `{{story_player_name}}` | persona name | `(player)` |
-| `{{story_blackboard}}` · `{{story_canon}}` | blackboard memo · derived canon | `(none)` for canon |
-| `{{story_memory_facts}}` · `{{story_memory_session_details}}` · `{{story_memory_short_term}}` · `{{story_memory_scene_history}}` | memory tier blocks (`MEMORY_TIERS`, `src/memory/types.ts:1`) | `(none)` |
-| `{{story_epistemic}}` · `{{story_ledger}}` | active-speaker epistemic block · state ledger | `(none)` |
+| `{{story_blackboard}}` · `{{story_canon}}` | blackboard memo · derived canon | `''` for canon |
+| `{{story_memory_facts}}` · `{{story_memory_session_details}}` · `{{story_memory_short_term}}` · `{{story_memory_scene_history}}` | memory tier blocks (`MEMORY_TIERS`, `src/memory/types.ts:1`) | `''` |
+| `{{story_epistemic}}` · `{{story_ledger}}` | active-speaker epistemic block · state ledger | `''` |
 | `{{story_role_<memberId>}}` | roster member's name; re-registered when the roster changes | — |
 | `{{story_quality_<key>}}` · `{{story_quality::key}}` (new engine only) | one blackboard value (`src/runtime/qualityMacros.ts`) | `(unset)` |
 
 Rules when scripting with them:
-- They **never return an empty string** — `/if left={{story_canon}}` is always truthy and `{{if story_canon}}` always takes the then-branch. Compare against the placeholder: `/if left={{story_canon}} right="(none)" rule=neq {: … :}`.
+- Empty ones answer `''` since v3.0 47 F (2026-12-12), so `{{if story_canon}}` / `/if left={{story_canon}}` test for content; the title, tension, scene, player-name and quality macros still answer their placeholder (`(no story)`, `(unknown)`, `(player)`, `(unset)`): compare against it.
 - Several are spoilers (blackboard, canon, epistemic, ledger, transitions): keep them out of anything a player sees (player/author split: `.claude/CLAUDE.md` → UI entry points).
 - `MacrosParser.registerMacro` registers into **whichever engine is active at registration time** (verified: macros.js:81-84, 183-214). Toggling *Experimental Macro Engine* after the extension started leaves `{{story_*}}` unresolved until a page reload.
 - Values are computed on every substitution (functions), so they reflect the live snapshot, including unpersisted state.
