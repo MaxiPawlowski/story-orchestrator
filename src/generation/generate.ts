@@ -7,6 +7,7 @@ import { parseGeneratedBeats } from "./parse";
 import { renderGenerationPrompt } from "./prompts";
 import type { CodeCheckResult, CriticVerdict, GeneratedBeat, PlannedExpansionInput, VariantRecord } from "./types";
 import { required } from "@utils/guards";
+import { retryIssueText } from "@utils/retryFeedback";
 
 export interface ExpansionJudge {
   critic?: (beats: GeneratedBeat[]) => Promise<CriticVerdict | null>;
@@ -30,7 +31,7 @@ export async function generateBeats(story: NormalizedStory, input: PlannedExpans
   const raw = await askText(model, prompt, { ...ask, maxTokens: 2048 });
   const parsed = parseGeneratedBeats(raw, story);
   if (!parsed.issues.length) return { beats: parsed.beats, raw, issues: [] };
-  const repairRaw = await askText(model, `${prompt}\n\nPrevious response was invalid: ${parsed.issues.join("; ")}\nReturn corrected exact JSON only.`, { ...ask, maxTokens: 2048 });
+  const repairRaw = await askText(model, `${prompt}\n\nPrevious response was invalid: ${retryIssueText(parsed.issues)}\nReturn corrected exact JSON only.`, { ...ask, maxTokens: 2048 });
   const repaired = parseGeneratedBeats(repairRaw, story);
   return { beats: repaired.beats, raw: repairRaw, issues: repaired.issues };
 }
@@ -43,7 +44,7 @@ async function generateChecked(story: NormalizedStory, input: PlannedExpansionIn
   if (initialCheck.ok || isPlanted(model, ask)) return { ...generated, codeCheck: initialCheck };
   const repairRaw = await askText(
     model,
-    `${renderGenerationPrompt(story, input)}\n\nPrevious JSON failed hard code checks: ${initialCheck.issues.join("; ")}\nReturn corrected exact JSON only.`,
+    `${renderGenerationPrompt(story, input)}\n\nPrevious JSON failed hard code checks: ${retryIssueText(initialCheck.issues)}\nReturn corrected exact JSON only.`,
     { ...ask, maxTokens: 2048 },
   );
   const repaired = parseGeneratedBeats(repairRaw, story);
