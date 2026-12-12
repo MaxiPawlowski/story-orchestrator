@@ -1,4 +1,4 @@
-import { askText } from "@extraction/index";
+import { askLinked } from "@extraction/index";
 import { getActiveCharacterId, getActiveGroup, getCharacterNameById, getContext, getPlayerName, readReasoningTags, startGroupVoice } from "@services/STAPI";
 import { log } from "@utils/log";
 import { gatedInterceptor } from "../loudGenerationGate";
@@ -41,7 +41,10 @@ const talkHost = (live: LiveParts, judgeRuntime: JudgeRuntime, { chatLastId, rec
   getPendingCheckpointId: () => runtimeManager.getPendingCheckpointId(),
   postsOpener: (id) => (runtimeManager.getStory()?.checkpointById[id]?.effects?.npc_replies ?? [])
     .some((reply) => reply.trigger === "onEnter" && reply.enabled !== false && reply.new_chat_only !== true),
-  callDirector: (prompt, signal) => askText(runtimeManager.model, prompt, { role: "director", pass: "director", maxTokens: DIRECTOR_MAX_TOKENS, signal }),
+  callDirector: async (prompt, signal) => {
+    const { text, spanId } = await askLinked(runtimeManager.model, prompt, { role: "director", pass: "director", maxTokens: DIRECTOR_MAX_TOKENS, signal });
+    return { text, spanId: spanId ?? null };
+  },
   breakerOpen: () => live.scheduler?.breakerOpen(routedProfileId("director")) ?? false,
   directorSkip: () => runtimeManager.getEffectiveSettings().sidePass.directorSkip,
   triggerMember: startGroupVoice,

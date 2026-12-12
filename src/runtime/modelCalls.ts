@@ -39,11 +39,13 @@ const judgeRow = (call: JudgeCallRecord): ModelCallRow => ({
   messageId: call.messageId >= 0 ? call.messageId : null,
 });
 
-const readRow = (audit: SharedReadAudit): ModelCallRow => ({
+type RouteOf = (spanId: string | undefined) => string | null;
+
+const readRow = (audit: SharedReadAudit, routeOf: RouteOf): ModelCallRow => ({
   at: audit.createdAt,
   kind: "llm",
   role: `read:${audit.reason}`,
-  route: null,
+  route: routeOf(audit.spanId),
   result: `${audit.acceptedDeltas.length} accepted, ${audit.rejected.length} rejected`,
   ms: null,
   tokens: null,
@@ -52,13 +54,13 @@ const readRow = (audit: SharedReadAudit): ModelCallRow => ({
 
 const MODEL_SPEAKER_SOURCES = new Set<TalkDecisionAudit["source"]>(["director", "fallback"]);
 
-const talkRow = (decision: TalkDecisionAudit): ModelCallRow => {
+const talkRow = (decision: TalkDecisionAudit, routeOf: RouteOf): ModelCallRow => {
   const chosen = decision.chosenName ?? "silence";
   return {
     at: decision.at,
     kind: "llm",
     role: "director",
-    route: null,
+    route: routeOf(decision.spanId),
     result: decision.source === "fallback" ? `fallback (${chosen})` : chosen,
     ms: decision.latencyMs,
     tokens: null,
@@ -66,11 +68,11 @@ const talkRow = (decision: TalkDecisionAudit): ModelCallRow => {
   };
 };
 
-const curatorRow = (pass: CuratorPassAudit): ModelCallRow => ({
+const curatorRow = (pass: CuratorPassAudit, routeOf: RouteOf): ModelCallRow => ({
   at: pass.at,
   kind: "llm",
   role: `curator:${pass.reason}`,
-  route: null,
+  route: routeOf(pass.spanId),
   result: `${pass.proposed} proposed`,
   ms: null,
   tokens: null,
@@ -78,11 +80,13 @@ const curatorRow = (pass: CuratorPassAudit): ModelCallRow => ({
 });
 
 export function buildModelCalls(sources: ModelCallSources): ModelCallRow[] {
+  const routes = new Map((sources.routed ?? []).flatMap((call) => (call.spanId ? [[call.spanId, call.route] as const] : [])));
+  const routeOf: RouteOf = (spanId) => (spanId ? routes.get(spanId) ?? null : null);
   const rows = [
     ...sources.judgeCalls.map(judgeRow),
-    ...sources.audits.map(readRow),
-    ...sources.talkDecisions.filter((decision) => MODEL_SPEAKER_SOURCES.has(decision.source)).map(talkRow),
-    ...(sources.curatorPass ? [curatorRow(sources.curatorPass)] : []),
+    ...sources.audits.map((audit) => readRow(audit, routeOf)),
+    ...sources.talkDecisions.filter((decision) => MODEL_SPEAKER_SOURCES.has(decision.source)).map((decision) => talkRow(decision, routeOf)),
+    ...(sources.curatorPass ? [curatorRow(sources.curatorPass, routeOf)] : []),
     ...(sources.routed ?? []).map((call): ModelCallRow => ({
       at: call.at, kind: "llm", role: `${call.role}:${call.pass}`, route: call.route, result: call.fallbackFrom ? `fallback from ${call.fallbackFrom}` : call.result,
       ms: call.ms, tokens: call.usage && (call.usage.input !== null || call.usage.output !== null) ? (call.usage.input ?? 0) + (call.usage.output ?? 0) : null, messageId: null,

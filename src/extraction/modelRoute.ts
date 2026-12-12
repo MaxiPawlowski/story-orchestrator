@@ -75,6 +75,7 @@ export interface ModelAsk {
   temperature?: number;
   debugResponse?: string | null;
   onFailure?: { kind: ModelFailureKind; reason: string };
+  onCall?: (call: { spanId: string; route: string }) => void;
 }
 
 export interface ModelCall {
@@ -96,6 +97,12 @@ export async function askReply(call: ModelCall, prompt: string, ask: ModelAsk): 
   const reply = await call(prompt, ask);
   if (!ask.refuseIncomplete || !isIncomplete(reply)) return reply;
   return { ...reply, text: "", ...(reply.finish === "length" && reply.text && !detectDegenerate(reply.text).degenerate ? { cut: reply.text } : {}) };
+}
+
+export async function askLinked(call: ModelCall, prompt: string, ask: ModelAsk): Promise<{ text: string; spanId?: string }> {
+  const linked: { spanId?: string } = {};
+  const text = await askText(call, prompt, { ...ask, onCall: (made) => { linked.spanId = made.spanId; ask.onCall?.(made); } });
+  return { text, ...linked };
 }
 
 export async function askText(call: ModelCall, prompt: string, ask: ModelAsk): Promise<string> {

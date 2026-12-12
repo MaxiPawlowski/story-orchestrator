@@ -6,7 +6,7 @@ import {
   addressedMembers, buildCandidates, directlyAddressed, chooseByRules, findCandidate, latestPlayerLine,
   withAddressed, type DirectorWindowMessage, type TalkCandidate, type TalkDecisionSource,
 } from "@talk/index";
-import type { Decision } from "./talkDirector";
+import type { Decision, DirectorReply } from "./talkDirector";
 import { decideChain, decideFirst } from "./talkDecide";
 import type { PlanContext, TalkPacingHost, VoicePlan } from "./talkPacing";
 import { IDLE_PACING, type TalkPacingApi } from "./talkPacingIdle";
@@ -56,7 +56,7 @@ export interface TalkControlHost extends TalkPacingHost {
   getCheckpointInfo(): TalkCheckpointInfo | null;
   getPendingCheckpointId?(): string | null;
   postsOpener?(checkpointId: string): boolean;
-  callDirector(prompt: string, signal: AbortSignal): Promise<string>;
+  callDirector(prompt: string, signal: AbortSignal): Promise<DirectorReply>;
   breakerOpen?(): boolean;
   directorSkip?(): boolean;
   judgeDirector?(input: JudgeDirectorInput): Promise<JudgeDirectorDecision | null>;
@@ -431,14 +431,16 @@ export class TalkController {
       this.host.recordDecision({
         at: new Date().toISOString(), messageId, checkpointId, chosenRosterId: null, chosenName: null,
         source: decision.source, latencyMs: Date.now() - startedAt, chainStep: chain.spokeCount, eligible,
-        ...(decision.judge ? { judge: decision.judge } : {}), ...this.stamp(handBack && decision.kind === "player" ? "player" : "silence", revision),
+        ...(decision.judge ? { judge: decision.judge } : {}),
+        ...(decision.spanId ? { spanId: decision.spanId } : {}), ...this.stamp(handBack && decision.kind === "player" ? "player" : "silence", revision),
       });
       return null;
     }
     this.host.recordDecision({
       at: new Date().toISOString(), messageId, checkpointId, chosenRosterId: decision.rosterId, chosenName: decision.name,
       source: decision.source, latencyMs: Date.now() - startedAt, chainStep: chain.spokeCount, eligible,
-      ...(decision.judge ? { judge: decision.judge } : {}), ...this.stamp("member"),
+      ...(decision.judge ? { judge: decision.judge } : {}),
+      ...(decision.spanId ? { spanId: decision.spanId } : {}), ...this.stamp("member"),
     });
     return { name: decision.name, source: decision.source };
   }
@@ -499,6 +501,7 @@ export class TalkController {
         latencyMs: Date.now() - startedAt,
         eligible: seen.eligible,
         ...(decision.judge ? { judge: decision.judge } : {}),
+        ...(decision.spanId ? { spanId: decision.spanId } : {}),
         ...this.stamp(decision.kind === "member" ? "member" : "silence"),
       });
     }

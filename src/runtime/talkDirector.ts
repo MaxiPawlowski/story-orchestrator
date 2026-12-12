@@ -10,14 +10,16 @@ export type JudgeNote = { confidence: number; via: "choice" | "composite" };
 
 export type Decision =
   | { kind: "pass" }
-  | { kind: "silence"; source: TalkDecisionSource; judge?: JudgeNote }
-  | { kind: "player"; source: TalkDecisionSource; judge?: JudgeNote }
-  | { kind: "member"; rosterId: string; name: string; source: TalkDecisionSource; judge?: JudgeNote };
+  | { kind: "silence"; source: TalkDecisionSource; judge?: JudgeNote; spanId?: string }
+  | { kind: "player"; source: TalkDecisionSource; judge?: JudgeNote; spanId?: string }
+  | { kind: "member"; rosterId: string; name: string; source: TalkDecisionSource; judge?: JudgeNote; spanId?: string };
+
+export type DirectorReply = string | { text: string; spanId: string | null };
 
 export interface DirectorHost {
   getCheckpointInfo(): { name: string; objective: string; storyTitle: string } | null;
   judgeDirector?(input: JudgeDirectorInput): Promise<JudgeDirectorDecision | null>;
-  callDirector(prompt: string, signal: AbortSignal): Promise<string>;
+  callDirector(prompt: string, signal: AbortSignal): Promise<DirectorReply>;
   getPlayerName?(): string;
 }
 
@@ -95,17 +97,19 @@ export async function runDirectorDecision(host: DirectorHost, ask: DirectorAsk, 
   if (cancel?.aborted) return null;
   cancel?.addEventListener("abort", stop, { once: true });
   try {
-    const raw = await withTimeout(
+    const reply = await withTimeout(
       host.callDirector(prompt, controller.signal),
       DIRECTOR_TIMEOUT_MS,
       () => controller.abort(timeoutAbortReason(`the director did not answer within ${DIRECTOR_TIMEOUT_MS} ms`)),
     );
+    const raw = typeof reply === "string" ? reply : reply.text;
+    const linked = typeof reply !== "string" && reply.spanId ? { spanId: reply.spanId } : {};
     const verdict = parseDirectorResponse(raw, pool, allowSilence, handBack);
     if (!verdict) return null;
-    if (verdict.handBack) return { kind: "player", source: "director" };
-    if (verdict.rosterId === null) return { kind: "silence", source: "director" };
+    if (verdict.handBack) return { kind: "player", source: "director", ...linked };
+    if (verdict.rosterId === null) return { kind: "silence", source: "director", ...linked };
     const candidate = pool.find((entry) => entry.rosterId === verdict.rosterId);
-    return candidate ? { kind: "member", rosterId: candidate.rosterId, name: candidate.name, source: "director" } : null;
+    return candidate ? { kind: "member", rosterId: candidate.rosterId, name: candidate.name, source: "director", ...linked } : null;
   } catch (error) {
     if (!cancel?.aborted) log.warn("speaker direction: the director failed, so the rules pick stands", error);
     return null;
