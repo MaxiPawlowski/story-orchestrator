@@ -183,6 +183,8 @@ export interface ScriptHostModule {
   getMaxContextTokens?: () => number;
   getMaxResponseTokens?: () => number;
   getMaxPromptTokens?: (overrideResponseLength?: number | null) => number;
+  // script.js:419/9423-9437 — a live `export let`, true for the whole `saveChatConditional`, the IndexedDB caches after the fetch included.
+  isChatSaving?: boolean;
   [key: string]: unknown;
 }
 

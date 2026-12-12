@@ -22,7 +22,7 @@ jest.mock("@services/STAPI", () => ({
   readServerBoundary: async () => null, getContext: () => globalThis.__blobContext }));
 jest.mock("./storyLibrary", () => ({ listStoryRecords: () => [] }));
 
-import { BLOB_VERSION, blobMismatch, getMetadataBlob, loadPersistedRuntime, savePersistedRuntime, setSelectedStoryId } from "./persistence";
+import { BLOB_VERSION, blobMismatch, getMetadataBlob, loadPersistedRuntime, openChatLabel, savePersistedRuntime, setSelectedStoryId } from "./persistence";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -72,4 +72,10 @@ control("with no chat open, a read stores nothing and a write is refused", () =>
   setSelectedStoryId("s1");
   expect(savePersistedRuntime(story("s1"))).toEqual([]);
   expect(globalThis.__blobContext.chatMetadata).toEqual({});
+});
+
+test("plan 86 G4: the mismatch warning names an absent chat in words, never an empty or null id", () => {
+  expect(openChatLabel("chat-b")).toBe("chat chat-b is open");
+  expect(openChatLabel(null)).toBe("no chat is open");
+  expect(openChatLabel("")).toBe("no chat is open");
 });

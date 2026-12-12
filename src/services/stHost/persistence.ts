@@ -54,6 +54,8 @@ const stats = { wraps: 0, reports: 0, refused: 0, unreadable: 0 };
 // and the request is already being reported.
 const minted = new WeakSet<object>();
 let readHead: typeof import("./saveHead").saveTarget | null = null;
+let stSaving: (() => boolean) | null = null;
+const chatSaveRunning = () => chatSaves.inFlight > 0 || stSaving?.() === true;
 
 const urlOf = (input: unknown): unknown => (typeof input === "string" ? input : input instanceof URL ? input.href : (input as { url?: unknown } | undefined)?.url);
 
@@ -203,6 +205,7 @@ async function observed(original: typeof fetch, input: RequestInfo | URL, init: 
  */
 export function installSaveWatcher() {
   if (!readHead) void import("./saveHead").then((kit) => { readHead = kit.saveTarget; });
+  if (!stSaving) void import("./saveBusy").then((kit) => { stSaving = kit.hostChatSaving; }, () => undefined);
   const current = globalThis.fetch;
   if (typeof current !== "function" || current === ours) return;
   stats.wraps += 1;
@@ -242,8 +245,8 @@ function watch(kind: SaveKind, timeoutMs: number, chatId: string | null = null, 
       watching = watching.filter((candidate) => candidate.settle !== settle);
       resolve(observation);
     };
-    const entry: Watch = { kind, armedAt: clock, sawRequest: false, busy: kind === "chat" && chatSaves.inFlight > 0, chatId, tag, settle };
-    const timer = setTimeout(() => settle(unconfirmed(entry.busy)), timeoutMs);
+    const entry: Watch = { kind, armedAt: clock, sawRequest: false, busy: kind === "chat" && chatSaveRunning(), chatId, tag, settle };
+    const timer = setTimeout(() => settle(unconfirmed(entry.busy || (kind === "chat" && chatSaveRunning()))), timeoutMs);
     watching.push(entry);
     if (entry.busy) void resendBehindBusy(() => settled, chatSaves.started, chatId);
   });
@@ -253,7 +256,7 @@ const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 async function resendBehindBusy(settled: () => boolean, startedAtArm: number, chatId: string | null) {
   const due = () => !settled() && chatSaves.started === startedAtArm && (chatId === null || openChatId() === chatId);
-  while (due() && chatSaves.inFlight > 0) await pause(SAVE_BUSY_POLL_MS);
+  while (due() && chatSaveRunning()) await pause(SAVE_BUSY_POLL_MS);
   if (!due()) return;
   await pause(SAVE_RESEND_GRACE_MS);
   if (!due()) return;

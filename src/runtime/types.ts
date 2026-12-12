@@ -248,6 +248,7 @@ export interface SaveHealth {
   consecutiveFailures: number;
   lastReason: string | null;
   lastFailureAt: string | null;
+  lastStatus?: number | null;
 }
 
 export interface CanonState {
@@ -437,7 +438,7 @@ export interface RuntimeSnapshot {
   blobUnreadable?: { foundVersion: number | string | null; notice: string } | null;
   /** Mirror books of deleted chats this session did not delete (session-scoped). */
   orphanedLorebooks?: OrphanedLorebook[];
-  /** What the reaper decided for deleted chats this session, each naming its deleted chat; never in a chat's journal. */
+  /** What the reaper decided for deleted chats this session, each naming its chat; never in a chat's journal. */
   reapDecisions?: ReapDecision[];
   /** Set while no story is loaded and the chat holds a branch's or another chat's state. */
   chatIdentity?: ChatIdentitySnapshot | null;
