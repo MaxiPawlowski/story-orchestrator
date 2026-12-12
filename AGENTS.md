@@ -101,7 +101,7 @@ closed (v2.9 13 C1 playtest and C11 freeze open); v2.7 is wrapped (symbolic).
 - Per change: `npm run gates:quick`. Run it until green before the first full run; a full run is minutes, the quick one
   is seconds.
 - Per plan, merge or release: `npm run gates` (`npm run gates -- --help`), once. It is **affected by default** (owner
-  2026-12-12, plan v3.0 89): jest runs the tests related to the change plus every directory-scanning guard, Storybook only
+  2026-12-12, plan v3.0 90): jest runs the tests related to the change plus every directory-scanning guard, Storybook only
   the stories that import a changed file, the replay `--cached`; a config/CSS/package change widens to everything.
   `npm run gates -- --full` runs everything: before a Vast suite, after a toolchain bump, or when in doubt. The record
   says which (`gates: all green (affected|full)`).
