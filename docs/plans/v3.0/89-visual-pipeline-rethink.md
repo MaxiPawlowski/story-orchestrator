@@ -110,7 +110,19 @@ All runs: local 3090, ComfyUI started only for the run, lanes with images off ex
   for the owner's votes: `C:\dev\so-lanes\reviews\style-moodboard-2026-12-12\index.html` (outside the repo, wiki-hosted images).
   The S1 presets are built from those votes.
 - Q3: all three in-chat uses (focus shot, title card, key moment); budget per chapter as proposed in section 4.
-- Q4, Q5: owner asked for clarification; still open.
+- Q5: the prep runner runs only when the owner starts it; never scheduled.
+- Q4: open (the campaign hold covers its sprites, poses and the X6 animation job; spikes use test casts meanwhile).
+- Q2 moodboard votes (owner 2026-12-12): liked Genshin Impact (series favourite), FGO Babylonia, Wistoria, SAO Alicization, Fire
+  Emblem Engage, Silent Witch (one favourite: colour and composition), Tales of Arise 2D art; neutral Frieren ("bland"), Granblue
+  (designs fine, drawing not); disliked Fate/strange Fake ("looks old", face shape), Metaphor ReFantazio, Unnamed Memory
+  (watercolour look). Priorities: eyes first, then face/anatomy, hair, level of detail. Eye colour should differ from hair
+  colour (no monochrome characters).
+- Style brief for S1 derived from the votes: young-adult faces with soft jaw and small nose (never aged or realistic), large
+  detailed eyes with layered highlights and a gradient iris, crisp clean lineart, cel shading with polished soft gradients in
+  hair and eyes, rich saturated palette, high costume detail; never watercolour, painterly, sketchy or thick lines. No series,
+  studio or artist name goes in a prompt, and no reference image from those works is used in the product.
+- S1 arms: A gacha-premium polish, B modern TV-anime flat cel, C vivid graphic palette, D light-novel cover lighting, plus the
+  current prompt as baseline; 3 test characters each, blind rating plus the owner's pick.
 
 ## Unresolved questions
 
