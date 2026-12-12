@@ -224,6 +224,7 @@ export interface MemoryBackfillState {
   lastError: string | null;
   stoppedNote?: string | null;
   preparing?: boolean;
+  covered?: string[];
 }
 
 export interface CanonSource {
