@@ -102,7 +102,7 @@ async function main() {
   const files = trackedFiles(ROOT);
   if (process.argv.includes('--discover')) return withStages([stageCopy(ROOT, 'defect-replay', files)], ([dir]) => discover(dir, specs));
   const full = process.argv.includes('--full');
-  const cached = process.argv.includes('--cached') && !full;
+  const cached = (process.argv.includes('--cached') || process.env.SO_REPLAY_CACHED === '1') && !full;
   const hashes = fileHashes(ROOT, files);
   const workers = Math.max(1, Math.min(specs.length, (Number(arg('--workers') ?? process.env.SO_REPLAY_WORKERS) || defaultWorkers())));
   const dirs = (await stageCopies(ROOT, Array.from({ length: workers }, (_, index) => `defect-replay-w${index}`), files)).map((staged) => staged.dir);

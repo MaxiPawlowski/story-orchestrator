@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism, constants, setPriority } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { affectedPlan, changedSince, describePlan, writePlan } from "./affected.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -34,8 +35,14 @@ export const RESUME_INPUT_FILES = [".st-root", "test/sessions/adolion-stories.js
 
 export const RESUME_ENV = /^(SO_|ST_|NODE_|JEST_|CI$)/;
 
-const USAGE = `npm run gates -- [--serial] [--no-storybook] [--skip=a,b] [--jobs=n] [--resume]
+const USAGE = `npm run gates -- [--full] [--base <ref>] [--serial] [--no-storybook] [--skip=a,b] [--jobs=n] [--resume]
   Runs ${GATE_STEPS.join(", ")}.
+  Affected by default (owner 2026-12-12): jest runs the tests related to the files changed since the
+  merge-base with --base (default master) plus every directory-scanning guard and every test naming a
+  changed non-source file; Storybook builds and runs only the stories that import a changed file; the
+  replay reuses rows no change can reach (--cached). A change to package.json, a jest/ts/Storybook
+  config, CSS or test/support widens that part to everything (scripts/release/affected.mjs).
+  --full runs every test, story and replay row.
   Each step starts as soon as the steps it needs are done (test:release and
   test:debug after build: so-run-header reads dist/manifest.json, which webpack clears while it builds),
   longest first, at most --jobs at once (default ${DEFAULT_JOBS}); --serial runs one at a time.
@@ -60,7 +67,9 @@ export function gateSteps(argv = []) {
   const jobsValue = jobsArg?.slice(7) ?? (argv.includes("--jobs") ? argv[argv.indexOf("--jobs") + 1] : undefined);
   const jobs = serial ? 1 : Math.max(1, Number(jobsValue) || DEFAULT_JOBS);
   const steps = GATE_STEPS.filter((step) => !skip.has(step));
-  return { steps, skipped: GATE_STEPS.filter((step) => skip.has(step)), unknown, serial, jobs, resume: argv.includes("--resume"), help: argv.includes("--help") };
+  const baseAt = argv.indexOf("--base");
+  const base = baseAt >= 0 ? argv[baseAt + 1] : "master";
+  return { steps, skipped: GATE_STEPS.filter((step) => skip.has(step)), unknown, serial, jobs, resume: argv.includes("--resume"), help: argv.includes("--help"), full: argv.includes("--full"), base };
 }
 
 const runGit = (args, input) => execFileSync("git", args, { cwd: root, input, maxBuffer: 1 << 30 });
@@ -113,6 +122,13 @@ export function nextReady(steps, done, running) {
   return steps.find((step) => !done.has(step) && !running.has(step) && GATE_DEPS[step].every((dep) => done.has(dep) || !steps.includes(dep)));
 }
 
+export function affectedEnv(step, env, planPath) {
+  if (!planPath) return env;
+  if (step === "test" || step === "test-storybook:ci") return { ...env, SO_AFFECTED: planPath };
+  if (step === "test:replay") return { ...env, SO_REPLAY_CACHED: "1" };
+  return env;
+}
+
 export function stepEnv(steps, serial, base = process.env) {
   const env = { ...base };
   if (!serial && !base.SO_REPLAY_WORKERS) env.SO_REPLAY_WORKERS = REPLAY_WORKERS_UNDER_GATES;
@@ -151,7 +167,7 @@ export function lowerPriority() {
 
 async function main() {
   lowerPriority();
-  const { steps, skipped, unknown, serial, jobs, resume, help } = gateSteps(process.argv.slice(2));
+  const { steps, skipped, unknown, serial, jobs, resume, help, full, base } = gateSteps(process.argv.slice(2));
   if (help) {
     console.log(USAGE);
     return 0;
@@ -167,10 +183,18 @@ async function main() {
   const running = new Map();
   let red = false;
   let kept = true;
+  let planPath = null;
+  if (!full) {
+    const { mergeBase, files } = changedSince(base);
+    const plan = { base: mergeBase, ...affectedPlan(files) };
+    planPath = writePlan(plan);
+    console.log(`\n=== gates: affected since ${mergeBase.slice(0, 8)} (${plan.changed.length} changed file(s)): ${describePlan(plan)}; replay --cached. --full runs everything ===`);
+  } else console.log("\n=== gates: --full: every test, story and replay row ===");
+  const mode = full ? "full" : "affected";
   const tree = treeId();
   const previous = readRecord();
-  const record = { tree, steps: previous?.tree === tree ? { ...previous.steps } : {} };
-  const reused = resume ? reusableSteps(previous, tree, steps) : [];
+  const record = { tree, mode, steps: previous?.tree === tree && previous?.mode === mode ? { ...previous.steps } : {} };
+  const reused = resume && previous?.mode === mode ? reusableSteps(previous, tree, steps) : [];
   for (const step of reused) {
     done.add(step);
     results.push({ step, code: 0, seconds: previous.steps[step].seconds, reused: previous.steps[step].at });
@@ -184,7 +208,7 @@ async function main() {
       const offset = ((Date.now() - started) / 1000).toFixed(1);
       if (serial) console.log(`\n=== gates: npm run ${name} ===`);
       else console.log(`gates: start ${name} at ${offset}s`);
-      running.set(name, runStep(name, serial, env).then((result) => ({ ...result, startedAt: Number(offset) })));
+      running.set(name, runStep(name, serial, affectedEnv(name, env, planPath)).then((result) => ({ ...result, startedAt: Number(offset) })));
     }
     if (!running.size) break;
     const result = await Promise.race(running.values());
@@ -214,7 +238,7 @@ async function main() {
     console.error("  Flaky or environment failure? Fix it, then npm run gates -- --resume reruns only what is not green on this tree.");
     return 1;
   }
-  console.log(`\ngates: all green in ${wall}s${reused.length ? ` (${reused.length} step(s) reused from a run on this exact tree)` : ""}`);
+  console.log(`\ngates: all green (${mode}) in ${wall}s${reused.length ? ` (${reused.length} step(s) reused from a run on this exact tree)` : ""}`);
   for (const result of results) console.log(line(result));
   if (skipped.length) console.log(`  SKIPPED: ${skipped.join(", ")} (say so in the gate record)`);
   return 0;

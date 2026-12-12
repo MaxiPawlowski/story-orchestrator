@@ -1,4 +1,14 @@
 const path = require("path");
+const { readFileSync } = require("fs");
+
+const affected = (() => {
+  try {
+    return process.env.SO_AFFECTED ? JSON.parse(readFileSync(process.env.SO_AFFECTED, "utf8")) : null;
+  } catch {
+    return null;
+  }
+})();
+const onlyTests = affected && Array.isArray(affected.tests) ? affected.tests.map((file) => `<rootDir>/${file}`) : null;
 
 const swc = (tsx) => ({ jsc: { parser: { syntax: "typescript", tsx }, transform: { react: { runtime: "automatic" } }, target: "es2020" }, module: { type: "commonjs" } });
 
@@ -6,7 +16,7 @@ module.exports = {
   cacheDirectory: process.env.SO_JEST_CACHE || path.join(__dirname, ".build", "jest-cache"),
   testEnvironment: "node",
   roots: ["<rootDir>/src"],
-  testMatch: ["**/*.test.ts"],
+  testMatch: onlyTests ?? ["**/*.test.ts"],
   transform: {
     "^.+\\.ts$": ["@swc/jest", swc(false)],
     "^.+\\.tsx$": ["@swc/jest", swc(true)],
