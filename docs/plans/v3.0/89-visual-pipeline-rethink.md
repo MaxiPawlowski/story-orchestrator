@@ -136,6 +136,11 @@ All runs: local 3090, ComfyUI started only for the run, lanes with images off ex
   - base (current prompt): 2.67 / 3.17 / 3.33 / 3.33 / 3.00
 - No aged faces in any arm. Best 3 all arm A; worst 3 base and B; per-character best all arm A.
 - Floor (appeal +0.5 over base, no regression): A passes (+2.0). Owner pick pending on the voting page.
+- Owner votes (blind, 2026-12-12; love 2, yes 1, neutral 0, no -1), mean per arm: D light-novel cover +1.17 (6 of 6 positive, the
+  one love), base +0.33, B 0.00, A -0.17, C -0.83. Owner and Opus disagree on A: its men read as boys (the "youthful, soft jaw,
+  small nose" words); A's witch was liked. Owner's pick decides: D is the S1 winner. Votes in `owner-votes.json`.
+- Next (S1b round 2, proposed): D as the base, A's eye and costume detail words, explicit "adult in his/her twenties", no
+  "youthful" for men; same 3 characters + 2 new ones, owner vote again.
 - cfg 1 means the negative prompt has no effect; style comes from positive words only.
 
 ## Unresolved questions
