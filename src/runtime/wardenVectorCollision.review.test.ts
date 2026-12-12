@@ -60,7 +60,7 @@ describe("F-B1c-2: consolidation's vector work never runs on ST's server while a
     expect((await warden).answers).not.toBeNull();
     await consolidation;
     expect(requests.filter((request) => request.startsWith("insert"))).toEqual(["insert:4", "insert:4", "insert:1"]);
-    expect(requests.filter((request) => request === "query")).toHaveLength(27);
+    expect(requests.filter((request) => request === "query")).toHaveLength(9);
   });
 
   it("control: with nothing to yield to, the same consolidation goes to the server while the warden call is still open", async () => {
@@ -125,11 +125,11 @@ describe("F-B1c-2: consolidation's vector work never runs on ST's server while a
 });
 
 describe("F-B1c-2: one embedding pass per consolidation group", () => {
-  it("vectors: the judged walk's wider candidates reuse the same embedding pass (one insert, 3 queries an entry)", async () => {
+  it("vectors: the judged walk's wider candidates reuse the same embedding pass (one insert; nested bands ask one query an entry when nothing matches)", async () => {
     const { requests, host } = recordingHost();
     const result = await buildConsolidationMatches(host, group(9), PAIR_JACCARD_FLOOR);
     expect(requests.filter((request) => request.startsWith("insert"))).toEqual(["insert:9"]);
-    expect(requests.filter((request) => request === "query")).toHaveLength(27);
+    expect(requests.filter((request) => request === "query")).toHaveLength(9);
     expect(result.wider).toBe(result.matches);
   });
 

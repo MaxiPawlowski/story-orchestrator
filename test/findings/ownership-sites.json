@@ -197,6 +197,10 @@
       "status": "local",
       "note": "v2.3 replan V3 (2026-09-23): `record` is a local builder for the returned variants summary; nothing is written outside the return value. The expansion coordinator owns the write edge (ExpansionCoordinator.generate is checked)."
     },
+    "src/runtime/consolidationMatches.ts#rowBands": {
+      "status": "local",
+      "note": "v3.0 91 (38 H7): one row's nested band queries for vectorMatchSets; adds only to function-local sets it returns. Tests: runtime/consolidationMatchesNested.test.ts."
+    },
     "src/runtime/consolidationMatches.ts#vectorMatchSets": {
       "status": "local",
       "note": "writes only function-local sets and a scratch vector collection named uniquely per call (so_consol_<time>_<rand>), so its purge can never reach another chat F-B1c-2 (2026-10-09): the vector half moved here unchanged; buildMatchSets and buildConsolidationMatches only choose between it and Jaccard."
