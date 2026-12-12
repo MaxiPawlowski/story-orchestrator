@@ -1,9 +1,6 @@
 import { contentWords, restatesWords } from "./words";
 import type { EpistemicEntry, ParsedEpistemicSignal } from "./types";
-
-const nameWords = (name: string): string[] => name.trim().toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word.length >= 3 && word !== "and");
-
-const sameName = (left: string, right: string): boolean => nameWords(left).some((word) => nameWords(right).includes(word));
+import { sameName } from "./hidingTargets";
 
 const keptFromWhom = (entry: EpistemicEntry): string | null => (entry.tag === "hiding" ? entry.hiddenFrom ?? null : entry.tag === "unaware" ? entry.subject : null);
 

@@ -6,7 +6,7 @@ import { askSol, SOL_MODEL } from './lib/e0LabelRun.mts';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { loadJournalRows } from './lib/journalLoad.mts';
-import { adjudicationPack, adjudicationVerdicts, citedSummary, transcriptMessages, transcriptOf, complete, heldCovers, k2CitedPrompt, noteLines, withoutLines, K2C_WINDOW, k2PrivacyPrompt, privacyItems, experimentBanner, experimentKind, gateSummary, negativeHitsInSummaries, paritySample, paritySummary, payloadFor, promptParity, recordedSession, REPLAY_SCHEMA, summaryWrites, wirePrompt, wireTemplate, type AdjudicationItem, type FetchLike, type ParityRecord, type ParseOptions, type RecordedSession, type WireTemplate } from './lib/memoryReplay.mts';
+import { adjudicationPack, adjudicationVerdicts, citedSummary, transcriptMessages, transcriptOf, complete, heldCovers, k2CitedPrompt, noteLines, withoutLines, K2C_WINDOW, k2PrivacyPrompt, privacyItems, experimentBanner, experimentKind, gateSummary, negativeHitsInSummaries, paritySample, paritySummary, declaredOnly, payloadFor, promptParity, recordedSession, REPLAY_SCHEMA, summaryWrites, wirePrompt, wireTemplate, type AdjudicationItem, type FetchLike, type ParityRecord, type ParseOptions, type RecordedSession, type WireTemplate } from './lib/memoryReplay.mts';
 import { ALL_ARMS, armOf, filingCounts } from './lib/memoryReplayClean.mts';
 import { chooseWindows, secretWindows, SECRET_FOCUS, EVAL_SCHEMA, ingestLabels, jsonObjectOf, labelPack, negativeViolations, packsOf, violationClass, placeLabel, rowStates, scoreAnswers, type CoveringRead, type EvalMessage, type EvalSet, type EvalWindow, type MemoryRow } from './lib/memoryEval.mts';
 
@@ -414,15 +414,16 @@ async function parityCmd() {
     const built = await product.buildRead(product.readInputsFor(session, read));
     const payload = payloadFor(session.payloads, read.prompt);
     const template = templateFrom(session, read.index);
-    const wire = !payload || !template ? 'no-payload' as const : wirePrompt(template, built.prompt) === payload.prompt ? 'exact' as const : 'differs' as const;
+    const wire = !payload || !template ? 'no-payload' as const : wirePrompt(template, built.prompt) === payload.prompt ? 'exact' as const
+      : wirePrompt(template, declaredOnly(built.prompt)) === payload.prompt ? 'declared' as const : 'differs' as const;
     records.push({ session: session.session, read: read.index, reason: read.reason.split(':')[0], window: read.window, prompt: promptParity(read.prompt, built.prompt), wire });
   }
   const summary = { ...paritySummary(treeId(), records), builds };
   const out = argValue('--out') ?? join(DIR, 'parity.json');
   assertPrivate(resolve(out));
   writeFileSync(out, `${JSON.stringify(summary, null, 1)}\n`);
-  console.log(JSON.stringify({ head: summary.head.slice(0, 9), eligibleSessions: eligible.map((build) => build.session), skippedSessions: builds.length - eligible.length, sample: summary.sample, exact: summary.exact, wireChecked: summary.wireChecked, wireExact: summary.wireExact, divergingSections: summary.divergingSections, proven: summary.proven }, null, 2));
-  console.log(summary.proven ? 'PARITY PROVEN on this tree' : 'PARITY NOT PROVEN: replay results stay an isolated-window experiment');
+  console.log(JSON.stringify({ head: summary.head.slice(0, 9), eligibleSessions: eligible.map((build) => build.session), skippedSessions: builds.length - eligible.length, sample: summary.sample, exact: summary.exact, declared: summary.declared, wireChecked: summary.wireChecked, wireExact: summary.wireExact, divergingSections: summary.divergingSections, proven: summary.proven }, null, 2));
+  console.log(summary.proven ? `PARITY PROVEN on this tree${summary.declared ? ` (${summary.declared} modulo declared changes: ${summary.declaredChanges.map((change) => change.id).join(', ')})` : ''}` : 'PARITY NOT PROVEN: replay results stay an isolated-window experiment');
 }
 
 async function replayCmd() {

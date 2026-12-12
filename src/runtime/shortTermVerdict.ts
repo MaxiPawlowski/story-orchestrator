@@ -11,3 +11,6 @@ export const refusedNote = (span: Span, refusal: string): string =>
 
 export const agedNote = (span: Span, anchorEnd: number, lossy: SummaryLoss): string =>
   `messages ${span.from}-${span.to}: kept after ${span.to - anchorEnd} messages without an accepted summary; the summary was ${lossy.reason}, ${lossy.dropped} names left it`;
+
+export const fullNote = (span: Span, lossy: SummaryLoss): string =>
+  `messages ${span.from}-${span.to}: kept because the previous summary was past the asked 3-5 sentences; the summary was ${lossy.reason}, ${lossy.dropped} names left it`;

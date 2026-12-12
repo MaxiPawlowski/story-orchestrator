@@ -100,3 +100,33 @@ describe("v3.0 71 C42: short-term compaction stuck on dropped-detail (playtest: 
     expect(run.journal).toEqual([["compaction-refused", expect.stringContaining("refused")]]);
   });
 });
+
+describe("plan 85 A2: a rolling summary already past the asked 3-5 sentences is rewritten at the first step, not after 36 messages", () => {
+  const FULL = "Max met Mira at the ford. Then Tobin rowed them past the quarry. Later Esk counted the coins twice. At the toll Rook warned them. "
+    + "At the gate Wren sold them bread. At dusk Holt opened the lower lock. The party slept in the boathouse.";
+
+  it("a shorter update that drops names is kept with a full note at the first step", async () => {
+    reply.text = "Max and Mira left the boathouse at dawn. They crossed the river at dusk. They reached the far bank tired but whole.";
+    const run = harness({ id: "st-1", text: FULL, tier: "short_term", pinned: false });
+    const first = ANCHOR + SHORT_TERM_COMPACTION_MESSAGES;
+    grow(first + 1);
+    await run.coordinator.runShortTermCompaction();
+    expect(run.written).toEqual([{ text: reply.text, to: first }]);
+    expect(run.journal.map(([kind]) => kind)).toEqual(["compaction-full"]);
+    expect(run.journal[0][1]).toContain("past the asked 3-5 sentences");
+    expect([run.journal[0][1].includes("dropped-detail"), reply.calls]).toEqual([true, 2]);
+    expect(run.journal[0][1]).not.toMatch(/Max|Mira|Tobin/);
+  });
+
+  it("control: under the asked size the same update is still refused; a refusal is never kept", async () => {
+    reply.text = "Max and Mira left the boathouse at dawn. They crossed the river at dusk.";
+    const short = harness({ id: "st-1", text: "Max met Mira and Tobin at the ford, and Esk counted the coins while Rook watched.", tier: "short_term", pinned: false });
+    grow(ANCHOR + SHORT_TERM_COMPACTION_MESSAGES + 1);
+    await short.coordinator.runShortTermCompaction();
+    expect(short.written).toEqual([]);
+    reply.text = "I'm sorry, but I can't summarize this content.";
+    const full = harness({ id: "st-1", text: FULL, tier: "short_term", pinned: false });
+    await full.coordinator.runShortTermCompaction();
+    expect(full.written).toEqual([]);
+  });
+});

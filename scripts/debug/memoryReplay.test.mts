@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   addedFactVerdict, adjudicationPack, adjudicationVerdicts, applyVerify, applyVerifyAttributed, armOf, heldCovers, K3A_ADD, K4_FOCUS, K4A_ATTRIBUTION, K4A_FOCUS,
   citedSummary, k2CitedPrompt, k2PrivacyPrompt, k3aVerifyPrompt, noteLines, privacyItems, transcriptMessages, withoutLines, ARMS, arcsBefore, beforeOutput, complete, entriesBefore, epistemicBefore, experimentBanner, experimentKind, firedAt,
-  gateSummary, k2ReaskPrompt, k3VerifyPrompt, k4Keeps, ledgerBefore, modelCalls, negativeHitsInSummaries, paritySample, paritySummary, payloadFor, promptParity, promptSections,
+  gateSummary, k2ReaskPrompt, k3VerifyPrompt, k4Keeps, ledgerBefore, modelCalls, negativeHitsInSummaries, paritySample, paritySummary, payloadFor, promptParity, promptSections, declaredOnly, UNLISTED_PLACE_TEXT,
   readPayloads, recordedReads, scopeKeysNear, stateAt, storeClock, summaryWrites, windowReadAt, wirePrompt, wireTemplate, withDurableField,
   type FetchLike, type HistoryJson, type MemoryEntryJson, type RecordedRead,
 } from './lib/memoryReplay.mts';
@@ -98,6 +99,22 @@ test('66 replay: prompt parity is byte-exact, and on a miss names the diverging 
   assert.ok(!JSON.stringify(moved).includes('Ben, Ana'));
   const stableFirst = ['[STORY STATE READ x]', 'Story: S', '', 'Read only the transcript below. x', '', 'Active checkpoint: C', 'Canon-lite:', 'a', '', 'Transcript:', '', 'Output:'].join('\n');
   assert.deepEqual(promptSections(stableFirst).map((section) => section.name), ['header', 'story', 'rules', 'checkpoint', 'canon', 'transcript', 'output']);
+});
+
+test('plan 85 A3: a declared intended change (unlisted place rule) keeps parity; anything else still diverges', () => {
+  const question = readFileSync(new URL('../../src/extraction/question.ts', import.meta.url), 'utf-8');
+  assert.ok(question.includes(`UNLISTED_PLACE_RULE = ${JSON.stringify(UNLISTED_PLACE_TEXT.trim())}`));
+  const withRule = PROMPT.replace('Quality questions:', `Quality questions:\n- location: Allowed values: a, b.${UNLISTED_PLACE_TEXT}`);
+  const recorded = PROMPT.replace('Quality questions:', 'Quality questions:\n- location: Allowed values: a, b.');
+  const declared = promptParity(recorded, withRule);
+  assert.deepEqual([declared.exact, declared.diverging, declared.declared], [false, ['questions'], ['unlisted-place']]);
+  assert.equal(declaredOnly(withRule), recorded);
+  const other = promptParity(recorded, withRule.replace('a, b', 'a, c'));
+  assert.equal(other.declared, undefined);
+  const record = (prompt: typeof declared, wire: 'exact' | 'declared' | 'differs') => ({ session: 's', read: 0, reason: 'cadence', window: { from: 0, to: 1 }, prompt, wire });
+  const summary = paritySummary('abc', Array.from({ length: 10 }, () => record(declared, 'declared')));
+  assert.deepEqual([summary.proven, summary.exact, summary.declared, summary.declaredChanges.map((change) => change.id)], [true, 0, 10, ['unlisted-place']]);
+  assert.equal(paritySummary('abc', [...Array.from({ length: 9 }, () => record(declared, 'declared')), record(other, 'differs')]).proven, false);
 });
 
 test('66 replay: the wire template comes from the recorded payload carrying the prompt; samplers only', () => {

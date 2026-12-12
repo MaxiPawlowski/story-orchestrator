@@ -285,7 +285,8 @@ export const SETTING_COPY_TOOLS = {
       + "row stays in memory and comes back if that move is undone. Pinned rows and rows you decided always stay. No model call. On by default."),
   "memory.toldRetires": copy("A secret told is no longer kept (trial)",
     "When a story read says a character now knows what another was concealing from them, or what they were marked unaware of, that concealing or "
-      + "unaware row is retired, so the secret stops being kept from them. Pinned rows stay. No model call. Off until it is rated."),
+      + "unaware row is retired, so the secret stops being kept from them, and a new concealing row the same read writes for someone it says knows it is "
+      + "not added. Pinned rows stay. No model call. Off until it is rated."),
   "memory.removalHold": copy("Removals need evidence (trial)",
     "Changing a stored tracked state needs one scene message holding the new value's words; a relationship step down, a mood change or a value that would "
       + "fail an open quest needs a quote of at least two words. Otherwise the old value stays. Raising a value is unchanged. No model call. Off until it is rated."),

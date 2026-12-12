@@ -1,4 +1,4 @@
-import { acceptCompaction, type CompactionCandidate } from "@memory/compactionGate";
+import { acceptCompaction, fullSummary, type CompactionCandidate } from "@memory/compactionGate";
 import { judgeSummary, retryNames } from "@memory/summaryGuard";
 import type { MemoryCoordinator } from "./coordinators/memoryCoordinator";
 import { maxTokensFor } from "@extraction/callBudget";
@@ -64,13 +64,14 @@ export async function askShortTerm({ model, memory, previous, fit, run, build, c
     const reply = await askReply(model, build(previous, fit.text, retry), { role: "synthesis", pass: "shortTerm", maxTokens, signal: run.signal, refuseIncomplete: true });
     return run.stillOwns() ? { text: stripChannelNoise(reply.text), cut: reply.cut ?? null, finish: reply.finish } : null;
   };
-  const judge = (summary: string) => shortTermVerdict(memory, { summary, previous, window: fit.text, budgetTokens, count }, aged);
+  const full = fullSummary(previous, budgetTokens, count);
+  const judge = (summary: string, lenient = aged) => shortTermVerdict(memory, { summary, previous, window: fit.text, budgetTokens, count }, lenient);
   const first = await ask(null);
   if (first === null) return null;
   const verdict = judge(first.text);
   const shorter = settings?.shorterRetry !== false;
   const retry = shortTermRetry(verdict, first, { budgetTokens, resting: (text) => memory.injector.restingLines(text), shorter });
-  if (!retry) return { summary: first.text, verdict, retried: false };
+  if (!retry) return { summary: first.text, verdict: verdict.ok || !full ? verdict : judge(first.text, true), retried: false };
   const second = await ask(retry);
-  return second === null ? null : { summary: second.text, verdict: judge(second.text), retried: true, retry: retry.kind };
+  return second === null ? null : { summary: second.text, verdict: judge(second.text, aged || full), retried: true, retry: retry.kind };
 }
