@@ -1093,7 +1093,7 @@ describe("RuntimeManager memorize backlog", () => {
     expect(ok).toBe(true);
 
     const snapshot = manager.getSnapshot();
-    expect(snapshot.memory.backfill).toEqual({ running: false, processed: 3, total: 3, lastError: null });
+    expect(snapshot.memory.backfill).toEqual({ running: false, processed: 3, total: 3, lastError: null, covered: expect.any(Array) });
     expect(snapshot.memory.entries.filter((entry) => entry.text === "The player found a brass key.").length).toBeGreaterThanOrEqual(2);
     expect(snapshot.blackboard.player_has_key).toBe(true);
   });
