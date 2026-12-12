@@ -1322,7 +1322,7 @@ export async function assertPlayerClean(page) {
     const story = globalThis.storyOrchestratorRuntime?.getStory?.();
     return story ? { checkpoints: story.checkpoints.map((checkpoint) => ({ id: checkpoint.id })), qualities: story.qualities.map((quality) => ({ type: quality.type, values: quality.values, player_labels: quality.player_labels })) } : null;
   }));
-  const playerWords = await evaluateInST(page, () => (globalThis.SillyTavern?.getContext?.().chat ?? []).filter((message) => message?.is_user && !message?.is_system).map((message) => String(message.mes ?? '')));
+  const playerWords = await evaluateInST(page, () => ((globalThis as any).SillyTavern?.getContext?.().chat ?? []).filter((message: any) => message?.is_user && !message?.is_system).map((message) => String(message.mes ?? '')));
   findings.push(...playerSurfaceFindings(records, tokens, PLAYER_CLEAN_SCOPE, playerWords));
   findings.push(...await inlinePlayerSweep(page, tokens));
   findings.push(...messageTextFindings(await soNodesInMessageText(page)));

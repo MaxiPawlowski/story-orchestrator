@@ -3,6 +3,7 @@ import { DEFAULT_JUDGE_PROVIDER, JUDGE_PROVIDERS } from "@judge/providers";
 import { judgeProviderControlId, type JudgeCalibrationProblem, type JudgeReadinessKey } from "@judge/readiness";
 import { JUDGE_USE_LABELS, ridesWardenRoute } from "@judge/settings";
 import { JUDGE_UNAVAILABLE_CHECK } from "./checksJudge";
+import { SESSION_EXPIRED_CHECK } from "./checksSession";
 import type { RuntimeSnapshot } from "./types";
 import type { Check, CheckFinding } from "./checks";
 import { hasUnsavedChanges, playerSaveNotice, SAVE_PLAYER_TEXT, sessionExpired } from "./saveHealth";
@@ -12,8 +13,6 @@ import { PLAYER_COPY } from "./narrative";
 import { ROLE_OUTAGE_STATES, ROLE_PROBLEM_STATES } from "./roleHealth";
 import { mutedMembersText, REPAIR_PLAYER_COPY, TRANSPORT_PLAYER_TEXT } from "./pipeline";
 import { uncappedFinding } from "./loreBudget";
-
-export const SESSION_EXPIRED_PLAYER_TEXT = "This page lost its connection to SillyTavern, so nothing has been saved since. Reload the page to keep playing.";
 
 export const REPAIR_TARGET_IDS = { memoryModel: "so-extraction-profile" } as const;
 
@@ -244,13 +243,7 @@ export const REQUIREMENT_CHECKS: readonly Check[] = [
       detail: `Chat lorebook: ${displaced.book}`,
     } : null;
   }, "memory-lore"),
-  story("session-expired", "session", "player", (snapshot) => (snapshot.saveHealth && sessionExpired(snapshot.saveHealth) ? {
-    consequence: "Nothing this page sends reaches SillyTavern any more, so turns are not saved and the story does not advance.",
-    detail: `SillyTavern refused the last save with 403: this page's session token went stale (${snapshot.saveHealth.consecutiveFailures} failed saves in a row). `
-      + "Turns since the last saved one are lost on reload. Reload the page.",
-    player: SESSION_EXPIRED_PLAYER_TEXT,
-    action: { kind: "reload-page", label: "Reload the page" },
-  } : null)),
+  SESSION_EXPIRED_CHECK,
   story("save-unconfirmed", "save", "player", (snapshot) => (snapshot.saveHealth && hasUnsavedChanges(snapshot.saveHealth) && !sessionExpired(snapshot.saveHealth)
     ? { consequence: "Your last turn is not saved on the server yet.", detail: SAVE_PLAYER_TEXT, player: playerSaveNotice(snapshot.saveHealth) }
     : null)),

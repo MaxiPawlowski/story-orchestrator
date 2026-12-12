@@ -10,15 +10,14 @@ import { subscribeSpriteFiles, subscribeVisualSources } from "./visualChanges";
 import { PLAYER_COPY } from "@runtime/narrative";
 import { log } from "@utils/log";
 import { classifyExpressions, NARRATION, type ExpressionRead } from "./classify";
-import { cardSet, keywordSet, placeSet, resolveSprite, unionLabels } from "./profile";
+import { cardSet, keywordSet, placeSet, resolveSprite, setContext, unionLabels, type SetContext } from "./profile";
 import { StagePoses } from "./poses/stageBodies";
 import { cardValues } from "@engine/cardFields";
 import { segmentText, visibleReply, type Segment } from "./segment";
 import type { SpriteActivation, SpriteSettings } from "./settings";
 import { spriteActivation, spritesActive, storyDirectsStage } from "./activation";
 import { setGlobalSettings } from "@runtime/settingsStore";
-import { isRecord } from "@utils/guards";
-import { directionKeys, rosterStamp, isSpotlit, memberDirection, readStageDirection, standsOnStage, type StageDirection } from "./direction";
+import { checkpointDirection, rosterKeys, rosterStamp, isSpotlit, memberDirection, standsOnStage, type StageDirection } from "./direction";
 import { StreamActivity } from "./animation";
 import { osReducedMotion, stageMotion } from "./motion/budget";
 import { MotionFeed } from "./motion/feed";
@@ -262,26 +261,19 @@ export class SpriteStage {
   }
 
   private keysFor(name: string): string[] {
-    const roster = this.manager.getStory()?.roster ?? [];
-    const ids = roster.filter((member) => (member.name ?? member.id).toLowerCase() === name.toLowerCase()).map((member) => member.id);
-    return directionKeys(name, ids);
+    return rosterKeys(this.manager.getStory()?.roster ?? [], name);
   }
 
   private direction(): StageDirection | null {
-    const story = this.manager.getStory();
-    const id = this.manager.getCachedSnapshot().activeCheckpointId;
-    const effects = id ? story?.checkpointById[id]?.effects : undefined;
-    return isRecord(effects) ? readStageDirection(effects.stage) : null;
+    return checkpointDirection(this.manager.getStory()?.checkpointById, this.manager.getCachedSnapshot().activeCheckpointId);
   }
 
   private directedFace(actor: Actor, direction = this.direction()): string {
     return memberDirection(direction, actor.keys).face ?? actor.profile.default;
   }
 
-  private place(): { location: string | null; checkpoint: string | null } {
-    const snapshot = this.manager.getCachedSnapshot();
-    const location = snapshot.blackboard?.location;
-    return { location: typeof location === "string" ? location : null, checkpoint: snapshot.activeCheckpointId };
+  private place(): SetContext {
+    return setContext(this.manager.getCachedSnapshot());
   }
 
   private castChanged(): boolean { return syncMuted(this.actors, spriteCast().members); }

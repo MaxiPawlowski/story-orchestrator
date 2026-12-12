@@ -95,7 +95,7 @@ export class ExpansionCoordinator {
 
   mergedRawOrBase(raw: Record<string, unknown>): Record<string, unknown> {
     try {
-      return mergeExpansionsRaw(raw, this.entries) as unknown as Record<string, unknown>;
+      return { ...mergeExpansionsRaw(raw, this.entries) };
     } catch (error) {
       log.warn("expansion merge failed", error);
       return raw;

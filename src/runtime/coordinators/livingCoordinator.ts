@@ -20,7 +20,7 @@ import {
 import { beginRun, type RunGuard, type RunOwnership } from "../runToken";
 import type { LivingInputs } from "../livingInputs";
 import {
-  candidateCheck, capProposals, isWaiting, LIVING_REPEAT_REFUSALS, now, patchProposal, proposalFrom, proposalJournal, repeatedRefusal, type ProposalBase,
+  candidateCheck, capProposals, editedProposal, isWaiting, now, patchProposal, proposalFrom, proposalJournal, RepeatedRefusals, type ProposalBase,
 } from "../livingProposals";
 import { choiceFor, choiceShown, dropChoicesAfter, retainChoices, type DirectorCandidate } from "@generation/living/candidates";
 import { planDirectorChoice, type ChoiceSources } from "../directorChoice";
@@ -91,7 +91,7 @@ export interface PlacedJob {
 
 export class LivingCoordinator {
   private inFlight = false;
-  private repeatNoted: string | null = null;
+  private readonly repeats = new RepeatedRefusals();
 
   constructor(private readonly deps: LivingCoordinatorDeps) {}
 
@@ -157,14 +157,8 @@ export class LivingCoordinator {
 
   private held(frontierId: string | null, kind?: "branch"): boolean {
     if (!frontierId) return false;
-    if (this.deps.paused?.(frontierId, this.state.proposals)) return true;
-    const repeated = repeatedRefusal(frontierId, this.state.proposals, kind);
-    const key = `${kind ?? "next"}:${frontierId}`;
-    if (repeated && this.repeatNoted !== key) {
-      this.repeatNoted = key;
-      this.deps.journal("living director stopped redrafting here", `${frontierId}: the same refusal came back ${LIVING_REPEAT_REFUSALS} times (${repeated}); it tries again at the next frontier`);
-    }
-    return Boolean(repeated);
+    const proposals = this.state.proposals;
+    return Boolean(this.deps.paused?.(frontierId, proposals)) || this.repeats.holds(frontierId, proposals, kind, this.deps.journal);
   }
 
   schedule(place: (job: SchedulerJob) => unknown): boolean {
@@ -336,23 +330,11 @@ export class LivingCoordinator {
       this.withdraw("the story changed since this was written");
       return this.settle(run, false);
     }
-    const edited = status === "accepted" && edit && proposal.draft ? this.edited(proposal, edit) : proposal;
+    const edited = status === "accepted" && edit && proposal.draft ? editedProposal(proposal, edit) : proposal;
     if (!edited) return false;
     this.write(patchProposal(this.state, id, { ...edited, status, reason: status === "rejected" ? "rejected by the author" : edited.reason }));
     this.deps.journal(`living ${proposal.kind === "branch" ? "branch" : "turning point"} ${status}`, proposal.draft?.anchor.name ?? id);
     return this.settle(run, true);
-  }
-
-  private edited(proposal: DirectorProposal, edit: { name?: string; objective?: string }): DirectorProposal | null {
-    if (!proposal.draft) return null;
-    const name = edit.name?.trim() || proposal.draft.anchor.name;
-    const objective = edit.objective?.trim() || proposal.draft.anchor.objective;
-    const ops = proposal.ops.map((op) => {
-      if (op.kind === "add-checkpoint" && op.checkpoint.id === proposal.anchorId) return { ...op, checkpoint: { ...op.checkpoint, name, objective } };
-      if (op.kind === "add-stub") return { ...op, checkpoint: { ...op.checkpoint, name: proposal.kind === "branch" ? name : `Toward ${name}`, objective } };
-      return op;
-    });
-    return { ...proposal, ops, draft: { ...proposal.draft, anchor: { ...proposal.draft.anchor, name, objective } } };
   }
 
   async regenerate(id: string): Promise<DirectorProposal | null> {

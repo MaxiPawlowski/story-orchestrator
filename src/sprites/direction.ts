@@ -68,6 +68,14 @@ export function directionKeys(name: string, aliases: readonly string[] = []): st
   return [name, ...aliases].map((key) => key.trim().toLowerCase()).filter(Boolean);
 }
 
+export const rosterKeys = (roster: ReadonlyArray<{ id: string; name?: string }>, name: string): string[] =>
+  directionKeys(name, roster.filter((member) => (member.name ?? member.id).toLowerCase() === name.toLowerCase()).map((member) => member.id));
+
+export function checkpointDirection(checkpoints: Record<string, { effects?: unknown }> | undefined, id: string | null): StageDirection | null {
+  const effects = id ? checkpoints?.[id]?.effects : undefined;
+  return isRecord(effects) ? readStageDirection(effects.stage) : null;
+}
+
 export function memberDirection(direction: StageDirection | null, keys: readonly string[]): MemberDirection {
   if (!direction) return {};
   for (const key of keys) {

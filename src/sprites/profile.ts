@@ -117,6 +117,11 @@ export interface SetContext {
   checkpoint: string | null;
 }
 
+export const setContext = (snapshot: { blackboard?: Record<string, unknown>; activeCheckpointId: string | null }): SetContext => {
+  const location = snapshot.blackboard?.location;
+  return { location: typeof location === "string" ? location : null, checkpoint: snapshot.activeCheckpointId };
+};
+
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 export function placeSet(sets: SpriteSetRule[], context: SetContext): string {

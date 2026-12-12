@@ -9,7 +9,7 @@ import {
   activeEpistemic, addMemoryEntries, applyArcSignals, applyConsolidation, applyEpistemicSignals, applyLedgerSignals,
   ARC_OPEN_INJECT_LIMIT, buildBoundKeySet, loadMemoryContract, capAllTiers, capKnowledge, capLedger,
   highImportanceFacts, isLive, ledgerBindings, ledgerEntityList, storyEntities, disappearingEntries, recordDerived,
-  reverseMemoryState, dropCommonKnowledge, capOpenArcs, capResolvedArcs, CONSOLIDATION_MIN_GROUP, consolidateTier,
+  reverseMemoryState, capOpenArcs, capResolvedArcs, CONSOLIDATION_MIN_GROUP, consolidateTier,
   editEntryText, expireScoped, matchArcBridges, openArcTexts, withoutExcludedThreads, removeArc, removeEpistemic,
   removeLedger, restoreEntry, setArcPinned, setLocked, setArcSummary, setEpistemicPinned, setLedgerPinned, setPinned,
   arcDeferred, type ApplyArcSignalsResult, type ArcRead,
@@ -20,7 +20,7 @@ import {
 import { PAIR_JACCARD_FLOOR } from "@judge/policy";
 import type { Provenance } from "@memory/provenance";
 import { sceneConflictValues } from "@memory/conflicts";
-import { settleHidingTargets } from "@memory/hidingTargets";
+import { settledEpistemic } from "@memory/hidingTargets";
 import { MirrorSync, type MemoryMirrorSummary } from "../memoryMirror";
 import { MemoryInjector } from "../memoryInjector";
 import { CanonPort } from "../canonView";
@@ -344,13 +344,12 @@ export class MemoryCoordinator {
   // --- epistemic / ledger ------------------------------------------------
 
   applyEpistemic(signals: ParsedEpistemicSignal[], messageId: number, retireIds: string[] = [], window?: { from: number; to: number }) {
-    const inner = innerRender(), story = this.deps.getStory();
-    const present = enabledCharacterNames(story, this.deps.hosts.roster), cast = [...present, lastPlayerName(this.deps.hosts.chat.chatRows())];
-    const folded = foldEpistemicSignals(nameIndexOf(story), signals);
-    const common = settleHidingTargets(dropCommonKnowledge(folded, present, this.state.epistemic), folded, cast, this.state.settings.toldRetires === true);
-    const kept = inner && window
-      ? inner.admitIntents(common, inner.intentEvidence(this.deps.hosts.chat.chatWindow(window.from, window.to).messages, story?.requirements?.personas ?? []))
-      : common.filter((signal) => signal.tag !== "intends");
+    const inner = innerRender(), story = this.deps.getStory(), chat = this.deps.hosts.chat;
+    const kept = settledEpistemic(foldEpistemicSignals(nameIndexOf(story), signals), lastPlayerName(chat.chatRows()),
+      enabledCharacterNames(story, this.deps.hosts.roster), this.state.epistemic, this.state.settings.toldRetires,
+      inner && window ? (common) => inner.admitIntents(common,
+        inner.intentEvidence(chat.chatWindow(window.from, window.to).messages, story?.requirements?.personas ?? []))
+      : null);
     const toldAloud = this.state.settings.toldRetires ? trialsKit()?.toldBy(signals) : undefined;
     const applied = applyEpistemicSignals(this.state.epistemic, kept, { boundary: this.boundaryStamp(), messageId, toldAloud }, retireIds);
     if (toldAloud) trialsKit()?.journalTold(applied.retired, toldAloud, this.deps.journal);

@@ -7,7 +7,7 @@ export type ProposalBase = Omit<DirectorProposal, "status" | "anchorId" | "draft
 
 export const now = () => new Date().toISOString();
 
-export const LIVING_REPEAT_REFUSALS = 2;
+const LIVING_REPEAT_REFUSALS = 2;
 
 const refusalShape = (issues: readonly string[]): string => issues.map((issue) => issue.replace(/\d+/g, "#")).sort().join("|");
 
@@ -18,6 +18,32 @@ export const repeatedRefusal = (frontierId: string, proposals: readonly Director
   const shape = refusalShape(last[0].issues);
   return last.every((proposal) => refusalShape(proposal.issues) === shape) ? last[0].issues[0] : null;
 };
+
+export class RepeatedRefusals {
+  private noted: string | null = null;
+
+  holds(frontierId: string, proposals: readonly DirectorProposal[], kind: "branch" | undefined, journal: (summary: string, note: string) => void): boolean {
+    const repeated = repeatedRefusal(frontierId, proposals, kind), key = `${kind ?? "next"}:${frontierId}`;
+    if (repeated && this.noted !== key) {
+      this.noted = key;
+      journal("living director stopped redrafting here",
+        `${frontierId}: the same refusal came back ${LIVING_REPEAT_REFUSALS} times (${repeated}); it tries again at the next frontier`);
+    }
+    return Boolean(repeated);
+  }
+}
+
+export function editedProposal(proposal: DirectorProposal, edit: { name?: string; objective?: string }): DirectorProposal | null {
+  if (!proposal.draft) return null;
+  const name = edit.name?.trim() || proposal.draft.anchor.name;
+  const objective = edit.objective?.trim() || proposal.draft.anchor.objective;
+  const ops = proposal.ops.map((op) => {
+    if (op.kind === "add-checkpoint" && op.checkpoint.id === proposal.anchorId) return { ...op, checkpoint: { ...op.checkpoint, name, objective } };
+    if (op.kind === "add-stub") return { ...op, checkpoint: { ...op.checkpoint, name: proposal.kind === "branch" ? name : `Toward ${name}`, objective } };
+    return op;
+  });
+  return { ...proposal, ops, draft: { ...proposal.draft, anchor: { ...proposal.draft.anchor, name, objective } } };
+}
 
 export const isWaiting = (proposal: DirectorProposal) => proposal.status === "proposed" || proposal.status === "accepted";
 

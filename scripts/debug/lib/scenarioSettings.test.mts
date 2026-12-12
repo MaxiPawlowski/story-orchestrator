@@ -27,6 +27,7 @@ test('restoreScenarioSettings puts a failed run\'s install-wide writes back and 
   };
   try {
     const result = await restoreScenarioSettings(page, before);
+    assert.ok('ok' in result, JSON.stringify(result));
     assert.equal(result.ok, true, JSON.stringify(result));
     assert.deepEqual(result.changed, ['judge', 'stagecraft']);
     assert.deepEqual(extensionSettings[SETTINGS_ROOT].settings, { stagecraft: { livingEnabled: false } });

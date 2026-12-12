@@ -1,5 +1,6 @@
 import { contentWords, restatesWords } from "./words";
-import type { ParsedEpistemicSignal } from "./types";
+import { dropCommonKnowledge } from "./epistemic";
+import type { EpistemicEntry, ParsedEpistemicSignal } from "./types";
 
 const EVERYONE = /^(?:everyone|everybody|all|the others|others)$/i;
 
@@ -30,4 +31,10 @@ export function settleHidingTargets(kept: readonly ParsedEpistemicSignal[], read
     const targets = people(signal.hiddenFrom);
     return toldRetires && targets.length && targets.every((target) => knownBy(target, knowers)) ? [] : [signal];
   });
+}
+
+export function settledEpistemic(folded: ParsedEpistemicSignal[], player: string, present: string[], stored: EpistemicEntry[], toldRetires: boolean | undefined,
+  admitIntents: ((common: ParsedEpistemicSignal[]) => ParsedEpistemicSignal[]) | null): ParsedEpistemicSignal[] {
+  const common = settleHidingTargets(dropCommonKnowledge(folded, present, stored), folded, [...present, player], toldRetires === true);
+  return admitIntents ? admitIntents(common) : common.filter((signal) => signal.tag !== "intends");
 }
