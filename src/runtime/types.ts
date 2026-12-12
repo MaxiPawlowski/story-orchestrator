@@ -205,7 +205,7 @@ export interface MemoryRuntimeSettings {
   placeFold?: boolean;
   recapOutsideWindow?: boolean;
   mentionLedger?: boolean;
-  strengthRetention?: boolean;
+  strengthRetention?: boolean; stickyRecall?: boolean;
   retrievalQuery?: boolean;
   neighbourRead?: boolean;
   readKeys?: boolean;

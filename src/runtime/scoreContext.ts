@@ -8,6 +8,7 @@ export interface ScoreContextInput {
   weights?: ScoreContext["weights"];
   query?: { cast: string[] } | null;
   useRecency?: boolean;
+  sticky?: ScoreContext["sticky"];
 }
 
 const spoken = (row: unknown): string | null => {
@@ -49,6 +50,7 @@ export function buildScoreContext(chatHost: InjectorHosts["chat"], input: ScoreC
     openArcs: input.openArcs,
     weights: input.weights,
     ...(input.useRecency ? { useRecency: true } : {}),
+    ...(input.sticky ? { sticky: input.sticky } : {}),
   };
   return input.query ? { ...base, ...windowQuery(chat, input.rosterNames, input.query.cast) } : base;
 }

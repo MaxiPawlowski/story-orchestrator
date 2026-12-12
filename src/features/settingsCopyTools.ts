@@ -300,6 +300,8 @@ export const SETTING_COPY_TOOLS = {
     "Leaves a memory a character just restated out of that character's next six replies unless your latest message names it. No model call. Not rated yet."),
   "memory.strengthRetention": copy("Keep the memories the story uses (trial)",
     "A full memory tier moves its weakest memory to the archive instead of deleting the oldest; a memory a reply used gets stronger. No model call. Not rated yet."),
+  "memory.stickyRecall": copy("Keep a recalled memory for the scene (trial)",
+    "A memory a reply used in this scene scores a little higher for the next eight turns, until the scene ends. Needs memory strength on. No model call. Not rated yet."),
   "memory.retrievalQuery": copy("Pick memories from the last few messages (trial)",
     "Scores memories against the last four messages, the speaking character and who is on stage, on one scale, with recency from the chat. Not rated yet."),
   "memory.neighbourRead": copy("Read sees nearby memories (trial)",

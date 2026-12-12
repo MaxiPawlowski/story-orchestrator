@@ -22,6 +22,16 @@ export const RETENTION_FEATURES: readonly Feature[] = [
     settings: ["memory.strengthRetention"], doc: "player/memory.md", status: "shipped", needs: ["story"],
   },
   {
+    id: "sticky-recall", name: "Keep a recalled memory for the scene", area: "memory", audience: "author",
+    oneLine: "A memory a reply used in this scene stays a little ahead in the memory pick until the scene ends.",
+    what: "When a reply uses a memory, that memory scores a small bonus for the next eight turns while the scene lasts, so the memory block does not swap "
+      + "a detail the characters are still talking about for a slightly higher-scoring one. A scene break, or eight turns without a use, ends the bonus. "
+      + "It changes the order of the pick only, never how many memories reach the prompt. Needs memory strength on (it records the uses). "
+      + "A swipe or edit takes the use back. No model call. Not rated yet.",
+    where: settingsAt("#so-sticky-recall", "Authoring › Prompt trials"),
+    settings: ["memory.stickyRecall"], doc: "player/memory.md", status: "shipped", needs: ["story"],
+  },
+  {
     id: "retrieval-query", name: "Pick memories from the last few messages", area: "memory", audience: "author",
     oneLine: "Which memories each reply gets is decided by the last few messages, the speaking character and who is on stage, not the last line alone.",
     what: "The memory score reads the last four messages, newer ones weighing more, plus the drafted character and the characters in the scene, and puts every "
