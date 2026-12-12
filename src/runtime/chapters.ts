@@ -1,4 +1,5 @@
-import type { Chapter, NormalizedStory } from "@engine/index";
+import { CLOCK_STORY_TIME_KEY, clockStart, type Chapter, type NormalizedStory, type PrimitiveValue } from "@engine/index";
+import { gameLayer } from "@engine/validate/gameLayer";
 import type { ArcEntry, ChapterRecord, MemoryEntry } from "@memory/types";
 import type { DerivedRecord } from "@memory/derived";
 import { isLive } from "@memory/provenance";
@@ -148,6 +149,7 @@ export interface ChapterViewRecord {
   short: string;
   summary: string;
   final: boolean;
+  span?: string;
 }
 
 export interface ChapterView {
@@ -156,18 +158,49 @@ export interface ChapterView {
   records: ChapterViewRecord[];
   ended: boolean;
   epilogue: string | null;
+  time?: string;
 }
 
-export function buildChapterView(story: NormalizedStory | null, activeCheckpointId: string | undefined, records: readonly ChapterRecord[] = []): ChapterView {
+type Values = Readonly<Record<string, unknown>>;
+
+const timeAt = (values: Values | undefined): number | null => (typeof values?.[CLOCK_STORY_TIME_KEY] === "number" ? values[CLOCK_STORY_TIME_KEY] as number : null);
+
+export const sealTimeSpan = (story: NormalizedStory, previous: ChapterRecord | null | undefined, blackboard: Values): { from: number; to: number } | undefined => {
+  const clock = story.life?.clock;
+  const to = timeAt(blackboard);
+  const from = previous ? timeAt(previous.blackboardAt) : clock ? clockStart(clock) : null;
+  return clock && to !== null && from !== null ? { from, to } : undefined;
+};
+
+const spanText = (story: NormalizedStory | null, span: { from: number; to: number } | undefined): string | null =>
+  (story && span ? gameLayer()?.life.spanLabel(story, span) ?? null : null);
+
+const currentSpan = (story: NormalizedStory | null, records: readonly ChapterRecord[], values: Readonly<Record<string, PrimitiveValue>> | undefined): string | null => {
+  const clock = story?.life?.clock;
+  const now = timeAt(values);
+  if (!story || !clock || now === null) return null;
+  const last = records.at(-1);
+  return spanText(story, { from: last ? last.storyTime?.to ?? now : clockStart(clock), to: now });
+};
+
+export function buildChapterView(
+  story: NormalizedStory | null, activeCheckpointId: string | undefined, records: readonly ChapterRecord[] = [], values?: Readonly<Record<string, PrimitiveValue>>,
+): ChapterView {
   const active = chapterOf(story, activeCheckpointId);
   const ending = records.find((record) => record.final);
+  const time = ending ? null : currentSpan(story, records, values);
   return {
     declared: Boolean(story?.chapters?.length),
     current: active ? { id: active.id, number: chapterNumber(story, active.id), playerTitle: playerTitleOf(active), interlude: active.kind === "interlude" } : null,
-    records: records.map((record) => ({
-      id: record.id, number: chapterNumber(story, record.chapterId), playerTitle: record.playerTitle, short: record.short, summary: record.summary, final: Boolean(record.final),
-    })),
+    records: records.map((record) => {
+      const span = spanText(story, record.storyTime);
+      return {
+        id: record.id, number: chapterNumber(story, record.chapterId), playerTitle: record.playerTitle, short: record.short, summary: record.summary, final: Boolean(record.final),
+        ...(span ? { span } : {}),
+      };
+    }),
     ended: Boolean(ending),
     epilogue: ending?.epilogue ?? null,
+    ...(time ? { time } : {}),
   };
 }

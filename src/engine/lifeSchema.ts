@@ -113,12 +113,20 @@ export interface ScheduleEntry {
   at: string;
 }
 
+export interface ClockDisplay {
+  label?: string;
+  group?: string;
+}
+
+export const CLOCK_DISPLAY_LABEL = "Time";
+
 export interface StoryClock {
   times: string[];
   start_day?: number;
   start_part?: string;
   night?: string[];
   max_skip_days?: number;
+  display?: ClockDisplay;
 }
 
 export interface CalendarMonth {

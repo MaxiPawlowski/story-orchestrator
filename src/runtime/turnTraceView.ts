@@ -74,11 +74,50 @@ export function summarizeTurn(turn: TurnTrace): TurnSummary {
   return { ...totals, turnId: turn.turnId, startedAt: turn.startedAt, critical: path.map((span) => span.spanId), criticalMs, share };
 }
 
+export const IMAGE_REPLY_WINDOW_MS = 120_000;
+
+export interface ImageReplyRow {
+  imageSpanId: string;
+  replySpanId: string;
+  imageOutcome: string;
+  afterImageMs: number;
+  ttftMs: number | null;
+}
+
+export interface ImageReplyMetric {
+  rows: ImageReplyRow[];
+  medianAfterImageMs: number | null;
+  medianOtherMs: number | null;
+}
+
+const median = (values: number[]): number | null => {
+  if (!values.length) return null;
+  const sorted = [...values].sort((left, right) => left - right);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+};
+
+export function imageReplyTtft(spans: readonly TraceSpan[], windowMs = IMAGE_REPLY_WINDOW_MS): ImageReplyMetric {
+  const replies = spans.filter((span) => span.kind === "reply").sort((left, right) => left.startedAt - right.startedAt);
+  const rows = spans.filter((span) => span.kind === "image" && span.outcome !== "skipped").flatMap((image): ImageReplyRow[] => {
+    const reply = replies.find((span) => span.chatId === image.chatId && span.startedAt >= image.startedAt && span.startedAt - image.endedAt <= windowMs);
+    return reply ? [{ imageSpanId: image.spanId, replySpanId: reply.spanId, imageOutcome: image.outcome, afterImageMs: reply.startedAt - image.endedAt, ttftMs: reply.firstTokenMs ?? null }] : [];
+  });
+  const after = new Set(rows.map((row) => row.replySpanId));
+  const ttft = (span: TraceSpan) => (span.firstTokenMs === undefined ? [] : [span.firstTokenMs]);
+  return {
+    rows,
+    medianAfterImageMs: median(rows.flatMap((row) => (row.ttftMs === null ? [] : [row.ttftMs]))),
+    medianOtherMs: median(replies.filter((span) => !after.has(span.spanId)).flatMap(ttft)),
+  };
+}
+
 export interface TraceExport {
   version: number;
   chatId: string | null;
   turns: Array<TurnTrace & { summary: TurnSummary }>;
   untraced: TraceSpan[];
+  imageReplies: ImageReplyMetric;
 }
 
 export function exportTrace(dump: { turns: TurnMark[]; spans: TraceSpan[] }, chatId: string | null, turnId?: string): TraceExport {
@@ -87,5 +126,5 @@ export function exportTrace(dump: { turns: TurnMark[]; spans: TraceSpan[] }, cha
     const trace: TurnTrace = { ...mark, spans: dump.spans.filter((span) => span.turnId === mark.turnId) };
     return { ...trace, summary: summarizeTurn(trace) };
   });
-  return { version: TRACE_EXPORT_VERSION, chatId, turns, untraced: turnId ? [] : dump.spans.filter((span) => span.turnId === null) };
+  return { version: TRACE_EXPORT_VERSION, chatId, turns, untraced: turnId ? [] : dump.spans.filter((span) => span.turnId === null), imageReplies: imageReplyTtft(dump.spans) };
 }

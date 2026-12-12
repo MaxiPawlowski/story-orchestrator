@@ -75,6 +75,7 @@ import { readPlaysIndex } from "./playsIndexHost";
 import { imageHealth } from "./imageHealth";
 import { cardSurface } from "./cardLedger";
 import { busyWork } from "./busy";
+import { waitHolds } from "@utils/waitHolds";
 import type { PlaysIndex } from "./playsIndex";
 import type { ExtensionPromptBlocks } from "@services/STAPI";
 import type { ExtractionHealth } from "@extraction/index";
@@ -284,7 +285,8 @@ export const chapterParts = (sources: SnapshotSources, story: NormalizedStory | 
   const kit = chapterKit();
   const sealed = memory.settings.chapters?.seal === false ? [] : memory.chapters ?? [];
   const records = kit ? kit.restingRecords(sealed, resting) : sealed;
-  const chapters = kit?.buildChapterView(story, state?.activeCheckpointId, records) ?? { declared: false, current: null, records: [], ended: storyEnded(records), epilogue: null };
+  const chapters = kit?.buildChapterView(story, state?.activeCheckpointId, records, state?.blackboard?.values)
+    ?? { declared: false, current: null, records: [], ended: storyEnded(records), epilogue: null };
   const origins = new Map(records.map((record) => [record.id, record.playerTitle]));
   const playerThreads = sources.openThreads.length ? currentThreads(withoutExcludedThreads(memory.arcs, memory.derived), state?.checkpointStartedBoundary ?? 0, state?.boundary ?? 0) : [];
   const openThreads = playerThreads.flatMap((text) => {
@@ -413,10 +415,8 @@ export function buildRuntimeSnapshot(sources: SnapshotSources): RuntimeSnapshot 
   const agencyRecovery: AgencyRecovery | null = agencyRecoveryOf(story, state, sources.boundaryLog, extras.extraction.audits, playerTurnIds(sources.chat));
   const { chapters, openThreads, chapterLines, fold, scene } = chapterParts(sources, story, state);
   const extractionHealth = sources.extractionHealth ?? null;
-  const pipeline = derivePipelineStatus(extras.extraction, { generating: expansionInFlight(extras.expansion) }, extractionHealth, chapters.ended, active, lost);
-  // What the next reply will carry, in ST's own assembly order. The private block is
-  // attributed to the member the last talk decision drafted — in a group that is who ST will swap it
-  // for — and the scene block reports the tracker's own staleness and last fallback.
+  const pipeline = derivePipelineStatus(extras.extraction, { generating: expansionInFlight(extras.expansion) }, extractionHealth, chapters.ended, active, lost, Date.now(),
+    { view: waitHolds.view(), replyPending: sources.generating === true });
   const lastDecision = extras.talk.decisions[extras.talk.decisions.length - 1] ?? null;
   const lastSceneCall = [...extras.judge.calls].reverse().find((call) => call.use.startsWith("scene")) ?? null;
   const cost = promptCost.view();
@@ -449,6 +449,7 @@ export function buildRuntimeSnapshot(sources: SnapshotSources): RuntimeSnapshot 
     saveNotice: playerSaveNotice(extras.saveHealth),
     agencyNotice: agencyRecovery ? REFUSAL_PLAYER_TEXT : null,
     objectiveKind: agency.objective_kind, ...questNarrative(story, blackboard, chapters.epilogue),
+    storyTime: chapters.time ?? null,
     consequences: recapSection({ story, state, recap: extras.recap, chat: sources.chat, callbacks: patternRecapLines(story, extras, state, sources) }),
   });
   const castNames = buildCastNames(story, sources.characters ?? []), inline = inlineView(sources, story, { tension, pipeline, agencyRecovery: Boolean(agencyRecovery) }, castNames);

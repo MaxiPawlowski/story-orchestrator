@@ -479,7 +479,7 @@ export function composeInlineTimeline(sources: InlineSources): InlineView {
   const oldest = newest - Math.max(1, sources.settings.window) + 1;
   const drafts = [
     ...progressItems(sources), ...sceneTestItems(sources), ...choiceItems(sources.directorChoices), ...patternItems(sources), ...questItems(sources), ...revealItems(sources), ...memoryItems(sources),
-    ...threadItems(sources), ...loreItems(sources),
+    ...threadItems(sources), ...loreItems(sources), ...(gameLayer()?.life.timeChips(sources.story, sources.boundaryLog) ?? []),
     ...castItems(sources), ...cueItems(sources), ...echoItems(sources), ...pacingItems(sources, newest), ...callItems(sources, newest), ...healthItems(sources, newest),
   ];
   const level = effectiveInlineLevel(sources.settings.level, sources.authorView);

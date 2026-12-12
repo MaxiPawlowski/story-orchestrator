@@ -1,6 +1,6 @@
-import { CLOCK_READ_KEY, CLOCK_STORY_TIME_KEY, clockStart, timeReachedKey, type NormalizedStory, type PrimitiveValue, type TimedEffects } from "../schema";
+import { CLOCK_PART_KEY, CLOCK_READ_KEY, CLOCK_STORY_TIME_KEY, clockStart, timeReachedKey, type NormalizedStory, type PrimitiveValue, type TimedEffects } from "../schema";
 import type { BoundaryLogEntry, EntryView } from "../engine";
-import { applyTimeEffect, currentTime, timeLabel, timeWrites } from "./clock";
+import { applyTimeEffect, currentTime, timeChangeText, timeLabel, timeSpanLabel, timeWrites } from "./clock";
 
 type Write = { q: string; v: PrimitiveValue };
 type Values = Readonly<Record<string, PrimitiveValue>>;
@@ -47,6 +47,35 @@ export const storyTimeRow = (story: NormalizedStory, values: Values, log: readon
   if (!clock) return null;
   const time = currentTime(clock, values);
   return { time, label: timeLabel(clock, story.life?.calendar, time), move: clockMoves(story, log).at(-1) ?? null };
+};
+
+export interface TimeChip {
+  id: string;
+  messageId: number;
+  category: "progress";
+  level: 1;
+  state: "applied";
+  text: string;
+}
+
+const playerTimeWidget = (widget: NonNullable<NormalizedStory["widgets"]>[number]): boolean => widget.audience === "player"
+  && ((widget.kind === "scene" && widget.options?.time === true) || (widget.kind === "clock" && Boolean(widget.bind && "quality" in widget.bind && widget.bind.quality === CLOCK_PART_KEY)));
+
+export const storyShowsTime = (story: Pick<NormalizedStory, "life" | "widgets">): boolean =>
+  Boolean(story.life?.clock && (story.life.clock.display || (story.widgets ?? []).some(playerTimeWidget)));
+
+export const timeChips = (story: NormalizedStory | null, log: readonly BoundaryLogEntry[]): TimeChip[] => {
+  const clock = story?.life?.clock;
+  if (!story || !clock || !storyShowsTime(story)) return [];
+  return clockMoves(story, log).filter((move) => move.to > move.from).map((move) => ({
+    id: `progress:time:${move.boundary}`, messageId: move.messageId, category: "progress", level: 1, state: "applied",
+    text: timeChangeText(clock, story.life?.calendar, move.from, move.to),
+  }));
+};
+
+export const spanLabel = (story: Pick<NormalizedStory, "life">, span: { from: number; to: number } | undefined): string | null => {
+  const clock = story.life?.clock;
+  return clock && span ? timeSpanLabel(clock, story.life?.calendar, span.from, span.to) : null;
 };
 
 export const reachedLabel = (story: NormalizedStory, values: Values, checkpoint: string): string | null => {

@@ -92,6 +92,7 @@ export interface ChapterRecord {
   provenance: Provenance;
   tokens: { summary: number; short: number };
   sealedAt: { boundary: number; messageId: number; at: number; pathLength: number };
+  storyTime?: { from: number; to: number };
   final?: boolean;
   epilogue?: string;
   bridge?: { text: string; committedAt?: number };

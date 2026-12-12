@@ -377,7 +377,7 @@ export class StoryImageDirector {
 
   private async reserveOutsideTurns(request: Omit<Parameters<typeof reserveGpu>[0], "signal" | "foreground">, signal: AbortSignal) {
     await this.idle(signal);
-    return leaseOutsideTurns({ acquire: () => reserveGpu({ ...request, signal, foreground: true }), release: async (held) => { await releaseGpu(held.lease); },
+    return leaseOutsideTurns({ acquire: () => reserveGpu({ ...request, signal, foreground: true, picture: true }), release: async (held) => { await releaseGpu(held.lease); },
       loud: async () => isHostGenerating() || voiceChainPending(), sleep: () => new Promise((resolve) => setTimeout(resolve, 350)), signal });
   }
 

@@ -1,12 +1,13 @@
 import { readFileSync } from "fs";
 import { join } from "path";
-import { StoryEngine, gatedWorldInfo, parseStoryOrThrow, type BoundaryLogEntry, type EngineState, type NormalizedStory, type PrimitiveValue } from "@engine/index";
+import { CLOCK_READ_KEY, CLOCK_STORY_TIME_KEY, StoryEngine, gatedWorldInfo, parseStoryOrThrow, type BoundaryLogEntry, type EngineState, type NormalizedStory, type PrimitiveValue } from "@engine/index";
 import type { SharedReadAudit } from "@extraction/index";
 import { heldSecrets, provenance, withoutSecretLines, type EpistemicEntry, type MemoryEntry } from "@memory/index";
 import { composeInlineTimeline, inlineMessageIds, visibleInlineItems, type InlineSources, type InlineView } from "./inlineTimeline";
 import { inspectableIds, inspectMessage, stepMessage } from "./messageInspector";
 import type { EffectLedgerRow, EffectLedgerStatus } from "./types";
 import { firstLines } from "./castInPlay";
+import { deriveLife } from "@engine/life/derive";
 import { defaultInlineSettings, effectiveInlineLevel, INLINE_WINDOW_MAX, sanitizeGlobalSettings, sanitizeInlineSettings, type InlineLevel } from "./settingsModel";
 
 const ROOT = join(__dirname, "../..");
@@ -385,5 +386,55 @@ describe("v2.8 plan 51: a reveal chip under the message that earned it", () => {
     const chips = (played(["mara", "sera"]).byMessage[3] ?? []).filter((item) => item.id.startsWith("progress:reveal")).map((item) => item.text);
     expect(chips).toEqual(["Revealed · Mara: secretly loyal to you"]);
     expect((played([]).byMessage[3] ?? []).some((item) => item.id.startsWith("progress:reveal"))).toBe(false);
+  });
+});
+
+describe("v2.8 plan 50 H5b: a time chip on the reply whose boundary moved story time", () => {
+  const TIMES = ["morning", "afternoon", "evening", "night"];
+  const clockStory = (clock: Record<string, unknown>, widgets?: unknown[]) => parseStoryOrThrow({
+    title: "Chip lab", description: "Time chips.", roster: [{ id: "arin", name: "Arin" }], clock: { times: TIMES, start_part: "morning", ...clock },
+    qualities: [{ key: "left", type: "bool", source: "extractor", rubric: "Whether the party left." }],
+    checkpoints: [{ id: "start", name: "Start", type: "anchor", start: true, objective: "o" }, { id: "road", name: "Road", type: "anchor", objective: "o",
+      effects: { time: { advance: { days: 1 } } } }],
+    transitions: [{ from: "start", to: "road", priority: 0, gate: { q: "left", op: "==", v: true } }],
+    ...(widgets ? { widgets } : {}),
+  });
+  const script = (index: number): Record<string, PrimitiveValue> => {
+    const reads: Array<Record<string, PrimitiveValue>> = [{}, { [CLOCK_READ_KEY]: "afternoon" }, {}, { [CLOCK_READ_KEY]: "afternoon" }, { [CLOCK_READ_KEY]: "evening" }];
+    return index === 13 ? { left: true } : reads[index % reads.length];
+  };
+  const run = (story: NormalizedStory) => {
+    const chat: Array<{ is_user: boolean; mes: string; name: string }> = [];
+    const engine = new StoryEngine({ now: () => 0, derive: (view) => deriveLife(story, view, chat) });
+    engine.loadStory(story);
+    for (let index = 0; index < 20; index += 1) {
+      chat.push({ is_user: true, mes: "a line", name: "You" }, { is_user: false, mes: "…", name: "Arin" });
+      const deltas = Object.entries(script(index)).map(([q, v]) => ({ q, v, source: "extractor" as const }));
+      if (deltas.length) engine.enqueue({ source: "extractor", blackboardVersionSum: 0, deltas, turnRange: { from: chat.length - 2, to: chat.length - 1 } });
+      engine.commitBoundary({ lastMessageId: chat.length - 1, chatLength: chat.length });
+    }
+    const view = composeInlineTimeline(sources(story, { boundaryLog: engine.stateLog, chatLength: chat.length,
+      settings: { ...defaultInlineSettings(), level: 1, window: INLINE_WINDOW_MAX }, authorView: false }));
+    const chips = Object.entries(view.byMessage).flatMap(([id, items]) => items.filter((item) => item.id.startsWith("progress:time")).map((item) => ({ id: Number(id), text: item.text })));
+    const advancing = engine.stateLog.filter((entry) => entry.after.blackboard.values[CLOCK_STORY_TIME_KEY] !== (entry.before.blackboard.values[CLOCK_STORY_TIME_KEY] ?? 0))
+      .map((entry) => entry.context.lastMessageId);
+    return { chips, advancing };
+  };
+
+  it("puts a chip on exactly the boundaries that advance time over 20 scripted turns", () => {
+    const { chips, advancing } = run(clockStory({ display: { label: "Time" } }));
+    expect(advancing.length).toBeGreaterThanOrEqual(6);
+    expect(chips.map((chip) => chip.id)).toEqual(advancing);
+    expect(chips[0].text).toBe("morning → afternoon");
+    expect(chips.some((chip) => chip.text.startsWith("→ next "))).toBe(true);
+  });
+
+  it("shows no chip when the story does not show its time to the player (T7)", () => {
+    expect(run(clockStory({})).chips).toEqual([]);
+  });
+
+  it("counts a player scene panel with time or a day clock as showing time", () => {
+    expect(run(clockStory({}, [{ id: "here", kind: "scene", title: "Here", options: { time: true } }])).chips.length).toBeGreaterThan(0);
+    expect(run(clockStory({}, [{ id: "day", kind: "clock", title: "Day", audience: "author", bind: { quality: "time_part" } }])).chips).toEqual([]);
   });
 });

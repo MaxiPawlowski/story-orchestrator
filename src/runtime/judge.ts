@@ -176,6 +176,8 @@ export class JudgeRuntime {
     return this.tracked(() => askJudge(transport, outgoing, { timeoutMs: Math.max(settings.timeoutMs, JUDGE_PROBE_TIMEOUT_MS), gate: this.gate, use: "probe" }));
   }
 
+  get busy(): boolean { return this.asking > 0; }
+
   whenIdle(maxWaitMs: number): Promise<boolean> {
     if (this.asking === 0) return Promise.resolve(true);
     return new Promise((resolve) => {

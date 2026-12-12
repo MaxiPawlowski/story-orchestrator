@@ -60,10 +60,13 @@ export function sheetGroups(
   ago?: (quality: Quality) => number | undefined,
   author = false,
   keepUnwritten = author,
+  textOf: (quality: Quality) => string | null = () => null,
 ): SheetGroupView[] {
   const groups = new Map<string, SheetItemView[]>();
   for (const quality of qualities) {
-    const item = quality.display ? sheetItem(quality, values, previous, keepUnwritten) : author ? authorItem(quality, values) : null;
+    const shown = quality.display ? sheetItem(quality, values, previous, keepUnwritten) : author ? authorItem(quality, values) : null;
+    const text = shown && quality.display ? textOf(quality) : null;
+    const item = shown && text !== null ? { ...shown, text } : shown;
     if (!item) continue;
     const label = quality.display ? groupOf(quality.display) : STATUS_GROUP;
     const changedAgo = ago?.(quality);

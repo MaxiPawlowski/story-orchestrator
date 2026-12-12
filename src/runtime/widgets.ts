@@ -4,6 +4,7 @@ import {
   type GateReader, type NormalizedStory, type PrimitiveValue, type Quality, type Quest, type QuestProgress, type StoryWidget, type WidgetIntent,
 } from "@engine/index";
 import { isRecord } from "@utils/guards";
+import { CLOCK_PART_KEY, CLOCK_STORY_TIME_KEY } from "@engine/lifeSchema";
 import type {
   BoardLane, CodexView, GameView, IntentView, LogRowView, MainLineView, MilestoneView, ObservationLineView,
   ProgressView, ProvenanceView, QuestLane, QuestView, RosterRowView, SceneView, SheetGroupView, TimelineChapterView,
@@ -151,8 +152,13 @@ const meterQualities = (widget: StoryWidget | null, story: NormalizedStory): Qua
 
 const agoOf = (sources: GameSources) => (quality: Quality) => changedAgo(sources.boundaryLog, sources.chat, shownItem(quality));
 
+const storyTimeLabel = (sources: GameSources): string | null =>
+  gameLayer()?.life.storyTimeRow(sources.story, sources.state.blackboard.values, sources.boundaryLog)?.label ?? null;
+
+const timeText = (sources: GameSources) => (quality: Quality): string | null => (quality.key === CLOCK_STORY_TIME_KEY ? storyTimeLabel(sources) : null);
+
 const sheetOf = (qualities: Quality[], sources: GameSources, author = false): SheetGroupView[] =>
-  sheetGroups(qualities, sources.state.blackboard.values, previousValues(sources.boundaryLog), agoOf(sources), author, author || sources.authorView === true);
+  sheetGroups(qualities, sources.state.blackboard.values, previousValues(sources.boundaryLog), agoOf(sources), author, author || sources.authorView === true, timeText(sources));
 
 const boardLanes = (widget: StoryWidget, quests: QuestView[], threads: GameSources["threads"]): BoardLane[] => {
   if (widget.bind && "arcs" in widget.bind) return [{ label: "Open", cards: threads.open }, { label: "Resolved", cards: threads.resolved }].filter((lane) => lane.cards.length);
@@ -176,8 +182,18 @@ const pressureClock = (key: string, sources: GameSources): WidgetBody | null | u
   return { kind: "clock", label: pressureName(ref), filled, segments: ref.pressure.max, full: filled >= ref.pressure.max, ...(ago !== undefined ? { changedAgo: ago } : {}) };
 };
 
+const dayClock = (sources: GameSources): WidgetBody | null => {
+  const clock = sources.story.life?.clock;
+  if (!clock) return null;
+  const part = (values: Readonly<Record<string, PrimitiveValue>>) => (typeof values[CLOCK_PART_KEY] === "number" ? values[CLOCK_PART_KEY] as number : 0) + 1;
+  const ago = changedAgo(sources.boundaryLog, sources.chat, (values) => String(part(values)));
+  return { kind: "clock", label: storyTimeLabel(sources) ?? "", filled: part(sources.state.blackboard.values), segments: clock.times.length, full: false,
+    ...(ago !== undefined ? { changedAgo: ago } : {}) };
+};
+
 const clockBody = (widget: StoryWidget, sources: GameSources): WidgetBody | null => {
   const key = widget.bind && "quality" in widget.bind ? widget.bind.quality : null;
+  if (key === CLOCK_PART_KEY) return dayClock(sources);
   const pressure = key ? pressureClock(key, sources) : undefined;
   if (pressure !== undefined) return pressure;
   const quality = key ? sources.story.qualityByKey[key] : undefined;

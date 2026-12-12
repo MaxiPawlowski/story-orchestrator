@@ -13,6 +13,7 @@ import { runtimeManager } from "../runtimeManager";
 import { enabledCharacterIds } from "../roster";
 import { nearPlaces, placeNow, scenePlaceLine } from "../scenePlace";
 import type { Disposers, LiveParts, WindowAccess } from "./types";
+import { waitHolds } from "@utils/waitHolds";
 
 const llamaLogprob: JudgeTransport = async (request, options) => (await import("@judge/llamaLogprob")).createLlamaLogprobTransport(judgeLlamaComplete)(request, options);
 
@@ -28,7 +29,7 @@ export const startJudge = (live: LiveParts, { chatLastId }: WindowAccess) => {
     lanes: () => getGlobalSettings().sidePass.judgeLanes,
     drift: judgeDriftSink({ on: () => getGlobalSettings().judge.driftSample, ownership: runtimeManager.getOwnership(), store: (sample) => runtimeManager.recordJudgeDrift(sample) }),
   });
-  quietVectorsFor(() => judgeRuntime.whenIdle(VECTOR_YIELD_MAX_MS));
+  quietVectorsFor(() => (judgeRuntime.busy ? waitHolds.during("judge", () => judgeRuntime.whenIdle(VECTOR_YIELD_MAX_MS)) : judgeRuntime.whenIdle(VECTOR_YIELD_MAX_MS)));
   live.typedJudge = createTypedJudge(() => judgeRuntime);
   runtimeManager.attachJudge(judgeRuntime);
   return judgeRuntime;

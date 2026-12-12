@@ -43,6 +43,20 @@ export const StoryEnded: Story = {
   },
 };
 
+export const WithStoryTime: Story = {
+  args: { chapters: view({ records: [{ ...view().records[0], span: "Day 1, evening to Day 3, morning" }] }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("· Day 1, evening to Day 3, morning")).toBeInTheDocument();
+  },
+};
+
+export const SealedBeforeSpans: Story = {
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("[data-so=player-chapter-span]")).toBeNull();
+  },
+};
+
 export const WithoutFlag: Story = {
   args: { onFlag: undefined },
   play: async ({ canvasElement }) => {

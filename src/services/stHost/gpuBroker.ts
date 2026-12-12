@@ -4,6 +4,7 @@ import { couldNot, wrote, type WriteResult } from "@utils/writeResult";
 import { log } from "@utils/log";
 import { releaseAnswer } from "./gpuLeaseAnswer";
 import { abortableSleep, waitWhileBusy } from "@utils/leaseWait";
+import { waitHolds } from "@utils/waitHolds";
 
 const URL = "/api/plugins/story-orchestrator-gpu";
 
@@ -32,6 +33,7 @@ export interface GpuRequest {
   foreground?: boolean;
   startOnly?: boolean;
   background?: boolean;
+  picture?: boolean;
 }
 
 export const BROKER_ADAPTERS = ["none", "observe", "supervise", "managed"] as const;
@@ -71,11 +73,18 @@ export async function gpuBrokerStatus(): Promise<GpuBrokerStatus | null> {
 
 let foregroundWaiting = 0;
 
+const leaseHolds = new Map<string, () => void>();
+
+const heldLease = (request: GpuRequest, reservation: GpuReservation): GpuReservation => {
+  if (reservation.brokered && reservation.lease) leaseHolds.set(reservation.lease, waitHolds.hold(request.picture ? "image" : "gpu", request.workflowKey));
+  return reservation;
+};
+
 export async function reserveGpu(request: GpuRequest = {}): Promise<GpuReservation> {
-  const wait = { signal: request.signal, now: Date.now, sleep: abortableSleep };
-  if (!request.foreground) return waitWhileBusy(() => reserveOnce(request), { ...wait, held: () => foregroundWaiting > 0 });
+  const wait = { signal: request.signal, now: Date.now, sleep: abortableSleep, queued: () => waitHolds.queue() };
+  if (!request.foreground) return heldLease(request, await waitWhileBusy(() => reserveOnce(request), { ...wait, held: () => foregroundWaiting > 0 }));
   foregroundWaiting += 1;
-  try { return await waitWhileBusy(() => reserveOnce(request), wait); }
+  try { return heldLease(request, await waitWhileBusy(() => reserveOnce(request), wait)); }
   finally { foregroundWaiting -= 1; }
 }
 
@@ -102,6 +111,7 @@ async function reserveOnce(request: GpuRequest): Promise<GpuReservation> {
 }
 
 export async function releaseGpu(lease: string | null): Promise<WriteResult<{ released: boolean }>> {
+  if (lease) { leaseHolds.get(lease)?.(); leaseHolds.delete(lease); }
   if (!lease) return wrote({ released: false });
   const response = await post("release", { lease });
   return releaseAnswer(response.ok, await response.json().catch(() => null));

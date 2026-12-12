@@ -17,6 +17,7 @@ export const PlayerChapters = ({ chapters, onFlag }: PlayerChaptersProps) => (
         <summary className="cursor-pointer">
           <span className="font-semibold">{record.playerTitle}</span>
           <span className="opacity-80"> — {record.short}</span>
+          {record.span && <span data-so="player-chapter-span" className="opacity-70"> · {record.span}</span>}
         </summary>
         <div className="flex flex-col gap-1 pl-3 pt-1">
           <div className="whitespace-pre-wrap opacity-90">{record.summary}</div>

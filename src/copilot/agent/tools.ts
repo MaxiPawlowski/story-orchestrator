@@ -233,7 +233,7 @@ setPoseCard: { backedBy: "setPoseCard", doc: "Set living card fields and charact
   setCodexEntry: {
     backedBy: "updateCodexEntry",
     doc: "Create or replace one People or Places page entry. Facts show to the player only once known_when holds; "
-      + "write each as a lasting truth the player may read the moment it is known. Read the codex guide first.",
+      + "write each as a lasting truth or settled past event, not a passing scene moment. Read the codex guide first.",
     args: {
       page: req("string", "people | places"),
       entry: req("object", `{id, name? | member? (roster id), location? (places: a location value), aliases?, known_when?, `
