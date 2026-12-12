@@ -141,6 +141,13 @@ All runs: local 3090, ComfyUI started only for the run, lanes with images off ex
   small nose" words); A's witch was liked. Owner's pick decides: D is the S1 winner. Votes in `owner-votes.json`.
 - Next (S1b round 2, proposed): D as the base, A's eye and costume detail words, explicit "adult in his/her twenties", no
   "youthful" for men; same 3 characters + 2 new ones, owner vote again.
+- S1b round 2 (2026-12-12): 11 test characters (7 women incl. thief, archer, cleric, warrior, dark-skinned sorceress; a bard;
+  an elderly archmage and an elderly herbalist) x arms D (unchanged) and E (D + A's eye/hair/costume detail, no "youthful", age
+  in each character's text) x 2 seeds = 44 images, ~14 s each. Pack and page: `C:\dev\so-lanes\reviews\style-s1b-2026-12-12\`.
+  Owner votes (blind): no "no" at all; D mean +1.05 (4 loves), E +1.14 (6 loves); elders came out old (owner liked half, neutral
+  on the rest). Owner: "mucho mejor". Decision: **E is the style anchor prompt** (age-neutral, ties or beats D). Owner note:
+  the thief's hands are hidden or broken in nearly every image; F1 needs a hands check (critic) and poses that show hands.
+  Unrequested revealing outfits appeared on the warrior and sorceress: F1 adds outfit modesty to the character text when wanted.
 - cfg 1 means the negative prompt has no effect; style comes from positive words only.
 
 ## Unresolved questions
