@@ -602,12 +602,16 @@
     "wiNormalize|afterHostWrite": {
       "status": "covered",
       "evidence": "src/runtime/worldInfoNormalize.test.ts#a refused or unconfirmed write is not recorded as normalised, so the next run retries it",
-      "note": "A write the server refused, or whose read-back could not confirm it, never enters the ledger; the next run re-reads the file and retries (W4: an entry that did land is then recorded through the already-off branch)."
+      "note": "A write the server refused, or whose read-back could not confirm it, never enters the ledger; the next run re-reads the file and retries (W4: an entry that did land is then recorded through the already-off branch, keeping the wasOn saved before the write)."
     },
     "wiNormalize|persistFailure": {
-      "status": "partial",
-      "evidence": "src/runtime/worldInfoNormalize.test.ts#records what each entry was before it was normalised, and writes nothing for an entry already resting off",
-      "note": "COVERED: an entry that rests off in its file but is missing from the ledger (a ledger save that never landed, W4) is recorded on the next run without a write, as wasOn false. NOT COVERED: its provenance is then lost (the original wasOn true is not recoverable), so a later removal restore cannot offer it; stated as the W4 risk, not hidden."
+      "status": "covered",
+      "evidence": "src/runtime/worldInfoNormalize.test.ts#W4: the entry's original state is saved before its book write, so a lost ledger save still lets a restore offer it",
+      "alsoEvidence": [
+        "src/runtime/worldInfoNormalize.test.ts#W4 control: without the save first a lost ledger save loses it, and a save first that does not land writes nothing",
+        "src/runtime/worldInfoGating.test.ts#W4: with a save-first route the entry's original state is saved before its book write"
+      ],
+      "note": "v3.0 91 (W4): before a book write the entry's original state (wasOn true) is saved to the provenance and the save is confirmed; a save that does not land refuses the write. A ledger save lost after the write leaves the entry off and outside the ledger; the next run records it through the already-off branch and keeps the saved wasOn, so a removal restore still offers it."
     },
     "wiNormalize|worldSwitched": {
       "status": "covered",

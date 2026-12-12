@@ -50,6 +50,13 @@ node scripts/debug/so-payload-golden.mts prefix test/measurements/v2.7/payload/c
 Run on a lane serving the dev build (`st-lanes.mts run <n> -- scripts/debug/so-payload-golden.mts capture ...`).
 Captures and the diff are deterministic tiers (D); run each twice as rule 2 asks.
 
+## Empty labels (v3.0 38 H5)
+
+A story block that prints a label with nothing in it (`(, mood: )`, `Objective: .`, a `Label:` line followed by nothing) fails
+the case at capture and is a problem in `diff` for the candidate, even when the baseline holds the same text
+(`emptyLabelsIn`, rules in `src/utils/emptyLabels.ts`). Fix the block that printed it, never the rule. The jest group payload
+golden (`groupPayloadInvariance.recorded.test.ts`) runs the same assertion over every recorded block.
+
 ## Normalisation
 
 Only these vary between two captures of the same bundle and are replaced before comparing (raw text is stored):

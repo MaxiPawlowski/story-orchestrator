@@ -139,4 +139,11 @@ describe("v3.0 58: rows for the 2026-11-15 and 2026-11-27 harvests, each read fr
     expect(only("third-party/SillyTavern-seeker", { personaSprites: { enabled: false } })).toEqual([]);
     expect(only("third-party/SillyTavern-seeker", { personaSprites: { enabled: true, showInGroups: false } })).toEqual([]);
   });
+
+  it("38 H6 Simply LoreAndTracker: reported while its footer directive is on (disableConstraint, default true)", () => {
+    expect(only("third-party/SillyTavern-Simply-LoreAndTracker")).toEqual(["reply-tracker-footer"]);
+    expect(only("third-party/SillyTavern-Simply-LoreAndTracker", { simply_lore_and_tracker: { disableConstraint: true } })).toEqual(["reply-tracker-footer"]);
+    expect(only("third-party/SillyTavern-Simply-LoreAndTracker", { simply_lore_and_tracker: { disableConstraint: false } })).toEqual([]);
+    expect(off("third-party/SillyTavern-Simply-LoreAndTracker")).toEqual([]);
+  });
 });

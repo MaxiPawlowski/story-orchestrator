@@ -57,12 +57,13 @@ const everything = (overrides: Record<string, unknown> = {}): RuntimeSnapshot =>
   loreBudget: { chatId: "c1", scans: 10, starved: [{ book: "Ruins Lore", uid: 3, comment: "Gate", via: "forced", count: 3 }], consumer: "Atlas", lastCut: [], cap: 0, storyTokens: 4000 },
   orphanedLorebooks: [{ name: "Story Orchestrator - Old - c0", detail: "4 memories", label: "the old chat" }],
   stylesMissing: true,
+  servedBuild: { running: "b".repeat(64), installed: "a".repeat(64) },
   stateSize: { blobChars: 9 * 1024 * 1024, libraryChars: 0 },
   libraryLost: { stories: ["ruins"], sessions: [], changed: [] },
   judgeRouteGaps: [{ key: "canonDraft", provider: "systemone-local", problem: "unmeasured" }],
   judgeBreaker: { reason: "quota", until: "2026-12-08T00:27:00.000Z", status: 402 },
   extensionConflicts: ["stepped-thinking-separated", "presence", "prompt-inspector", "vectors-world-info", "cc-send-if-empty", "nemo-lorebook-spacing", "recast-autorun",
-    "worldsapart", "deslopper-rewrite-saved", "deep-swipe", "echocore", "ejs-template", "story-tracker", "ptmt-layout", "seeker-persona-stage"],
+    "worldsapart", "deslopper-rewrite-saved", "deep-swipe", "echocore", "ejs-template", "story-tracker", "ptmt-layout", "seeker-persona-stage", "reply-tracker-footer"],
   tunnelVisionBooks: [{ name: "Ruins Lore", suppressesScan: true, canWrite: true }],
   tavernOsRewrites: true,
   playerSetup: {
@@ -87,7 +88,7 @@ const REPAIR_ORDER = [
   "memory-model", "model-role", "story-needs-group",
   "cast-absent", "cast-unbound", "lore-absent", "lore-unscanned", "lore-hidden", "persona-absent", "persona-unselected", "memory-slot-taken", "save-unconfirmed", "persona-fit", "persona-lock",
   "model-role-outage", "context-over-server", "cast-muted", "transcript-copiers", "model-not-thinking", "tunnelvision-story-lore", "stepped-thinking-separated", "presence-hides-chat", "prompt-inspector-on", "two-polishers",
-  "worldsapart-lore", "deslopper-rewrites-saved", "deep-swipe-rewinds", "echocore-appends", "ejs-template-runs", "persona-switch", "persona-fit-cast", "lore-budget-starved", "library-lost-to-tab", "state-size-large", "chapter-unsummarized", "wi-gating-drift", "story-lore-global", "orphaned-lorebooks", "judge-route-uncalibrated", "judge-unavailable", "styles-missing",
+  "worldsapart-lore", "deslopper-rewrites-saved", "deep-swipe-rewinds", "echocore-appends", "ejs-template-runs", "reply-tracker-footer", "persona-switch", "persona-fit-cast", "lore-budget-starved", "library-lost-to-tab", "state-size-large", "chapter-unsummarized", "wi-gating-drift", "story-lore-global", "orphaned-lorebooks", "judge-route-uncalibrated", "judge-unavailable", "styles-missing",
   "images-on-no-service", "image-model-missing", "image-model-retired", "image-prompt-profile-missing", "story-workflow-missing", "picture-artwork-stale", "stage-pack-missing", "quest-scope-overflow", "relationship-scope-overflow",
   "discovery-scope-overflow", "patterns-unavailable",
 ];
@@ -215,8 +216,8 @@ describe("v2.7 plan 04 C: dismissal (decision 4, F34)", () => {
 describe("v2.7 plan 04 C: one surface", () => {
   it("the HUD counts by severity, leaving the save row to its own line and install-scope rows to Settings", () => {
     const counts = setupCounts(everything({ ui: { authorView: true } }));
-    expect(counts).toEqual({ blocks: 13, degrades: 25 });
-    expect(hudSetupText(counts)).toBe("fix setup (38)");
+    expect(counts).toEqual({ blocks: 13, degrades: 26 });
+    expect(hudSetupText(counts)).toBe("fix setup (39)");
     expect(hudSetupText({ blocks: 0, degrades: 2 })).toBe("check setup (2)");
     expect(hudSetupTitle({ blocks: 1, degrades: 2 })).toBe("1 thing stops the story. 2 things weaken it.");
   });
@@ -239,8 +240,8 @@ describe("v2.7 plan 04 C: one surface", () => {
 
   it("Getting started reads the install checks", () => {
     expect(installFindings(everything({ ui: { authorView: true } })).map((step) => step.check))
-      .toEqual(["context-over-server", "library-lost-to-tab", "state-size-large", "wi-gating-drift", "story-lore-global", "orphaned-lorebooks", "judge-route-uncalibrated", "judge-unavailable", "styles-missing", "images-on-no-service", "image-model-missing", "image-model-retired", "image-prompt-profile-missing", "sprite-qwen-route-missing", "gpu-broker-no-text-model", "sprites-builtin-expressions"]);
-    expect(installFindings(everything()).map((step) => step.check)).toEqual(["context-over-server", "library-lost-to-tab", "state-size-large", "styles-missing", "sprites-builtin-expressions"]);
+      .toEqual(["context-over-server", "library-lost-to-tab", "state-size-large", "wi-gating-drift", "story-lore-global", "orphaned-lorebooks", "judge-route-uncalibrated", "judge-unavailable", "styles-missing", "images-on-no-service", "image-model-missing", "image-model-retired", "image-prompt-profile-missing", "sprite-qwen-route-missing", "gpu-broker-no-text-model", "sprites-builtin-expressions", "stale-build"]);
+    expect(installFindings(everything()).map((step) => step.check)).toEqual(["context-over-server", "library-lost-to-tab", "state-size-large", "styles-missing", "sprites-builtin-expressions", "stale-build"]);
   });
 
   it("the story-needs-group finding carries the make-a-group fix", () => {

@@ -33,6 +33,7 @@ const CASES = [
   { id: "story-tracker-clock", conflict: "story-tracker", severity: "info" },
   { id: "ptmt-layout", conflict: "ptmt-layout", severity: "info" },
   { id: "seeker-persona-stage", conflict: "seeker-persona-stage", severity: "info" },
+  { id: "reply-tracker-footer", conflict: "reply-tracker-footer", severity: "degrades" },
 ] as const;
 
 const story = (exclusive: boolean, lorebooks = ["Ruins"]) => ({ lore_select: { lorebooks, exclusive } }) as unknown as NormalizedStory;
@@ -54,7 +55,7 @@ describe("extension conflict checks", () => {
   it("the degrading ones list in Repair after the thinking row; the info one never does", () => {
     const steps = repairSteps(quiet({ thinkingSilent: true, extensionConflicts: CASES.map((entry) => entry.conflict) }));
     expect(steps.map((step) => step.check)).toEqual(["model-not-thinking", "stepped-thinking-separated", "presence-hides-chat", "prompt-inspector-on", "two-polishers",
-      "worldsapart-lore", "deslopper-rewrites-saved", "deep-swipe-rewinds", "echocore-appends", "ejs-template-runs"]);
+      "worldsapart-lore", "deslopper-rewrites-saved", "deep-swipe-rewinds", "echocore-appends", "ejs-template-runs", "reply-tracker-footer"]);
     expect(setupFindings(quiet({ extensionConflicts: ["vectors-world-info"], ui: { authorView: true } })).info.map((step) => step.check)).toEqual(["vectors-world-info"]);
   });
 
@@ -128,7 +129,7 @@ describe("extensionConflicts: the snapshot slice", () => {
   });
 
   it("v3.0 58: the other new rows apply to every story", () => {
-    const rows = ["deslopper-rewrite-saved", "deep-swipe", "echocore", "ejs-template", "ptmt-layout", "seeker-persona-stage"] as const;
+    const rows = ["deslopper-rewrite-saved", "deep-swipe", "echocore", "ejs-template", "ptmt-layout", "seeker-persona-stage", "reply-tracker-footer"] as const;
     expect(extensionConflictsFor({} as NormalizedStory, rows)).toEqual([...rows]);
   });
 

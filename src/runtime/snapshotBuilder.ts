@@ -34,6 +34,7 @@ import { samplerOverlay } from "./samplerOverlay";
 import { exampleDropView, loreBudgetView, loreChanceView, scanGateView, wiGatingStatus } from "./worldInfoMode";
 import { globalStoryLore } from "./storyLore";
 import { stylesheetMissing } from "./stylesheet";
+import { servedBuildMismatch } from "./servedBuild";
 import { stateSize } from "./stateSize";
 import { libraryLost } from "./libraryIndexPort";
 import { extensionConflicts } from "./extensionConflicts";
@@ -459,7 +460,7 @@ export function buildRuntimeSnapshot(sources: SnapshotSources): RuntimeSnapshot 
     busy: busyWork.view(sources.chatId ?? null), replyPending: sources.generating === true,
     features: resolveFeatures(getGlobalSettings(), story, extras.overrides), featureOverrides: extras.overrides ?? {},
     storyDeclares: { commitments: Boolean(story?.life?.members.some((m) => (m.commitments?.length ?? 0) > 0)) },
-    storyId: loaded?.record.id ?? null,
+    storyId: loaded?.record.id ?? null, servedBuild: servedBuildMismatch(),
     storyHash: loaded?.record.hash ?? null,
     storyIdentity: buildStoryIdentity(loaded?.record ?? null, loaded ? findStoryRecord(loaded.record.id) : null, Boolean(loaded && hasPersistedRuntime(loaded.record.id))),
     blobUnreadable: unreadable ? { foundVersion: unreadable.foundVersion, notice: UNREADABLE_NOTICE } : null,

@@ -11,7 +11,7 @@ const deferred = () => {
   return { promise, release };
 };
 
-const harness = (options: { mode?: "file" | "scan"; confirm?: boolean; capability?: "present" | "absent"; library?: unknown[]; ledger?: Record<string, string[]> } = {}) => {
+const harness = (options: { mode?: "file" | "scan"; confirm?: boolean; capability?: "present" | "absent"; library?: unknown[]; ledger?: Record<string, string[]>; writeAhead?: boolean } = {}) => {
   const settings: WorldInfoSettings = { gatingMode: options.mode ?? "file", normalized: options.ledger ?? {}, normalizedFrom: {}, scanMemory: false, keptGlobal: [], lateLore: true, lateLoreDepth: 4, lorePins: true, seededChance: true,
     budgetEvidence: true, lexicalFallback: true, lexicalPrefilter: true, lexicalTiebreak: true, holdRound: true, preferKnown: true,
     loreLifetime: true, loreWhile: true, loreState: true, loreAliases: true, editorMerge: true };
@@ -32,6 +32,13 @@ const harness = (options: { mode?: "file" | "scan"; confirm?: boolean; capabilit
       Object.assign(settings, patch);
       events.push(`write:${Object.keys(patch).join(",")}`);
     },
+    ...(options.writeAhead ? {
+      writeAhead: async (patch: Partial<WorldInfoSettings>) => {
+        Object.assign(settings, patch);
+        events.push(`ahead:${JSON.stringify(patch)}`);
+        return true;
+      },
+    } : {}),
     library: () => library.value,
     read: async (lorebook) => {
       events.push(`read:${lorebook}`);
@@ -119,6 +126,14 @@ describe("lorebook gating control (v2.5 plan 01 A/C)", () => {
     const order = h.events.filter((event) => ["install", "probe", "disable:Ruins:CP1", "active:true"].includes(event));
     expect(order).toEqual(["install", "probe", "disable:Ruins:CP1", "active:true"]);
     expect(h.settings.normalized).toEqual({ Ruins: ["CP1"] });
+    expect(h.settings.normalizedFrom).toEqual({ Ruins: [{ comment: "CP1", wasOn: true }] });
+  });
+
+  it("W4: with a save-first route the entry's original state is saved before its book write", async () => {
+    const h = harness({ writeAhead: true });
+    expect(await h.gating.requestScan()).toBe(true);
+    const order = h.events.filter((event) => event.startsWith("ahead:") || event.startsWith("disable:"));
+    expect(order).toEqual([`ahead:${JSON.stringify({ normalizedFrom: { Ruins: [{ comment: "CP1", wasOn: true }] } })}`, "disable:Ruins:CP1"]);
     expect(h.settings.normalizedFrom).toEqual({ Ruins: [{ comment: "CP1", wasOn: true }] });
   });
 

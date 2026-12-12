@@ -496,7 +496,7 @@ export interface RuntimeSnapshot {
   /** Lorebook gating mode, ledger summary and drift (install-wide). */
   wiGating?: WiGatingStatus | null;
   globalStoryLore?: string[];
-  stylesMissing?: boolean;
+  stylesMissing?: boolean; servedBuild?: import("./servedBuild").BuildMismatch | null;
   stateSize?: import("./stateSizeCore").StateSize | null;
   libraryLost?: import("./libraryIndexCore").LibraryLost | null;
   /** Other extensions switched on in a way that works against the playing story (empty with no story). */
