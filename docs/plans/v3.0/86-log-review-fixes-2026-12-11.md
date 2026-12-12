@@ -75,3 +75,44 @@ here, plan 85 C6 stays on timeouts and their reporting.
 ## Gate record
 
 (per group, appended at merge)
+
+### Group F (turn cost and reads), 2026-12-11, Claude
+
+Branch `v3.0-86-f`, worktree `C:\dev\so-86-f`. No model runs; unit tests only.
+
+- F1 root cause: `GROUP_MEMBER_DRAFTED` started `DraftedBeat.drafted(id, prepare)` for every drafted member, before the talk
+  interceptor decided who speaks, and the interceptor awaited it even for a member it had stopped. Fix: the draft only applies
+  what is ready and remembers the member; `DraftedBeat.decided(speaks)` (called in `wiring/talk.ts` right after
+  `talk.intercept`) starts the beat and the wait only for a member let through; a stopped member gets no beat call and no
+  wait. Speakers keep their beat (thinking and inner voice unchanged); the boundary prefetch for likely speakers is unchanged.
+  Cost: the first speaker's draft-time beat no longer overlaps the speaker decision (seconds; the prefetch usually covers it).
+  Tests `runtime/draftedBeat.test.ts`. Census rows: `errorCopy.json` site renamed to `DraftedBeat.decided`; the
+  `talk.ts#startTalk>gatedInterceptor` ownership row removed (no write-after-await site left).
+- F2 root cause: `noteFailover` (`runtime/modelCallCore.ts`) struck the failover breaker for any timeout of any pass, and a
+  timeout trips at once; the director's 20 s deadline (caller abort with a TimeoutError reason) and inner-beat timeouts on a
+  busy GPU tripped "memory model not answering (outage)". Fix: a call whose caller signal aborted strikes nothing and is not
+  retried on the fallback; a `director` or `inner` timeout strikes nothing; transport failures of any pass and read timeouts
+  still strike. Tests `runtime/modelFailover.test.ts` (3 new).
+- F3 root cause: `ApplyQueue.drainAtBoundary` dropped an older write only when a newer read covered it or an earlier read
+  ended later, so two reads ending on the same message both applied in queue order; one read could carry a key twice; the
+  journal printed every applied delta as applied. Fix: among reads ending on one message the wider read wins whichever was
+  queued first (equal windows: newer wins, as before); a non-mechanical read's earlier write of a key it writes again is
+  discarded; journal boundary rows split `unchanged` (ok, previous == value) and `refused` (outcome not ok) out of `applied`
+  (summary and `detail.applied[].unchanged|refused`). Engine semantics of applied writes unchanged (versions still bump on a
+  no-op write); boundary order untouched; drain is deterministic (replay test). Tests `engine/engine.test.ts` (4 new),
+  `runtime/journalContract.review.test.ts` (1 new); `boundaryOrder`, `rollbackReplay.property` green in the full run.
+- F4 decision (Claude, 2026-12-11): the wait counter is by design only as the pace input (`wait >= every`); no in-engine
+  reader uses a value above `every`, and no authored gate reads it (checked the campaign stories and test fixtures). Waste
+  fixed: the wait counts up to `every` (0 for `per_chapter`) and then stops changing, so a plan waiting on its `when` no
+  longer changes state (or forces a rollback-detector hit) every turn. Code-quality description and guide updated. Test
+  `engine/life/life.test.ts` (1 new).
+- F5 root cause: `readReply` judged any non-user message, so the warden checked the scripted opening (card greetings,
+  message 0). Fix: `runtime/scriptedOpening.ts`: a message without `gen_started` before the player's first line is never
+  judged (also left out of the ideas scope); a generated reply before any player line still is. Tests
+  `wardenFamilies.review.test.ts` (1 new; fixtures that played a model reply at message 0 now carry gen timestamps).
+- Docs: story-guide (inner voice, house rules, character life), `settingsCopy` inner-beat cost line; `docs:guide`,
+  `docs:settings` regenerated.
+- Gates: `npm run gates:quick` green (9,501 passed). Full `npm run gates` run 1 RED on two census guards (fixed above);
+  run 2: see below.
+- Owed (GPU): one live session to count inner calls per posted reply (expect about one per speaker plus prefetch) and
+  outage lines after director timeouts (expect none).

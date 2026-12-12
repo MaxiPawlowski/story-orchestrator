@@ -1595,7 +1595,7 @@
       "reason": "draft-time deadline race; a failed beat call only means this draft has no beat"
     },
     {
-      "site": "src/runtime/draftedBeat.ts#DraftedBeat.drafted",
+      "site": "src/runtime/draftedBeat.ts#DraftedBeat.decided",
       "kind": 3,
       "template": ".catch(() => false)",
       "surface": "console",

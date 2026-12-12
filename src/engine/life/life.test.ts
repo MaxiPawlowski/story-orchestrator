@@ -56,6 +56,24 @@ describe("v2.7 plan 37 L3: an agenda moves in code at a boundary", () => {
     expect(steps(run.values())).toBe(1);
   });
 
+  it("plan 86 F4: the wait counts up to the pace and then stops changing, and the step still lands the turn its gate opens", () => {
+    const run = play();
+    run.turn({ text: "a", deltas: { location: "docks" } });
+    run.turn({ text: "b" });
+    expect(steps(run.values())).toBe(1);
+    const waits: PrimitiveValue[] = [];
+    for (let index = 0; index < 6; index += 1) {
+      run.turn({ text: "still here" });
+      waits.push(run.values()[agendaWaitKey("arin", "debt")]);
+    }
+    expect(waits).toEqual([1, 2, 2, 2, 2, 2]);
+    const quiet = run.engine.stateLog.at(-1)!;
+    expect(quiet.after.blackboard.values[agendaWaitKey("arin", "debt")]).toBe(quiet.before.blackboard.values[agendaWaitKey("arin", "debt")]);
+    run.turn({ text: "we leave", deltas: { location: "market" } });
+    expect(steps(run.values())).toBe(2);
+    expect(run.values()[agendaWaitKey("arin", "debt")]).toBe(0);
+  });
+
   it("repeats only the last step, counting occurrences", () => {
     const run = play();
     for (let index = 0; index < 12; index += 1) run.turn({ text: "on", deltas: { location: "market" } });

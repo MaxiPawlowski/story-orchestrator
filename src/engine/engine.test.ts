@@ -312,6 +312,56 @@ describe("apply queue", () => {
     expect(result.discarded.map((dropped) => dropped.deltas.map((delta) => delta.q))).toEqual([["door_open"]]);
   });
 
+  describe("plan 86 F3: reads ending on the same message", () => {
+    const placeStory = () => parseStoryOrThrow({ ...linearStory, qualities: [...(linearStory as unknown as { qualities: unknown[] }).qualities, { key: "place", type: "string", source: "extractor", rubric: "Where the party is." }] });
+    const read = (v: string, from: number, to: number) => ({ source: "extractor" as const, blackboardVersionSum: 0, turnRange: { from, to }, deltas: [{ q: "place", v, source: "extractor" as const }] });
+
+    it("the wider read wins whichever was queued first, and the narrower one is discarded, not applied", () => {
+      for (const order of ["wide-first", "narrow-first"]) {
+        const blackboard = new Blackboard(placeStory());
+        const queue = new ApplyQueue();
+        const reads = [read("harbour", 2, 9), read("market", 5, 9)];
+        (order === "wide-first" ? reads : reads.reverse()).forEach((entry) => queue.enqueue(entry));
+        const result = queue.drainAtBoundary(blackboard);
+        expect(blackboard.get("place")).toBe("harbour");
+        expect(result.applied.map((entry) => entry.turnRange)).toEqual([{ from: 2, to: 9 }]);
+        expect(result.discarded.map((entry) => entry.turnRange)).toEqual([{ from: 5, to: 9 }]);
+      }
+    });
+
+    it("two reads of the same window: the newer one wins, as before", () => {
+      const blackboard = new Blackboard(placeStory());
+      const queue = new ApplyQueue();
+      queue.enqueue(read("harbour", 2, 9));
+      queue.enqueue(read("market", 2, 9));
+      const result = queue.drainAtBoundary(blackboard);
+      expect(blackboard.get("place")).toBe("market");
+      expect(result.applied).toHaveLength(1);
+    });
+
+    it("one read writing a key twice applies its last value once", () => {
+      const blackboard = new Blackboard(placeStory());
+      const queue = new ApplyQueue();
+      queue.enqueue({ ...read("harbour", 2, 9), deltas: [{ q: "place", v: "harbour", source: "extractor" }, { q: "door_open", v: true, source: "extractor" }, { q: "place", v: "market", source: "extractor" }] });
+      const result = queue.drainAtBoundary(blackboard);
+      expect(blackboard.get("place")).toBe("market");
+      expect(result.applied[0].outcomes.map((outcome) => outcome.key)).toEqual(["door_open", "place"]);
+      expect(result.discarded[0].deltas).toEqual([{ q: "place", v: "harbour", source: "extractor" }]);
+    });
+
+    it("drains the same way twice (replay)", () => {
+      const run = () => {
+        const blackboard = new Blackboard(placeStory());
+        const queue = new ApplyQueue();
+        [read("market", 5, 9), read("harbour", 2, 9), read("quay", 3, 8)].forEach((entry) => queue.enqueue(entry));
+        const result = queue.drainAtBoundary(blackboard);
+        return { place: blackboard.get("place"), applied: result.applied.length, discarded: result.discarded.length };
+      };
+      expect(run()).toEqual(run());
+      expect(run()).toEqual({ place: "harbour", applied: 1, discarded: 2 });
+    });
+  });
+
   it("splits tension levels with the tension delta they belong to", () => {
     const queue = new ApplyQueue();
     const blackboard = new Blackboard(parseStoryOrThrow(linearStory));

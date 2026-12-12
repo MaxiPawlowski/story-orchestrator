@@ -84,6 +84,23 @@ describe("V20e: the journal contract", () => {
     expect(readIds).toEqual(["audit-old", "audit-new"]);
   });
 
+  it("plan 86 F3: a write that left the value as it was is journaled unchanged, a refused one refused, not applied", () => {
+    const boundary: BoundaryLogEntry = {
+      at: Date.parse(at(5)), boundary: 4, source: "gate", fired: null, evaluated: {}, context: { lastMessageId: 2, chatLength: 3 },
+      before: { activeCheckpointId: "cp1" } as BoundaryLogEntry["before"], after: { activeCheckpointId: "cp1" } as BoundaryLogEntry["after"],
+      queue: {
+        applied: [{ source: "extractor", origin: "audit-new", blackboardVersionSum: 0,
+          deltas: [{ q: "door_open", v: true }, { q: "has_key", v: true }, { q: "mood", v: "calm" }],
+          outcomes: [{ ok: true, key: "door_open", previous: false, value: true, version: 2 }, { ok: true, key: "has_key", previous: true, value: true, version: 3 },
+            { ok: false, key: "mood", reason: "unknown quality" }] }],
+        discarded: [],
+      },
+    };
+    const row = sources([boundary], [audit("audit-new", "door_open", 2)]).find((event) => event.kind === "boundary");
+    expect(row?.summary).toBe("applied door_open=true; unchanged has_key=true; refused mood=calm");
+    expect(row?.detail?.applied).toEqual([{ origin: "audit-new", deltas: ["door_open=true"], unchanged: ["has_key=true"], refused: ["mood=calm"] }]);
+  });
+
   it("journals a boundary that applied nothing instead of omitting it", () => {
     const quiet: BoundaryLogEntry = {
       at: Date.parse(at(3)), boundary: 2, source: "gate", fired: null, evaluated: {}, context: { lastMessageId: 1, chatLength: 2 },

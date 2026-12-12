@@ -260,7 +260,7 @@ export const SETTING_COPY = {
     "Prepare a private inner beat for each speaker",
     "When you send a line, the memory model writes a short private note of what each likely speaker wants, built on your line and handed only to "
       + "that character; one the guess missed gets its note when its turn comes. A narrator's note is about the world only. At most three extra "
-      + "calls a turn before the replies, plus one for each character drafted without a note. Not measured yet.",
+      + "calls a turn before the replies, plus one for each speaking character drafted without a note. Not measured yet.",
   ),
   "characters.delivery": copy(
     "Tell each character how they word things",

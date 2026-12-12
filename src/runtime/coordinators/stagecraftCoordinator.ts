@@ -15,6 +15,7 @@ import {
 } from "@stagecraft/index";
 import { carriesInto, INJECTION_REGISTRY } from "@constants/injectionRegistry";
 import { heldPrompt } from "../heldPrompt";
+import { scriptedOpening } from "../scriptedOpening";
 import { appliedToLast, rearmNotesFor } from "../noteRevision";
 import { beginRun, type RunGuard, type RunOwnership, type RunToken } from "../runToken";
 import type { ChatHost, CuratorWiHost, PlayerHost, PromptHost } from "../hostPorts";
@@ -71,7 +72,7 @@ const acceptedOps = (record: CuratorProposalRecord) => record.ops.filter((entry)
 const readReply = (chat: unknown[], messageId: number): { speaker: string; text: string } | null => {
   const raw = chat[messageId] as { name?: unknown } | undefined;
   const message = cleanWindowMessage(raw);
-  if (!message.keep || message.isUser) return null;
+  if (!message.keep || message.isUser || scriptedOpening(chat, messageId)) return null;
   return { speaker: typeof raw?.name === "string" && raw.name ? raw.name : "Narrator", text: message.text };
 };
 

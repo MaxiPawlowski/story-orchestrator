@@ -20,7 +20,7 @@ export const sceneMarker = (values: Values): string => `${String(values[PARTY_LO
 
 const stepWrites = (member: string, agenda: Agenda, values: Values, chapter: string, ooc: boolean): Write[] => {
   const waitKey = agendaWaitKey(member, agenda.id);
-  const wait = num(values[waitKey]) + (ooc ? 0 : 1);
+  const wait = Math.min(num(values[waitKey]) + (ooc ? 0 : 1), agenda.pace === "per_chapter" ? 0 : agenda.every ?? 1);
   const method = isAdaptive(agenda) ? storedMethod(member, agenda, values) : null;
   const track = agendaTracks(member, agenda).find((entry) => entry.method === method) ?? null;
   const next = track ? trackNext(track, values) : null;

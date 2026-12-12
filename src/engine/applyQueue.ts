@@ -31,6 +31,8 @@ const covers = (newer: TurnRange | undefined, older: TurnRange | undefined): boo
 
 const readsLater = (newer: TurnRange | undefined, older: TurnRange | undefined): boolean => Boolean(newer && older && newer.to > older.to);
 
+const readsWider = (earlier: TurnRange | undefined, later: TurnRange | undefined): boolean => Boolean(earlier && later && earlier.to === later.to && earlier.from < later.from);
+
 const withLevels = (entry: ApplyQueueEntry, deltas: BlackboardDelta[]): ApplyQueueEntry => {
   const { tensionLevels, ...rest } = entry;
   const tension = deltas.some((delta) => delta.q === TENSION_CURRENT_KEY);
@@ -99,9 +101,12 @@ export class ApplyQueue {
     pending.forEach((entry, index) => {
       const rewrites = [
         ...pending.slice(index + 1).filter((newer) => covers(newer.turnRange, entry.turnRange)),
-        ...pending.slice(0, index).filter((earlier) => readsLater(earlier.turnRange, entry.turnRange)),
+        ...pending.slice(0, index).filter((earlier) => readsLater(earlier.turnRange, entry.turnRange) || readsWider(earlier.turnRange, entry.turnRange)),
       ].flatMap((newer) => newer.deltas);
-      const [kept, dropped] = splitEntry(entry, (delta) => !rewrites.some((later) => later.q === delta.q && !blackboard.holdsAgainst(delta, later))
+      const rewritten = (delta: BlackboardDelta, later: BlackboardDelta) => later.q === delta.q && !blackboard.holdsAgainst(delta, later);
+      const ownLater = (delta: BlackboardDelta) => entry.deltas.slice(entry.deltas.indexOf(delta) + 1);
+      const [kept, dropped] = splitEntry(entry, (delta) => !rewrites.some((later) => rewritten(delta, later))
+        && !(entry.source !== "mechanical" && ownLater(delta).some((later) => rewritten(delta, later)))
         && !(entry.source !== "mechanical" && blackboard.readBeforeAuthor(delta, entry.turnRange?.to)));
       if (dropped) discarded.push(dropped);
       if (!kept) return;
