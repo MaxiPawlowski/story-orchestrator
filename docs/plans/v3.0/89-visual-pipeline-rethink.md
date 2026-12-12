@@ -172,6 +172,49 @@ All runs: local 3090, ComfyUI started only for the run, lanes with images off ex
   answered correctly. Critic on the same 2 clips x 3: identical scores and verdict 3/3 on both, and it caught a small entrance
   rise the frame sheet missed. Floor (same verdict >= 2 of 3) passes. **M2 uses codex + video**; frame sheets stay the fallback.
 
+## S4 design 2026-12-12 (prep runner)
+
+What exists (code map 2026-12-12): sprite builder with durable per-set cache `so-sprites.json` (key + sha, `files.mjs:175`),
+depth and loop files keyed by content, serial `ImageQueue`, `SpriteBatchLease`, broker `control/unload|load|automatic` and
+`openImageBurst`, partial demand helpers (`posesToPrepare`, `preTargets`, `changedLookIssues`, `stagePackIssues`,
+`castInventory`), one story-level button `#so-prepare-poses`, deterministic pixel/face QA. Missing: one demand list, a job
+ledger, a runner that resumes, place generation and variants, a vision critic in the product, a codex image field.
+
+1. **Demand list** (pure, `src/prep/demand.ts`, lazy): from the story record and the style anchor, one row per asset
+   `{id, flow F1-F10, inputs, key}`; key = content hash of recipe + inputs + model fingerprints + style anchor id/rev (same
+   rule as `editKey`). Sources: roster cards (F1 card art, reference views), `stagePackIssues`/`posesToPrepare`/
+   `changedLookIssues` (F2 pack, F3 predictable looks), `place_backgrounds` + checkpoint backgrounds (F4 base + variants:
+   interiors time/condition only, exteriors + weather, only the variants the story's time/weather qualities can reach),
+   parallax setting (F10 depth), `loop: "pre"` (F9), codex entries with a new `image` field (focus shots), chapters (title
+   cards). Already-present files with a matching key are done.
+2. **Ledger**: media plugin file `user/files/so-prep/<storyId>/prep.json`, rows `{key, flow, status pending|running|done|
+   rejected|failed, attempts, sha, qa, ms}`; written per item, so a reload, crash or Stop loses at most the running item.
+   Resume = rebuild demand, skip done keys. Story edits change keys, so only touched assets re-render.
+3. **Runner** (page-driven first, lazy chunk, one `RunOwnership`): refuse while a chat generation runs; broker
+   `control/unload` + one `openImageBurst` for the whole run (new `stHost/gpuBroker` `controlGpu`), `automatic` restore on
+   finish, Stop or error. Order by dependency and model: style anchor -> card art -> sprite base -> expressions/frames/poses ->
+   reference views -> place bases -> variants -> depth -> focus shots -> title cards -> loops (optional, last, Wan). Owner-started
+   only (Q5). A server-side runner in the media plugin is phase 2, only if page-driven runs prove fragile.
+4. **Critic**: stills go through a vision rater moved from the harness (`scripts/debug/lib/sheetRater.mts`) into the product
+   on the authoring harness route (Sol; Astra 6.3 allowed for image QA): identity vs references, hands, face, "nothing added"
+   for variants, style match. Reject -> new seed, at most 2 retries, then `rejected` for the owner (never silently kept).
+   Deterministic QA (face/eyes/seam) runs first and costs nothing. Motion critique (M2) stays a development tool through codex
+   (`codex exec -i`), not a product call: the harness bridge has no codex transport.
+5. **UI**: Studio page "Prepare story" (Presentation group): demand table grouped by flow with done/missing counts, time
+   estimate, Start / Stop / Resume, per-item status and the rejected review grid (accept anyway, re-roll). Play attention
+   banner check `story-not-prepared` (degrades, "N pictures still to prepare"), linking to it. `#so-prepare-poses` folds in.
+
+Estimate from measured numbers (Qwen 2.1 int8, 3090: T2I 14 s, edit 22 s, first load +22 s; depth 14-68 s; Wan lite loop 81 s)
+for a typical story of 5 cast and 8 places:
+- card art (4 candidates + 2 reference views + cut-out) ~2 min per member: 10 min
+- sprite pack (base, 6 expressions, blink + 4 mouths, 2 poses) ~5-7 min per member: 25-35 min
+- places (base + 3 variants + depth) ~2 min each: 16 min
+- 8 focus shots + 4 title cards: ~5 min
+- critic retries ~+15 %: total about 1 h; optional loops +12-40 min.
+Owner-facing claim: "about an hour for a 5-character story, resumable".
+Build order when approved: demand list + ledger + runner on places (F4, the newest flow) first, then card art (F1), then fold
+sprites in. Floors: a resumed run re-renders nothing done; restore leaves text loaded; no item kept that the critic rejected.
+
 ## Unresolved questions
 
 1. AGENTS.md says never use Astra; the owner now proposes GPT-6.3 Astra for video critique (and maybe image QA). Allow it for those
