@@ -31,12 +31,22 @@ const returnRows = (place: CodexEntry, values: Values, boundary: number): CodexR
   return at === null ? [] : [{ text: back.text, kind: "return" as const, ...(freshAt(at, boundary) ? { fresh: true } : {}) }];
 });
 
+export const replacedBy = (entry: CodexEntry, shown: readonly CodexFact[]): Set<string> => {
+  const byId = new Map(entry.facts.map((fact) => [fact.id, fact]));
+  const hidden = new Set<string>();
+  shown.forEach((fact) => {
+    for (let id = fact.replaces; id && !hidden.has(id) && id !== fact.id; id = byId.get(id)?.replaces) hidden.add(id);
+  });
+  return hidden;
+};
+
 const entryView = (sources: CodexSources, page: CodexPage, entry: CodexEntry, known: KnownEntities): CodexEntryView[] => {
   const { story, state, castNames } = sources;
   const values: Values = state.blackboard.values;
   if (!entryKnown(page, entry, values)) return [];
   const shown = entry.facts.filter((fact) => factKnown(page, entry, fact, values));
-  const facts = shown.map((fact): CodexFactView => {
+  const replaced = replacedBy(entry, shown);
+  const facts = shown.filter((fact) => !replaced.has(fact.id)).map((fact): CodexFactView => {
     const from = provenance(story, fact, known, castNames);
     return { text: fact.text, fresh: freshAt(latchedAt(codexFactKey(page, entry.id, fact.id), values), state.boundary), ...(from ? { from } : {}) };
   });

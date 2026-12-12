@@ -29,7 +29,7 @@ export type StoryDiffCode =
   | "quest-consequence-effects-changed-applied" | "quest-threshold-changed-reached" | "quest-threshold-effects-changed-reached" | "check-changed" | "codex-changed"
   | "factions-changed" | "faction-move-changed-applied"
   | "codex-entry-removed" | "codex-entry-replaced" | "codex-fact-removed" | "codex-fact-replaced"
-  | "codex-fact-edited" | "codex-return-removed" | "codex-return-replaced" | "codex-return-edited"
+  | "codex-fact-edited" | "codex-fact-replaces-edited" | "codex-return-removed" | "codex-return-replaced" | "codex-return-edited"
   | "observations-changed" | "observation-removed" | "cue-edited" | "cue-replaced" | "cue-removed"
   | "observation-replaced" | "observation-edited" | "text-changed";
 
@@ -366,6 +366,9 @@ const diffCodexEntry = (ctx: DiffContext, page: CodexPage, entry: CodexEntry, ke
         ? `A fact about “${label}” became a new discovery; this chat must earn it again.` : `When a fact about “${label}” is learned changed.`);
     } else if (fact.text !== after.text) {
       ctx.push("compatible", "codex-fact-edited", `${path}.${fact.id}`, `A fact about “${label}” was reworded; a chat that knows it sees the new wording.`);
+    }
+    if (after && fact.replaces !== after.replaces) {
+      ctx.push("compatible", "codex-fact-replaces-edited", `${path}.${fact.id}`, `Which older fact about “${label}” this one replaces changed; nothing learned is lost.`);
     }
   });
   diffReturns(ctx, path, label, entry, kept);

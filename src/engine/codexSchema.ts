@@ -23,6 +23,7 @@ export interface CodexFact {
   known_when: CodexKnownWhen;
   source?: string;
   rev?: number;
+  replaces?: string;
 }
 
 export interface CodexReturn {
