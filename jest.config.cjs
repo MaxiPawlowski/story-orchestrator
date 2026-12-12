@@ -1,12 +1,15 @@
 const path = require("path");
 
+const swc = (tsx) => ({ jsc: { parser: { syntax: "typescript", tsx }, transform: { react: { runtime: "automatic" } }, target: "es2020" }, module: { type: "commonjs" } });
+
 module.exports = {
   cacheDirectory: process.env.SO_JEST_CACHE || path.join(__dirname, ".build", "jest-cache"),
   testEnvironment: "node",
   roots: ["<rootDir>/src"],
   testMatch: ["**/*.test.ts"],
   transform: {
-    "^.+\\.tsx?$": ["ts-jest", { tsconfig: "<rootDir>/tsconfig.jest.json", diagnostics: false }],
+    "^.+\\.ts$": ["@swc/jest", swc(false)],
+    "^.+\\.tsx$": ["@swc/jest", swc(true)],
   },
   moduleNameMapper: {
     "^@components/(.*)$": "<rootDir>/src/components/$1",

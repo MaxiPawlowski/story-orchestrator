@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import { FakeWebGl, fakeCanvas, fakeLayerImage } from "../../../test/support/fakeWebGl";
 import * as hash from "@runtime/hash";
 import * as drivers from "./drivers";
+jest.mock("@runtime/hash", () => ({ __esModule: true, ...jest.requireActual("@runtime/hash") }));
+jest.mock("./drivers", () => ({ __esModule: true, ...jest.requireActual("./drivers") }));
 import { driveHead } from "./drivers";
 import { HeadDriver, visemeMouth } from "./headDriver";
 import { withVisemeMouth, type MouthSample } from "../mouthShape";

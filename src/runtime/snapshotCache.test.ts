@@ -37,6 +37,7 @@ jest.mock("@services/STAPI", () => ({
 }));
 
 import * as builder from "./snapshotBuilder";
+jest.mock("./snapshotBuilder", () => ({ __esModule: true, ...jest.requireActual("./snapshotBuilder") }));
 import { RuntimeManager } from "./runtimeManager";
 import { SnapshotCache } from "./snapshotCache";
 

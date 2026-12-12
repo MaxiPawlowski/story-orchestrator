@@ -20,6 +20,7 @@ import * as sagaMini from "../../test/fixtures/chapters-mini.story.json";
 import { parseStoryOrThrow, type StoryEngine, type Story } from "@engine/index";
 import * as chapterPort from "./chapterPort";
 import { loadChapterKit } from "./chapterPort";
+jest.mock("./chapterPort", () => ({ __esModule: true, ...jest.requireActual("./chapterPort") }));
 import type { EffectsApplier } from "./effectsApplier";
 import type { RuntimeExtras } from "./types";
 import { RuntimeManager } from "./runtimeManager";

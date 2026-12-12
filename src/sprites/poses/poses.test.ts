@@ -8,9 +8,10 @@ import { poseCacheKey, fallbackBodies, lookLayers, layerChanges, renderAllowed }
 import { replayPose, poseRead } from "./stageChoice";
 import { pickPose, scorePoseFixture } from "./pick";
 import { readDWPose, posePck, dwposeGraph, headToHipRatio } from "./import";
-import * as fixture from "../../../test/fixtures/poses/replies.json";
+import * as fixtureModule from "../../../test/fixtures/poses/replies.json";
 
 Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
+const fixture = ((fixtureModule as { default?: typeof fixtureModule }).default ?? fixtureModule) as typeof fixtureModule;
 const poses = shippedPoses(), pose = poses.find((p) => p.id === "sit_chair")!;
 const fingerprint = { name: "model", sha256: "a".repeat(64), size: 1 };
 
