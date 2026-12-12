@@ -1636,3 +1636,7 @@ Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (
 ## v3.0 plan 91 (CPU backlog batch, 2026-12-12)
 
 - 91 CPU backlog batch: IN BUILD (batches 1-3 CPU rows, plan 88 parts, T4 last; owner 2026-12-12) — 91
+
+## v3.0 plan 92 (judge alternatives, 2026-12-12)
+
+- 92 judge alternatives to TypeSafe: PLANNED (research + test plan; build B1-B4 CPU, calibration rows owed on hosted keys / GPU; 5 owner questions) — 92
