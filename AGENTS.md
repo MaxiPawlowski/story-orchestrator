@@ -10,7 +10,7 @@ Read before working:
 4. `.claude/rules/gotchas.md` and `.claude/rules/debug-scripts.md`: before any live or browser work.
 5. `.claude/skills/debug/SKILL.md`: the live harness (`scripts/debug/*.mts`). `.claude/skills/st-*`: SillyTavern know-how.
 
-Current work (2026-11-28): **v3.0**, in build; feature freeze until the owner playtests are triaged (plan 70 D2). Per-plan status: `docs/plans/v3.0/00-overview.md` §Plan status 2026-11-28 and
+Current work (2026-12-12): **v3.0**, in build; feature freeze until the owner playtests are triaged (plan 70 D2), lifted only for plan 85 and plan 88 rows. Owner onboarding library: `docs/onboarding/index.html`. Per-plan status: `docs/plans/v3.0/00-overview.md` §Plan status 2026-11-28 and
 `docs/plans/INVENTORY.md`; decisions: `docs/plans/v3.0/68-decisions-2026-11-28.md`; memory spike: `docs/plans/v3.0/66-memory-spike-log.md`;
 GPU queue (rented Vast box, `docs/plans/v3.0/vast-runbook.md`): `docs/plans/v3.0/gpu-queue-2026-10-30.md`. v2.8 and v2.9 never
 closed (v2.9 13 C1 playtest and C11 freeze open); v2.7 is wrapped (symbolic).
@@ -46,7 +46,7 @@ closed (v2.9 13 C1 playtest and C11 freeze open); v2.7 is wrapped (symbolic).
   - Locally it runs on the 3090 through the local controller, at 32,768 context at most.
   - On a pod it runs on the RTX PRO 4500.
 - **Authoring, the wizard, Ask, rating:** opencode `openai/gpt-6.2-sol`, the owner's subscription and the default. Never use
-  a `-fast` variant or Astra (exception, owner 2026-12-12: `openai/gpt-6.3-astra` as a visual critic only, plan v3.0 89); Terra (`openai/gpt-6.1-terra`) only where the owner names it (2026-10-30: the HF-FOLD Chat Completion check, instead of DeepSeek). DeepSeek is pay-per-token past its quota and is the fallback only. Never use Artemis
+  a `-fast` variant or Astra (exception, owner 2026-12-12: `openai/gpt-6.3-astra` as a visual critic only, plan v3.0 89; video critique needs codex >= 0.177 `exec -i clip.mp4`, opencode does not pass video); Terra (`openai/gpt-6.1-terra`) only where the owner names it (2026-10-30: the HF-FOLD Chat Completion check, instead of DeepSeek). DeepSeek is pay-per-token past its quota and is the fallback only. Never use Artemis
   for the wizard.
 - **Judge:** TypeSafe (Jev) through `plugins/story-orchestrator-judge`, key in ST secrets. The local judge (decider-4b) is
   calibrated for memory-pairs only and is not routed by default.

@@ -150,6 +150,28 @@ All runs: local 3090, ComfyUI started only for the run, lanes with images off ex
   Unrequested revealing outfits appeared on the warrior and sorceress: F1 adds outfit modesty to the character text when wanted.
 - cfg 1 means the negative prompt has no effect; style comes from positive words only.
 
+## S2 record 2026-12-12 (place variants as edits)
+
+- Qwen 2.1: 3 bases text-to-image (tavern interior, forest path, castle courtyard; 1216x832, 14 s) + 4 edits each (night, rain,
+  snow, damaged; "same image, same camera ... change only ..."; ~22 s). Files and pairs: `C:\dev\so-lanes\reviews\place-variants-s2-2026-12-12\`.
+- Blind same-place check (Opus subagent, 12 real pairs + 6 decoy pairs of different places): 12/12 real judged same place,
+  0/6 decoys; layout kept 4.33/5, change quality 3.83/5. Floor (same place >= 90 %) passes.
+- Problems: weather edits on an interior put rain and snow indoors (quality 1-2); one night edit added objects (lamp post,
+  cabins); slight reframing on several; edits come back 1248 wide instead of 1216 (32 px drift), so F5 crossfades need a
+  resize/align step; a frozen scene kept a flowing fountain. F4 rules: interiors get time-of-day and condition variants only
+  (weather shows through windows), outdoor places get weather; the critic checks "nothing added".
+
+## S3 record 2026-12-12 (Astra 6.3 as motion critic)
+
+- opencode 2.3.0: a video attachment is not delivered as video (Astra answers "CANNOT SEE VIDEO" with tools forbidden; with
+  tools it extracted frames with ffmpeg on its own).
+- Frame-sheet fallback (16 fps tiles with timestamps, image attachment): 2 stage clips x 3 runs, same scores each run, verdict
+  2/3 and 3/3 alike; fixes concrete (anticipation dip, overshoot + settle).
+- codex 0.177.4 (`npx -y @openai/codex@0.177.4 exec -m gpt-6.3-astra -i clip.mp4`, read-only sandbox; installed codex is 0.160):
+  Astra reads the video through the hosted `video_understanding.video_view` tool, no shell. Control clip with known events
+  answered correctly. Critic on the same 2 clips x 3: identical scores and verdict 3/3 on both, and it caught a small entrance
+  rise the frame sheet missed. Floor (same verdict >= 2 of 3) passes. **M2 uses codex + video**; frame sheets stay the fallback.
+
 ## Unresolved questions
 
 1. AGENTS.md says never use Astra; the owner now proposes GPT-6.3 Astra for video critique (and maybe image QA). Allow it for those
