@@ -52,16 +52,21 @@ export const FIRST_SPOTLIGHT_DIRECTION = `Answer what ${PLAYER_REF} just said or
 export const REACTION_DIRECTION = "React briefly, in your own voice, to what just happened: one or two sentences that add your view or what you notice; "
   + `then stop and leave the next move to ${PLAYER_REF}.`;
 
+export const holdThresholdLine = (name: string): string =>
+  `The next scene, ${name.trim()}, is close: bring ${PLAYER_REF} up to it if play goes there, and stop at its threshold; `
+  + "what happens there plays out on screen in that scene, so do not resolve or describe it yet.";
+
 export const oneShotDirectionLine = (member: MemberGuidanceLine): string => `Direction for ${member.name} only, this reply: ${member.text.trim()} ${ONE_SHOT_SCOPE}`;
 
 export const composeGuidanceBlock = (
   checkpoint: Checkpoint | null | undefined, policy: AgencyPolicy, withObjective = false, member: MemberGuidanceLine | null = null, stretch: string | null = null,
-  oneShot: MemberGuidanceLine | null = null, length: string | null = null, background: string | null = null,
+  oneShot: MemberGuidanceLine | null = null, length: string | null = null, background: string | null = null, hold: string | null = null,
 ): string => {
   const guidance = guidanceShared(checkpoint?.guidance).trim();
   const directed = [
     guidance,
     stretch ?? "",
+    hold ?? "",
     member?.text.trim() ? memberGuidanceLine(member) : "",
     oneShot?.text.trim() ? oneShotDirectionLine(oneShot) : "",
     length ?? "",

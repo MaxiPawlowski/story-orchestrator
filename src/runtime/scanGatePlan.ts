@@ -8,6 +8,7 @@ import { bookKey, entryComment } from "./worldInfoMatch";
 export interface ScanGateBook {
   lorebook: string;
   entries: Map<string, boolean>;
+  approach?: Set<string>;
 }
 
 export type ScanGate = Map<string, ScanGateBook>;
@@ -27,13 +28,29 @@ export function scanGatePlan(library: unknown[], loaded: NormalizedStory | null,
   const gate: ScanGate = new Map();
   for (const plan of releasePlan(library, loaded)) for (const comment of plan.disable) setEntry(gate, plan.lorebook, comment, false);
   if (loaded) {
-    for (const plan of worldInfoPlan(loaded, path, switches.consequences, switches.earned)) {
+    const approach = switches.approach ?? [];
+    const without = approach.length ? onEntries(worldInfoPlan(loaded, path, switches.consequences, switches.earned)) : null;
+    for (const plan of worldInfoPlan(loaded, path, switches.consequences, [...switches.earned, ...approach])) {
       for (const comment of plan.disable) setEntry(gate, plan.lorebook, comment, false);
       for (const comment of plan.enable) setEntry(gate, plan.lorebook, comment, true);
+      if (without) plan.enable.filter((comment) => !without.has(`${bookKey(plan.lorebook)}\u0000${comment}`)).forEach((comment) => markApproach(gate, plan.lorebook, comment));
     }
   }
   return gate;
 }
+
+const onEntries = (plans: ReturnType<typeof worldInfoPlan>): Set<string> =>
+  new Set(plans.flatMap((plan) => plan.enable.map((comment) => `${bookKey(plan.lorebook)}\u0000${comment}`)));
+
+const markApproach = (gate: ScanGate, lorebook: string, comment: string) => {
+  const book = gate.get(bookKey(lorebook));
+  if (book) book.approach = new Set([...(book.approach ?? []), comment]);
+};
+
+const hasCharacterFilter = (entry: ScanEntry): boolean => {
+  const filter = entry.characterFilter as { names?: unknown; tags?: unknown } | undefined;
+  return Boolean(filter) && ((Array.isArray(filter?.names) && filter.names.length > 0) || (Array.isArray(filter?.tags) && filter.tags.length > 0));
+};
 
 export interface ScanEntry {
   world: string;
@@ -112,8 +129,9 @@ export function applyScanGate(arrays: ScanEntry[][], gate: ScanGate, restsOff: (
         continue;
       }
       const fileDisabled = disableOf(entry);
-      gateEntry(entry, on, restsOff(book.lorebook, comment), stats);
-      rows?.push({ lorebook: book.lorebook, comment, uid: entry.uid, on, fileDisabled, effectiveDisabled: disableOf(entry) });
+      const wanted = on && !(book.approach?.has(comment) && hasCharacterFilter(entry));
+      gateEntry(entry, wanted, restsOff(book.lorebook, comment), stats);
+      rows?.push({ lorebook: book.lorebook, comment, uid: entry.uid, on: wanted, fileDisabled, effectiveDisabled: disableOf(entry) });
     }
   }
   return stats;

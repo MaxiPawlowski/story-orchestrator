@@ -72,6 +72,10 @@ export const FEATURES: Record<string, AblationFeature> = {
     id: 'holdStepDown', label: "pacing note eased after a long hold", off: { 'pacing.holdStepDown': false }, perReply: true,
     note: "default off: the lane must set pacing.holdStepDown true before plan/run; the on arm drops the level from the hold note once the last six tension readings at the checkpoint sat near its target, so pick chat points deep in a long anchor holding its target (a peak beat read as critical is the case that prompted it)",
   },
+  holdThreshold: {
+    id: 'holdThreshold', label: "next scene's threshold held", off: { 'pacing.holdThreshold': false }, perReply: true,
+    note: "on by default (owner 2026-12-12): the off arm drops the guidance line naming a near exit's next scene; pick chat points where an exit is one step away (Author Steer column 'Near exits'), not on urgent exits or an open stretch's arrival",
+  },
   toldRetires: {
     id: 'toldRetires', label: "told secrets retired", off: { 'memory.toldRetires': false }, perReply: false,
     note: "default off: the lane must set memory.toldRetires true before plan/run; the on arm retires a hiding/unaware row once a read says its target knows the content, so its value lands at later boundaries: pick chat points after a secret is told aloud",

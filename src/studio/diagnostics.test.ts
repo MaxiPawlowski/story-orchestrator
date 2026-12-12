@@ -205,6 +205,11 @@ describe("runDiagnostics", () => {
           moves: [{ id: "idle", when: { not: { q: "trust", op: ">=", v: 1 } }, add: -1, heard_by: "present" }] }],
       }),
       ...runDiagnostics(codexSeeded),
+      ...runDiagnostics({
+        ...clean, qualities: [...clean.qualities, { key: "location", type: "enum", values: ["road", "cache"], source: "extractor", rubric: "r", evidence_from: "world" }],
+        checkpoints: [clean.checkpoints[0], { ...clean.checkpoints[1], effects: { world_info: { enable: [{ lorebook: "Lore", comments: ["Cache"] }] } } }],
+        transitions: [{ ...clean.transitions[0], gate: { all: [{ q: "trust", op: ">=", v: 1 }, { q: "location", op: "==", v: "cache" }] } }],
+      }),
       ...runDiagnostics({ ...clean, observations: [
         { id: "a", text: "You sense the door was forced.", when: { reached: "cache" } },
         { id: "b", text: "Check the boat before dawn.", when: { q: "trust", op: ">=", v: 2 } },

@@ -8,6 +8,8 @@ import { currentChat, readChatChange, unbindBranchMirror, type LoadedChat } from
 import { isThoughtOnlyReply, REASONING_RESIDUE_TAGS } from "./emptyReply";
 import { clearRegeneration, noteRegeneration, noteRenderAnchor, regeneratingMessage, resetRegeneration } from "./regeneration";
 import { clearStoppedReply, heldStoppedReply, holdStoppedReply, takeStoppedReply } from "./stoppedReply";
+import { arrivalReads } from "./arrivalRead";
+import { lookaheadOf } from "./lookaheadView";
 
 const FLUSH_POLL_MS = 300;
 const FLUSH_POLL_MAX_MS = 60000;
@@ -112,7 +114,7 @@ export class TurnBridge {
       { eventName: "MESSAGE_RECEIVED", handler: (messageId, type) => void this.onRenderedReply(type, messageId) },
       { eventName: "CHARACTER_MESSAGE_RENDERED", handler: (messageId, type) => void this.onRenderedReply(type, messageId) },
       { eventName: "MESSAGE_SENT", handler: (messageId) => {
-        clearRegeneration(); this.marked.clear(); this.refreshIdentity(); this.failedReply?.playerSent(); this.noteSent(messageId); void this.releaseStopped();
+        clearRegeneration(); this.marked.clear(); this.refreshIdentity(); this.failedReply?.playerSent(); this.noteSent(messageId); this.armArrival(messageId); void this.releaseStopped();
       } },
       { eventName: "MESSAGE_SWIPE_DELETED", handler: () => this.refreshIdentity() },
       { eventName: "MESSAGE_SWIPED", handler: (messageId) => this.onMutation(messageId, "swipe") },
@@ -162,6 +164,16 @@ export class TurnBridge {
   private noteSent(value: unknown) {
     const id = hostMessageId(value);
     if (id !== null) this.feedback?.sent(id);
+  }
+
+  private armArrival(value: unknown) {
+    const id = hostMessageId(value);
+    const manager = this.manager;
+    const chatId = manager.getLoadedChatId?.() ?? null;
+    if (id === null || chatId === null || chatId !== this.chatId()) return;
+    const story = manager.getStory?.() ?? null;
+    const exits = lookaheadOf({ story, state: manager.getEngineState?.() ?? null, pendingTo: manager.getPendingCheckpointId?.() ?? null, scene: manager.getSceneRead?.() ?? null });
+    arrivalReads.arm({ chatId, storyId: story?.id ?? null, exits, row: getContext().chat?.[id] }, id);
   }
 
   private chatId(): string {

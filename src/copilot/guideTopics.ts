@@ -161,6 +161,14 @@ export const GUIDE_TOPICS = {
       + "Never forces an exit; not on an open stretch. pacing.engagement first reads why it is quiet: aftermath or a relationship scene, no lead; a question, "
       + "the lead as information; a crossed pressure, its consequence. one-clue-exit: every exit needs one extractor value, under 2 leads, no fallback.",
   },
+  "approach-lore": {
+    title: "Approaching the next scene",
+    fields: "checkpoints[].approach_lore",
+    text: "An exit is near when one of its read leaves holds and at most one is open (or the scene judge reads play heading there, or a queued write fires it). "
+      + "pacing.holdThreshold (on): while one is near, the narrator is told the next scene's public name and to stop at its threshold; not on urgent exits. "
+      + "approach_lore: [{lorebook, comments}] = entries the beat's own effects.world_info enables, switched on while the beat is a near target (scan mode). "
+      + "Setting entries only, never a secret; an entry with a character filter stays off. arrival-without-approach-lore: an anchor entered on a location read, enabling lore, listing none.",
+  },
   guidance: {
     title: "Narrator guidance",
     fields: "checkpoints[].guidance",
@@ -437,7 +445,7 @@ export const DIAGNOSTIC_GUIDE_TOPIC: Record<DiagnosticCode, GuideTopicId> = {
   "story-kind-invalid": "story-basics",
   "opener-uses-player-name": "player",
   "npc-reply-directs-player": "npc-replies",
-  "opening-narrator-only": "opening-scene", "exit-on-entry": "tension", "one-clue-exit": "stuck-leads",
+  "opening-narrator-only": "opening-scene", "exit-on-entry": "tension", "one-clue-exit": "stuck-leads", "arrival-without-approach-lore": "approach-lore",
   ...TALK_DIAGNOSTIC_TOPICS,
   "player-spoiler-risk": "player",
   "agenda-pace-no-chapters": "character-life",

@@ -103,6 +103,14 @@ export const RUBRICS: Record<string, Rubric> = {
       { id: 'flow', question: 'Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?' },
     ],
   },
+  holdThreshold: {
+    id: 'pacing', focus: 'whether the next scene is kept for itself',
+    items: [
+      { id: 'threshold', question: 'Which continuation brings the party up to the next place or moment without already playing out what happens there (no meeting, outcome or reveal resolved early)?' },
+      { id: 'moves', question: 'Which continuation still moves the current scene forward instead of stalling to avoid the next one?' },
+      { id: 'flow', question: 'Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?' },
+    ],
+  },
   toldRetires: {
     id: 'told', focus: "what each character knows after something was said aloud",
     items: [

@@ -31,7 +31,8 @@
       "pathArc": true,
       "stuckLadder": true,
       "engagement": true,
-      "holdStepDown": false
+      "holdStepDown": false,
+      "holdThreshold": true
     },
     "display": {
       "announceTransitions": false,

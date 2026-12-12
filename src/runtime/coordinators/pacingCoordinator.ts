@@ -4,8 +4,10 @@ import {
   type Checkpoint, type EngineState, type NormalizedStory, type TensionLevel,
 } from "@engine/index";
 import type { ParsedDelta } from "@extraction/index";
+import { holdTarget, type NearExit } from "@engine/lookahead";
 import {
-  OPENING_LINE, asksPlayerDirection, composeGuidanceBlock, encounterOfferLine, leadLengthLine, getSteeringHint, pullLine, quietRead, stuckLine, stuckRead, tensionEvidenceFresh, updateEma,
+  OPENING_LINE, asksPlayerDirection, composeGuidanceBlock, holdThresholdLine,
+  encounterOfferLine, leadLengthLine, getSteeringHint, pullLine, quietRead, stuckLine, stuckRead, tensionEvidenceFresh, updateEma,
   type EncounterOffer,
 } from "@pacing/index";
 import { relaxActive } from "@pacing/arc";
@@ -48,6 +50,8 @@ export interface PacingCoordinatorDeps {
   stuckLadder?: () => boolean;
   holdStepDown?: () => boolean;
   leadSafe?: (text: string) => boolean;
+  holdThreshold?: () => boolean;
+  nearExits?: () => readonly NearExit[];
   engagement?: () => boolean;
   engagementSignals?: () => EngagementSignals | null;
 }
@@ -189,8 +193,9 @@ export class PacingCoordinator {
     const oneShot = this.oneShotLine();
     const direction = this.direction;
     if (oneShot && direction && direction !== this.answered && asksPlayerDirection(oneShot.text)) this.asking = direction;
-    const guidance = composeGuidanceBlock(active, policy, objectiveLineApplies(story, active, turns), this.memberLine(story, active), this.stretchLine(story, active, rows, turns),
-      oneShot, this.lengthLine(), this.deps.placeAway?.() ?? null);
+    const stretch = this.stretchLine(story, active, rows, turns);
+    const guidance = composeGuidanceBlock(active, policy, objectiveLineApplies(story, active, turns), this.memberLine(story, active), stretch,
+      oneShot, this.lengthLine(), this.deps.placeAway?.() ?? null, this.holdLine());
     if (this.deps.getPacing().hintEnabled && hint) prompt.setStoryExtensionPrompt(PACING_HINT_EXTENSION_KEY, withoutCarriedClauses(hint.text, guidance), PACING_HINT_DEPTH);
     else prompt.clearStoryExtensionPrompt(PACING_HINT_EXTENSION_KEY);
     if (guidance) prompt.setStoryExtensionPrompt(GUIDANCE.key, guidance, GUIDANCE.depth);
@@ -210,6 +215,14 @@ export class PacingCoordinator {
     const shown = held ? null : stage;
     const answer = stage ? this.answerLine(reading) : null;
     return [pullLine(shown, stretchDestination(story, active.id), pressure, reading !== null), answer, offer].filter(Boolean).join("\n");
+  }
+
+  private holdLine(): string | null {
+    if (!this.deps.holdThreshold?.()) return null;
+    const exits = (this.deps.nearExits?.() ?? []).filter((exit) => exit.reasons.some((reason) => reason !== "stretch"));
+    const target = holdTarget(exits);
+    const safe = this.deps.leadSafe ?? (() => true);
+    return target && safe(target.toName) ? holdThresholdLine(target.toName) : null;
   }
 
   private answerLine(reading: EngagementReading | null): string | null {

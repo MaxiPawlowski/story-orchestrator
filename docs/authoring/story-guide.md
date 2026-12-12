@@ -274,6 +274,16 @@ Fields: `checkpoints[].leads` (1 to 4 short texts, at most 240 characters each),
 - **Bad.** A lead that solves the beat (`"the clerk confesses"`), or one that writes the player (`"{{user}} decides to search the office"`).
 - **If wrong.** The warning `one-clue-exit` names a beat whose every exit needs one extractor value to change, with fewer than two leads, no turn-count fallback on an exit and no `agency.alternate`: "Every way out of this beat hangs on one clue: if the player misses it, the scene stalls with nothing to fall back on." This is the three-clue rule: give every conclusion the player must reach at least three ways to reach it.
 
+### Approaching the next scene
+<!-- topic: approach-lore -->
+
+Fields: `checkpoints[].approach_lore` (a list of `{ "lorebook", "comments" }` refs) and the install switch `pacing.holdThreshold` (`engine/lookahead.ts`, `validate/approachLore.ts`, `pacing/guidance.ts`, `studio/approachDiagnostics.ts`).
+
+- **What it does.** Each boundary the story works out, from its values alone (no model call), which exits of the current beat are **near**: one of the exit gate's read (extractor) leaves already holds and at most one read leaf is still open (turn counters and code keys are left out of the count), or the scene judge already reads play heading to that beat (when the scene read is on), or a write waiting in the queue would fire it. The Author console's Steer column lists near exits and what each still waits on. With Settings › Authoring › Prompt trials › "Hold the next scene's threshold" (`pacing.holdThreshold`, on by default, not rated yet) the narrator's private direction gets one line while an exit is near: the next beat's public name (its `player_name`, else its name; never its id or objective), bring {{user}} up to it, and leave what happens there to play out in that beat. Not on `urgent` exits, not for an open stretch's arrival (its pull already names the place), and skipped when the name is someone or something the player has not met or restates a held secret. `approach_lore` lists entries the beat's own `effects.world_info` enables; while the beat is a near target they are switched on one step early, as earned switches, so the arrival reply is written with the place's setting. It works in the default scan mode; file mode switches them on when the beat is entered, as before.
+- **Good.** `"approach_lore": [{ "lorebook": "Lowmarsh", "comments": ["Lowmarsh - The Sluice Gate"] }]` on the gate beat, where that entry describes what the gate looks like and who guards it.
+- **Bad.** Listing the entry that holds the beat's secret, or one meant only for one character: approach lore reaches every reply while the beat is near, before the player has earned anything there.
+- **If wrong.** A ref the beat does not enable is a load error (the code cannot tell a setting entry from a secret one, so only the beat's own lore may be listed). An entry with a character filter stays off until the beat is entered. The info diagnostic `arrival-without-approach-lore` names an anchor entered on a `location` read that switches lore on and lists none: "The place's lore reaches the narrator only after the arrival exit fires, so the reply that walks the party in is written without it."
+
 ### Narrator guidance
 <!-- topic: guidance -->
 

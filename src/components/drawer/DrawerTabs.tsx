@@ -110,6 +110,7 @@ const Steer = ({ snapshot, manager, driver, onEditStory, onNewStory }: Pick<Draw
             boundary={snapshot.boundary}
             pipeline={snapshot.pipeline}
             gates={snapshot.consoleAuthor?.gates ?? null}
+            lookahead={snapshot.consoleAuthor?.lookahead ?? null}
             copilot={snapshot.copilot.enabled}
             alerts={<KeptOutAlert alerts={alerts} />}
             footer={<AuthorStoryControls snapshot={snapshot} manager={manager} onEditStory={onEditStory} onNewStory={onNewStory} />}

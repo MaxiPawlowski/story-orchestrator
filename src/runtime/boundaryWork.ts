@@ -7,6 +7,7 @@ import type { RecapOutcome } from "./recapPort";
 import { RECONCILIATION_MULTIPLIER } from "./settingsModel";
 import { log } from "@utils/log";
 import { traceLog } from "./traceLog";
+import { arrivalReads } from "./arrivalRead";
 
 export const CONSOLIDATION_CADENCE = 10;
 
@@ -134,6 +135,15 @@ const WORK_ITEMS: BoundaryWorkItem[] = [
     order: 20,
     run: ({ result, manager, scheduler }) => {
       scheduleForcedCues(manager.getStory(), result.activeCheckpointId, scheduler, getChatWindow(cueScanStart(result), result.context.lastMessageId));
+    },
+  },
+  {
+    id: "arrival-read",
+    order: 21,
+    run: ({ result, manager, scheduler }) => {
+      const at = { chatId: manager.getLoadedChatId(), storyId: manager.getStory()?.id ?? null, activeCheckpointId: result.activeCheckpointId, lastMessageId: result.context.lastMessageId };
+      const job = arrivalReads.take(at, getChatWindow);
+      if (job) scheduler.schedule(job);
     },
   },
   {

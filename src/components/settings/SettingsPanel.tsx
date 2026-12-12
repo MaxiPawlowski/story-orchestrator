@@ -348,6 +348,8 @@ const AuthoringPage = ({ snapshot, manager, navigate }: PageProps) => (
         read={(settings) => settings.pacing.engagement} write={(on) => setGlobalSettings({ pacing: { engagement: on } })} />
       <GlobalCheck id="so-authoring-hold-step-down" setting="pacing.holdStepDown" manager={manager}
         read={(settings) => settings.pacing.holdStepDown} write={(on) => setGlobalSettings({ pacing: { holdStepDown: on } })} />
+      <GlobalCheck id="so-authoring-hold-threshold" setting="pacing.holdThreshold" manager={manager}
+        read={(settings) => settings.pacing.holdThreshold} write={(on) => setGlobalSettings({ pacing: { holdThreshold: on } })} />
       <GlobalCheck id="so-authoring-living-leads" setting="stagecraft.livingLeads" manager={manager}
         read={(settings) => settings.stagecraft.livingLeads !== false} write={(on) => setGlobalSettings({ stagecraft: { livingLeads: on } })} />
       <GlobalCheck id="so-authoring-living-candidates" setting="stagecraft.livingCandidates" manager={manager}

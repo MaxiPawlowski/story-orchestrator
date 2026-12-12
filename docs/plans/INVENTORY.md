@@ -1622,8 +1622,8 @@ Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (
 - 87 product review (immersion, mission, fun, exploration): RESEARCH — findings B1-B6 + direction 1-8; items 1-5 planned in 88; 6-8 NOT BUILT (round budget, immersion scoreboard, quiet chrome / VN stage)
 - 88 immersion by structure: NOT BUILT (owner 2026-12-11 "plan 1-5"; absorbs 85 D-1/D-2/D-3 build rows)
   - 88 A1-A6 truth authority (origin per row, truth index, provisional names, lore conflict side + judge calibration A4b, director names, 12-06 replay): NOT BUILT
-  - 88 B1-B6 lookahead (near exits, hold-threshold line, approach_lore field, read on the player's line, replay): NOT BUILT
-  - 88 C0-C2 voice remainder (recount on 12-06 chat, narrator holdings, covered-member skip): NOT BUILT; most of C built earlier (fa73edebd, dd1eb8718)
+  - 88 B1-B6 lookahead: BUILT on branch `v3.0-88-b` (plan 91 batch 4, 2026-12-12): B1 `engine/lookahead.ts`, B2 Steer "Near exits", B3 `pacing.holdThreshold` (on), B4 `approach_lore` + `arrival-without-approach-lore`, B5 arrival read re-timed to the answering reply (player-only party evidence is refused by design), B6 replay counts (0 replies saved on the recorded data); owed: B5 live arrival (GPU), B3 W-G2 `holdThreshold` arm, lane payload golden — 88 §Gate record
+  - 88 C0 measured 2026-12-12: 0 of 54 narrator replies quote a member, 1 acts for one (0.37 per 20, under 1 in 20); C1-C2 DROPPED by C0's own gate (Claude); most of C built earlier (fa73edebd, dd1eb8718) — 88 §Gate record
   - 88 D1-D3 decisive act (agency field, inner-beat repair, climax-without-check diagnostic): NOT BUILT
   - 88 E1-E4 discoveries (ordered codex facts, effort dispenser, withholding test + diagnostic, Studio/wizard): NOT BUILT
   - owed: A4b calibration (judge), W-G2 arms holdThreshold/decisiveAct/discoveries (GPU+SOL), live checks A/B (GPU)

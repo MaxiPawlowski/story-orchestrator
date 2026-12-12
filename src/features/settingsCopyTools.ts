@@ -345,6 +345,10 @@ export const SETTING_COPY_TOOLS = {
   "pacing.holdStepDown": copy("Ease the pacing note after a long hold (trial)",
     "When the tension has sat near a beat's target for six readings in a row at the same checkpoint, the pacing note stops restating the level "
       + "(\"keep the tension near peak\") and asks for one concrete development instead. No model call. Off until it is rated."),
+  "pacing.holdThreshold": copy("Hold the next scene's threshold (trial)",
+    "While an exit of the current scene is one step away, the narrator's private direction names the next scene by its public name: bring you up to it, "
+      + "and leave what happens there to that scene instead of resolving it early. Not on urgent exits; skipped when the name is someone or somewhere you have not met. "
+      + "No model call. Not rated yet."),
   "pacing.engagement": copy("Tell a stalled scene from an engaged one (trial)",
     "Before pushing a quiet scene on, pacing looks at why it is quiet: a relationship scene or an aftermath is left alone, a question gets information instead of "
       + "pressure, and only a scene repeating itself gets the usual nudge. The strongest pull names a real pressure or the stretch's turn limit, never invented urging. "

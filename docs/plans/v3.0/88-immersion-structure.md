@@ -188,3 +188,65 @@ Owner answers 2026-12-12 ("defaults on all five, prompt lines on", recorded in p
 ## Gate record
 
 (per part, appended at merge)
+
+### C0 and part B (plan 91 batch 4, Claude 2026-12-12; branch `v3.0-88-b`, worktree `C:\dev\so-88-b`)
+
+C0 (measure, CPU, offline, counts only). `talk/crossVoice.ts` `replyVoicing` over every narrator reply of the recorded 12-06 chat
+(owner ST, read only; stored text = after the repair chain's trim), self = the narrator's names, others = the 4 members who spoke
+in the chat: 54 narrator replies, 0 still quote a member, 1 still acts for a member (one `action` line), 0 quoted lines.
+= 0.37 per 20 replies, under the 1-in-20 floor. Decision (Claude, by the plan's own gate): **C1 and C2 dropped, not built.**
+The capped journal (200 rows) holds 0 said/acted/header trims and 2 world trims, so the pass rarely had to cut.
+
+Built:
+- B1 `src/engine/lookahead.ts` (pure): `collectUnmetLeaves` moved here from `extraction/reconcile.ts` (reconcile imports it,
+  type `UnmetLeaf`); `nearExits(story, values, {active, pendingTo, heading, minHeadingP})`: per outgoing exit in priority order,
+  extractor leaves only (code keys and the dwell counter excluded from the count; leaves under `not` ignored); near = at least
+  one leaf met and at most one open, or the open stretch's `arrive_when` exit, or a judge `headingTo` entry at 1 hop with
+  p >= `LOOKAHEAD_PREGEN_P` (no new call; a stale scene read is ignored), or the exit a queued write would fire (`pendingTo`).
+  An exit whose gate already holds is skipped unless pending. `party` = open leaves on `location` or a party-moving quality.
+  `holdTarget` = first non-urgent exit with a public name. Derived from values only, so rollback replays it.
+  `runtime/lookaheadView.ts` builds it from story, engine state, pending target and the scene read.
+- B2 author view: `consoleAuthor.lookahead` (`authorConsole.ts`; pending target = first exit whose gate holds over values plus
+  the queued writes) and a **Near exits** block in the Steer column (`DriverPanel.tsx`, `[data-so=steer-near]`,
+  `[data-so=steer-near-exit]`, Author view only; story `NearExitsLookahead`). No player surface.
+- B4 `checkpoints[].approach_lore` (authored opt-in, owner 2026-12-12): `[{lorebook, comments}]`, validator
+  `engine/validate/approachLore.ts` refuses a non-list, a ref without comments, and any entry the beat's own
+  `effects.world_info` does not enable. While the beat is a near target its refs ride the earned switches
+  (`worldInfoGates.ts` `setApproachLoreReader`, `EarnedSwitches.approach`, wired in `wiring/lore.ts`); the scan gate marks
+  entries only approach lore turns on (`scanGatePlan.ts` `ScanGateBook.approach`) and keeps one with a character filter off
+  (deviation: the filter is enforced at the scan, not the validator, because the validator cannot see book entries). Scan mode
+  only (the default); file mode switches them when the beat is entered, as before. Studio diagnostic
+  `arrival-without-approach-lore` (info, `studio/approachDiagnostics.ts` via `hookDiagnostics.ts`). Guide topic
+  `approach-lore` (story-guide, compact twin, Studio checkpoints tab, coverage), `npm run docs:guide`.
+- B5 read on the arrival line, **re-timed (deviation)**: `screenDeltas` refuses party-move evidence found only in the player's
+  line (`PLAYER_ONLY_EVIDENCE`, the world must answer), so a read over the player's line alone could never land the leaf. Built
+  instead: on `MESSAGE_SENT` (sync, nothing awaited) `runtime/arrivalRead.ts` arms when a near exit waits on a party leaf and
+  the line is in character; the boundary work item `arrival-read` (order 21) of the first reply after that line queues one
+  priority-0 read `arrival:<from>-><to>` over [player line, reply] with an explicit window (no stability lag, ahead of side
+  passes), dropped if the story moved on, the chat changed or no reply answered. The delta applies at the next boundary, as any
+  read. Scope is the read's usual scope (it already covers every reachable gate key), not narrowed to the leaves. No switch.
+- B6 offline replay (`src/engine/lookahead.recorded.test.ts`, skipped unless `SO_LOOKAHEAD_CHATS`; private JSON written to
+  `test/sessions/evidence/plan88/b6-lookahead-2026-12-12.json` in the so-sessions tree, not this repo). 12-06 chat: 139
+  boundaries, 4 fired transitions; B1 marks 1 near before it fired (near for 20 boundaries / 20 replies first); the arrival exit
+  and the 2 after it are single-extractor-leaf gates (the 2 later ones plus a turn count), so the leaves rule never marks them
+  and only a judge heading could; B5 arms 0, because no fired exit reads `location` or a party-evidence quality. 11-30 chat
+  (200-entry log): 2 fired transitions, both into living-director checkpoints not in the pinned story (ops not folded by the
+  replay), so 0 near is no evidence. Lag saved: 0 replies on the recorded data. Campaign side (another model, no spoilers):
+  the arrival quality should be `location` or carry `evidence_from: "party"`, and the arrival beat should list approach lore,
+  for B4/B5 to reach it.
+- B3 hold-the-threshold line: `pacing/guidance.ts` `holdThresholdLine` + `composeGuidanceBlock(..., hold)` (one line in
+  the existing guidance block); `PacingCoordinator.holdLine` names `holdTarget` by public name only, filtered by `leadSafe`
+  (`focusSafe`: unknown entity names, held secrets), not on urgent exits, not for exits whose only reason is the open stretch
+  (its pull line says it). Switch `pacing.holdThreshold` (Authoring › Prompt trials, `#so-authoring-hold-threshold`, on by
+  default, owner 2026-12-12), feature `hold-threshold`, settings copy, `npm run docs:settings`. Payload goldens: the jest group
+  golden (`groupPayloadInvariance.recorded.test.ts`) is unchanged (its fixture has no near exit) and the empty-label guard stays
+  green; the hold line itself is checked for empty labels in its review test. Lane goldens (`so-payload-golden`) not run (no
+  lanes in this batch): owed with the declared change "hold line on near exits".
+
+Tests: `engine/lookahead.test.ts` (7), `runtime/coordinators/holdThreshold.review.test.ts` (4), `runtime/approachLore.test.ts`
+(4: validator, near-target switch + scan + character filter, path wins, diagnostic), `runtime/arrivalRead.test.ts` (3, fake
+scheduler), `studio/diagnostics.test.ts` seeded row, `showMeRenders.test.ts`, `settingsAreas.test.ts`, guide coverage.
+
+Owed (GPU / rating): B5 live arrival on a no-campaign test story (arrival beat with `location` exit, onEnter + check) on a model
+lane; B3 W-G2 arm `holdThreshold` (rubric pacing + "resolved the next scene early" count); lane payload golden with the declared
+hold line; real-model check that approach lore reaches the arrival reply. Nothing here is called done on mocks for model proof.

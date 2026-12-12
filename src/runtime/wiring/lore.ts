@@ -17,7 +17,9 @@ import { startLoreEvidence } from "../worldInfoEvidenceHost";
 import { startSamplerOverlay } from "../samplerOverlayHost";
 import { startScanGating } from "../worldInfoScanHost";
 import { startStoryLore } from "../storyLoreHost";
-import { setLoreLifetimeReader, setLoreWhileReader, stagedPath } from "../worldInfoGates";
+import { setApproachLoreReader, setLoreLifetimeReader, setLoreWhileReader, stagedPath } from "../worldInfoGates";
+import { approachLoreEffects } from "@engine/lookahead";
+import { lookaheadOf } from "../lookaheadView";
 import type { Disposers, WindowAccess } from "./types";
 import type { LorePinDeps } from "../lorePins";
 import { log } from "@utils/log";
@@ -96,11 +98,19 @@ const startReplyEffort = (disposers: Disposers, generation: GenerationLifecycle)
   });
 };
 
+const startApproachLore = (disposers: Disposers) => {
+  setApproachLoreReader((story) => (story.checkpoints.some((checkpoint) => checkpoint.approach_lore?.length) ? approachLoreEffects(story, lookaheadOf({
+    story, state: runtimeManager.getEngineState(), pendingTo: runtimeManager.getPendingCheckpointId(), scene: runtimeManager.getSceneRead(),
+  })) : []));
+  disposers.push(() => setApproachLoreReader(() => []));
+};
+
 export const startLore = (disposers: Disposers, judgeRuntime: JudgeRuntime, generation: GenerationLifecycle, { chatLastId, recentWindow }: WindowAccess) => {
   setLoreLifetimeReader(() => runtimeManager.getEffectiveSettings().worldInfo.loreLifetime);
   disposers.push(() => setLoreLifetimeReader(() => true));
   setLoreWhileReader(() => runtimeManager.getEffectiveSettings().worldInfo.loreWhile);
   disposers.push(() => setLoreWhileReader(() => true));
+  startApproachLore(disposers);
   const lore = new LoreSelector({
     judge: () => judgeRuntime,
     getStory: () => runtimeManager.getStory(),

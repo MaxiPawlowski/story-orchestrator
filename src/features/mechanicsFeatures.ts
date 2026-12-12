@@ -157,6 +157,16 @@ export const MECHANICS_FEATURES: readonly Feature[] = [
     settings: ["pacing.holdStepDown"], guideTopic: "tension", doc: authorGuideDoc("tension"), status: "off-by-default", needs: ["story"],
   },
   {
+    id: "hold-threshold", name: "Hold the next scene's threshold", area: "authoring", audience: "author",
+    oneLine: "While an exit is one step away, the narrator brings the player to the next scene and leaves that scene to play out on screen.",
+    what: "Derived each boundary from the story's values (no model call): an exit of the current scene is near when one of its read leaves already holds and at most "
+      + "one read leaf is still open, when the scene judge already reads play heading there, or when a queued write would fire it. While one is near, the narrator's "
+      + "private direction names the target scene by its public name and asks to stop at its threshold. Not on urgent exits, nor for an open stretch's arrival "
+      + "(its pull says that); skipped when the name is an unknown entity or restates a held secret. On by default (owner 2026-12-12); not rated yet.",
+    where: settingsAt("#so-authoring-hold-threshold", "Authoring › Prompt trials"),
+    settings: ["pacing.holdThreshold"], guideTopic: "approach-lore", doc: authorGuideDoc("approach-lore"), status: "shipped", needs: ["story"],
+  },
+  {
     id: "pacing-engagement", name: "Tell a stalled scene from an engaged one", area: "authoring", audience: "author",
     oneLine: "Before pacing pushes a quiet scene on, it reads why the scene is quiet and answers that instead.",
     what: "A scene where no exit has moved is classed from what the story already records, first match wins: an aftermath (a climax just eased or a "

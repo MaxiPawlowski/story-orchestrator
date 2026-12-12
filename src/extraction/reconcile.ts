@@ -1,4 +1,4 @@
-import { compareLeaf, evaluateGate, isOpenStretch, readsWorldEvidence, type GateNode, type NormalizedStory, type PrimitiveValue, type Quality } from "@engine/index";
+import { collectUnmetLeaves, evaluateGate, isOpenStretch, type GateNode, type NormalizedStory, type PrimitiveValue, type UnmetLeaf } from "@engine/index";
 import type { ChatWindowReader, ReconciliationDescriptor, SharedReadWindow } from "./types";
 import type { ExtractionScheduler } from "./scheduler";
 
@@ -29,28 +29,8 @@ export interface ReconciliationPlan {
   descriptor: ReconciliationDescriptor;
   reason: string;
   window: SharedReadWindow;
-  leaves: Array<{ q: string; rubric: string; type: Quality["type"]; op: string; v: PrimitiveValue | PrimitiveValue[]; world?: boolean }>;
+  leaves: UnmetLeaf[];
 }
-
-const collectUnmetLeaves = (gate: GateNode, story: NormalizedStory, values: Record<string, unknown>, out: ReconciliationPlan["leaves"]) => {
-  if ("q" in gate) {
-    const quality = story.qualityByKey[gate.q];
-    if (quality?.source === "extractor" && !compareLeaf(
-      gate,
-      values[gate.q] as PrimitiveValue | undefined,
-    ) && !out.some((leaf) => leaf.q === gate.q && JSON.stringify(leaf.v) === JSON.stringify(gate.v) && leaf.op === gate.op)) out.push({
-      q: gate.q,
-      rubric: quality.rubric,
-      type: quality.type,
-      op: gate.op,
-      v: gate.v,
-      ...(readsWorldEvidence(quality) ? { world: true } : {})
-    });
-    return;
-  }
-  if ("all" in gate) gate.all.forEach((entry) => collectUnmetLeaves(entry, story, values, out));
-  if ("any" in gate) gate.any.forEach((entry) => collectUnmetLeaves(entry, story, values, out));
-};
 
 export const RECONCILE_WINDOW_CHARS = 32_000;
 

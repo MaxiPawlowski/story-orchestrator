@@ -229,6 +229,7 @@ export interface Checkpoint {
   min_turns?: number;
   leads?: string[];
   stuck_after?: number;
+  approach_lore?: Array<{ lorebook: string; comments: string[] }>;
   effects?: CheckpointEffects;
   talk_control?: TalkControl;
   agency?: Partial<AgencyPolicy>;
