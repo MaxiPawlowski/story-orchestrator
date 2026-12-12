@@ -24,6 +24,7 @@ type EntryWrite = (lorebook: string, comments: string[], guard?: { stillOwns(): 
 export interface WiGatingDeps {
   settings: () => WorldInfoSettings;
   write: (patch: Partial<WorldInfoSettings>) => void;
+  writeAhead?: (patch: Partial<WorldInfoSettings>) => Promise<boolean>;
   library: () => unknown[];
   read: (lorebook: string) => Promise<BookEntries | null>;
   disable: EntryWrite;
@@ -163,10 +164,12 @@ class WiGatingRuntime implements WiGating {
     if (this.deps.settings().gatingMode !== "scan") return null;
     const run = beginRun(this.lifetime);
     const { normalized, normalizedFrom } = this.deps.settings();
+    const ahead = this.deps.writeAhead;
     const outcome = await normalizeGatedEntries(this.deps.library(), { ledger: normalized, from: normalizedFrom }, {
       read: this.deps.read,
       disable: this.deps.disable,
       ownership: this.lifetime,
+      ...(ahead ? { writeAhead: (from: NormalizeOutcome["from"]) => ahead({ normalizedFrom: from }) } : {}),
       ...(recheck ? { recheck: (lorebook: string, comment: string) => recheck.has(refKey({ lorebook, comment })) } : {}),
     });
     if (outcome.refused.length) this.deps.journal("lorebook normalisation refused", outcome.refused.join("; "));

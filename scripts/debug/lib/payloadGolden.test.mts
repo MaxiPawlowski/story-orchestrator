@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CAPTURE_LABEL, diffCases, fixtureCaptureLabels, lineHunks, normalise, NORMALISE_RULES, renderNormalised, validateDeclarations, type DeclaredDiff, type PayloadCapture, type PayloadCase } from './payloadGolden.mts';
+import { CAPTURE_LABEL, diffCases, emptyLabelsIn, fixtureCaptureLabels, lineHunks, normalise, NORMALISE_RULES, renderNormalised, validateDeclarations, type DeclaredDiff, type PayloadCapture, type PayloadCase } from './payloadGolden.mts';
 import { validateFixture } from './scenarioSchema.mts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -40,6 +40,19 @@ test('identical captures compare identical', () => {
   const report = diffCases([payloadCase([capture()])], [payloadCase([capture()])]);
   assert.equal(report.ok, true);
   assert.equal(report.identical, true);
+});
+
+test('v3.0 38 H5: a candidate block with an empty label fails the diff, even when the baseline holds it too', () => {
+  const empty = withBlock('story_orchestrator_guidance', 'Objective: investigate the job board.\n- Arin (, attitude: )');
+  assert.deepEqual(emptyLabelsIn([payloadCase([capture()])]), []);
+  assert.deepEqual(emptyLabelsIn([payloadCase([empty])]), [
+    'group-opening/arin story_orchestrator_guidance:2 empty-before-comma: - Arin (, attitude: )',
+    'group-opening/arin story_orchestrator_guidance:2 empty-after-colon: - Arin (, attitude: )',
+  ]);
+  const report = diffCases([payloadCase([empty])], [payloadCase([empty])]);
+  assert.equal(report.ok, false);
+  assert.equal(report.problems.length, 2);
+  assert.equal(diffCases([payloadCase([empty])], [payloadCase([capture()])], [{ case: 'group-opening', removed: [{ contains: 'Arin (' }], plan: 'x', owner: 'y' } as DeclaredDiff]).problems.length, 0);
 });
 
 test('normalisation removes exactly the declared volatile values', () => {

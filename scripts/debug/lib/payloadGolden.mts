@@ -1,3 +1,5 @@
+import { emptyLabels } from '../../../src/utils/emptyLabels.ts';
+
 export interface PayloadBlock {
   key: string;
   value: string;
@@ -24,6 +26,11 @@ export interface PayloadCase {
   fixtureSha256: string;
   chatIds: string[];
   captures: PayloadCapture[];
+}
+
+export function emptyLabelsIn(cases: readonly PayloadCase[]): string[] {
+  return cases.flatMap((entry) => entry.captures.flatMap((capture) => capture.blocks.flatMap((block) =>
+    emptyLabels(block.value ?? '').map((found) => `${entry.case}/${capture.label} ${block.key}:${found.line} ${found.rule}: ${found.text.trim()}`))));
 }
 
 export interface NormaliseRule {
@@ -265,6 +272,7 @@ export function diffCases(baseline: PayloadCase[], candidate: PayloadCase[], dec
     const dupes = labels.filter((label, index) => labels.indexOf(label) !== index);
     if (dupes.length) problems.push(`case "${entry.case}" carries duplicate capture labels: ${[...new Set(dupes)].join(', ')}`);
   }
+  for (const found of emptyLabelsIn(candidate)) problems.push(`empty label in the candidate (v3.0 38 H5): ${found}`);
   const cases: CaseDiff[] = [];
   for (const [name, base] of before) {
     const cand = after.get(name);

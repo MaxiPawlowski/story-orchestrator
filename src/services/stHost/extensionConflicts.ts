@@ -3,7 +3,8 @@ import { vectorsWorldInfoOn } from "./vectorsWorldInfo";
 import { EJS_TEMPLATE_FOLDER } from "./templateGuard";
 
 export type ExtensionConflict = "stepped-thinking-separated" | "presence" | "prompt-inspector" | "vectors-world-info" | "cc-send-if-empty" | "nemo-lorebook-spacing" | "recast-autorun"
-  | "worldsapart" | "deslopper-rewrite-saved" | "deep-swipe" | "echocore" | "ejs-template" | "story-tracker" | "ptmt-layout" | "seeker-persona-stage";
+  | "worldsapart" | "deslopper-rewrite-saved" | "deep-swipe" | "echocore" | "ejs-template" | "story-tracker" | "ptmt-layout" | "seeker-persona-stage"
+  | "reply-tracker-footer";
 
 export interface ExtensionConflictHost {
   settings: unknown;
@@ -43,7 +44,7 @@ const presenceOn = (settings: Settings): boolean => settings?.enabled !== false;
 // it is "true" every non-dry Generate waits on its popup (GENERATE_AFTER_COMBINE_PROMPTS / CHAT_COMPLETION_PROMPT_READY, :64-126).
 const inspecting = (_settings: Settings, storage: (key: string) => string | null): boolean => storage("promptInspectorEnabled") === "true";
 
-// NemoPresetExt 6.0.12: initializeExtension always calls initializeLorebookSpacing (content.js:105), whose
+// NemoPresetExt 6.0.27 (cc54c5e): initializeExtension always calls initializeLorebookSpacing (content.js:116), whose
 // WORLDINFO_ENTRIES_LOADED listener rewrites every multiword plaintext key on the scan copies to a regex
 // (features/lorebook-spacing/runtime.js:7-14, matching.js:26-31); no setting turns it off, so loaded = on.
 const nemoSpacing = (): boolean => true;
@@ -92,6 +93,11 @@ const ptmtOn = (): boolean => true;
 // `enabled` and `showInGroups` default true (:32-36), checked per scene at :275-279; the sprite is drawn in a body-level holder (:540-555).
 const seekerPersonaStage = (settings: Settings): boolean => settings?.enabled !== false && settings?.showInGroups !== false;
 
+// Simply LoreAndTracker 1d6018b (github.com/rivesatila/SillyTavern-Simply-LoreAndTracker, template folder index.js:665): settings at
+// extension_settings.simply_lore_and_tracker (index.js:8), its directive entry is on while `disableConstraint` (misnamed, default true, :45, :318, :389);
+// the directive makes the model end every reply with a status footer that stays in `mes`.
+const trackerFooterOn = (settings: Settings): boolean => settings?.disableConstraint !== false;
+
 export { vectorsWorldInfoOn };
 
 // Chat Completion's "Replace empty message" (oai_settings.send_if_empty, st-context.js:227 chatCompletionSettings; main_api
@@ -114,6 +120,7 @@ export const KNOWN_EXTENSIONS: readonly KnownExtension[] = [
   { id: "story-tracker", folders: ["third-party/story-tracker"], settingsKey: "story-tracker", on: storyTrackerInjects },
   { id: "ptmt-layout", folders: ["third-party/SillyTavern-ProbablyTooManyTabs"], on: ptmtOn },
   { id: "seeker-persona-stage", folders: ["third-party/SillyTavern-seeker"], settingsKey: "personaSprites", on: seekerPersonaStage },
+  { id: "reply-tracker-footer", folders: ["third-party/SillyTavern-Simply-LoreAndTracker"], settingsKey: "simply_lore_and_tracker", on: trackerFooterOn },
 ];
 
 const safeStorage = (storage: ExtensionConflictHost["storage"]) => (key: string): string | null => {

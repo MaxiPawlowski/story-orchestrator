@@ -11,7 +11,7 @@ import { requiredGroup, requiresOf, membersToEnable } from './lib/scenarioRequir
 import { enableGroupMembers, readRequiresFacts } from './lib/scenarioRequiresHost.mts';
 import { bundleWarning, captureHeader } from './so-run-header.mts';
 import { runScenario } from './so-scenario.mts';
-import { describeReport, diffCases, NORMALISE_RULES, renderNormalised, validateDeclarations, type PayloadCapture, type PayloadCase } from './lib/payloadGolden.mts';
+import { describeReport, diffCases, emptyLabelsIn, NORMALISE_RULES, renderNormalised, validateDeclarations, type PayloadCapture, type PayloadCase } from './lib/payloadGolden.mts';
 import { describePrefixReport, payloadCaseGroup, payloadLogGroups, prefixReport, validatePrefixDeclarations, type PrefixDeclaration, type PrefixGroup } from './lib/prefixGate.mts';
 
 const USAGE = `Usage: node scripts/debug/so-payload-golden.mts <capture|diff|prefix> ...
@@ -231,10 +231,12 @@ async function capture(page, args: string[]) {
     const result: any = await runScenario(page, rel(file), { sandbox: true, keep: false, group });
     const probe = await readProbe(page);
     const cast = await restoreCast(page, requires, group).catch((error) => ({ error: error instanceof Error ? error.message : String(error) }));
+    const empty = emptyLabelsIn([{ case: name, fixture: rel(file), fixtureSha256: '', chatIds: probe.chatIds, captures: probe.captures }]);
     const failure = !result?.ok ? `the scenario failed: ${result?.error ?? 'unknown'}`
       : probe.modelCalls.length ? `a model call happened during the case: ${JSON.stringify(probe.modelCalls.slice(0, 3))}`
       : !probe.captures.length ? 'the case captured nothing'
       : cast && 'error' in cast ? `could not re-enable the cast after cleanup: ${cast.error}`
+      : empty.length ? `a story block prints an empty label (v3.0 38 H5): ${empty.slice(0, 5).join(' | ')}`
       : null;
     if (failure) {
       await writeFile(resolve(out, 'capture-failed.json'), JSON.stringify({ label, case: name, failure, result, modelCalls: probe.modelCalls, cast }, null, 2), 'utf-8');

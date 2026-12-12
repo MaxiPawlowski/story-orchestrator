@@ -14,7 +14,7 @@ import { createMirrorScan } from "./mirrorScan";
 import { evaluateRequirements, requirementsOptions } from "./requirements";
 import { beginRun, type RunOwnership } from "./runToken";
 import type { NormalizedLedger, ScanGateRow, ScanGateStats } from "./scanGatePlan";
-import { getGlobalSettings, setGlobalSettings } from "./settingsStore";
+import { getGlobalSettings, saveGlobalSettingsFirst, setGlobalSettings } from "./settingsStore";
 import { listStoryRecords } from "./storyLibrary";
 import { createWiGating, type CapabilityReading, type NormalizePreviewBook, type WiGating } from "./worldInfoGating";
 import { gatedBy } from "./worldInfoLedger";
@@ -190,6 +190,7 @@ export function startScanGating(deps: ScanGatingWiring): { reassert: () => void;
     write: (patch) => {
       ledger = setGlobalSettings({ worldInfo: patch }).worldInfo.normalized;
     },
+    writeAhead: (patch) => saveGlobalSettingsFirst({ worldInfo: patch }).then((evidence) => evidence.confirmed),
     library,
     read: readLorebookEntries,
     disable: (lorebook, comments, guard) => setLorebookEntriesDisabled(lorebook, comments, true, guard),

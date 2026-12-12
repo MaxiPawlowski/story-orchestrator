@@ -1,6 +1,6 @@
 import { observeNextSettingsSave, readServerExtensionSettings, saveSettingsSoon } from "@services/STAPI";
 import type { JudgeProviderId, JudgeProviderRoutes, JudgeSettings, JudgeUses } from "@judge/index";
-import { createSettingsWriteEvidence, recordSettingsWrite } from "./librarySave";
+import { createSettingsWriteEvidence, recordSettingsWrite, type LibrarySaveEvidence } from "./librarySave";
 import { SETTINGS_ROOT_KEY, settingsRoot, writableSettingsRoot } from "./settingsRoot";
 import { globalSettingsDelta, readGlobalSettings, type GlobalSettings } from "./settingsModel";
 
@@ -27,14 +27,15 @@ const confirmSettingsWrite = createSettingsWriteEvidence<{ seq: number }, { valu
 }, heldByServer);
 
 /** An install-wide settings write stores only what differs from the defaults, and reads its settings save. */
-const writeSettings = (settings: GlobalSettings, label: string) => {
+const writeSettings = (settings: GlobalSettings, label: string, confirmed = false): Promise<LibrarySaveEvidence> | null => {
   const delta = globalSettingsDelta(settings);
   writableSettingsRoot()[SETTINGS_KEY] = delta;
   const write = { seq: ++writeSeq };
   recentWrites.push({ ...write, json: JSON.stringify(readGlobalSettings(delta)) });
   if (recentWrites.length > WRITE_RING) recentWrites.shift();
-  recordSettingsWrite("settings save not confirmed", label, () => confirmSettingsWrite(write));
+  const evidence = recordSettingsWrite("settings save not confirmed", label, () => confirmSettingsWrite(write)) ?? (confirmed ? confirmSettingsWrite(write) : null);
   saveSettingsSoon();
+  return evidence;
 };
 
 /** Defaults merged with the stored delta. A read never writes, so a changed default reaches every install that never set the key. */
@@ -42,9 +43,11 @@ export function getGlobalSettings(): GlobalSettings {
   return readGlobalSettings(settingsRoot()[SETTINGS_KEY]);
 }
 
-export function setGlobalSettings(patch: Partial<{ [K in keyof GlobalSettings]: Partial<GlobalSettings[K]> }>): GlobalSettings {
+type SettingsPatch = Partial<{ [K in keyof GlobalSettings]: Partial<GlobalSettings[K]> }>;
+
+function mergedSettings(patch: SettingsPatch): GlobalSettings {
   const current = getGlobalSettings();
-  const next: GlobalSettings = {
+  return {
     ...current,
     extraction: { ...current.extraction, ...(patch.extraction ?? {}) },
     pacing: { ...current.pacing, ...(patch.pacing ?? {}) },
@@ -68,8 +71,15 @@ export function setGlobalSettings(patch: Partial<{ [K in keyof GlobalSettings]: 
     sidePass: { ...current.sidePass, ...(patch.sidePass ?? {}) },
     diagnostics: { ...current.diagnostics, ...(patch.diagnostics ?? {}) },
   };
-  writeSettings(next, Object.keys(patch).join(", "));
+}
+
+export function setGlobalSettings(patch: SettingsPatch): GlobalSettings {
+  writeSettings(mergedSettings(patch), Object.keys(patch).join(", "));
   return getGlobalSettings();
+}
+
+export function saveGlobalSettingsFirst(patch: SettingsPatch): Promise<LibrarySaveEvidence> {
+  return writeSettings(mergedSettings(patch), Object.keys(patch).join(", "), true) ?? Promise.resolve({ confirmed: false, reason: "the settings save could not be watched" });
 }
 
 export interface JudgeSettingsWrite {
