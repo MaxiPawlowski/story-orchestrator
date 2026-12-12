@@ -86,4 +86,12 @@ Then the calibration rows (above) for whichever local mode fits.
 
 ## Gate record
 
-(pending)
+- 2026-12-12, Claude: downloads (owner OK): `C:\dev\models\judge\d1-2B` (LiquidAI official, 3.8 GB safetensors + remote
+  code), `C:\dev\models\judge\qwen3-reranker-0.6b` (cicaba fixed Q8_0 GGUF, 639 MB, sha256 matches SHA256SUMS). d1-2B remote
+  code read before running: no subprocess/socket/exec/eval, one env read; runs with HF_HUB_OFFLINE. Env
+  `C:\dev\tools\judge-local\venv` (torch 2.11 cu128; the remote code needs transformers 5.19.0 exactly and kernels 0.19.1:
+  5.27 and a missing/newer `kernels` both fail at import with `apply_rotary_pos_emb ... use_kernelized_func`).
+- S2 CPU (fp32, ~9.6 GB RAM, PC busy with gates + two agents, so an upper bound): median per request 8.1 s (500-token state,
+  2 questions), 7.9 s (6), 12.0 s (11); 20.4-22.3 s at 2,000 tokens; 34.3-37.4 s at 4,000. Extra questions are nearly free
+  (one pass), state length dominates. Verdict: L4 (judge on CPU) is out for every use, off-path ones included; d1-2B needs the
+  GPU (L1/L2). GPU S1-S3 pending (GPU lent to plan 89 renders).
