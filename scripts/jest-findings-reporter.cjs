@@ -34,6 +34,15 @@ class FindingsReporter {
     return !hasPattern && !hasNames && !config.onlyChanged && !config.lastCommit;
   }
 
+  _isAffectedSubset() {
+    try {
+      const plan = process.env.SO_AFFECTED ? JSON.parse(readFileSync(process.env.SO_AFFECTED, 'utf-8')) : null;
+      return Boolean(plan && Array.isArray(plan.tests));
+    } catch {
+      return false;
+    }
+  }
+
   onRunComplete(_contexts, results) {
     if (!this._isFullRun()) return;
 
@@ -56,12 +65,14 @@ class FindingsReporter {
     }
 
     const problems = [];
+    const subset = this._isAffectedSubset();
     const expectedOf = (row) => [...executed.keys()].find((title) => title === `${row.id}: ${row.title}` || title.startsWith(`${row.id}: `));
 
     for (const row of ledger) {
       if (row.evidence !== 'jest' || row.testPending) continue;
       const name = expectedOf(row);
       if (!name) {
+        if (subset) continue;
         problems.push(`${row.id} (${row.status}): no test ran for this ledger row — it is declared in the tree but never executed`);
         continue;
       }
