@@ -116,3 +116,14 @@ Branch `v3.0-86-f`, worktree `C:\dev\so-86-f`. No model runs; unit tests only.
   run 2: see below.
 - Owed (GPU): one live session to count inner calls per posted reply (expect about one per speaker plus prefetch) and
   outage lines after director timeouts (expect none).
+
+### Integration merge (groups E-I), 2026-12-12, Claude
+
+- Merged with plan 86 E-I and plan 89 on `v3.0-85-86-int`. Integration fixes `ec5c2393f` (budgets met by moving helpers out:
+  extractionCoordinator 562->560, memoryCoordinator 564->560 (`memory/hidingTargets.ts` `settledEpistemic`), livingCoordinator
+  578->558, checksSetup 601->590 (`checksSession.ts`), sprites/stage 607->599; expansion cast removed; typedResults read row;
+  two errorCopy rows; debug typecheck).
+- `npm run gates -- --full` (local CPU, Storybook included, no `--resume`): all green in 420.1 s. Earlier runs on the branch red
+  only at the storybook port test (fixed `plan 89: storybook port test follows the gate script`) and once at a judge plugin
+  test pipe write error (`UNKNOWN: unknown error, write`; 4/4 isolated + `test:plugin` 526/526 green: flake). One
+  castSceneHost failure in the first run never reproduced (9 runs).
