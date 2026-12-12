@@ -4,16 +4,17 @@ import { existsSync, readdirSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lowerPriority } from "./gates.mjs";
+import { affectedPlan, describePlan, writePlan } from "./affected.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-const USAGE = `npm run gates:quick -- [--base <ref>] [--no-replay] [--full-jest]
+const USAGE = `npm run gates:quick -- [--base <ref>] [--no-replay] [--full-jest] [--no-storybook]
   Per-change gates (v2.8 plan 26), against the files changed since the merge-base with --base
   (default master) plus uncommitted and untracked files:
     typecheck (whole project), typecheck:test when a test file changed,
-    eslint on the changed src files, jest --findRelatedTests on the changed src files,
-    the defect replay with --cached (rows no change can reach are reused),
-    and the Storybook stories beside a changed component are listed (run npm run test-storybook:ci for them).
+    eslint on the changed src files, jest on the affected tests (scripts/release/affected.mjs: related tests,
+    directory-scanning guards, tests naming a changed non-source file), the defect replay with --cached,
+    and the Storybook stories that import a changed file (--no-storybook skips them).
   A change to package.json, a jest/ts config or test/support runs the whole jest suite.
   Not a plan-close gate: plans close and releases ship on npm run gates.`;
 
@@ -42,10 +43,10 @@ function listStories(path) {
   return readdirSync(dir).filter((name) => name === `${stem}.stories.tsx`).map((name) => `${dirname(path)}/${name}`);
 }
 
-function run(label, command, args) {
+function run(label, command, args, env = process.env) {
   const started = Date.now();
   return new Promise((done) => {
-    const child = spawn(command, args, { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(command, args, { cwd: root, env, stdio: ["ignore", "pipe", "pipe"] });
     const chunks = [];
     child.stdout.on("data", (chunk) => chunks.push(chunk));
     child.stderr.on("data", (chunk) => chunks.push(chunk));
@@ -71,17 +72,19 @@ async function main(argv) {
   const mergeBase = git(["merge-base", "HEAD", base])[0];
   const changed = [...new Set([...git(["diff", "--name-only", mergeBase]), ...git(["ls-files", "--others", "--exclude-standard"])])].sort();
   const plan = quickPlan(changed);
-  if (argv.includes("--full-jest")) plan.jest = "all";
-  console.log(`gates:quick: ${plan.changed.length} changed file(s) since ${base} (${mergeBase.slice(0, 8)}); jest ${plan.jest === "all" ? "whole suite" : `related to ${plan.jest.length} src file(s)`}; lint ${plan.lint.length} file(s)`);
+  const affected = { base: mergeBase, ...affectedPlan(changed) };
+  if (argv.includes("--full-jest")) affected.tests = "all";
+  if (argv.includes("--no-storybook")) affected.stories = [];
+  const affectedEnv = { ...process.env, SO_AFFECTED: writePlan(affected) };
+  console.log(`gates:quick: ${plan.changed.length} changed file(s) since ${base} (${mergeBase.slice(0, 8)}); ${describePlan(affected)}; lint ${plan.lint.length} file(s)`);
   const started = Date.now();
   const steps = [run("typecheck", ...node("node_modules/typescript/bin/tsc", ["--noEmit"]))];
   if (plan.typecheckTest) steps.push(run("typecheck:test", ...node("node_modules/typescript/bin/tsc", ["-p", "tsconfig.test.json"])));
   if (plan.lint.length) steps.push(run("lint (changed)", ...node("node_modules/eslint/bin/eslint.js", ["--ext", ".ts,.tsx", ...plan.lint])));
-  if (plan.jest === "all") steps.push(run("jest", ...node("scripts/release/tmpGuard.mjs", ["node_modules/jest/bin/jest.js", "--ci", "--silent"])));
-  else if (plan.jest.length) steps.push(run("jest (related)", ...node("scripts/release/tmpGuard.mjs", ["node_modules/jest/bin/jest.js", "--ci", "--silent", "--passWithNoTests", "--findRelatedTests", ...plan.jest])));
+  if (affected.tests === "all" || affected.tests.length) steps.push(run(affected.tests === "all" ? "jest" : "jest (affected)", ...node("scripts/release/tmpGuard.mjs", ["node_modules/jest/bin/jest.js", "--ci", "--silent", "--maxWorkers=50%"]), affectedEnv));
+  if (affected.stories === "all" || affected.stories.length) steps.push(run(affected.stories === "all" ? "storybook" : "storybook (affected)", ...node("scripts/release/storybookGate.mjs"), affectedEnv));
   if (!argv.includes("--no-replay")) steps.push(run("defect replay (--cached)", ...node("scripts/suite/defect-replay.mjs", ["--cached", "--workers", "4"])));
   const results = await Promise.all(steps);
-  if (plan.stories.length) console.log(`\ngates:quick: stories beside the change (not run here): ${plan.stories.join(", ")}`);
   const red = results.filter((result) => result.code !== 0);
   const wall = ((Date.now() - started) / 1000).toFixed(1);
   for (const result of results) console.log(`  ${result.code === 0 ? "ok  " : "FAIL"} ${result.label} (${result.seconds}s)`);

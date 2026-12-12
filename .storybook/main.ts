@@ -6,8 +6,17 @@ const stRootFile = path.resolve(__dirname, "..", ".st-root");
 const stPublic = process.env.ST_PUBLIC ?? (process.env.ST_ROOT ? path.join(process.env.ST_ROOT, "public") : existsSync(stRootFile) ? path.join(readFileSync(stRootFile, "utf8").trim(), "public") : "");
 const stWebfonts = stPublic ? path.resolve(stPublic, "webfonts") : "";
 
+const affected = (() => {
+  try {
+    return process.env.SO_AFFECTED ? JSON.parse(readFileSync(process.env.SO_AFFECTED, "utf8")) : null;
+  } catch {
+    return null;
+  }
+})();
+const onlyStories: string[] | null = affected && Array.isArray(affected.stories) ? affected.stories.map((file: string) => `../${file}`) : null;
+
 const config: StorybookConfig = {
-  stories: ["../src/**/*.stories.@(ts|tsx)"],
+  stories: onlyStories ?? ["../src/**/*.stories.@(ts|tsx)"],
   staticDirs: stWebfonts && existsSync(stWebfonts) ? [{ from: stWebfonts, to: "/st-public/webfonts" }] : [],
   addons: [
     "@storybook/addon-essentials",

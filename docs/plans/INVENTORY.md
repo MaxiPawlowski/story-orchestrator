@@ -1630,3 +1630,7 @@ Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (
   - 88 D1-D3 decisive act (agency field, inner-beat repair, climax-without-check diagnostic): NOT BUILT
   - 88 E1-E4 discoveries (ordered codex facts, effort dispenser, withholding test + diagnostic, Studio/wizard): NOT BUILT
   - owed: A4b calibration (judge), W-G2 arms holdThreshold/decisiveAct/discoveries (GPU+SOL), live checks A/B (GPU)
+
+## v3.0 plan 89 (gate speed, 2026-12-12)
+
+- 89 gate speed: BUILT (jest on swc, incremental tsc, eslint cache, affected-only gates by default with `--full`; owner 2026-12-12) — 89
