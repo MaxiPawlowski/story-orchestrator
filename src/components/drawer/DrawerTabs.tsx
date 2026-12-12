@@ -165,7 +165,10 @@ export const DrawerTabs = ({
                   {authorView && snapshot.consoleAuthor?.railroad && <Lazy fallback={null}><RailroadPanel view={snapshot.consoleAuthor.railroad} /></Lazy>}
                 </div>
               )}
-              {active === "state" && <SectionBody id="state"><StateSection snapshot={snapshot} onDecideMeanwhile={(id, status) => void manager.decideMeanwhile(id, status)} /></SectionBody>}
+              {active === "state" && <SectionBody id="state">
+                <StateSection snapshot={snapshot} onDecideMeanwhile={(id, status) => void manager.decideMeanwhile(id, status)}
+                  onReread={(key) => manager.rereadValue(key)} />
+              </SectionBody>}
               {active === "memory" && (
                 <SectionBody id="memory">
                   {authorView && <SecretGridPanel grid={snapshot.consoleAuthor?.secrets} />}

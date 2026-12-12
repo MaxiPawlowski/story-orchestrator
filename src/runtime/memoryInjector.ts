@@ -6,7 +6,7 @@ import {
   type ScoreContext, castVoices, hasInnerVoice, innerRender, loadInnerRender, withoutLapsedIntents,
   type CastVoice, type EpistemicEntry, type MemoryEntry,
   heldSecrets, keptFrom, ledgerWithoutSecrets, sharedTierView, withoutSecretLines, withoutSecrets, writeMemoryBlocks, type HeldSecret,
-  audienceRows, buildMemoryInjection, heldForMember, raisedBy, recapInWindow, type InjectionOptions, type MentionsState, type OfferedItem,
+  audienceRows, buildMemoryInjection, heldForMember, raisedBy, recapInWindow, sceneRangeFrom, type InjectionOptions, type MentionsState, type OfferedItem,
 } from "@memory/index";
 import { promptWindow } from "./promptWindow";
 import { fnv1a } from "@utils/fnv";
@@ -96,6 +96,10 @@ export class MemoryInjector {
     return this.deps.memory();
   }
 
+  private sceneFrom(): number {
+    return sceneRangeFrom(this.state.derived ?? [], this.hosts.chat.chatRows().length, this.state.storyStart ?? 0);
+  }
+
   private scoreContext(): ScoreContext {
     const story = this.deps.getStory();
     const settings = this.state.settings;
@@ -106,6 +110,7 @@ export class MemoryInjector {
       weights: settings.scoreWeights,
       query: settings.retrievalQuery !== false && story ? { cast: enabledCharacterIds(story, this.hosts.roster).map((id) => nameForRosterId(story, id)) } : null,
       useRecency: settings.strengthRetention !== false,
+      ...(settings.stickyRecall !== false && settings.strengthRetention !== false ? { sticky: { sceneFrom: this.sceneFrom() } } : {}),
     });
   }
 

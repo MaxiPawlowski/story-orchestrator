@@ -318,6 +318,8 @@ const AuthoringPage = ({ snapshot, manager, navigate }: PageProps) => (
         read={(settings) => settings.memory.mentionLedger === true} write={(on) => manager.setMemorySettings({ mentionLedger: on })} />
       <GlobalCheck id="so-strength-retention" setting="memory.strengthRetention" manager={manager}
         read={(settings) => settings.memory.strengthRetention === true} write={(on) => manager.setMemorySettings({ strengthRetention: on })} />
+      <GlobalCheck id="so-sticky-recall" setting="memory.stickyRecall" manager={manager}
+        read={(settings) => settings.memory.stickyRecall === true} write={(on) => manager.setMemorySettings({ stickyRecall: on })} />
       <GlobalCheck id="so-retrieval-query" setting="memory.retrievalQuery" manager={manager}
         read={(settings) => settings.memory.retrievalQuery === true} write={(on) => manager.setMemorySettings({ retrievalQuery: on })} />
       <GlobalCheck id="so-neighbour-read" setting="memory.neighbourRead" manager={manager}

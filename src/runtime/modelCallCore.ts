@@ -113,6 +113,7 @@ export const createModelCallVia = (reply: RouteReply, deps: ModelCallDeps): Mode
         ...(stamp ? { chatId: stamp.chatId } : {}), ...(firstSpan ? { parent: firstSpan } : {}), ...(usage ? { tokens: { input: usage.input, output: usage.output } } : {}),
       });
       firstSpan ??= span.spanId;
+      ask.onCall?.({ spanId: span.spanId, route: routeKey(used) });
       deps.record({
         at: new Date(startedAt).toISOString(), role: ask.role, pass: ask.pass, route: routeKey(used), result, ms: span.ms,
         samplers: used.kind === "profile" ? "applied" : "not-applied", ...(answer ? { usage: usage ?? UNKNOWN_USAGE, model: answer.model ?? null } : {}),

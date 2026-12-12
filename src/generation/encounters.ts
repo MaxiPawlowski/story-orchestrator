@@ -6,6 +6,7 @@ import { narratesPlayer } from "./living/guard";
 import { parseCriticVerdict } from "./parse";
 import { storyContext } from "./prompts";
 import { ENCOUNTER_POOL_MAX, ENCOUNTER_POOL_MIN, type CodeCheckResult, type CriticVerdict, type GeneratedEncounter, type PlannedExpansionInput } from "./types";
+import { retryIssueText } from "@utils/retryFeedback";
 
 const MAX_TITLE_CHARS = 60;
 const MAX_TITLE_WORDS = 6;
@@ -118,7 +119,7 @@ async function generateEncounters(story: NormalizedStory, input: PlannedExpansio
   const raw = await askText(model, prompt, { ...ask, maxTokens: 1024 });
   const parsed = parseEncounters(raw);
   if (!parsed.issues.length) return { encounters: parsed.encounters, raw, issues: [] };
-  const repairRaw = await askText(model, `${prompt}\n\nPrevious response was invalid: ${parsed.issues.join("; ")}\nReturn corrected exact JSON only.`, { ...ask, maxTokens: 1024 });
+  const repairRaw = await askText(model, `${prompt}\n\nPrevious response was invalid: ${retryIssueText(parsed.issues)}\nReturn corrected exact JSON only.`, { ...ask, maxTokens: 1024 });
   const repaired = parseEncounters(repairRaw);
   return { encounters: repaired.encounters, raw: repairRaw, issues: repaired.issues };
 }
@@ -130,7 +131,7 @@ async function generateChecked(story: NormalizedStory, input: PlannedExpansionIn
   if (initial.ok || isPlanted(model, ask)) return { ...generated, codeCheck: initial };
   const repairRaw = await askText(
     model,
-    `${renderEncounterPrompt(story, input)}\n\nPrevious JSON failed hard code checks: ${initial.issues.join("; ")}\nReturn corrected exact JSON only.`,
+    `${renderEncounterPrompt(story, input)}\n\nPrevious JSON failed hard code checks: ${retryIssueText(initial.issues)}\nReturn corrected exact JSON only.`,
     { ...ask, maxTokens: 1024 },
   );
   const repaired = parseEncounters(repairRaw);

@@ -12,7 +12,10 @@ export async function createNearDups(host: VectorHost, subjects: NearDupSubject[
     const found: NearDup[][] = [];
     for (const subject of subjects) {
       const text = nearDupText(subject);
-      found.push(vectorNearDups(entries, await near(text, CREATE_NEAR_DUP_VECTOR_BANDS.duplicate), await near(text, CREATE_NEAR_DUP_VECTOR_BANDS.sameTopic)));
+      const sameTopic = await near(text, CREATE_NEAR_DUP_VECTOR_BANDS.sameTopic);
+      const nested = CREATE_NEAR_DUP_VECTOR_BANDS.duplicate >= CREATE_NEAR_DUP_VECTOR_BANDS.sameTopic;
+      const duplicate = sameTopic.size || !nested ? await near(text, CREATE_NEAR_DUP_VECTOR_BANDS.duplicate) : new Set<number>();
+      found.push(vectorNearDups(entries, duplicate, sameTopic));
     }
     return found;
   } catch (error) {

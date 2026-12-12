@@ -18,6 +18,7 @@ export interface TalkDecisionAudit {
   kind?: TalkDecisionKind;
   revision?: SourceRevision | null;
   eligible?: string[];
+  spanId?: string;
 }
 
 export type TalkDecisionKind = "member" | "player" | "silence";

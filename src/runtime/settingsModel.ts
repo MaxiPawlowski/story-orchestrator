@@ -300,6 +300,7 @@ export const defaultMemorySettings = (): MemoryRuntimeSettings => ({
   recapOutsideWindow: true,
   mentionLedger: true,
   strengthRetention: true,
+  stickyRecall: true,
   retrievalQuery: true,
   neighbourRead: true,
   readKeys: true,
@@ -355,7 +356,7 @@ const sanitizeInnerVoice = (memory: MemoryRuntimeSettings, defaults: MemoryRunti
   if (typeof memory.deferredOutOfPrompt !== "boolean") memory.deferredOutOfPrompt = defaults.deferredOutOfPrompt;
   for (const key of ["historyNotes", "outwardNarration", "placeExpiry", "compactionTokens", "summaryGuard", "citedCanon", "removalEvidence",
     "shorterRetry", "supersedeVerdicts", "placeFold", "recapOutsideWindow", "mentionLedger", "strengthRetention", "retrievalQuery", "neighbourRead",
-    "readKeys", "relationRows", "socialActs", "copierFilter", "rowAudience"] as const) memory[key] = memory[key] !== false;
+    "readKeys", "relationRows", "socialActs", "copierFilter", "rowAudience", "stickyRecall"] as const) memory[key] = memory[key] !== false;
   for (const key of ["memberWorldLine", "placeSceneBreak", "meanwhileAway", "toldRetires", "removalHold", "tellingCheck", "durableField", "focusedPasses", "permanentFacts",
     "cleanContract", "constraintRecall"] as const) memory[key] = memory[key] === true;
   return memory;

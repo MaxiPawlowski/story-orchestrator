@@ -52,6 +52,7 @@ export interface ScoreContext {
   evidence?: { rows: EvidenceRow[]; cast: string[] };
   useRecency?: boolean;
   normalise?: boolean;
+  sticky?: { sceneFrom: number };
 }
 
 export type ScoreTerms = Record<keyof ScoreWeights, number>;
@@ -59,6 +60,15 @@ export type ScoreTerms = Record<keyof ScoreWeights, number>;
 export const QUERY_WINDOW = 4;
 export const EVIDENCE_WINDOW = 40;
 export const RECENCY_SCALE = 12;
+export const STICKY_RECALL_BONUS = 0.6;
+export const STICKY_RECALL_TURNS = 8;
+
+export const stickyBonus = (entry: MemoryEntry, context: ScoreContext): number => {
+  const sticky = context.sticky;
+  if (!sticky || !entry.usedAt?.length) return 0;
+  const held = entry.usedAt.some((use) => use.messageId >= sticky.sceneFrom && context.boundary - use.boundary <= STICKY_RECALL_TURNS);
+  return held ? STICKY_RECALL_BONUS : 0;
+};
 
 const DURABILITY: Record<MemoryExpiration, number> = { permanent: 1, session: 0.5, scene: 0.2 };
 
@@ -158,7 +168,7 @@ export function combineTerms(terms: ScoreTerms, weights: Partial<ScoreWeights> =
 }
 
 export function scoreEntry(entry: MemoryEntry, context: ScoreContext): number {
-  return combineTerms(scoreTerms(entry, context), context.weights);
+  return combineTerms(scoreTerms(entry, context), context.weights) + stickyBonus(entry, context);
 }
 
 export function normaliseTerms(terms: readonly ScoreTerms[]): ScoreTerms[] {
@@ -173,5 +183,5 @@ export function scoreAll(entries: readonly MemoryEntry[], context: ScoreContext)
   const prepared = context.evidence ? prepareEvidence(context.evidence) : undefined;
   const terms = entries.map((entry) => scoreTerms(entry, context, prepared));
   const used = context.normalise && entries.length > 1 ? normaliseTerms(terms) : terms;
-  return new Map(entries.map((entry, index) => [entry.id, combineTerms(used[index], context.weights)]));
+  return new Map(entries.map((entry, index) => [entry.id, combineTerms(used[index], context.weights) + stickyBonus(entry, context)]));
 }

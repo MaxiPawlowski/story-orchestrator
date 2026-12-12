@@ -7,6 +7,7 @@ import { TAVERNOS_FETCH_MARKER, tavernOsOnWith } from "@services/stHost/tavernOs
 import { readTavernOsWith } from "../tavernOs";
 import { readExtensionConflictsWith } from "../extensionConflicts";
 import { LoreSelector } from "../loreSelect";
+import { createLoreForced } from "../loreForced";
 import { LORE_PATH_BUDGET_MS } from "@judge/policy";
 import { loreSelectTiming, type LoreSelectTrigger } from "../loreSelectTiming";
 import type { JudgeRuntime } from "../judge";
@@ -192,7 +193,7 @@ export const startLore = (disposers: Disposers, judgeRuntime: JudgeRuntime, gene
     selection: () => lore.completeSelection(),
   });
 
-  const forcedThisRun = { picks: [] as Array<{ world: string; uid: number; comment: string }>, all: [] as Array<{ world: string; uid: number }> };
+  const forcedThisRun = createLoreForced();
   const budget = { stop: null as (() => void) | null, disposed: false };
   disposers.push(() => { budget.disposed = true; budget.stop?.(); });
   void import("../loreBudgetHost").then(({ startLoreBudget }) => {
@@ -203,7 +204,7 @@ export const startLore = (disposers: Disposers, judgeRuntime: JudgeRuntime, gene
       ownedChat: () => runtimeManager.getLoadedChatId(),
       story: () => runtimeManager.getStory(),
       loud: () => generation.snapshot().outermost !== null && !withholds(innermostType(generation)),
-      forced: () => forcedThisRun.all,
+      forced: forcedThisRun.all,
       notify: () => runtimeManager.notify(),
     });
   });
@@ -220,22 +221,19 @@ export const startLore = (disposers: Disposers, judgeRuntime: JudgeRuntime, gene
     });
   }).catch((error) => log.warn("the example dialogue watch did not start", error));
   const select = (trigger: LoreSelectTrigger, generationType?: string) => lore.select(trigger, generationType)
-    .then((selection) => { if (selection) { forcedThisRun.picks = selection.picks; forcedThisRun.all = selection.picks; loreWatch.forced(selection.picks); } })
+    .then((selection) => { if (selection) { forcedThisRun.selected(selection.picks); loreWatch.forced(selection.picks); } })
     .catch((error) => log.warn("lore-select failed", error));
   const timing = loreSelectTiming({ active: () => lore.active(), willAddUserMessage, select });
   const pin = async (type: string) => {
     const { pinLore } = await import("../lorePins");
     const plan = await pinLore(lorePinDeps(), withholds(type));
     if (plan?.pinned.length) {
-      forcedThisRun.all = [...forcedThisRun.picks, ...plan.pinned];
-      loreWatch.forced([...forcedThisRun.picks, ...plan.pinned]);
+      forcedThisRun.pinned(plan.pinned);
+      loreWatch.forced([...forcedThisRun.picks(), ...plan.pinned]);
     }
   };
   const onGenerationStarted: typeof timing.onGenerationStarted = async (type, params, dryRun) => {
-    if (!dryRun) {
-      forcedThisRun.picks = [];
-      forcedThisRun.all = [];
-    }
+    forcedThisRun.started(dryRun);
     await timing.onGenerationStarted(type, params, dryRun);
   };
   const onIntercept = async (type: string, aborted: boolean) => {

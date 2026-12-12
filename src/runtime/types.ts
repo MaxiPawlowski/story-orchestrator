@@ -205,7 +205,7 @@ export interface MemoryRuntimeSettings {
   placeFold?: boolean;
   recapOutsideWindow?: boolean;
   mentionLedger?: boolean;
-  strengthRetention?: boolean;
+  strengthRetention?: boolean; stickyRecall?: boolean;
   retrievalQuery?: boolean;
   neighbourRead?: boolean;
   readKeys?: boolean;
@@ -223,7 +223,7 @@ export interface MemoryBackfillState {
   total: number;
   lastError: string | null;
   stoppedNote?: string | null;
-  preparing?: boolean;
+  preparing?: boolean; covered?: string[];
 }
 
 export interface CanonSource {

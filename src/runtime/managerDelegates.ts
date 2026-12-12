@@ -138,6 +138,7 @@ export abstract class CoordinatorDelegates {
   async runShortTermCompaction() { await this.co.extraction.runShortTermCompaction(); }
   async runEpistemicLedgerPass(audit: SharedReadAudit): Promise<boolean> { return this.co.extraction.runEpistemicLedgerPass(audit); }
   async runExtractionNow(debugResponse?: string, reason = "manual", window?: { from: number; to: number }) { return this.co.extraction.runNow(debugResponse, reason, window); }
+  async rereadValue(key: string) { return this.co.extraction.runNow(undefined, `reread:${key}`, undefined, [key]); }
   runMemorizeBacklog(windowSize?: number) { return this.co.extraction.backlog.runMemorizeBacklog(windowSize); }
   memorizeChat() { return this.co.extraction.backlog.runMemorizeBacklog(undefined, confirmPreflight); }
   cancelMemorizeBacklog(): boolean { return this.co.extraction.backlog.cancelMemorizeBacklog(); }

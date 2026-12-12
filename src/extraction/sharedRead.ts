@@ -15,7 +15,7 @@ import { inputBudget, tailFit } from "./inputBudget";
 import { maxTokensCap } from "./callBudget";
 import { sharedReadWindow, transcriptPrefixCost } from "./sharedReadEntry";
 import { readMemoryParts, resolveReadLines, screenActs, type ReadMemory, type ReadMemoryParts } from "./readMemory";
-import { deriveScope } from "./scope";
+import { deriveKeyScope, deriveScope } from "./scope";
 import type { ScopeSourceContext } from "./scopeSources";
 import type { RequestBudget } from "./tokenMeter";
 import type {
@@ -115,6 +115,7 @@ export interface RunSharedReadOptions {
   facts?: ParsedFact[];
   extraGateSources?: ExtraGateSource[];
   scope?: ScopedQuality[];
+  onlyKeys?: string[];
   cardScope?: ScopeSourceContext;
   openArcs?: string[];
   openPromises?: OpenPromiseRef[] | null;
@@ -145,8 +146,9 @@ const promiseSections = (kit: PromiseKit, open: readonly OpenPromiseRef[], promp
 };
 
 
-const scopeOf = (options: RunSharedReadOptions): ScopedQuality[] =>
-  options.scope ?? deriveScope(options.story, options.state.activeCheckpointId, options.state.blackboard, options.extraGateSources ?? [], options.cardScope);
+const scopeOf = (options: RunSharedReadOptions): ScopedQuality[] => (options.onlyKeys
+  ? deriveKeyScope(options.story, options.state.blackboard, options.onlyKeys)
+  : options.scope ?? deriveScope(options.story, options.state.activeCheckpointId, options.state.blackboard, options.extraGateSources ?? [], options.cardScope));
 
 export type ReadContractOptions = Pick<RunSharedReadOptions,
   "story" | "state" | "firedTransitions" | "facts" | "openArcs" | "openPromises" | "epistemicLedgerCapable" | "entities" | "deltasOnly" | "readPrompt">;
@@ -253,7 +255,9 @@ const loadWitness = async (options: RunSharedReadOptions) => {
   return (window: SharedReadWindow) => kit.deriveFromRead(options.story.roster, present, window, witnessContext(options, window));
 };
 
-export async function runSharedRead(options: RunSharedReadOptions): Promise<SharedReadResult> {
+export async function runSharedRead(given: RunSharedReadOptions): Promise<SharedReadResult> {
+  const calls: string[] = [];
+  const options: RunSharedReadOptions = { ...given, ask: { ...given.ask, onCall: (call) => { calls.push(call.spanId); given.ask.onCall?.(call); } } };
   const scope = scopeOf(options);
   const witnessKit = await loadWitness(options);
   const memoryParts = readMemoryParts(options.readMemory, sharedReadWindow(options), scope, { deltasOnly: options.deltasOnly, capable: options.epistemicLedgerCapable });
@@ -333,6 +337,7 @@ export async function runSharedRead(options: RunSharedReadOptions): Promise<Shar
     ...(!refused && options.openPromises && parsed.promises?.length ? { promiseLines: parsed.promises } : {}),
     ...(witness ? { witness } : {}),
     ...("passes" in reply ? { focusedPasses: reply.passes } : {}),
+    ...(calls.length ? { spanId: calls[calls.length - 1] } : {}),
   };
   // A refused response is refused whole: the lines that survived a truncation are not more
   // trustworthy than the ones that did not, and the fact/memory/arc lines have no bound of their own.
