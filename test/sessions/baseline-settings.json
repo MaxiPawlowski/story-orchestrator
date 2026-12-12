@@ -118,6 +118,7 @@
       "recapOutsideWindow": true,
       "mentionLedger": true,
       "strengthRetention": true,
+      "stickyRecall": true,
       "retrievalQuery": true,
       "neighbourRead": true,
       "readKeys": true,

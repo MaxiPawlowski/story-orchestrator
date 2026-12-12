@@ -151,6 +151,7 @@ export interface ParsedSharedRead {
 export interface SharedReadAudit {
   id: string;
   createdAt: string;
+  spanId?: string;
   priority: 0 | 1;
   reason: string;
   contractHash: string;

@@ -1,4 +1,5 @@
 import type { EngineState, NormalizedStory, NormalizedTransition } from "@engine/index";
+import { addCoverage, coveredCount } from "@extraction/backlogCoverage";
 import { planBacklog } from "@extraction/backlogPlan";
 import { isLapse, retryOnTimeout } from "@extraction/modelError";
 import { preflightNeeded, withJudgeCalls } from "@extraction/preflight";
@@ -6,7 +7,7 @@ import { deriveFullScope } from "@extraction/scope";
 import { runSharedRead, sharedReadOverhead, type RunSharedReadOptions } from "@extraction/sharedRead";
 import { createTokenMeter } from "@extraction/tokenMeter";
 import type {
-  ModelAsk, ModelCall, ParsedFact, PreflightConfirm, ReadOwnership, RequestBudget, SchedulerJob, SharedReadAudit,
+  ModelAsk, ModelCall, ParsedFact, Preflight, PreflightConfirm, ReadOwnership, RequestBudget, SchedulerJob, SharedReadAudit,
   SharedReadWindow,
 } from "@extraction/index";
 import type { ParsedArcSignal, ParsedEpistemicSignal, ParsedLedgerSignal, ParsedMemoryLine } from "@memory/index";
@@ -22,6 +23,8 @@ export const BACKLOG_STOPPED_BY_EDIT = "Stopped: the chat changed while memorizi
 export const BACKLOG_STOPPED_BY_UPDATE = "Stopped: the story was updated while memorizing";
 export const backlogStoppedByPlayer = (processed: number, windows: number) =>
   `Stopped after ${Math.min(processed, windows)} of ${windows} parts. What was read is kept; the whole-chat pass did not run.`;
+
+const withCovered = (preflight: Preflight, count: number, of: number): Preflight => (count ? { ...preflight, covered: { count, of } } : preflight);
 
 type ApplyAudit = (
   audit: SharedReadAudit, facts: ParsedFact[], memoryLines?: ParsedMemoryLine[], arcSignals?: ParsedArcSignal[],
@@ -77,15 +80,16 @@ export class MemorizeBacklog {
       const messages = this.deps.chat().chatWindow(0, length - 1).messages;
       const overhead = sharedReadOverhead(this.backlogRead(story, "memorize:window", { from: 0, to: -1, messages: [] }, { role: "read", pass: "read" }));
       const estimate = confirm ? await planBacklog(messages, overhead, { contextLimit: budget.contextLimit, meter: createTokenMeter() }, windowSize) : null;
-      const preflight = estimate ? withJudgeCalls(estimate.preflight, this.deps.judge()?.active("memoryVerify") === true) : null;
+      const covered = memory.backfill?.covered;
+      const preflight = estimate ? withCovered(withJudgeCalls(estimate.preflight, this.deps.judge()?.active("memoryVerify") === true), coveredCount(messages, covered), messages.length) : null;
       if (!read.stillOwns() || (confirm && preflight && preflightNeeded(preflight, budget.contextLimit) && !(await confirm(preflight)))) return false;
       windows = [];
-      memory.setBackfill({ running: true, processed: 0, total: (estimate?.windows.length ?? 0) + 1, lastError: null, preparing: true });
+      memory.setBackfill({ running: true, processed: 0, total: (estimate?.windows.length ?? 0) + 1, lastError: null, preparing: true, ...(covered ? { covered } : {}) });
       await this.deps.save();
       const plan = await planBacklog(messages, overhead, budget, windowSize);
       windows = plan.windows;
       if (owned.stillOwns()) {
-        memory.setBackfill({ running: true, processed: 0, total: windows.length + 1, lastError: null });
+        memory.setBackfill({ running: true, processed: 0, total: windows.length + 1, lastError: null, ...(covered ? { covered } : {}) });
         await this.deps.save();
       }
       completed = await this.memorizeWindows(story, windows, length, owned, budget);
@@ -124,7 +128,7 @@ export class MemorizeBacklog {
       await this.runSceneWork(sceneWork, read);
       if (!read.stillOwns()) return false;
       const progress = required(memory.backfill, "memorize backfill");
-      memory.setBackfill({ ...progress, processed: progress.processed + 1 });
+      memory.setBackfill({ ...progress, processed: progress.processed + 1, covered: addCoverage(progress.covered, window.messages) });
       await this.deps.save();
     }
 
@@ -157,7 +161,8 @@ export class MemorizeBacklog {
       : lapse === "window" ? BACKLOG_STOPPED_BY_EDIT
         : lapse === "revision" ? BACKLOG_STOPPED_BY_UPDATE
           : run.failure ?? "Memorize backlog failed";
-    memory.setBackfill({ running: false, processed, total, lastError, ...(stopped ? { stoppedNote: backlogStoppedByPlayer(processed, run.windows) } : {}) });
+    const covered = memory.backfill?.covered;
+    memory.setBackfill({ running: false, processed, total, lastError, ...(stopped ? { stoppedNote: backlogStoppedByPlayer(processed, run.windows) } : {}), ...(covered ? { covered } : {}) });
     this.deps.setStatus(run.completed ? "Memorize backlog complete" : stopped ? "Memorize backlog stopped" : "Memorize backlog failed");
     await this.deps.save();
     return run.completed;

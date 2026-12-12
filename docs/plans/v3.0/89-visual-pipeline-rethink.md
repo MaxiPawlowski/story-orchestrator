@@ -1,0 +1,135 @@
+# v3.0 89: visual pipeline rethink (prep vs play)
+
+Status: PROPOSED 2026-12-12 (Claude, on the owner's request after the plan-20 fair arm). Nothing built. Owner decides the open
+questions at the end before any build row starts.
+
+Inputs: plan 20 Gate record 2026-12-12 (fair SDXL arm), 18 e2e review, 80 image quality, 41/33/36/74, 45 backdrops, 39 sprite
+motion, 44 in-chat elements, 71 playtest fixes, 88 (beat look-ahead). Owner guidelines 2026-12-12:
+- expensive work at story preparation (multi-model, layered, sequential, no time limit, must run on the local 3090); fast work in play;
+- CSS motion is a prototype: try it on real characters, refine and enrich it; GPT-6.3 Astra takes video natively and may help;
+- generated characters look dated ("90s anime"); the cover Qwen image is the bar; improve prompting and the base;
+- support card creation, in-chat images, evolving sprites and dynamic backgrounds, each with a reason behind it.
+
+## 1. What the evidence says
+
+- Qwen Image 2.1 wins identity by a wide margin and is the only route whose pictures match the sprites: fair arm worth 3.83 vs
+  SDXL 2.42, same person 100 % vs 6 %, pair bleed 0/8 vs 3/8 (20 Gate record). Setting is a tie; Qwen's weak spots are stiff
+  reference poses, ignored weather/time, wrong actor in pairs.
+- The cost problems were all in play, not in rendering: director call 20-67 s, ~88 s plan-to-picture, +25-35 s on the next reply
+  from text sleep/wake (18); depth evicting text (71 F4); loops swapping text out 138 s (71 C19); stale-art side work 40-90 s a turn
+  (71 C45). Everything rated well is prep-time work (card base, looks, expressions, frames, poses, rigs, depth, loops, stills).
+- Style is inherited, never chosen: every Qwen recipe says "preserve ... art style" of image 1 (`src/sprites/builder/recipes.ts:49-50`,
+  `:67`, `src/image/castScene.ts:91`). The base comes from whatever card art exists; the wizard makes cards with no art (41:52), the
+  showcase base came from `demo-art.py` (Qwen 2512, "clean anime visual novel character art, soft cel shading"). Story
+  `illustrations.style` reaches only the SDXL director; style packs are resolved but nothing renders from them (no consumer of
+  `style.recipes`, `src/sprites/packs/scene.ts:129`). So the dated look is a base-art and style-anchor problem, not a model problem.
+- Qwen 2.1 does text-to-image and editing with the same weights (one resident model, no swaps), so it can make the base too.
+- Wan 2.2 i2v on a sprite (ad-hoc 2026-12-12, loop recipe 4 on Ash, lite 384x576x29 @12 fps, 81 s): identity kept, subtle motion
+  (MAE vs frame 0 up to 8.9), closes to 0.96. Evidence `C:\dev\so-lanes\reviews\image-flows-site-2026-12-12\media\video\`.
+- GPT-6.3 Astra is listed in opencode (`openai/gpt-6.3-astra`, released 2026-12-11) with native video input (press reports;
+  untested here). The harness bridge has only ever passed images (`sprites/liveHead/synthesis/visionRequest.ts`).
+
+## 2. Principles
+
+1. **Two phases.** Prep = story/cast preparation: owner-started, resumable, cached by content hash, runs with the text model unloaded
+   (GPU exclusive), any number of models and passes, may run overnight. Play = cache lookups and cheap work only; GPU work only in the
+   idle window, never evicting or sleeping text, at most one job queued, one model family resident (Qwen).
+2. **Every visual has a reason**: a trigger tied to story structure (checkpoint, place, codex latch, chapter, look change), never a timer.
+   Retire "every N replies" and open-ended automatic pictures.
+3. **One backbone.** Qwen 2.1 for characters, looks, scenes and places. SDXL stays only as the fallback for people with no prepared look
+   until S1b says whether Qwen text-to-image beats it there; if it does, SDXL leaves the play path (no checkpoint swap ever in play).
+4. **Style is chosen once, at the root.** A story style anchor (preset prompt + one style reference image) is applied when the base art
+   is made; every later edit inherits it through "preserve art style".
+5. **Machines rate, the owner decides.** Prep loops render N candidates and a vision critic picks or rejects against the references and
+   the style anchor; the owner accepts the result once per character/place.
+
+## 3. Flows
+
+| Flow | Phase | Reason / trigger | How |
+|---|---|---|---|
+| F1 Card art (new) | prep | wizard creates a character, or a card has no/weak art | Qwen text-to-image with the story style anchor, 4 seeds; critic picks; base cleanup + BiRefNet cut-out; reference views |
+| F2 Sprite pack | prep | story is prepared | expressions, blink/talk frames, poses from a demand list derived from the story (checkpoint moods, authored looks), not a fixed set |
+| F3 Evolving sprites | prep + play | story state changes a character | predictable changes (authored outfits per chapter, injuries a checkpoint grants) pre-rendered at prep; cheap layers (wet, dirty, bandage) as region decals; unpredictable looks rendered in the idle window and shown from the next turn, never blocking |
+| F4 Places | prep | story declares places (`place_backgrounds`) | Qwen text-to-image per place in the style anchor; variants as edits of that image (night, rain, snow, damaged) so the place stays the same place; depth + mask per variant; optional loop only for author `"pre"` places |
+| F5 Dynamic background | play | `story_time`, weather quality, place change | pick the prepared variant, crossfade; a place the living director invents gets a still in the idle window |
+| F6 In-chat image | prep mostly | see section 4 | focus shots and title cards prepared; key moments rendered after the reply in the idle window |
+| F7 Scene picture (route B) | play | only through F6 key moments | Qwen cast scene with refs + the prepared place image as plate (plan 20 stage 5) |
+| F8 Motion | browser | stage events | CSS/WAAPI kept, enriched per section 5 |
+| F9 Loops / cinemagraph | prep | author `"pre"` place | Wan only at prep; play never renders video. Default stays off (owner 2026-11-27) |
+| F10 Depth | prep | every prepared place variant | moves out of play; the 10 s floor stops mattering |
+| F11 Live head | prep | unchanged | rig at prep, WebGL in play |
+
+Prefetch: when 88's look-ahead says a beat is likely next (`scene.headingTo` p >= threshold), its place variant or key-moment picture
+may start in the idle window ahead of time.
+
+## 4. In-chat images: uses that the VN stage does not cover
+
+The stage already shows who is here and where. An in-chat image earns its place only when it shows something the stage cannot:
+- **Focus shot (recommended first).** An object or clue up close (letter, map, wound, artifact) when its codex entry latches. Authored
+  codex entries may carry `image` text; rendered at prep, so play cost is zero. Ties to disclosure: shown only once latched.
+- **Title card.** Chapter seal or scene break: a wide establishing shot of the new place with the chapter/scene title. Prep, per chapter.
+- **Key moment.** A fired transition or quest end marked `illustrate` by the author (or living director): one Qwen cast scene with refs
+  and place plate, rendered after the reply in the idle window, placed under it. Budget about one per chapter.
+- **Gallery.** Key moments and focus shots collect in the Journal, the "CG gallery" of visual novels; the "Previously..." block reuses them.
+
+## 5. Motion with real characters
+
+- M1: replace the placeholder cast with prepared real sprites (showcase June/Tobin/Wren, p41 Ash/Bram/Cleo) in the motion recordings
+  (`so-cast-presentation.mts`).
+- M2: GPT-6.3 Astra as a motion critic: feed each recorded clip (webm) with a rubric (weight, timing, readability, overshoot, staging);
+  tune durations/easings; re-record. Needs the harness bridge to pass a video attachment (spike S3).
+- M3: richer vocabulary on prepared assets: per-character motion profile (energy, weight) drafted at prep from the card; pose-to-pose
+  crossfades using prepared pose frames for gestures; camera push-in on emphasis; lighting tint from `story_time` (39 next-plan items).
+- M4 (optional tier): Wan idle loops for featured characters at prep (~81 s lite each), shown instead of the still when idle.
+
+## 6. Spikes, cheapest first (floors declared before any run)
+
+- **S1 Style.** 4 style presets (e.g. current "clean anime VN, soft cel"; modern gacha key-visual; modern anime screencap, thin lines, soft
+  gradients; painterly semi-realistic) x 3 characters, Qwen text-to-image, 4 seeds. Blind rating (Sol + Opus) on modernity, appeal,
+  consistency + owner pick. Floor: the chosen preset beats the current one on appeal by >= 0.5 with no identity/anatomy dimension lower.
+  - **S1b.** Qwen text-to-image vs SDXL for an unprepared NPC from card text, 12 cases x 2 seeds, same rubric. Floor for dropping SDXL
+    from play: Qwen worth >= SDXL worth.
+- **S2 Place variants.** 6 places x 4 variants as Qwen edits. Floor: rater "same place" >= 90 %, variant fidelity >= 4.
+- **S3 Video critic.** Check opencode passes a webm to `gpt-6.3-astra`; 3 clips rated twice (agreement). Floor: same verdict >= 2 of 3.
+- **S4 Prep runner.** Design only: a resumable job list (Qwen batch, then Wan batch, then depth batch) with per-item hashes, progress UI,
+  ETA; measure one full showcase story (3 characters, 4 places).
+- **S5 Focus shot.** One codex entry with `image` text through prep to latch; live check on a lane.
+
+All runs: local 3090, ComfyUI started only for the run, lanes with images off except the run's own, test casts only (no campaign).
+
+## 7. Retire / change
+
+- Retire automatic pictures every N replies and the generic `pictureCue`-gated scene pictures; F6 replaces them.
+- Move depth and loops out of play (F9, F10). Background route A (`purpose: background`, SDXL) retires once F4 exists.
+- Danbooru canonicalisation (41 H16i) only matters if SDXL stays in play after S1b.
+
+## Decisions 2026-12-12 (owner)
+
+- Q1: GPT-6.3 Astra allowed for visual critic roles only (motion clips, image QA); authoring, wizard, Ask and rating stay on Sol.
+- Q2: open. A style moodboard (series suggested by the owner's ChatGPT talk + three contrast picks by Claude, 42 characters) waits
+  for the owner's votes: `C:\dev\so-lanes\reviews\style-moodboard-2026-12-12\index.html` (outside the repo, wiki-hosted images).
+  The S1 presets are built from those votes.
+- Q3: all three in-chat uses (focus shot, title card, key moment); budget per chapter as proposed in section 4.
+- Q5: the prep runner runs only when the owner starts it; never scheduled.
+- Q4: open (the campaign hold covers its sprites, poses and the X6 animation job; spikes use test casts meanwhile).
+- Q2 moodboard votes (owner 2026-12-12): liked Genshin Impact (series favourite), FGO Babylonia, Wistoria, SAO Alicization, Fire
+  Emblem Engage, Silent Witch (one favourite: colour and composition), Tales of Arise 2D art; neutral Frieren ("bland"), Granblue
+  (designs fine, drawing not); disliked Fate/strange Fake ("looks old", face shape), Metaphor ReFantazio, Unnamed Memory
+  (watercolour look). Priorities: eyes first, then face/anatomy, hair, level of detail. Eye colour should differ from hair
+  colour (no monochrome characters).
+- Style brief for S1 derived from the votes: young-adult faces with soft jaw and small nose (never aged or realistic), large
+  detailed eyes with layered highlights and a gradient iris, crisp clean lineart, cel shading with polished soft gradients in
+  hair and eyes, rich saturated palette, high costume detail; never watercolour, painterly, sketchy or thick lines. No series,
+  studio or artist name goes in a prompt, and no reference image from those works is used in the product.
+- S1 arms: A gacha-premium polish, B modern TV-anime flat cel, C vivid graphic palette, D light-novel cover lighting, plus the
+  current prompt as baseline; 3 test characters each, blind rating plus the owner's pick.
+
+## Unresolved questions
+
+1. AGENTS.md says never use Astra; the owner now proposes GPT-6.3 Astra for video critique (and maybe image QA). Allow it for those
+   critic roles only?
+2. Style presets for S1: any reference artists/games/shows the owner wants as the target "modern" look?
+3. In-chat images: focus shots + title cards + key moments, or a subset? Budget per chapter?
+4. Images are on hold for the campaign (2026-10-15, backgrounds reopened 11-08): do these spikes run on test casts only until the
+   owner reopens the campaign track?
+5. Prep runner may hold the GPU for an hour or more: run only when started by the owner, or also schedule overnight?

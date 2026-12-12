@@ -205,7 +205,7 @@ export interface MemoryRuntimeSettings {
   placeFold?: boolean;
   recapOutsideWindow?: boolean;
   mentionLedger?: boolean;
-  strengthRetention?: boolean;
+  strengthRetention?: boolean; stickyRecall?: boolean;
   retrievalQuery?: boolean;
   neighbourRead?: boolean;
   readKeys?: boolean;
@@ -223,7 +223,7 @@ export interface MemoryBackfillState {
   total: number;
   lastError: string | null;
   stoppedNote?: string | null;
-  preparing?: boolean;
+  preparing?: boolean; covered?: string[];
 }
 
 export interface CanonSource {
@@ -496,7 +496,7 @@ export interface RuntimeSnapshot {
   /** Lorebook gating mode, ledger summary and drift (install-wide). */
   wiGating?: WiGatingStatus | null;
   globalStoryLore?: string[];
-  stylesMissing?: boolean;
+  stylesMissing?: boolean; servedBuild?: import("./servedBuild").BuildMismatch | null;
   stateSize?: import("./stateSizeCore").StateSize | null;
   libraryLost?: import("./libraryIndexCore").LibraryLost | null;
   /** Other extensions switched on in a way that works against the playing story (empty with no story). */

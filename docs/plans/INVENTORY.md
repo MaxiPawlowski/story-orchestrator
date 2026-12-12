@@ -171,7 +171,7 @@ v2.5 was closed unreleased 2026-09-30 and folded into v2.6 (v2.6/00 §Why v2.6 a
   - 01/intermittents J6.4/J6.7/J5.8/J8.5: DROPPED — not recurred in v2.4/09 (all J5/J6/J8 records pass); v2.5/02 C5 not taken
 - 02-chat-identity-silent-mutation: BUILT — `34227e5`, 13 fixtures red->green ×2 — T11/T3 blob bump, reload, T14 reap, T8 save evidence
   - 02/downgrade leg: DROPPED — user decision E9 2026-09-25 (never released)
-  - 02/hidden re-read report (D5): NOT BUILT — 02:910 "no such report exists"; v2.5/02 C12 not taken — journal a re-read over hidden source
+  - 02/hidden re-read report (D5): BUILT — v3.0 91 b2 `158ade6d3` (`runtime/hiddenReread.ts`: a re-read whose window holds hidden rows journals an author line saying hidden, never gone; read still runs) — journal a re-read over hidden source
   - 02/requirements-refresh group/lorebook halves: PARTIAL — v2.5/02 C12 not taken; v2.5/08 L2 requirementsRead covers lorebook scan side — re-evaluate on group/book change
   - 02/solo CHAT_DELETED fixture: DROPPED — solo removed entirely (soloRemoval.guard.test.ts) — fixture moot
 - 03-off-path-call-hygiene: BUILT — final bundle 100696d1d4a0, live ×2 — T4 abort/timeout, T5, T9 size bound, finish_reason, loop detector
@@ -219,7 +219,7 @@ v2.5 was closed unreleased 2026-09-30 and folded into v2.6 (v2.6/00 §Why v2.6 a
   - 01/A-E, W1/W2, capability, Repair, removal restore: BUILT — commits in 01 §Items
   - 01/P01-L1 file path writes before gating: BUILT — fix gate record 2026-09-26
   - 01/inv-14 rewording: BUILT — applied with R7 (architecture.md World Info)
-  - 01/W4 lost ledger save loses wasOn: NOT BUILT — 01 R7 record "W4 unchanged"; fault cell partial
+  - 01/W4 lost ledger save loses wasOn: BUILT — v3.0 91 batch 1 (6b5e71d57): wasOn saved and confirmed before the book write, a save that does not land refuses the write; fault cell covered — 91 §Gate record
 - 02-carry-in: BUILT — C10 `28c71f7`, C9 `43d3845`, C3 `1016040`, C1 `56e831e`, C2 recorder `21b3ca9`, D1/C7 fixes — carry-in
   - 02/C2 save race guard: BUILT — C2 guard gate record (late-bound save refused)
   - 02/C4 host facts: BUILT — docs `6da13de`
@@ -250,7 +250,7 @@ v2.5 was closed unreleased 2026-09-30 and folded into v2.6 (v2.6/00 §Why v2.6 a
   - 06/J6a-d, J7, J8: FOLDED -> v2.6/12 Phase C C1-C12
 - 07-author-tools: BUILT — A2 `2d882a7`, A3 `68dba90`/`a4bdd02`, A5 `37d32f0`, A4 `89d9ac1` — author tools
   - 07/A1 per-message inspector: FOLDED -> v2.6/08 (done by inline timeline; #so-inspector exists)
-  - 07/A5 routed half (audit<->callId): PARTIAL — modelCallLog `routed` rows exist; audits still "route not recorded" (v2.6/04 deviations)
+  - 07/A5 routed half (audit<->callId): BUILT — v3.0 91 b2 `f08a27f51` (`ModelAsk.onCall`/`askLinked`; `spanId` on shared-read audit, curator pass, talk decision; `buildModelCalls` names the route by span, never inferred)
   - 07/A4 CC buckets: BUILT — live Phase 0 never run (see Owed)
 - 08-lore-scan-seam: BUILT — L2 `ca926dee`, L4 `99524269`, L1 `ee69dddf`, L5 `7f14897a`, L6 `943d823e` — lore on scan seam
   - 08/L3 member-scoped lore: DROPPED — Q3 taken: characterFilter suffices (08 decisions)
@@ -677,7 +677,7 @@ v2.8/v2.9 CLOSING; the v2.9 13 freeze (C11) never happened.
   - 69/K1b compaction retained-fact check (CL): NOT BUILT — owed; checklist must be written outside the repo by another model
   - 69/folds M05 fold holes, M06 VectFox keys: BUILT — 042443848
   - 69/fold M12/A02 stopped partial (K13): BUILT — `runtime/stoppedReply.ts`, A02 green x2
-  - 69/folds G03 stale-build check, G13 image upload read-back: NOT BUILT — 69 §Folds 2026-10-25, no commit
+  - 69/folds G03 stale-build check, G13 image upload read-back: PARTIAL — G03 BUILT v3.0 91 batch 1 (6b5e71d57, `stale-build` info check: cached dist/index.js vs served dist/manifest.json); G13 held (image track on hold) — 91 §Gate record
 - 70-final-suite: PARTIAL — lean suite x1 on G/H/I, verdict PARTIAL (70 Gate record 2026-10-25) — v2.8 final real-model suite
   - 70/lean rows (GS1, GS6, 47, T8, 45 seal, 42 W4): BUILT (ran) — GS1 9/9, 47 PASS, seal PASS on rerun; W4/GS6.8 recorded misses
   - 70/image POC rows (41 journey, 33 latency pair): DROPPED — owner: images on hold (70 Gate record)
@@ -937,13 +937,13 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 37/S3 feature rows name model + writes: BUILT — FeatureList `FEATURE_WRITES` (29 S3-S9)
   - 37/S4 rollback chip own end: PARTIAL — cleared at next boundary (`runtimeManager.ts:250`); no dismiss
 - 38-side-pass-hygiene: PARTIAL — measurement merged (3a3ae9302); R1-R5 built on unmerged `v3.0-38-build` (2026-11-28), offline replays + GPU rows 2026-11-29 recorded (R4 TTFT MISS; R3/R5 floors, goldens owed); H items below — side-pass hygiene bundle
-  - 38/H1 JSON repair in generation/living/copilot parse + `repaired:true` row + count first: PARTIAL — only living parse (`jsonRepair.ts`, small harvest); generation/copilot parse, model-call flag and the 1-in-50 count missing
-  - 38/H2 bounded retry feedback (<=16 issues, <=160 chars, quoted): NOT BUILT — `living/prompt.ts:117,184` still joins raw `input.retry`
+  - 38/H1 JSON repair in generation/living/copilot parse + `repaired:true` row + count first: DROPPED by its own count gate (v3.0 91 b2, 2026-12-12) — 3 repairable parse refusals (raw control chars, one agent-wizard session) in 345 recorded director/wizard/expansion calls (living 164, generation 108, copilot 40, critic 33) < 1 in 50; the other 5 wizard parse refusals were ~8000-char truncations, never repairable; living parse keeps `jsonRepair.ts`
+  - 38/H2 bounded retry feedback (<=16 issues, <=160 chars, quoted): BUILT — v3.0 91 b2 `733b374fc` (`utils/retryFeedback.ts` in generate/encounters/living prompts; copilot + agent route repair lines not covered)
   - 38/H3 naming hint: DROPPED — Sol review (38 §Items)
   - 38/H4 off-means-unseen per chat-overridable feature (featurePolicy enumerated): MERGED a78beb83c — `offMeansUnseenChat.review.test.ts` (9 features covered, rest out of scope with reasons, guard on the list); 5 leaks fixed incl. sealed chapter list hidden with chapters off (owner 2026-12-05); deterministic, on, no W-G2 owed — 38 §record
-  - 38/H5 no empty labels assertion: NOT BUILT — no such assertion in src/test/scripts
-  - 38/H6 conflict rows: PARTIAL — TavernOS `generation-body-rewriter` built (`stHost/tavernOs.ts`); `reply-tracker-footer` (Simply-LoreAndTracker) not in `extensionConflicts.ts`
-  - 38/H7 nested vector thresholds + self-filter: NOT BUILT — `consolidationMatches.ts` still 3 queries per row; `createNearDups.ts` unchanged
+  - 38/H5 no empty labels assertion: BUILT — v3.0 91 batch 1 (6b5e71d57): `utils/emptyLabels.ts` over the jest group payload golden and every `so-payload-golden` capture/diff; existing goldens clean — 91 §Gate record
+  - 38/H6 conflict rows: BUILT — TavernOS `generation-body-rewriter` built earlier (`stHost/tavernOs.ts`); `reply-tracker-footer` (Simply-LoreAndTracker, degrades, memory) v3.0 91 batch 1 (6b5e71d57); live no-model check owed — 91 §Gate record
+  - 38/H7 nested vector thresholds + self-filter: BUILT — v3.0 91 b2 `ac05600a4` (0.55 first, self dropped, 0.82/0.88 only when a candidate remains; createNearDups 0.55 then 0.82; 50-group counting fake: same sets, fewer queries)
   - 38/R1 lore-select wait budget (1.5 s a turn, late answers to the round cache, no on-path retry after a recent busy judge): BUILT (unmerged) — `sidePass.loreBudget`; replay B 46/48 turns inside budget (floor 0.9 PASS est.), A ~7.3 s/turn off the path; GPU 2026-11-29: forced-lost 0/1 both arms PASS; payload goldens owed
   - 38/R2 talk director skip + parallel: BUILT (unmerged) — `sidePass.directorSkip`, `talkDecide.ts`; replay agreement 1.0, A ~2.3 s/turn; GPU 2026-11-29: j5-group-direction GREEN x2 PASS
   - 38/R3 inner beat: PARTIAL (unmerged) — never-wait-twice + stale-prefetch skip built (`sidePass.innerWait`); talk-pick DROPPED (replay 69 vs 81 of 243, Claude 2026-11-28); presence/unused floors still owed (ttft row records no beats), unused expected MISS
@@ -1011,13 +1011,13 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 47/C5 expression recipe wording: NOT BUILT — image track on hold
   - 47/C6 previous scene picture as place reference: NOT BUILT — grep empty
   - 47/D1 compaction cut at a player row: BUILT — defects2 batch (`historyCompaction.ts`)
-  - 47/D2 sticky recall in a scene: NOT BUILT — no usedAt bonus in score.ts
-  - 47/D3 memorize-backlog coverage record: NOT BUILT — grep empty
-  - 47/D4 author "reread just this value": NOT BUILT — no key filter in extraction/scope.ts
+  - 47/D2 sticky recall in a scene: BUILT-ON — v3.0 91 b2 `6b08e4c24` (`memory.stickyRecall`, default on: order only, no extra tokens; GPU memory arm owed)
+  - 47/D3 memorize-backlog coverage record: BUILT — v3.0 91 b2 `188dc6824` (`extraction/backlogCoverage.ts`, `backfill.covered`, preflight "K of N already covered"; report only, no window skipped)
+  - 47/D4 author "reread just this value": BUILT — v3.0 91 b2 `a60bd740c` (`deriveKeyScope`, `onlyKeys`, State table Reread row action, `Drawer/StateTable` story)
   - 47/D5 evidence source by claim kind: NOT BUILT — never checked
-  - 47/D6 peer dry-run WI scan interop test: NOT BUILT — no test
+  - 47/D6 peer dry-run WI scan interop test: BUILT — v3.0 91 b2 `312cfcf3b` (`runtime/loreForced.test.ts`; finding: ST clears forced entries at the end of ANY scan, dry included, world-info.js:5275 — ours survive only because we force in the interceptor after the peer's dry scan)
   - 47/E1 wound line, E2 nudge pinned across swipes, E3 physical tells: NOT BUILT — grep empty; re-cited by 11-15/11-27 harvests, not re-planned
-  - 47/F small (empty macro `(none)`, lore-budget number, dim strength, Nemo cite): NOT BUILT — `macros.ts:48` still `(none)`, `extensionConflicts.ts:46` still `:105`; dim routed to 45
+  - 47/F small (empty macro `(none)`, lore-budget number, dim strength, Nemo cite): PARTIAL — Nemo cite `content.js:116` at 6.0.27 (cc54c5e) v3.0 91 batch 1 (6b5e71d57); lore-budget number built (91 scoping); `(none)` held for the owner; dim routed to 45
   - 47/archctl batch (chance invariant, doc drift, controller orphan): BUILT — merged 85a9d9ac2
 - 48-quest-resolutions: BUILT — v3.0-48-resolutions/journey/fixes merged; journey x2 floors PASS 2026-11-28 — named quest resolutions
   - 48/design rows (resolutions, precedence, conditional consequences, refs, Studio matrix + simulator, wizard, guide): BUILT — gate record 2026-11-08 (3450f0849)
@@ -1217,14 +1217,13 @@ Ranked by apparent value, then size (judgment). Duplicates across versions merge
 - v2.8 22/owner Q1, Q5, Q6 (bundle, thresholds, critic): size S, value med — divergence never calibrated
 - v2.8 22/N05 re-establish interrupted conversation: size S, value med — guidance experiment
 - v2.8 09/V10 reference-not-instructions on extraction prompts: size S, value med — prompt-injection framing
-- v2.8 69/folds G03 stale-build check, G13 image upload read-back: size S, value med — cheap guards
+- v2.8 69/folds G13 image upload read-back: size S, value med — cheap guard (G03 built, v3.0 91 batch 1)
 - v2.9 08/Studio false positive on observation qualities: size S, value med — authors see a wrong warning
 - v2.9 13/NG+ `degraded` record question: size S, value med — finished runs with a degraded record may vanish from the picker
 - v3.0 19/zero-cost idle nudge: size S, value med — pulls an idle player back in without a generation
 - v3.0 18/rec 5 part 2 quiet window (metric built, plan 91 batch 3): size S, value med — each auto picture costs next reply 25-35 s; image track on hold
 - v3.0 00/R5 48K profile (CTX-BENCH arms): size S, value med — owner decision 9 never executed
 - v3.0 38/H2 bounded retry feedback: size S, value med — unbounded model text echoed into the next director prompt
-- v3.0 38/H5 no empty labels: size S, value med — empty labels churn the cache prefix and waste tokens
 - v3.0 51/source 2 npc-goal: size S, value med — director ignores agenda goals
 - v3.0 57/SourceRevision swipeId: size S, value med — audience span may mis-key across swipes
 - v3.0 61/E4 post-summary promise check: size S, value med — summary can drop a promise
@@ -1273,7 +1272,6 @@ Ranked by apparent value, then size (judgment). Duplicates across versions merge
 - v2.5 04/Q1 "a character claimed" author copy: size S, value low — clearer conflict card wording
 - v2.5 06/J3 agency induced arm (J13.2): size S, value low — needs owner yes on the story premise
 - v2.5 13/H10 cross-family critic measurement: size S, value low — needs H9
-- v2.5 01/W4 ledger save lost loses wasOn: size S, value low — restore cannot offer an entry's original state after a lost save
 - v2.5 12/README rewrite + U7 key scope: size S, value low — moot without a release
 - v2.5 07/A5 audit<->callId linking: size S, value low — "which route answered" for read audits
 - v2.6 12/C3 J6c judge tension read: size S, value low — pacing EMA sample; v2.8/61 skipped it to v2.8/13 which did not build it
@@ -1296,11 +1294,10 @@ Ranked by apparent value, then size (judgment). Duplicates across versions merge
 - v2.9 02/fold A07 distinctness score: size S, value low — measurement split never made
 - v3.0 19/closing-question clause by speaker: size S, value low — fewer stacked questions; needs blind A/B
 - v3.0 38/H7 nested vector thresholds: size S, value low — consolidation re-embeds each row 3x
-- v3.0 38/H6 reply-tracker-footer row: size S, value low — in-reply tracker footers corrupt reads silently
 - v3.0 38/H1 JSON repair elsewhere + count: size S, value low — wizard/expansion retries on trailing commas
 - v3.0 32/quest target: size S, value low — needs places on quests first
 - v3.0 47/B5 ST cancel interrupts media job: size S, value low — check only
-- v3.0 47/F small items: size S, value low — cosmetics/doc refs
+- v3.0 47/F `(none)` vs empty story macros: size S, value low — owner question (Nemo cite fixed, v3.0 91 batch 1)
 - v3.0 48/owner Qs + campaign latch exemption: size S, value low
 - v3.0 55/Studio "start from recipe": size S, value low
 - v3.0 58/curator text under G5 guard, G4 tag fold: size S, value low
@@ -1625,6 +1622,7 @@ Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (
   - 88 D1-D3 decisive act (agency field, inner-beat repair, climax-without-check diagnostic): NOT BUILT
   - 88 E1-E4 discoveries (ordered codex facts, effort dispenser, withholding test + diagnostic, Studio/wizard): NOT BUILT
   - owed: A4b calibration (judge), W-G2 arms holdThreshold/decisiveAct/discoveries (GPU+SOL), live checks A/B (GPU)
+- 89 visual pipeline rethink (prep vs play, Qwen backbone, style anchor, F1-F11, in-chat uses, motion critic): PROPOSED 2026-12-12, NOT BUILT; spikes S1-S5 owed, 5 owner questions open — 89
 
 ## v3.0 plan 90 (gate speed, 2026-12-12)
 
@@ -1633,3 +1631,7 @@ Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (
 ## v3.0 plan 91 (CPU backlog batch, 2026-12-12)
 
 - 91 CPU backlog batch: IN BUILD (batches 1-3 CPU rows, plan 88 parts, T4 last; owner 2026-12-12) — 91
+
+## v3.0 plan 92 (judge alternatives, 2026-12-12)
+
+- 92 judge alternatives to TypeSafe: PLANNED (research + test plan; build B1-B4 CPU, calibration rows owed on hosted keys / GPU; 5 owner questions) — 92

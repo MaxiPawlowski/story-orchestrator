@@ -1,4 +1,4 @@
-import type { WriteResult } from "@utils/writeResult";
+import { couldNot, type WriteResult } from "@utils/writeResult";
 import { beginRun, type RunOwnership } from "./runToken";
 import type { NormalizedLedger } from "./scanGatePlan";
 import type { NormalizedFrom } from "./settingsStore";
@@ -17,6 +17,7 @@ export interface NormalizeDeps {
   disable: (lorebook: string, comments: string[], guard?: { stillOwns(): boolean }) => Promise<WriteResult<{ changed: boolean; confirmed?: boolean }>>;
   ownership: RunOwnership;
   recheck?: (lorebook: string, comment: string) => boolean;
+  writeAhead?: (from: NormalizedProvenance) => Promise<boolean>;
 }
 
 export interface NormalizeOutcome {
@@ -32,11 +33,12 @@ export interface NormalizeOutcome {
 }
 
 const keyIn = <T>(record: Record<string, T>, lorebook: string) => Object.keys(record).find((name) => bookKey(name) === bookKey(lorebook)) ?? lorebook;
+const copyOf = (from: NormalizedProvenance): NormalizedProvenance => Object.fromEntries(Object.entries(from).map(([book, rows]) => [book, rows.map((row) => ({ ...row }))]));
 
 export async function normalizeGatedEntries(stories: unknown[], state: { ledger: NormalizedLedger; from: NormalizedProvenance }, deps: NormalizeDeps): Promise<NormalizeOutcome> {
   const run = beginRun(deps.ownership);
   const ledger: NormalizedLedger = Object.fromEntries(Object.entries(state.ledger).map(([book, comments]) => [book, [...comments]]));
-  const from: NormalizedProvenance = Object.fromEntries(Object.entries(state.from).map(([book, rows]) => [book, rows.map((row) => ({ ...row }))]));
+  const from = copyOf(state.from);
   const outcome: NormalizeOutcome = { ledger, from, changed: false, flipped: {}, alreadyOff: {}, refused: [], skippedBooks: [], writes: 0, lapsed: false };
   const record = (lorebook: string, comments: string[], wasOn: boolean) => {
     if (!comments.length) return;
@@ -47,6 +49,14 @@ export async function normalizeGatedEntries(stories: unknown[], state: { ledger:
     ledger[ledgerKey] = [...(ledger[ledgerKey] ?? []), ...comments.filter((comment) => !known.has(comment))];
     from[fromKey] = [...rows, ...comments.filter((comment) => !rows.some((row) => row.comment === comment)).map((comment) => ({ comment, wasOn }))];
     outcome.changed = true;
+  };
+  const savedFirst = async (lorebook: string, flip: string[]): Promise<boolean> => {
+    const fromKey = keyIn(from, lorebook);
+    const unheld = flip.filter((comment) => !(from[fromKey] ?? []).some((row) => row.comment === comment));
+    if (!unheld.length || !deps.writeAhead) return true;
+    from[fromKey] = [...(from[fromKey] ?? []), ...unheld.map((comment) => ({ comment, wasOn: true }))];
+    outcome.changed = true;
+    return deps.writeAhead(copyOf(from));
   };
   for (const { lorebook, comments } of gatedIndex(stories).values()) {
     const known = new Set(ledger[keyIn(ledger, lorebook)] ?? []);
@@ -65,7 +75,13 @@ export async function normalizeGatedEntries(stories: unknown[], state: { ledger:
         outcome.lapsed = true;
         break;
       }
-      const result = await deps.disable(lorebook, flip, run);
+      const saved = await savedFirst(lorebook, flip);
+      if (saved && !run.stillOwns()) {
+        outcome.lapsed = true;
+        break;
+      }
+      const result = saved ? await deps.disable(lorebook, flip, run)
+        : couldNot(`${lorebook}: what ${flip.length === 1 ? "its entry was" : "its entries were"} before could not be saved first, so nothing was switched off`);
       if (!result.ok) outcome.refused.push(result.reason);
       else if (result.confirmed !== false) {
         if (result.changed) {

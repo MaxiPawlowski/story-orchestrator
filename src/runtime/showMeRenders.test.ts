@@ -88,6 +88,7 @@ const ARMS: Record<string, { renders: ShowMeContext; hidden: ShowMeContext }> = 
   "#so-authoring-summary-privacy": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-mention-ledger": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-strength-retention": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-sticky-recall": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-retrieval-query": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-recap-outside-window": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-neighbour-read": { renders: context(null, { authorView: true }), hidden: context(null) },

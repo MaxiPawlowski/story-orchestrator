@@ -30,19 +30,9 @@ async function vectorMatchSets(host: VectorHost, group: MemoryEntry[], threshold
     const dup: Set<number>[] = [];
     const sameTopic: Set<number>[] = [];
     for (let i = 0; i < group.length; i += 1) {
-      const dupSameIdx = await queryAt(group[i].text, thresholds.cosineDup);
-      const dupCrossIdx = await queryAt(group[i].text, thresholds.cosineCrossDup);
-      const sameIdx = await queryAt(group[i].text, thresholds.cosineSameTopic);
-      const dupSet = new Set<number>();
-      const sameSet = new Set<number>();
-      for (let j = 0; j < group.length; j += 1) {
-        if (j === i) continue;
-        const sameType = group[j].type === group[i].type;
-        if (sameType ? dupSameIdx.has(j) : dupCrossIdx.has(j)) dupSet.add(j);
-        else if (sameType && sameIdx.has(j)) sameSet.add(j);
-      }
-      dup.push(dupSet);
-      sameTopic.push(sameSet);
+      const bands = await rowBands(group, i, thresholds, queryAt);
+      dup.push(bands.dup);
+      sameTopic.push(bands.sameTopic);
     }
     return { dup, sameTopic };
   } catch (error) {
@@ -55,6 +45,34 @@ async function vectorMatchSets(host: VectorHost, group: MemoryEntry[], threshold
       log.warn("memory: the temporary vector collection could not be purged", error);
     }
   }
+}
+
+type QueryAt = (text: string, threshold: number) => Promise<Set<number>>;
+
+const EMPTY = new Set<number>();
+
+export const nestedThresholds = (thresholds: DedupThresholds): boolean =>
+  thresholds.cosineSameTopic <= thresholds.cosineDup && thresholds.cosineSameTopic <= thresholds.cosineCrossDup;
+
+const others = (matches: Set<number>, self: number): Set<number> => new Set([...matches].filter((index) => index !== self));
+
+async function rowBands(group: MemoryEntry[], i: number, thresholds: DedupThresholds, queryAt: QueryAt): Promise<{ dup: Set<number>; sameTopic: Set<number> }> {
+  const text = group[i].text;
+  const nested = nestedThresholds(thresholds);
+  const sameIdx = others(await queryAt(text, thresholds.cosineSameTopic), i);
+  const hasType = (same: boolean, within: Set<number>) => [...within].some((j) => (group[j].type === group[i].type) === same);
+  const dupSameIdx = !nested || sameIdx.size ? others(await queryAt(text, thresholds.cosineDup), i) : EMPTY;
+  const crossWithin = thresholds.cosineCrossDup >= thresholds.cosineDup ? dupSameIdx : sameIdx;
+  const dupCrossIdx = !nested || hasType(false, crossWithin) ? others(await queryAt(text, thresholds.cosineCrossDup), i) : EMPTY;
+  const dupSet = new Set<number>();
+  const sameSet = new Set<number>();
+  for (let j = 0; j < group.length; j += 1) {
+    if (j === i) continue;
+    const sameType = group[j].type === group[i].type;
+    if (sameType ? dupSameIdx.has(j) : dupCrossIdx.has(j)) dupSet.add(j);
+    else if (sameType && sameIdx.has(j)) sameSet.add(j);
+  }
+  return { dup: dupSet, sameTopic: sameSet };
 }
 
 // One judged relation per candidate pair (dup band first, capped per pass). A pair the

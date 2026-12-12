@@ -123,6 +123,16 @@ export const EXTENSION_DEGRADE_CHECKS: readonly Check[] = [
         + "Disable Prompt Template while you play.",
     } : null),
   },
+  {
+    id: "reply-tracker-footer", area: "extension", scope: "story", audience: "player", severity: "degrades", feature: "memory",
+    detect: (snapshot) => (has(snapshot, "reply-tracker-footer") ? {
+      consequence: "Simply LoreAndTracker makes every reply end in a status block, and the story's memory may read its place, time and mood lines as things that happened.",
+      detail: "Simply LoreAndTracker's extraction prompt is on. It tells the model to append a footer (date, location, weather, characters present with mood, a summary) to every reply, "
+        + "and the footer stays in the chat. The memory model reads it with the scene, so a footer line can become a remembered fact or a scene change, "
+        + "and in a group every character sees it. Untick its extraction prompt, or disable the extension, while this story plays.",
+      player: "Another extension adds a status block to every reply; the story's memory may take it as fact. Switch off Simply LoreAndTracker's prompt while you play.",
+    } : null),
+  },
 ];
 
 export const EXTENSION_INFO_CHECKS: readonly Check[] = [

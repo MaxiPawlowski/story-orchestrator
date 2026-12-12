@@ -1,6 +1,6 @@
 import { isOocLine, type EngineState, type NormalizedStory } from "@engine/index";
 import { failureClass } from "@extraction/breaker";
-import { askText, type ModelCall } from "@extraction/modelRoute";
+import { askLinked, type ModelCall } from "@extraction/modelRoute";
 import { maxTokensForInput } from "@extraction/callBudget";
 import { cleanWindowMessage } from "@extraction/windowHygiene";
 import {
@@ -193,7 +193,7 @@ export class StagecraftCoordinator {
       const digest = pass.selectCuratorDigest(shown, scope);
       const vocabulary = digest ? pass.digestVocabulary(digest) : shown;
       const prompt = pass.buildWiCuratorPrompt(scope, digest);
-      const response = await askText(this.deps.model, prompt, {
+      const { text: response, spanId } = await askLinked(this.deps.model, prompt, {
         role: "curator", pass: "curator",
         maxTokens: maxTokensForInput("curator", prompt),
         ...(this.deps.ownership.signal ? { signal: this.deps.ownership.signal() } : {}),
@@ -214,7 +214,7 @@ export class StagecraftCoordinator {
         lastRunBoundary: state.boundary,
         lastError: null,
         lastPass: { at: new Date().toISOString(), reason, prompt, rawResponse: response,
-            proposed: plan.records.length, dropped: plan.dropped,
+            proposed: plan.records.length, dropped: plan.dropped, ...(spanId ? { spanId } : {}),
             ...(shown.length < entries.length ? { focus: { shown: shown.length, total: entries.length } } : {}),
             ...(digest ? { digest: { full: digest.full.length, titleOnly: digest.titleOnly.length, unlisted: digest.unlisted.length } } : {}) },
       });

@@ -25,7 +25,7 @@ describe("v2.8 A15: the create card's vector near-duplicate read", () => {
       { comment: "The Warden", score: 0.82, band: "duplicate", via: "vectors" },
       { comment: "The Harbor", score: 0.55, band: "same-topic", via: "vectors" },
     ]]);
-    expect(calls.query).toEqual([0.82, 0.55]);
+    expect(calls.query).toEqual([0.55, 0.82]);
     expect(calls).toMatchObject({ insert: 1, purge: 1 });
   });
 
@@ -46,5 +46,11 @@ describe("v2.8 A15: the create card's vector near-duplicate read", () => {
     expect(await createNearDups(host, [], entries)).toBeNull();
     expect(await createNearDups(host, [subject], [])).toBeNull();
     expect(calls.insert).toBe(0);
+  });
+
+  it("skips the duplicate band when the same-topic band holds nothing (v3.0 38 H7)", async () => {
+    const { host, calls } = fakeHost("present", () => []);
+    expect(await createNearDups(host, [subject, subject], entries)).toEqual([[], []]);
+    expect(calls.query).toEqual([0.55, 0.55]);
   });
 });

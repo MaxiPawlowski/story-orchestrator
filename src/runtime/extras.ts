@@ -7,6 +7,7 @@ import { DEFAULT_TENSION_EMA_ALPHA } from "@constants/defaults";
 import { capProposalRing, sanitizeCreated, sanitizeDeclines } from "@stagecraft/index";
 import { createJudgeRuntime, sanitizeJudgeRuntime } from "@judge/settings";
 import { sanitizeModelCalls } from "./modelCallLog";
+import { sanitizeCoverage } from "@extraction/backlogCoverage";
 import { sanitizeJournalRecords } from "./journal";
 import { defaultExtractionSettings, defaultInlineSettings, defaultMemorySettings, defaultStagecraftSettings, type ChatOverrides, type GlobalSettings } from "./settingsModel";
 import { createLore, sanitizeLore } from "./loreFired";
@@ -31,7 +32,7 @@ import { sanitizeDeferredOpener } from "./openerDeferral";
 import { freshBriefing, sanitizeBriefingRecord } from "./briefing";
 import { freshPlayerSetup, sanitizePlayerSetup } from "./playerSetup";
 import type {
-  CopilotRuntimeSettings, EffectLedgerRow, EffectsRuntimeState, ExtractionRuntimeState, MemoryMirrorBook,
+  CopilotRuntimeSettings, EffectLedgerRow, EffectsRuntimeState, ExtractionRuntimeState, MemoryBackfillState, MemoryMirrorBook,
   MemoryRuntimeState, PacingSettings, RuntimeExtras, SaveHealth, StagecraftRuntimeState, TalkRuntimeState,
   UiRuntimeSettings,
 } from "./types";
@@ -67,6 +68,12 @@ export const createExpansion = (): ExpansionRuntimeState => ({
   entries: {},
   scheduler: { queueDepth: 0, inFlight: false, lastError: null },
 });
+
+const withCoverage = (backfill: MemoryBackfillState): MemoryBackfillState => {
+  const covered = sanitizeCoverage(backfill.covered);
+  const { covered: _dropped, ...rest } = backfill;
+  return covered ? { ...rest, covered } : rest;
+};
 
 export const createMemory = (): MemoryRuntimeState => ({
   ...createMemoryState(),
@@ -185,7 +192,7 @@ export const sanitizeMemory = (value: RuntimeExtras | undefined): MemoryRuntimeS
       excluded: Array.isArray(existing.excluded) ? existing.excluded : [],
       writeLog: Array.isArray(existing.writeLog) ? existing.writeLog.slice(-100) : [],
       settings: defaultMemorySettings(),
-      backfill: existing.backfill ? { ...existing.backfill, running: false } : null,
+      backfill: existing.backfill ? withCoverage({ ...existing.backfill, running: false }) : null,
       sceneCount: typeof existing.sceneCount === "number" ? existing.sceneCount : 0,
       shortTermSummaryEnd: typeof existing.shortTermSummaryEnd === "number" ? existing.shortTermSummaryEnd : -1,
       wiWrites: existing.wiWrites && typeof existing.wiWrites === "object" ? existing.wiWrites : {},

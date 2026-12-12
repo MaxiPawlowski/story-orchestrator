@@ -310,3 +310,34 @@ describe("v2.4 plan 03 live finding: a backlog window's scene passes run before 
     expect(collected).toEqual([undefined]);
   });
 });
+
+describe("v3.0 47 D3: memorize-backlog coverage keyed by message, swipe and revision", () => {
+  const drain = async (pending: Promise<boolean>) => {
+    let done = false;
+    void pending.then(() => { done = true; });
+    while (!done) {
+      await settle();
+      reads.filter((read) => !read.done).forEach((read) => read.release());
+    }
+    return pending;
+  };
+
+  it("a finished backlog records every message it read, and the next preflight says how many are already covered", async () => {
+    const h = harness();
+    expect(await drain(h.coordinator.backlog.runMemorizeBacklog(4))).toBe(true);
+    expect((h.backfill() as { covered?: string[] } | null)?.covered).toHaveLength(12);
+    const seen: unknown[] = [];
+    host.chat[11] = { ...host.chat[11], mes: "line 11, edited" };
+    await h.coordinator.backlog.runMemorizeBacklog(4, async (preflight) => { seen.push(preflight); return false; });
+    host.chat[11] = { ...host.chat[11], mes: "line 11" };
+    expect(seen).toHaveLength(1);
+    expect((seen[0] as { covered?: unknown }).covered).toEqual({ count: 11, of: 12 });
+  });
+
+  it("a fresh chat has no coverage line", async () => {
+    const h = harness();
+    const seen: unknown[] = [];
+    await h.coordinator.backlog.runMemorizeBacklog(4, async (preflight) => { seen.push(preflight); return false; });
+    expect((seen[0] as { covered?: unknown }).covered).toBeUndefined();
+  });
+});

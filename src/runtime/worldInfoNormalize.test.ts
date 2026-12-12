@@ -1,6 +1,7 @@
 import { couldNot, wrote } from "@utils/writeResult";
 import type { RunOwnership } from "./runToken";
-import { normalizeGatedEntries, type NormalizeDeps } from "./worldInfoNormalize";
+import { normalizeGatedEntries, type NormalizeDeps, type NormalizedProvenance } from "./worldInfoNormalize";
+import { restorePlan } from "./worldInfoLedger";
 import { testOwnership } from "../../test/findings/testOwnership";
 
 const story = (books: Record<string, string[]>) => ({ checkpoints: [{ effects: { world_info: { enable: Object.entries(books).map(([lorebook, comments]) => ({ lorebook, comments })) } } }] });
@@ -120,5 +121,44 @@ describe("normalizeGatedEntries (v2.5 plan 01 A: production normalisation)", () 
     const { calls, deps } = host();
     await normalizeGatedEntries([story({ "Sun Ruins": ["CP1"] })], { ledger: {}, from: {} }, deps);
     expect(calls).toEqual([["Sun Ruins", ["CP1"]]]);
+  });
+
+  it("W4: the entry's original state is saved before its book write, so a lost ledger save still lets a restore offer it", async () => {
+    const { calls, deps } = host();
+    const removed = story({ "Sun Ruins": ["CP1"] });
+    const saved: NormalizedProvenance[] = [];
+    const first = await normalizeGatedEntries([removed], { ledger: {}, from: {} }, {
+      ...deps,
+      writeAhead: async (from) => {
+        expect(calls).toEqual([]);
+        saved.push(from);
+        return true;
+      },
+    });
+    expect(first.flipped).toEqual({ "Sun Ruins": ["CP1"] });
+    expect(saved).toEqual([{ "Sun Ruins": [{ comment: "CP1", wasOn: true }] }]);
+    const afterLostSave = { ledger: {}, from: saved[0] };
+    calls.length = 0;
+    const second = await normalizeGatedEntries([removed], afterLostSave, { ...deps, writeAhead: async () => { throw new Error("nothing new to save first"); } });
+    expect(calls).toEqual([]);
+    expect(second.alreadyOff).toEqual({ "Sun Ruins": ["CP1"] });
+    expect(second.from).toEqual({ "Sun Ruins": [{ comment: "CP1", wasOn: true }] });
+    expect(restorePlan(removed, [], second.ledger, second.from)).toEqual([{ lorebook: "Sun Ruins", comments: ["CP1"] }]);
+  });
+
+  it("W4 control: without the save first a lost ledger save loses it, and a save first that does not land writes nothing", async () => {
+    const removed = story({ "Sun Ruins": ["CP1"] });
+    const blind = host();
+    await normalizeGatedEntries([removed], { ledger: {}, from: {} }, blind.deps);
+    const lost = await normalizeGatedEntries([removed], { ledger: {}, from: {} }, blind.deps);
+    expect(lost.from).toEqual({ "Sun Ruins": [{ comment: "CP1", wasOn: false }] });
+    expect(restorePlan(removed, [], lost.ledger, lost.from)).toEqual([]);
+    const { disk, calls, deps } = host();
+    const refused = await normalizeGatedEntries([story({ "Sun Ruins": ["CP1", "Resting"] })], { ledger: {}, from: {} }, { ...deps, writeAhead: async () => false });
+    expect(calls).toEqual([]);
+    expect(disk.get("Sun Ruins")!.find((entry) => entry.comment === "CP1")?.disable).toBe(false);
+    expect(refused.refused).toEqual(["Sun Ruins: what its entry was before could not be saved first, so nothing was switched off"]);
+    expect(refused.ledger).toEqual({ "Sun Ruins": ["Resting"] });
+    expect(refused.from).toEqual({ "Sun Ruins": [{ comment: "CP1", wasOn: true }, { comment: "Resting", wasOn: false }] });
   });
 });

@@ -175,6 +175,7 @@ export interface CuratorPassAudit {
   rawResponse: string;
   proposed: number;
   dropped: string[];
+  spanId?: string;
   focus?: { shown: number; total: number };
   digest?: { full: number; titleOnly: number; unlisted: number };
 }

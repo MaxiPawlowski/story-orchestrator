@@ -8,6 +8,7 @@ export const LENGTH_LIMITS = `- Length limits, each one enforced (an answer over
 import { LIVING_MAX_NEW_QUALITIES } from "./types";
 import { sceneSignalLine, type SceneSignal } from "./sceneTest";
 import { candidateLine } from "./candidates";
+import { retryIssueText } from "@utils/retryFeedback";
 
 export interface DirectorQualityLine {
   key: string;
@@ -123,7 +124,7 @@ export function renderDirectorPrompt(input: DirectorInput): string {
       + `"snapshot" may set values the new turning point assumes on arrival.`,
     `- Never put anything private (a character's hidden plan or secret) in the name, the objective or a rubric.`,
     `Agency policy:\n${renderAgencyPolicy(DEFAULT_AGENCY)}`,
-    ...(input.retry?.length ? [`Your previous answer was refused: ${input.retry.join("; ")}. Fix exactly that.`] : []),
+    ...(input.retry?.length ? [`Your previous answer was refused: ${retryIssueText(input.retry)}. Fix exactly that.`] : []),
     `Return exact JSON only:`,
     `{"name":"...","objective":"...","tension":"calm|stirring|tense|critical|peak","snapshot":{},${OPENS_SHAPE(input.leads === true)},`
       + `"new_qualities":[],"builds_on":"<the thread you build on, or null>","new_chapter":false,"chapter_title":null,"final":false,"reason":"<one sentence, for the author>"}`,
@@ -201,7 +202,7 @@ export function renderBranchPrompt(input: DirectorInput, branch: BranchContext):
     `- Never put anything private (a character's hidden plan or secret) in the name, the objective or the rubric.`,
     LENGTH_LIMITS,
     `Agency policy:\n${renderAgencyPolicy(DEFAULT_AGENCY)}`,
-    ...(input.retry?.length ? [`Your previous answer was refused: ${input.retry.join("; ")}. Fix exactly that.`] : []),
+    ...(input.retry?.length ? [`Your previous answer was refused: ${retryIssueText(input.retry)}. Fix exactly that.`] : []),
     `Return exact JSON only: {"name":"...","objective":"...","tension":"calm|stirring|tense|critical|peak",`
       + `"opens_when":{"new":{"key":"...","rubric":"..."}},"reason":"<one sentence, for the author>"}`,
   ].join("\n");
