@@ -637,7 +637,8 @@ v2.8/v2.9 CLOSING; the v2.9 13 freeze (C11) never happened.
   - 52/B learn_from_memory facts: DROPPED — decision 2 "B later" (52 Gate record "not built, as decided")
   - 52/C generated pages, D clues-only: DROPPED — rejected in 52 §Options
   - 52/H14b wording (settled past events allowed): NOT BUILT — "wording change owed" (52 addendum); unverified since
-  - 52/folds G15 people met (option B), N20/A13 codex supersede: NOT BUILT — 52 §Folds 2026-10-25
+  - 52/folds N20/A13 codex supersede: BUILT — authored optional `replaces` on codex facts, page projection only (v3.0 91 batch 6, 22e5f06d9)
+  - 52/folds G15 people met (option B): DROPPED — owner 2026-12-12 (until a witness record passes its floors; plan 91 §Owner decisions)
 - 53-reputation-factions: BUILT — `engine/validate/factions.ts`, `rep_*` detector `factions`; disabled-member rule 2026-10-25 — standing + bands
   - 53/A authored factions + moves: BUILT — v28-53-disabled-hears-no-present green x2 (v2.9 13 C6)
   - 53/B extractor-read nudges: DROPPED — "not now; measure after A ships" (53 decision 2)
@@ -1017,7 +1018,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 47/D5 evidence source by claim kind: NOT BUILT — never checked
   - 47/D6 peer dry-run WI scan interop test: BUILT — v3.0 91 b2 `312cfcf3b` (`runtime/loreForced.test.ts`; finding: ST clears forced entries at the end of ANY scan, dry included, world-info.js:5275 — ours survive only because we force in the interceptor after the peer's dry scan)
   - 47/E1 wound line, E2 nudge pinned across swipes, E3 physical tells: NOT BUILT — grep empty; re-cited by 11-15/11-27 harvests, not re-planned
-  - 47/F small (empty macro `(none)`, lore-budget number, dim strength, Nemo cite): PARTIAL — Nemo cite `content.js:116` at 6.0.27 (cc54c5e) v3.0 91 batch 1 (6b5e71d57); lore-budget number built (91 scoping); `(none)` held for the owner; dim routed to 45
+  - 47/F small (empty macro `(none)`, lore-budget number, dim strength, Nemo cite): BUILT — Nemo cite `content.js:116` at 6.0.27 (cc54c5e) v3.0 91 batch 1 (6b5e71d57); lore-budget number built (91 scoping); empty macros answer `''` v3.0 91 batch 6 (703a29f37, owner 2026-12-12); dim routed to 45
   - 47/archctl batch (chance invariant, doc drift, controller orphan): BUILT — merged 85a9d9ac2
 - 48-quest-resolutions: BUILT — v3.0-48-resolutions/journey/fixes merged; journey x2 floors PASS 2026-11-28 — named quest resolutions
   - 48/design rows (resolutions, precedence, conditional consequences, refs, Studio matrix + simulator, wizard, guide): BUILT — gate record 2026-11-08 (3450f0849)
@@ -1087,7 +1088,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 61/E2e established facts: DROPPED — already held by `memory/conflicts.ts`, "no row" (61 §E2 split)
   - 61/E3 consolidation cites inputs: NOT BUILT — 65 A1 "only if re-targeted"; no retarget written
   - 61/E4 quote folding: BUILT — `utils/foldedFind.ts` (855c1bbf0)
-  - 61/E4 post-summary promise check: NOT BUILT — needs an audience decision (61 §Gate record E4)
+  - 61/E4 post-summary promise check: BUILT — re-attach to the promisee's private reminder only, owner 2026-12-12 (v3.0 91 batch 6, 90f13f859)
 - 62-image-identity-and-scene-audio: DROPPED — held with the image track (owner 2026-10-15/11-08), 65 §2 "held" — tagger, art direction, blink swaps, audio
   - 62/F1-F7 (tagger, art direction, blink swap, count-noun names, last pictures, disguise outfit, stature): DROPPED — held until the image track reopens
   - 62/H1 scene audio: DROPPED — owner no for now (65 §3, 68)
@@ -1228,7 +1229,6 @@ Ranked by apparent value, then size (judgment). Duplicates across versions merge
 - v3.0 49/threshold story-record row + recipes writing pressures: size S, value med — reached thresholds invisible in the record
 - v3.0 51/source 2 npc-goal: size S, value med — director ignores agenda goals
 - v3.0 57/SourceRevision swipeId: size S, value med — audience span may mis-key across swipes
-- v3.0 61/E4 post-summary promise check: size S, value med — summary can drop a promise
 - v2.8 49/folds G04 weighted outcomes, N15 recovery after setbacks: size S-M, value med — owner-approved folds, no build pass
 - v2.8 51/folds G05 slow-burn caps, G06, N06 mood causes, A08: size S-M, value med — relationship pacing guards; v3.0 30 index corrected 2026-11-28
 - v3.0 47/D2 sticky recall, D3 backlog coverage, D4 reread one value, D5 evidence by claim kind, D6 interop test: size S-M, value med — memory/read quality
@@ -1257,7 +1257,7 @@ Ranked by apparent value, then size (judgment). Duplicates across versions merge
 
 ### Low to medium value
 - v2.1 08/copilot chat-search tool: size S, value low-med — wizard/Ask cannot search the chat
-- v2.8 52/folds G15 people met, N20/A13 codex supersede; H14b wording: size S, value low-med
+- v2.8 52/H14b wording: size S, value low-med
 - v2.2 04/memory re-rank: size M, value low-med — needs larger labelled set; recall@budget gain unproven
 
 ### Low value
@@ -1302,7 +1302,6 @@ Ranked by apparent value, then size (judgment). Duplicates across versions merge
 - v3.0 37/S1 named waits (image, judge, gpu-queue): size S, value low — player sees a generic wait
 - v3.0 32/quest target: size S, value low — needs places on quests first
 - v3.0 47/B5 ST cancel interrupts media job: size S, value low — check only
-- v3.0 47/F `(none)` vs empty story macros: size S, value low — owner question (Nemo cite fixed, v3.0 91 batch 1)
 - v3.0 48/owner Qs + campaign latch exemption: size S, value low
 - v3.0 55/Studio "start from recipe": size S, value low
 - v3.0 58/curator text under G5 guard, G4 tag fold: size S, value low
@@ -1590,7 +1589,7 @@ Grouped by the scarcest thing each run needs (OWNER > SOL > GPU > CPU); a GPU+SO
 - v3.0 41/MW1-B3, B4, B2 rerun: GPU/OWNER — owner-gated long sessions, B4 no harness — gpu-queue §Inventory
 - v3.0 45/DIM_MIN + 1280 tier: OWNER — dim constant and opt-in tier — 45 §Loops Vast 2026-11-27
 - v3.0 46/W5 clips: GPU+OWNER — `so-demo-record` prepare/record on a model lane — 46 §W4 resume
-- v3.0 47/C1, F macros: OWNER — open questions — 47 §Unresolved
+- v3.0 47/C1: OWNER — open question — 47 §Unresolved (F macros decided 2026-12-12, built v3.0 91 batch 6)
 - v3.0 48/owner Qs: OWNER — extraction of keys when off; held-quest journal line — 48 §Gate record
 - v3.0 60/C2 push cost default: OWNER — 68 §Open for the owner
 - v3.0 66/stage 3 spend: OWNER — 68 §Open for the owner
