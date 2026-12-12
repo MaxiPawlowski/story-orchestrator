@@ -124,6 +124,20 @@ All runs: local 3090, ComfyUI started only for the run, lanes with images off ex
 - S1 arms: A gacha-premium polish, B modern TV-anime flat cel, C vivid graphic palette, D light-novel cover lighting, plus the
   current prompt as baseline; 3 test characters each, blind rating plus the owner's pick.
 
+## S1 record 2026-12-12 (style presets)
+
+- Qwen 2.1 text-to-image (int8 convrot, Qwen3-VL 8B encoder, 25 steps, cfg 1, 832x1216), 5 arms x 3 test characters x 2 seeds
+  = 30 images; ~14 s per image warm (36 s cold). Pack, key, prompts, page: `C:\dev\so-lanes\reviews\style-s1-2026-12-12\`.
+- Blind rating (Opus subagent, one rater), mean per arm, appeal / eyes / face / modern / detail:
+  - A gacha-premium polish: 4.67 / 4.17 / 4.33 / 4.67 / 4.83
+  - D light-novel cover: 3.83 / 3.50 / 4.00 / 4.00 / 3.67 (2 of 6 flagged painterly)
+  - C vivid graphic: 3.00 / 3.50 / 3.67 / 3.17 / 3.83 (1 artifact)
+  - B modern TV flat cel: 2.83 / 3.33 / 3.50 / 3.33 / 2.83
+  - base (current prompt): 2.67 / 3.17 / 3.33 / 3.33 / 3.00
+- No aged faces in any arm. Best 3 all arm A; worst 3 base and B; per-character best all arm A.
+- Floor (appeal +0.5 over base, no regression): A passes (+2.0). Owner pick pending on the voting page.
+- cfg 1 means the negative prompt has no effect; style comes from positive words only.
+
 ## Unresolved questions
 
 1. AGENTS.md says never use Astra; the owner now proposes GPT-6.3 Astra for video critique (and maybe image QA). Allow it for those
