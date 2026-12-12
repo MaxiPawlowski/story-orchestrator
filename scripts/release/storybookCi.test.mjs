@@ -9,7 +9,10 @@ const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.ur
 
 test('test-storybook:ci serves on a port picked per run, never the fixed 6006', () => {
   const ci = pkg.scripts['test-storybook:ci'];
-  assert.match(ci, /scripts\/release\/storybookCi\.mjs/);
+  assert.match(ci, /scripts\/release\/storybookGate\.mjs/);
+  const gate = readFileSync(new URL('./storybookGate.mjs', import.meta.url), 'utf8');
+  assert.match(gate, /storybookCi\.mjs/);
+  assert.doesNotMatch(gate, /6006/);
   assert.doesNotMatch(ci, /6006/);
 });
 
