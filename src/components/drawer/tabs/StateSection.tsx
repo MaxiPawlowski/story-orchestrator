@@ -30,7 +30,25 @@ const EvidenceButton = ({ row, evidence }: { row: StateRow; evidence: string }) 
   );
 };
 
-const StateTableRow = ({ row, meta }: { row: StateRow; meta: Meta }) => (
+export type RereadValue = (key: string) => Promise<boolean>;
+
+type RereadState = "idle" | "reading" | "done" | "failed";
+
+const REREAD_TEXT: Record<RereadState, string> = { idle: "Reread", reading: "Reading…", done: "Read again", failed: "Could not read" };
+
+const RereadButton = ({ row, onReread }: { row: StateRow; onReread: RereadValue }) => {
+  const [state, setState] = useState<RereadState>("idle");
+  const run = () => {
+    setState("reading");
+    void onReread(row.key).then((ok) => setState(ok ? "done" : "failed"), () => setState("failed"));
+  };
+  return (
+    <button type="button" className="so-link-btn" data-so="state-reread" data-state={state} disabled={state === "reading"} onClick={run}
+      aria-label={`Reread just ${row.key} from the chat`}>{REREAD_TEXT[state]}</button>
+  );
+};
+
+const StateTableRow = ({ row, meta, onReread }: { row: StateRow; meta: Meta; onReread?: RereadValue }) => (
   <tr data-so="blackboard-row" data-key={row.key} data-gate={row.gate ? "true" : undefined} data-group={row.group} data-fresh={row.fresh ? "true" : undefined}>
     <td data-label="Key">
       <span className="so-mono">{row.key}</span>
@@ -46,11 +64,12 @@ const StateTableRow = ({ row, meta }: { row: StateRow; meta: Meta }) => (
       {readerLabel(meta)}
       {meta?.latched ? " (locked)" : ""}
       {meta?.evidence && <> <EvidenceButton row={row} evidence={meta.evidence} /></>}
+      {onReread && meta?.source === "extractor" && !meta.latched && <> <RereadButton row={row} onReread={onReread} /></>}
     </td>
   </tr>
 );
 
-const StateTable = ({ snapshot }: { snapshot: RuntimeSnapshot }) => {
+export const StateTable = ({ snapshot, onReread }: { snapshot: RuntimeSnapshot; onReread?: RereadValue }) => {
   const [query, setQuery] = useState("");
   const [only, setOnly] = useState<StateGroup | "all">("all");
   const rows = blackboardRows(snapshot);
@@ -78,7 +97,7 @@ const StateTable = ({ snapshot }: { snapshot: RuntimeSnapshot }) => {
             {groups.map((entry) => (
               <tbody key={entry.group} data-so="state-group" data-group={entry.group}>
                 <tr className="so-state-group-row"><th colSpan={5} scope="rowgroup">{STATE_GROUP_LABELS[entry.group]}</th></tr>
-                {entry.rows.map((row) => <StateTableRow key={row.key} row={row} meta={snapshot.blackboardMeta[row.key]} />)}
+                {entry.rows.map((row) => <StateTableRow key={row.key} row={row} meta={snapshot.blackboardMeta[row.key]} onReread={onReread} />)}
               </tbody>
             ))}
           </table>
@@ -122,11 +141,11 @@ const PendingWrites = ({ snapshot }: { snapshot: RuntimeSnapshot }) => (snapshot
   </div>
 ) : null);
 
-export const StateSection = ({ snapshot, onDecideMeanwhile }: { snapshot: RuntimeSnapshot; onDecideMeanwhile?: MeanwhileDecide }) => {
+export const StateSection = ({ snapshot, onDecideMeanwhile, onReread }: { snapshot: RuntimeSnapshot; onDecideMeanwhile?: MeanwhileDecide; onReread?: RereadValue }) => {
   const life = shownLife(snapshot);
   return (
     <div className="so-console-stack">
-      <StateTable snapshot={snapshot} />
+      <StateTable snapshot={snapshot} onReread={onReread} />
       <PendingWrites snapshot={snapshot} />
       <Tension snapshot={snapshot} />
       <Convergence snapshot={snapshot} />

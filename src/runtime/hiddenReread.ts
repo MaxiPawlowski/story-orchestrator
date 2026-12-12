@@ -19,8 +19,8 @@ export const hiddenInWindow = (rows: readonly unknown[], window: RereadWindow): 
   return found;
 };
 
-export const hiddenRereadNote = (ids: readonly number[], window: RereadWindow, reason: string): { summary: string; note: string } => ({
-  summary: `Re-read over hidden ${ids.length === 1 ? "message" : "messages"} (${reason})`,
+export const hiddenRereadNote = (ids: readonly number[], window: RereadWindow, pass: string): { summary: string; note: string } => ({
+  summary: `Re-read over hidden ${ids.length === 1 ? "message" : "messages"} (${pass})`,
   note: `hidden: ${ids.length === 1 ? "message" : "messages"} ${ids.join(", ")} in ${window.from}-${window.to}. The re-read cannot see hidden text, `
     + "and hidden is not deleted: nothing read from them is quarantined or marked gone, and unhiding returns them to later reads.",
 });

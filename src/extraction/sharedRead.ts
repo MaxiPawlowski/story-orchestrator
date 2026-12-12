@@ -15,7 +15,7 @@ import { inputBudget, tailFit } from "./inputBudget";
 import { maxTokensCap } from "./callBudget";
 import { sharedReadWindow, transcriptPrefixCost } from "./sharedReadEntry";
 import { readMemoryParts, resolveReadLines, screenActs, type ReadMemory, type ReadMemoryParts } from "./readMemory";
-import { deriveScope } from "./scope";
+import { deriveKeyScope, deriveScope } from "./scope";
 import type { ScopeSourceContext } from "./scopeSources";
 import type { RequestBudget } from "./tokenMeter";
 import type {
@@ -115,6 +115,7 @@ export interface RunSharedReadOptions {
   facts?: ParsedFact[];
   extraGateSources?: ExtraGateSource[];
   scope?: ScopedQuality[];
+  onlyKeys?: string[];
   cardScope?: ScopeSourceContext;
   openArcs?: string[];
   openPromises?: OpenPromiseRef[] | null;
@@ -145,8 +146,9 @@ const promiseSections = (kit: PromiseKit, open: readonly OpenPromiseRef[], promp
 };
 
 
-const scopeOf = (options: RunSharedReadOptions): ScopedQuality[] =>
-  options.scope ?? deriveScope(options.story, options.state.activeCheckpointId, options.state.blackboard, options.extraGateSources ?? [], options.cardScope);
+const scopeOf = (options: RunSharedReadOptions): ScopedQuality[] => (options.onlyKeys
+  ? deriveKeyScope(options.story, options.state.blackboard, options.onlyKeys)
+  : options.scope ?? deriveScope(options.story, options.state.activeCheckpointId, options.state.blackboard, options.extraGateSources ?? [], options.cardScope));
 
 export type ReadContractOptions = Pick<RunSharedReadOptions,
   "story" | "state" | "firedTransitions" | "facts" | "openArcs" | "openPromises" | "epistemicLedgerCapable" | "entities" | "deltasOnly" | "readPrompt">;

@@ -4,7 +4,7 @@ import type { MemoryEntry } from "./types";
 const entry = (id: string, usedAt?: MemoryEntry["usedAt"]) => ({
   id, tier: "facts", text: `the lantern ${id}`, type: "fact", importance: 2, expiration: "permanent", entities: [], confidence: 1, activationTriggers: [],
   evidence: "e", createdAt: 0, recallCount: 0, ...(usedAt ? { usedAt } : {}),
-}) as MemoryEntry;
+}) as unknown as MemoryEntry;
 
 const ctx = (patch: Partial<ScoreContext> = {}): ScoreContext => ({ boundary: 20, turnText: "", turnEntities: [], useRecency: true, ...patch });
 

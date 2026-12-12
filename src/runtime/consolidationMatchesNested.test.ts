@@ -38,7 +38,7 @@ const countingHost = (entries: MemoryEntry[], sim: number[][]) => {
     vectorQuery: async (_collection, text, _top, threshold) => {
       calls.query += 1;
       const row = entries.findIndex((entry) => entry.text === text);
-      return sim[row].flatMap((value, index) => (value >= threshold ? [{ index }] : []));
+      return sim[row].flatMap((value, index) => (value >= threshold ? [{ index, text: entries[index].text }] : []));
     },
     vectorPurge: async () => undefined,
   };

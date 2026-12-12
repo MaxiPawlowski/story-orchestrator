@@ -160,6 +160,9 @@ export function deriveScope(
     .map(({ key, quality, hints }) => ({ key, quality, hints }));
 }
 
+export const deriveKeyScope = (story: NormalizedStory, blackboard: BlackboardSnapshot, keys: readonly string[]): ScopedQuality[] =>
+  deriveFullScope(story, blackboard).filter((entry) => keys.includes(entry.key));
+
 export function deriveFullScope(story: NormalizedStory, blackboard: BlackboardSnapshot): ScopedQuality[] {
   return Object.values(story.qualityByKey)
     .filter((quality) => quality.source === "extractor")

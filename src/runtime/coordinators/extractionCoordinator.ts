@@ -327,7 +327,7 @@ export class ExtractionCoordinator {
     return { kept, dropped };
   }
 
-  async runNow(debugResponse?: string, reason = "manual", window?: { from: number; to: number }) {
+  async runNow(debugResponse?: string, reason = "manual", window?: { from: number; to: number }, keys?: string[]) {
     const story = this.deps.getStory();
     const state = this.deps.getState();
     if (!story || !state) return false;
@@ -343,7 +343,7 @@ export class ExtractionCoordinator {
       story,
       state: readState,
       priority: 0,
-      reason,
+      reason, ...(keys?.length ? { onlyKeys: keys } : {}),
       window: readWindow,
       facts: memory.getFacts(),
       firedTransitions: this.deps.getFiredTransitions(),
