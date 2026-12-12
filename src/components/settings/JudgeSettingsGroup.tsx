@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   AUTHOR_JUDGE_USES, BUILT_JUDGE_USES, JUDGE_PROVIDER_IDS, JUDGE_PROVIDERS, JUDGE_USE_DEPENDENCIES,
-  judgeProviderControlId, providerLeavesMachine, ridesWardenRoute, WARDEN_RIDERS, type JudgeMeterView, type JudgeProviderId,
+  judgeProviderControlId, providerLeavesMachine, providerServesRoute, ridesWardenRoute, WARDEN_RIDERS, type JudgeMeterView, type JudgeProviderId,
   type JudgeProviderRoutes, type JudgeReadinessKey, type JudgeReadinessRow,
   type JudgeSettings, type JudgeUseKey, type JudgeUses,
 } from "@judge/index";
@@ -72,9 +72,11 @@ const kebab = (key: string) => key.replace(/[A-Z]/g, (letter) => `-${letter.toLo
 
 const RIDES_WARDEN_TEXT = "Uses the warden's route: it shares the warden's call.";
 
-const ProviderSelect = ({ id, label, value, disabled, onPick }: { id: string; label: string; value: JudgeProviderId; disabled: boolean; onPick(value: JudgeProviderId): void }) => (
+interface ProviderSelectProps { id: string; route: string; label: string; value: JudgeProviderId; disabled: boolean; onPick(value: JudgeProviderId): void }
+
+const ProviderSelect = ({ id, route, label, value, disabled, onPick }: ProviderSelectProps) => (
   <select id={id} aria-label={`${label}: provider`} className="text_pole w-auto text-xs" value={value} disabled={disabled} onChange={(event) => onPick(event.target.value as JudgeProviderId)}>
-    {JUDGE_PROVIDER_IDS.map((provider) => <option key={provider} value={provider}>{JUDGE_PROVIDERS[provider].label}</option>)}
+    {JUDGE_PROVIDER_IDS.filter((provider) => providerServesRoute(provider, route)).map((provider) => <option key={provider} value={provider}>{JUDGE_PROVIDERS[provider].label}</option>)}
   </select>
 );
 
@@ -115,6 +117,7 @@ const JudgeUseRows = ({ settings, builtUses, authorView, wardenEnabled, onChange
             ? <span id={judgeProviderControlId(use)} data-so="judge-rides-warden" className="text-xs opacity-70">{RIDES_WARDEN_TEXT}</span>
             : <ProviderSelect
               id={judgeProviderControlId(use)}
+              route={use}
               label={copy.label}
               value={settings.provider[use]}
               disabled={!settings.enabled}
@@ -128,6 +131,7 @@ const JudgeUseRows = ({ settings, builtUses, authorView, wardenEnabled, onChange
         <span>Warden call (continuity, attention, voice)</span>
         <ProviderSelect
           id={judgeProviderControlId("warden")}
+          route="warden"
           label="Warden call"
           value={settings.provider.warden}
           disabled={!settings.enabled}
@@ -162,7 +166,7 @@ const JudgeProviderNotices = ({ settings, status, providers, onChange }: JudgePr
           </div>
         );
       }
-      if (provider === "systemone-local") {
+      if (provider === "systemone-local" || provider === "rerank-local") {
         const problem = providerStatus?.problem ?? "unreachable";
         return <StatusText as="div" tone="warn" key={provider} id={`so-judge-local-${provider}`}>{info.label} is not ready: {LOCAL_PROBLEM_COPY[problem] ?? problem}.</StatusText>;
       }

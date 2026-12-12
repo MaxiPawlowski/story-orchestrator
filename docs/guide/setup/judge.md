@@ -156,6 +156,21 @@ start when there is not enough.
 The plugin asks the local judge one question at a time (`SO_JUDGE_LOCAL_MAX_IN_FLIGHT`, default 1) and keeps the same
 request-size limits as for TypeSafe.
 
+### d1-2B and the local reranker (prepared, not measured yet)
+
+Two more local models are wired in and wait for their first measurement (plan v3.0 92); every use routed to them is
+refused until then, as above.
+
+- **Liquid d1-2B** (LFM Open License v1.0) answers through the same local judge, as another model behind
+  `SO_JUDGE_LOCAL_URL`: `node scripts/local/judge.mjs start --model d1-2b` (tray: **Local judge (d1-2B)**). It needs a
+  GPU (on the CPU a request takes 8 to 37 s); `SO_JUDGE_D1_DEVICE=cpu` exists for tests only. A use measured on
+  decider-4b is not measured on d1-2B: its served name differs, so that use is refused while d1-2B is running.
+- **Qwen3-Reranker-0.6B** (Apache-2.0) is a provider of its own, **Local reranker (this machine, lore only)**, offered
+  only for Lore selection: `node scripts/local/judge.mjs start --model qwen3-reranker-0.6b` (tray: **Local reranker**)
+  starts a llama-server with `--reranking` and the judge server in front of it on `127.0.0.1:8097`; point the plugin at it
+  with `SO_JUDGE_RERANK_URL=http://127.0.0.1:8097`. Its relevance score becomes the yes-probability Lore selection reads
+  through a map fitted on the tuning rows only (`SO_JUDGE_RERANK_MAP`); without a map the raw score is used.
+
 ## Server limits
 
 The plugin never sends a request too large for the provider (it answers "too large" instead) and paces calls to the
@@ -166,7 +181,7 @@ its HTTP status is kept on the call. When the provider says the account is out o
 judge use takes its usual path meanwhile, and one Repair row, "The judge stopped answering", says why and until when.
 After the pause one call tries again.
 Environment variables on the server: `TYPESAFE_API_KEY`, `TYPESAFE_BASE_URL`, `SO_JUDGE_LLAMA_URL`,
-`SO_JUDGE_LLAMA_KEY`, `SO_JUDGE_LOCAL_URL`, `SO_JUDGE_MODELS_DIR`, `SO_JUDGE_LOCAL_MAX_IN_FLIGHT`,
+`SO_JUDGE_LLAMA_KEY`, `SO_JUDGE_LOCAL_URL`, `SO_JUDGE_RERANK_URL`, `SO_JUDGE_MODELS_DIR`, `SO_JUDGE_LOCAL_MAX_IN_FLIGHT`,
 `SO_JUDGE_RATE_PER_MIN`, `SO_JUDGE_ACCOUNT_RATE_PER_MIN`, `SO_JUDGE_ACCOUNT_TOKENS_PER_SEC`, `SO_JUDGE_MAX_IN_FLIGHT`.
 Details for administrators: the [judge plugin README](../../../server-plugin/story-orchestrator-judge/README.md).
 

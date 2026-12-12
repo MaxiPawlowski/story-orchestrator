@@ -95,3 +95,54 @@ Then the calibration rows (above) for whichever local mode fits.
   2 questions), 7.9 s (6), 12.0 s (11); 20.4-22.3 s at 2,000 tokens; 34.3-37.4 s at 4,000. Extra questions are nearly free
   (one pass), state length dominates. Verdict: L4 (judge on CPU) is out for every use, off-path ones included; d1-2B needs the
   GPU (L1/L2). GPU S1-S3 pending (GPU lent to plan 89 renders).
+
+### Local build (B2-B4), branch `v3.0-92-local`, 2026-12-12 (Claude)
+
+Owner 2026-12-12: the judge runs locally; hosted arms not wanted for now, so **B1 (`openrouter-decisions`) is not built**.
+No model was run (GPU lent to another session; CPU d1 already measured above and ruled out, so no CPU smoke load).
+
+Decisions (Claude, from the code):
+- **B2 d1-2B is a model under `systemone-local`, not a new provider.** The plugin's `systemone-local` is model-agnostic (served
+  id from `/health`), readiness rows already bind provider × served model × use, and only one local slot fits beside
+  Artemis anyway, so d1 and decider-4b share port 8095 / `SO_JUDGE_LOCAL_URL` (one at a time; `judge.mjs start` refuses when
+  another model holds the port). Served id `d1-2B-b5e57368-<dtype>` (model.safetensors sha256 prefix + dtype, so a bf16 row
+  never clears fp32). The decider memory-pairs row therefore never clears d1 (`uncalibrated` before sending,
+  `model-mismatch` after an answer); every use stays refused until a d1 row passes. Follow-up when a d1 row passes:
+  `ROUTED_READINESS` is keyed by provider, so two models under `systemone-local` need per-model rows then.
+- **B3 the reranker is its own provider `rerank-local`** (plugin 1.11.0, `SO_JUDGE_RERANK_URL`, loopback only), offered in
+  the UI and kept by `sanitizeJudgeSettings` for `loreSelect` only (`JudgeProviderInfo.routes`); the plugin refuses any
+  `x-so-judge-use` but `lore` and any non-noul question before sending. Same System One contract, so `loreSelect` needed
+  no runtime change. Server: `judgeServer.py --backend rerank` in front of a stock llama-server
+  (`llama-b11889-cuda12.4`, `--embedding --pooling rank --reranking`, ctx/batch/ubatch 8192, `-ngl` from
+  `SO_JUDGE_LOCAL_GPU_LAYERS`) on 8097/8098; each question's instructions is a document, the rendered state the query.
+  Score -> P(needed) through an isotonic (PAV) map fitted on the tuning split only (`scripts/local/rerankMap.mjs`,
+  `scripts/spike/typesafe/rerank-fit.mts`: refuses a held-out fixture, a mapped run, < 20 scores or one class); no map =
+  the raw score (the fixed GGUF already answers 0-1). The served id names the map (`...+raw`, `...+iso-<hash>`), so a
+  calibration row binds to the map too; answers carry the raw `scores`.
+- **B4 lore held-out twin: 22 rows** (4 recorded LH* + 18 neutral LN*, invented world pool `holdout-neutral`, 28 entries,
+  34 needed labels). Labelled by the existing rule before any model saw them: needed = the next reply needs the entry's
+  specific facts; world overview never needed; no window uses a word of a needed entry's title (asserted in
+  `src/judge/lore.test.ts`). The TypeSafe golden replay now covers the LH* rows only; the LN* rows are owed a run.
+  Note: `promote.mts lore-holdout` would rewrite the file from the spike data and drop the LN* rows.
+- Matrix: arm `rerank-local` (lore, lore-exclusive only; sends `x-so-judge-use: lore`; calls.jsonl keeps `scores`); d1 runs
+  as arm `systemone-local` (told apart by served id).
+- `judgeModels.mjs`: entries `d1-2b` (venv `C:/dev/tools/judge-local/venv`, folder `C:/dev/models/judge/d1-2B`, offline env,
+  `SO_JUDGE_D1_DEVICE`/`SO_JUDGE_D1_DTYPE`, drops to CPU while the controller runs unless `SO_JUDGE_LOCAL_GPU_FORCE=1`) and
+  `qwen3-reranker-0.6b` (`SO_JUDGE_RERANK_PORT/LLAMA/MAP`); both `manual` (setup never installs or upgrades the pinned
+  transformers 5.19.0 / kernels 0.19.1).
+- Tray: two entries added to `C:/dev/tray/items/story-orchestrator.json` (status OK, backup
+  `C:/dev/backups/story-orchestrator/tray-story-orchestrator-2026-12-12-plan92.json`); they call scripts that exist on master
+  only after this branch merges. Reserved ports 8097/8098 in `laneRange.mts`. Guide `setup/judge.md` + plugin README updated.
+
+Checks: `python scripts/local/judgeServer.py --self-test` ok; node:test scripts/local judge + plugin 80/80, laneRange 6/6;
+jest judge/lore/rerank/local-provider green; matrix `--dry` for rerank-local ok and refuses `--use director`; rerank-fit run
+on synthetic scores wrote a 6-point map the Python server loads. `npm run gates:quick` first run RED (3 lines over 200
+chars: lint + codeHealth S5), fixed and re-checked (eslint, codeHealth + architecture green). Full `npm run gates`: see the
+commit / merge report.
+
+Owed:
+- S1-S3 GPU spike (owner not playing): free VRAM beside Artemis at 32K; d1-2B GPU bf16 footprint/latency per use; reranker
+  latency on GPU and CPU for a 64-entry lore request against the 1.5 s budget; Artemis layers off GPU.
+- Calibration rows (GPU, preregistration notes first): d1-2B tier 1-3 (`--arm systemone-local`, served `d1-2B-b5e57368-bfloat16`);
+  reranker: raw run on `lore` -> `rerank-fit.mts` -> restart with the map -> `lore` holdout (22 rows) + `lore-relevance`
+  (the matrix has no lore-relevance use yet; run through the judge harness) + play-load check.

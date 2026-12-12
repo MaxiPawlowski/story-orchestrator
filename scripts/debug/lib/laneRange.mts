@@ -8,6 +8,8 @@ export const RESERVED_PORTS: Readonly<Record<number, string>> = {
   8000: "the owner's SillyTavern",
   8095: 'the local judge',
   8096: 'the local landmarks server',
+  8097: 'the local reranker (judge.mjs --model qwen3-reranker-0.6b)',
+  8098: "the local reranker's llama-server",
   8188: 'ComfyUI',
   8765: 'the showcase server',
   9222: 'the shared CDP browser',

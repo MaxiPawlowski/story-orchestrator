@@ -3,15 +3,19 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export const PLUGIN_VERSION = '1.10.0';
+export const PLUGIN_VERSION = '1.11.0';
 export const SECRET_KEY = 'typesafe_api_key';
 export const LLAMA_SECRET_KEY = 'so_judge_llama_key';
 export const LOCAL_SECRET_KEY = 'so_judge_local_key';
+export const RERANK_SECRET_KEY = 'so_judge_rerank_key';
 export const PROVIDERS = Object.freeze({
     typesafe: Object.freeze({ id: 'typesafe', contract: 'native', secretKey: SECRET_KEY, envKey: 'TYPESAFE_API_KEY', dotenv: true, keyRequired: true }),
     'llama-logprob': Object.freeze({ id: 'llama-logprob', contract: 'logprob', secretKey: LLAMA_SECRET_KEY, envKey: 'SO_JUDGE_LLAMA_KEY', dotenv: false, keyRequired: false, urlEnv: 'SO_JUDGE_LLAMA_URL' }),
     'systemone-local': Object.freeze({ id: 'systemone-local', contract: 'native', secretKey: LOCAL_SECRET_KEY, envKey: 'SO_JUDGE_LOCAL_KEY', dotenv: false, keyRequired: false, urlEnv: 'SO_JUDGE_LOCAL_URL' }),
+    'rerank-local': Object.freeze({ id: 'rerank-local', contract: 'native', secretKey: RERANK_SECRET_KEY, envKey: 'SO_JUDGE_RERANK_KEY', dotenv: false, keyRequired: false, urlEnv: 'SO_JUDGE_RERANK_URL' }),
 });
+export const LOCAL_PROVIDER_IDS = Object.freeze(['systemone-local', 'rerank-local']);
+export const RERANK_USES = Object.freeze(['lore']);
 export const PROVIDER_IDS = Object.freeze(Object.keys(PROVIDERS));
 export const MODELS_DIR_ENV = 'SO_JUDGE_MODELS_DIR';
 export const LOCAL_MODEL_ENV = 'SO_JUDGE_LOCAL_MODEL';
@@ -171,10 +175,10 @@ export function llamaEndpoint(env = process.env) {
     }
 }
 
-export function localSetup(env = process.env) {
+export function localSetup(env = process.env, providerId = 'systemone-local') {
     const modelsDir = env[MODELS_DIR_ENV]?.trim() || null;
-    const label = env[LOCAL_MODEL_ENV]?.trim() || null;
-    const raw = env[PROVIDERS['systemone-local'].urlEnv]?.trim();
+    const label = providerId === 'systemone-local' ? env[LOCAL_MODEL_ENV]?.trim() || null : null;
+    const raw = env[PROVIDERS[providerId].urlEnv]?.trim();
     const base = { modelsDir, label, endpoint: null };
     if (!raw) return { ...base, problem: 'no-url' };
     let url;
@@ -196,6 +200,14 @@ export const LOCAL_PROBLEMS = Object.freeze({
     unreachable: 'the local judge server does not answer its health check; start it from the tray',
 });
 
+export const localProblemText = (providerId, problem) => LOCAL_PROBLEMS[problem]?.replaceAll(PROVIDERS['systemone-local'].urlEnv, PROVIDERS[providerId].urlEnv) ?? problem;
+
+export function rerankIssues(body, use) {
+    if (!RERANK_USES.includes(use)) return [`the reranker serves lore selection only (use ${use})`];
+    const questions = isRecord(body?.questions) ? Object.entries(body.questions) : [];
+    return questions.filter(([, question]) => question?.type !== 'noul').map(([key]) => `${key}: the reranker answers yes/no (noul) questions only`);
+}
+
 export async function readLocalHealth(endpoint, fetchImpl = globalThis.fetch, { timeoutMs = LOCAL_HEALTH_TIMEOUT_MS } = {}) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -213,7 +225,7 @@ export async function readLocalHealth(endpoint, fetchImpl = globalThis.fetch, { 
     }
 }
 
-export function withServedModel(text, label) {
+export function withServedModel(text, label, providerId = 'systemone-local') {
     let data;
     try {
         data = JSON.parse(text);
@@ -222,7 +234,7 @@ export function withServedModel(text, label) {
     }
     if (!isRecord(data) || !isRecord(data.answers)) return null;
     const served = typeof data.model === 'string' && data.model.trim() ? data.model.trim() : null;
-    return JSON.stringify({ ...data, model: served ?? label ?? 'systemone-local:unknown' });
+    return JSON.stringify({ ...data, model: served ?? label ?? `${providerId}:unknown` });
 }
 
 export function validateLlamaBody(body) {
@@ -662,19 +674,44 @@ export function createHandlers({ fetchImpl = globalThis.fetch, now = Date.now, a
         typesafe: createLimiter({ ...limits, now, onRefuse, adaptive: adaptive.typesafe }),
         'llama-logprob': createLimiter({ ...limits, now, onRefuse, adaptive: adaptive['llama-logprob'] }),
         'systemone-local': createLimiter({ ...localLimits, now, onRefuse, adaptive: adaptive['systemone-local'] }),
+        'rerank-local': createLimiter({ ...localLimits, now, onRefuse, adaptive: adaptive['rerank-local'] }),
     };
-    let health = { at: -Infinity, value: null };
-    const localHealth = async (endpoint, fresh = false) => {
-        if (!fresh && health.value && now() - health.at < LOCAL_HEALTH_TTL_MS) return health.value;
+    const healths = new Map();
+    const localHealth = async (providerId, endpoint, fresh = false) => {
+        const health = healths.get(providerId);
+        if (!fresh && health?.value && now() - health.at < LOCAL_HEALTH_TTL_MS) return health.value;
         const value = await readLocalHealth(endpoint, fetchImpl);
-        health = { at: now(), value };
+        healths.set(providerId, { at: now(), value });
         return value;
     };
-    const localState = async (fresh = false) => {
-        const setup = localSetup(env);
+    const localState = async (fresh = false, providerId = 'systemone-local') => {
+        const setup = localSetup(env, providerId);
         if (setup.problem || !setup.endpoint) return { setup, health: null, problem: setup.problem };
-        const read = await localHealth(setup.endpoint, fresh);
+        const read = await localHealth(providerId, setup.endpoint, fresh);
         return { setup, health: read, problem: read.problem };
+    };
+    const localStatus = (providerId, local) => ({
+        configured: local.problem === null, keySource: null, contract: PROVIDERS[providerId].contract,
+        local: local.setup.endpoint?.local ?? false, host: local.setup.endpoint?.host ?? null,
+        model: local.health?.model ?? local.setup.label ?? null, modelsDir: local.setup.modelsDir, modelPath: local.health?.modelPath ?? null,
+        problem: local.problem, ...(local.problem ? { detail: localProblemText(providerId, local.problem) } : {}),
+    });
+    const localNative = async (providerId, request, response) => {
+        const local = await localState(false, providerId);
+        if (local.problem) return response.status(409).json({ configured: false, problem: local.problem, error: localProblemText(providerId, local.problem) });
+        const issues = shapeIssues(request.body);
+        if (issues.length) return response.status(400).json({ error: 'invalid request', issues });
+        const oversize = sizeIssues(request.body);
+        if (oversize.length) return response.status(413).json({ error: 'request too large', tooLarge: true, issues: oversize });
+        const resolved = await resolveKey(request, providerId, keyOptions);
+        countServed(providerId, request);
+        const payload = { state: request.body.state, questions: request.body.questions };
+        const upstream = await callUpstream(resolved?.key ?? null, payload, fetchImpl, `${local.setup.endpoint.base}/v1/systemone`, upstreamOptions(providerId, request.cancel));
+        countUpstream(providerId, upstream);
+        if (upstream.cancelled || upstream.status !== 200) return answer(response, upstream);
+        const text = withServedModel(upstream.text, local.health?.model ?? local.setup.label, providerId);
+        if (text === null) return response.status(502).json({ error: 'the local judge answered something that is not a System One answer' });
+        answer(response, { ...upstream, text });
     };
     const upstreamOptions = (provider, signal) => ({ now, onBusy: (waitMs) => adaptive[provider].busy(waitMs), ...(signal ? { signal } : {}) });
     const logFailure = createFailureLog({ now, log });
@@ -734,6 +771,7 @@ export function createHandlers({ fetchImpl = globalThis.fetch, now = Date.now, a
             const llama = llamaEndpoint(env);
             const llamaKey = llama ? await resolveKey(request, 'llama-logprob', keyOptions) : null;
             const local = await localState(true);
+            const rerank = await localState(true, 'rerank-local');
             return response.json({
                 configured: Boolean(resolved), keySource: resolved?.source ?? null, model: DEFAULT_MODEL, pluginVersion: PLUGIN_VERSION,
                 limits,
@@ -744,12 +782,8 @@ export function createHandlers({ fetchImpl = globalThis.fetch, now = Date.now, a
                 providers: {
                     typesafe: { configured: Boolean(resolved), keySource: resolved?.source ?? null, contract: PROVIDERS.typesafe.contract, local: false, host: new URL(apiUrl()).host },
                     'llama-logprob': { configured: Boolean(llama), keySource: llamaKey?.source ?? null, contract: PROVIDERS['llama-logprob'].contract, local: llama?.local ?? false, host: llama?.host ?? null },
-                    'systemone-local': {
-                        configured: local.problem === null, keySource: null, contract: PROVIDERS['systemone-local'].contract,
-                        local: local.setup.endpoint?.local ?? false, host: local.setup.endpoint?.host ?? null,
-                        model: local.health?.model ?? local.setup.label ?? null, modelsDir: local.setup.modelsDir, modelPath: local.health?.modelPath ?? null,
-                        problem: local.problem, ...(local.problem ? { detail: LOCAL_PROBLEMS[local.problem] } : {}),
-                    },
+                    'systemone-local': localStatus('systemone-local', local),
+                    'rerank-local': localStatus('rerank-local', rerank),
                 },
             });
         },
@@ -779,28 +813,22 @@ export function createHandlers({ fetchImpl = globalThis.fetch, now = Date.now, a
             countUpstream('typesafe', upstream);
             answer(response, upstream);
         },
-        async localSystemone(request, response) {
-            const local = await localState();
-            if (local.problem) return response.status(409).json({ configured: false, problem: local.problem, error: LOCAL_PROBLEMS[local.problem] });
-            const issues = shapeIssues(request.body);
-            if (issues.length) return response.status(400).json({ error: 'invalid request', issues });
-            const oversize = sizeIssues(request.body);
-            if (oversize.length) return response.status(413).json({ error: 'request too large', tooLarge: true, issues: oversize });
-            const resolved = await resolveKey(request, 'systemone-local', keyOptions);
-            countServed('systemone-local', request);
-            const payload = { state: request.body.state, questions: request.body.questions };
-            const upstream = await callUpstream(resolved?.key ?? null, payload, fetchImpl, `${local.setup.endpoint.base}/v1/systemone`, upstreamOptions('systemone-local', request.cancel));
-            countUpstream('systemone-local', upstream);
-            if (upstream.cancelled || upstream.status !== 200) return answer(response, upstream);
-            const text = withServedModel(upstream.text, local.health?.model ?? local.setup.label);
-            if (text === null) return response.status(502).json({ error: 'the local judge answered something that is not a System One answer' });
-            answer(response, { ...upstream, text });
+        localSystemone(request, response) {
+            return localNative('systemone-local', request, response);
+        },
+        localRerank(request, response) {
+            const issues = rerankIssues(request.body, judgeUseOf(request));
+            if (issues.length) return response.status(400).json({ error: 'the reranker refused this request', issues });
+            return localNative('rerank-local', request, response);
         },
         receive(request, response) {
             return guarded(request, response, handlers.systemone, 'typesafe');
         },
         receiveLocal(request, response) {
             return guarded(request, response, handlers.localSystemone, 'systemone-local');
+        },
+        receiveRerank(request, response) {
+            return guarded(request, response, handlers.localRerank, 'rerank-local');
         },
         receiveLlama(request, response) {
             return guarded(request, response, handlers.llamaCompletion, 'llama-logprob');
@@ -836,6 +864,7 @@ export async function init(router) {
     router.post('/systemone', guardRoute(handlers.receive));
     router.post('/providers/llama-logprob/completion', guardRoute(handlers.receiveLlama));
     router.post('/providers/systemone-local/systemone', guardRoute(handlers.receiveLocal));
+    router.post('/providers/rerank-local/systemone', guardRoute(handlers.receiveRerank));
     const resolved = await resolveKey(null);
     const limits = limitsFromEnv(process.env, { users });
     console.log(`[story-orchestrator-judge] loaded; key from ${resolved?.source ?? 'ST secrets (per user) or not configured'}; per user ${limits.perMinute}/min, ${limits.maxInFlight} in flight (${RATE_ENV}, ${IN_FLIGHT_ENV}); account ${limits.accountPerMinute}/min, ${limits.accountTokensPerSecond} input tokens/s (${ACCOUNT_RATE_ENV}, ${ACCOUNT_TOKENS_ENV}), per user ${limits.tokensPerSecond} tokens/s; lowered on a TypeSafe 429`);

@@ -12,7 +12,8 @@ import {
 
 register('./lib/loader.mts', import.meta.url);
 
-const ARMS = ['typesafe', 'systemone-local', 'off'] as const;
+const ARMS = ['typesafe', 'systemone-local', 'rerank-local', 'off'] as const;
+const RERANK_USES: readonly CalibrationUse[] = ['lore', 'lore-exclusive'];
 type Arm = (typeof ARMS)[number];
 
 const BUDGET_MS: Record<CalibrationUse, number> = {
@@ -22,7 +23,7 @@ const BUDGET_MS: Record<CalibrationUse, number> = {
 
 const TYPESAFE_TARIFF = { inputPerMillion: 0, outputPerMillion: 0 };
 
-const USAGE = `Usage: node --no-warnings --experimental-transform-types scripts/spike/typesafe/matrix.mts --arm typesafe|systemone-local|off[,...]
+const USAGE = `Usage: node --no-warnings --experimental-transform-types scripts/spike/typesafe/matrix.mts --arm typesafe|systemone-local|rerank-local|off[,...]
   --use all|tier1|tier2|tier3|<use>[,<use>...] [--runs 2] [--rotate] [--holdout] [--prereg <note.json>] [--out <dir>] [--dry]
 
 The provider matrix runner (v2.8 plan 14, P2): every fixture under test/fixtures/judge/ × every arm, through the
@@ -32,7 +33,10 @@ its request) and summary.json: the floor result, p50/p95 against the use's budge
 option-rotation flips (--rotate), trigger-only twin agreement, questions per request and $/1k decisions.
 
 Arms: typesafe (key from env or ~/.typesafe/api-key/.env), systemone-local (SO_JUDGE_LOCAL_URL + SO_JUDGE_MODELS_DIR,
-the server from scripts/local/judge.mjs start), off (no judge: every use takes its fallback).
+the server from scripts/local/judge.mjs start: decider-4b, plumb-4b or d1-2b, told apart by the served model id),
+rerank-local (SO_JUDGE_RERANK_URL, judge.mjs start --model qwen3-reranker-0.6b; lore and lore-exclusive only; each call
+also keeps the raw scores, which scripts/spike/typesafe/rerank-fit.mts turns into a score map from the tuning fixture),
+off (no judge: every use takes its fallback).
 A run that asks a model needs --prereg: a JSON note naming arm, model, uses, runs, thresholds, budget and the commit it
 was written at, committed before the run. Gold labels only; no answer becomes a label (MCA 2.3).
 Uses: ${CALIBRATION_USES.join(', ')}.`;
@@ -54,6 +58,7 @@ const useArg = option('--use') ?? 'all';
 const uses: CalibrationUse[] = useArg === 'all' ? [...CALIBRATION_USES] : useArg in USE_TIERS ? [...USE_TIERS[useArg as keyof typeof USE_TIERS]] : useArg.split(',').map((use) => use.trim());
 const badUse = uses.find((use) => !isCalibrationUse(use));
 if (badUse) throw new Error(`unknown use ${badUse}`);
+if (arms.includes('rerank-local') && uses.some((use) => !RERANK_USES.includes(use))) throw new Error(`arm rerank-local serves lore selection only: --use ${RERANK_USES.join(',')}`);
 const runs = Number(option('--runs') ?? 2);
 const rotate = argv.includes('--rotate');
 const holdout = argv.includes('--holdout');
@@ -93,7 +98,7 @@ const judge = { ...(await import('@judge/index')), ...(await import('@judge/cali
 const plugin = await import(pathToFileURL(resolve(PROJECT_ROOT, 'server-plugin', 'story-orchestrator-judge', 'index.mjs')).href);
 const handlers = plugin.createHandlers({ accountsEnabled: false, log: () => undefined });
 
-const viaPlugin = (handler: (request: unknown, response: unknown) => Promise<unknown>) => async (request: unknown) => {
+const viaPlugin = (handler: (request: unknown, response: unknown) => Promise<unknown>, headers: Record<string, string> = {}) => async (request: unknown) => {
   const reply: { status: number; body: any } = { status: 200, body: null };
   const res = {
     status(code: number) { reply.status = code; return res; },
@@ -102,7 +107,7 @@ const viaPlugin = (handler: (request: unknown, response: unknown) => Promise<unk
     json(value: unknown) { reply.body = value; return res; },
     send(value: string) { reply.body = JSON.parse(value); return res; },
   };
-  await handler({ body: request, headers: {} }, res);
+  await handler({ body: request, headers }, res);
   if (reply.status !== 200) throw Object.assign(new Error(`plugin ${reply.status}: ${JSON.stringify(reply.body)}`), { status: reply.status });
   return reply.body;
 };
@@ -110,6 +115,7 @@ const viaPlugin = (handler: (request: unknown, response: unknown) => Promise<unk
 const transports: Record<Arm, (request: unknown) => Promise<unknown>> = {
   typesafe: viaPlugin(handlers.systemone),
   'systemone-local': viaPlugin(handlers.localSystemone),
+  'rerank-local': viaPlugin(handlers.localRerank, { [plugin.JUDGE_USE_HEADER]: 'lore' }),
   off: async () => { throw Object.assign(new Error('judge off'), { status: 409 }); },
 };
 
@@ -150,14 +156,16 @@ for (const arm of arms as Arm[]) {
           requests.push(request);
           responses.push(null);
           const outgoing = pass.rotated ? rotateRequest(request) : request;
+          let scores: unknown = null;
           const transport = async (sent: unknown) => {
-            const answer = await transports[arm](sent) as MatrixResponse;
+            const answer = await transports[arm](sent) as MatrixResponse & { scores?: unknown };
+            scores = answer?.scores ?? null;
             return pass.rotated ? unrotateResponse(answer, request) : answer;
           };
           const result = await judge.askJudge(transport, arm === 'typesafe' ? { ...outgoing, model: judge.JUDGE_DEFAULT_MODEL } : outgoing, { timeoutMs: Number(option('--ask-timeout') ?? (arm === 'typesafe' ? 10_000 : 30_000)) });
           responses[slot] = result.answers ? { model: result.model ?? undefined, answers: result.answers, usage: result.usage } : null;
           if (!result.fallback) latencies.push(result.latencyMs);
-          appendFileSync(join(out, 'calls.jsonl'), `${JSON.stringify({ arm, use, fixture: fixtureName, run: pass.run, rotated: pass.rotated, slot, request, answers: result.answers ?? null, model: result.model ?? null, fallback: result.fallback ?? null, latencyMs: result.latencyMs, usage: result.usage ?? null })}\n`);
+          appendFileSync(join(out, 'calls.jsonl'), `${JSON.stringify({ arm, use, fixture: fixtureName, run: pass.run, rotated: pass.rotated, slot, request, answers: result.answers ?? null, model: result.model ?? null, fallback: result.fallback ?? null, latencyMs: result.latencyMs, usage: result.usage ?? null, ...(scores ? { scores } : {}) })}\n`);
           return result;
         });
         const report = await runUse(judge, use, ask, fixture);

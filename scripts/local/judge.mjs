@@ -3,15 +3,17 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { childEnv, DEFAULT_JUDGE_MODEL, gpuPlacement, judgeConfig, missingDistributions, PROBE_REQUEST, readinessLine, requiredGB, serverCommands, setupSteps } from './judgeModels.mjs';
+import { childEnv, DEFAULT_JUDGE_MODEL, gpuPlacement, judgeConfig, missingDistributions, PROBE_REQUEST, readinessLine, requiredGB, serverCommands, setupSteps, wantsGpu } from './judgeModels.mjs';
 
-const USAGE = `Usage: node scripts/local/judge.mjs plan|setup|start|stop|status|check [--model decider-4b|plumb-4b] [--yes]
+const USAGE = `Usage: node scripts/local/judge.mjs plan|setup|start|stop|status|check [--model decider-4b|plumb-4b|d1-2b|qwen3-reranker-0.6b] [--yes]
 
 Local judge server for Story Orchestrator (v2.8 plan 14). Everything lives under SO_JUDGE_MODELS_DIR
 (default C:/dev/models/so-judge): the Python environment, the weights, the Hugging Face and uv caches, logs.
   plan    what setup would create and download, and the free space it needs (no network)
   setup   create the environment and download the weights; only with --yes
-  start   start the server on 127.0.0.1:SO_JUDGE_LOCAL_PORT (default 8095), CPU unless SO_JUDGE_LOCAL_GPU_LAYERS
+  start   start the server on 127.0.0.1:SO_JUDGE_LOCAL_PORT (default 8095), CPU unless SO_JUDGE_LOCAL_GPU_LAYERS;
+          d1-2b on SO_JUDGE_D1_DEVICE (cuda, default; cpu) in SO_JUDGE_D1_DTYPE (bfloat16 on cuda, float32 on cpu);
+          qwen3-reranker-0.6b on SO_JUDGE_RERANK_PORT (default 8097), llama-server SO_JUDGE_RERANK_LLAMA, map SO_JUDGE_RERANK_MAP
   stop    stop the server this script started
   status  one line: up <model> | down (exit 0 | 1)
   check   one probe decision through the server: model id, latency and model path`;
@@ -66,6 +68,7 @@ function plan() {
     for (const step of setupSteps(config)) {
         console.log(`${stepDone(step) ? '  done ' : '  todo '} ${step.label}`);
     }
+    if (config.model.manual) console.log(`  ${exists(config.python) && weightsPresent() ? 'done ' : 'todo '} ${config.model.manual} (${config.python}, ${config.modelDir})`);
     console.log(`space: needs ~${need} GB, ${free === null ? 'free space unknown' : `${free} GB free`} on that drive`);
     return { need, free };
 }
@@ -98,6 +101,10 @@ async function setup() {
 
 async function start() {
     const up = await health();
+    if (up?.ok && !String(up.model ?? '').startsWith(config.servedId)) {
+        console.error(`another local judge (${up.model}) is on ${config.url}; stop it first`);
+        return 1;
+    }
     if (up?.ok) {
         console.log(`local judge already up: ${up.model}`);
         return 0;
@@ -107,10 +114,10 @@ async function start() {
         return 1;
     }
     await fsp.mkdir(config.logDir, { recursive: true });
-    const controllerUp = config.gpuLayers > 0 && await fetch(`${controllerUrl}/health`, { signal: AbortSignal.timeout(1500) }).then((response) => response.ok, () => false);
+    const controllerUp = wantsGpu(config) && await fetch(`${controllerUrl}/health`, { signal: AbortSignal.timeout(1500) }).then((response) => response.ok, () => false);
     const placement = gpuPlacement(config, { controllerUp, env: process.env });
     if (placement.note) console.log(placement.note);
-    const run = { ...config, gpuLayers: placement.gpuLayers };
+    const run = { ...config, ...placement };
     const env = childEnv(run);
     const pids = [];
     for (const { name, command } of serverCommands(run, serverScript)) {

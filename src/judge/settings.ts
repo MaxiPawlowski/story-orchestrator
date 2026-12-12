@@ -2,7 +2,7 @@ import type { SceneReadRecord } from "./scene";
 import { JUDGE_CALL_RING_LIMIT, JUDGE_DEFAULT_MODEL, JUDGE_DEFAULT_TIMEOUT_MS } from "./policy";
 import type { JudgeCallRecord } from "./types";
 import type { JudgeBreakerState } from "./breaker";
-import { DEFAULT_JUDGE_PROVIDER, isJudgeProviderId, JUDGE_PROVIDER_IDS, type JudgeProviderId } from "./providers";
+import { DEFAULT_JUDGE_PROVIDER, isJudgeProviderId, JUDGE_PROVIDER_IDS, providerServesRoute, type JudgeProviderId } from "./providers";
 import { isRecord } from "@utils/guards";
 import { dropJudgeDriftAfter, sanitizeJudgeDrift, type JudgeDriftQueue } from "./drift";
 
@@ -127,7 +127,7 @@ export function sanitizeJudgeSettings(value: unknown): JudgeSettings {
     },
     provider: Object.fromEntries(JUDGE_ROUTE_KEYS.map((key) => {
       const routed = provider[key];
-      return [key, isJudgeProviderId(routed) ? routed : defaults.provider[key]];
+      return [key, isJudgeProviderId(routed) && providerServesRoute(routed, key) ? routed : defaults.provider[key]];
     })) as JudgeProviderRoutes,
     noticesSeen: JUDGE_PROVIDER_IDS.filter((id) => seen.includes(id)),
     driftSample: typeof value.driftSample === "boolean" ? value.driftSample : defaults.driftSample,

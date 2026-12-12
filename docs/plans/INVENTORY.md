@@ -1639,4 +1639,10 @@ Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (
 
 ## v3.0 plan 92 (judge alternatives, 2026-12-12)
 
-- 92 judge alternatives to TypeSafe: PLANNED (research + test plan; build B1-B4 CPU, calibration rows owed on hosted keys / GPU; 5 owner questions) — 92
+- 92 judge alternatives to TypeSafe: IN BUILD (owner 2026-12-12: local only, hosted arms not wanted for now) — 92
+  - 92/B1 hosted `openrouter-decisions` provider: NOT BUILT, deferred (owner 2026-12-12: local only) — 92
+  - 92/B2 d1-2B local backend (`judgeServer.py --backend d1`, model `d1-2b` under `systemone-local`): BUILT on branch v3.0-92-local, unmerged — 92 gate record
+  - 92/B3 local reranker provider `rerank-local` (loreSelect only, llama-server --reranking, isotonic score map): BUILT on branch v3.0-92-local, unmerged — 92 gate record
+  - 92/B4 lore held-out twin >= 20 rows (22: 4 recorded + 18 neutral): BUILT on branch v3.0-92-local, unmerged — 92 gate record
+  - 92/S1-S3 GPU spike (free VRAM beside Artemis, d1-2B GPU footprint/latency, Artemis layers off GPU): OWED (GPU) — 92
+  - 92/calibration rows d1-2B (tier 1-3) and reranker (lore tuning fit, then lore holdout + lore-relevance): OWED (GPU) — 92
