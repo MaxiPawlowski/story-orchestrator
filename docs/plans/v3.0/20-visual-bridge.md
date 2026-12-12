@@ -867,3 +867,23 @@ Pilot harness (owner, 2026-10-26, after stage 2):
     `story-orchestrator\visual-packs`, the probe group's image folder and orphan chat, and a post-run `settings.json`. Holder stopped,
     `stop 33`, `no-model 33`, then the lane's `settings.json` restored to the pre-run copy (story-orchestrator block, tag map, active group;
     compared equal). Landmarks stopped. ComfyUI left running and controller-managed.
+- Fair SDXL arm, 2026-12-12 (Claude, owner asked for the Qwen vs SDXL comparison). Removes the `CARD_ART_DEVIATION` confound of the
+  2026-10-27 pilot: there the SDXL arm got card-text identity (Ash "short copper hair, mustard rain jacket", Bram "grey beard, knitted
+  sweater") while the sprites show a red-haired girl in a green tunic and a young knight in plate armour.
+  - Arm `sdxl-packtags`: the same 12 cases, seeds 101/202, sizes and the director's action/setting/shot tags, with each character's
+    identity rewritten as Danbooru tags read off the accepted sprites (what a correct `sdxl-illustrious` pack would supply) and the
+    card-contradicting negatives dropped. WAI v17 through ComfyUI directly (owner's `WAI_Illustrious_v17` workflow values: euler_ancestral /
+    normal, 28 steps, cfg 6), ~7 s an image, 24 renders. Qwen arm reused unchanged (the 24 pilot originals, supplement for c04/c11/c12).
+  - Blind pack 53 (24 + 24 + 5 hidden duplicates), the review-18 brief, one fresh Opus rater with the folder only. Evidence:
+    `C:\dev\so-lanes\reviews\image-route-fair-2026-12-12\` (`blind\`, `key.json`, `sdxl-packtags-cases.json`, `render.py`,
+    `ratings-opus.json|md`, `opus-unblinded.json`).
+  - qwen-refs: face 4.91, hair 4.94, body 4.69, outfit 4.97, same person 100 %, action 4.00, cast count 4.92, setting 3.50,
+    pose/composition 4.00, style 4.58, anatomy 4.38, worth interrupting 3.83; changed-look outfit 5.0; pair cast < 4: 0 of 8.
+  - sdxl-packtags: face 2.59, hair 2.81, body 3.56, outfit 2.59, same person 6 %, action 2.58, cast count 4.54, setting 3.42,
+    pose/composition 3.29, style 2.17, anatomy 3.50, worth interrupting 2.42; changed-look outfit 2.75; pair cast < 4: 3 of 8
+    (identity bleed between the two characters).
+  - Duplicates 5 of 5 identical. Best 3 all Qwen, worst 3 all SDXL. Rater note: SDXL images are moodier (storm, lightning) but swap
+    hair colours, invent badges and tabards and merge pairs; Qwen keeps identity but drifts to stiff poses and ignores the storm.
+  - Verdict: correcting the identity tags narrows the gap (SDXL worth 1.50 -> 2.42, face 1.06 -> 2.59) but Qwen still leads on every
+    identity and composition dimension; setting is a tie. The auto route (Qwen when every visible character has a prepared look, SDXL
+    otherwise) stands. Single rater, the lead's model family; Sol not asked this round. Gameplay comparison still owed.

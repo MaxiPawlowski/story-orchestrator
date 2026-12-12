@@ -843,7 +843,7 @@ Context: v3.0 is IN BUILD, never frozen. 27/28 merged to master 2026-11-28 (d89f
   - 19/campaign talk-s2 records branch: DROPPED — v3.0-campaign-talk-s2 unmerged, F1/F2 fail, superseded by r3 — records only on branch
 - 20-visual-bridge: PARTIAL — stages 1+2 merged 3cea7708; stages 3,5,6 not built — visual packs + resolver + Qwen route
   - 20/stage 1 packs, resolver, consumption: BUILT — 3cea7708 — identity/place/style packs
-  - 20/stage 2 automatic Qwen route: BUILT — image.automaticRoute auto; adoption (pilot Opus rating, gameplay comparison) owed — Qwen ref route
+  - 20/stage 2 automatic Qwen route: BUILT — image.automaticRoute auto; pilot rated by Sol + Opus 2026-10-27, fair SDXL arm 2026-12-12 (Qwen 3.83 vs SDXL 2.42 worth, 20 Gate record); gameplay comparison owed — Qwen ref route
   - 20/stage 3 campaign pack exporter/install: NOT BUILT — no exporter in campaign repo — campaign packs
   - 20/stage 4 background renders as place packs: FOLDED — backgrounds via v3.0/45, 60 installed 2026-11-28 (68), not as place packs — place plates
   - 20/stage 5 place plates in pictures/composites: NOT BUILT — no code — composite arm
@@ -1614,3 +1614,14 @@ Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (
 - 84 Vast run 2026-12-06: plan written (new playtest by Claude, W-G2 batch A chunk/holdStepDown/repetition/meanwhileAway/openers/world, batch B conditional on playtest counts); 77 Chronicle migrate DONE 2026-12-06; batch B counted 2026-12-07 (`so-ablate acts`): removalHold 15, toldRetires 1, placeBreaks 4 = fire too rarely to rate; summaryPrivacy 1 of 32 after the model count (local 3090, 2026-12-07) = too rare too; batch B DONE, no runs; batch A VERDICT 2026-12-07 (Sol + Opus, 306 pairs): all six NO MEASURED VALUE (chunk p 0.068, world p 0.075, holdStepDown, repetition, meanwhileAway, openers), defaults unchanged; corpus run 2026-12-08 (3 chats, 217 replies): no single chat reaches 24 (removalHold max 17, 36 summed; summaryPrivacy 15/5/8 with the model half = 28 summed; toldRetires 19; placeBreaks 3), no rating run — 84
 - 85 fixes 2026-12-11 group C (harness): C1 `so-session turns` goes past kept-empty/silent turns (`--max-kept`); C2 A3 `splitReasoning` on prefilled thoughts + pack guards look for arm labels (compaction rating, 50-ab); C3 `so-ablate plan --acts` across chats (removalHold 34 / summaryPrivacy 28 points = N >= 48 pairs at plan time, rating owed GPU+SOL); C4 archive skips files an earlier label holds; C5 nothing to port; C6 timeouts reported as environment on a shared model server (harness, not product) — 85 §Group C
 - 85 fixes 2026-12-11, group D (campaign-review engine causes): D-1 diagnosed (read/apply cycle + opener drop; campaign gate guidance and trigger regex), proposal "apply before the reply" NOT BUILT; D-2 diagnosed (= D-1 lag + campaign gating), nothing to build; D-3 BUILT (`memory/sourcedNames.ts`, unsourced names out of canon/arc facts), prompt-side trust proposal NOT BUILT (W-G2 arm, GPU + rating owed) — 85 §D record
+
+## v3.0 plans 87-88 (product review and immersion plan, 2026-12-11)
+
+- 87 product review (immersion, mission, fun, exploration): RESEARCH — findings B1-B6 + direction 1-8; items 1-5 planned in 88; 6-8 NOT BUILT (round budget, immersion scoreboard, quiet chrome / VN stage)
+- 88 immersion by structure: NOT BUILT (owner 2026-12-11 "plan 1-5"; absorbs 85 D-1/D-2/D-3 build rows)
+  - 88 A1-A6 truth authority (origin per row, truth index, provisional names, lore conflict side + judge calibration A4b, director names, 12-06 replay): NOT BUILT
+  - 88 B1-B6 lookahead (near exits, hold-threshold line, approach_lore field, read on the player's line, replay): NOT BUILT
+  - 88 C0-C2 voice remainder (recount on 12-06 chat, narrator holdings, covered-member skip): NOT BUILT; most of C built earlier (fa73edebd, dd1eb8718)
+  - 88 D1-D3 decisive act (agency field, inner-beat repair, climax-without-check diagnostic): NOT BUILT
+  - 88 E1-E4 discoveries (ordered codex facts, effort dispenser, withholding test + diagnostic, Studio/wizard): NOT BUILT
+  - owed: A4b calibration (judge), W-G2 arms holdThreshold/decisiveAct/discoveries (GPU+SOL), live checks A/B (GPU)
