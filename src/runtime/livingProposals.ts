@@ -7,6 +7,18 @@ export type ProposalBase = Omit<DirectorProposal, "status" | "anchorId" | "draft
 
 export const now = () => new Date().toISOString();
 
+export const LIVING_REPEAT_REFUSALS = 2;
+
+const refusalShape = (issues: readonly string[]): string => issues.map((issue) => issue.replace(/\d+/g, "#")).sort().join("|");
+
+export const repeatedRefusal = (frontierId: string, proposals: readonly DirectorProposal[], kind?: "branch"): string | null => {
+  const failed = proposals.filter((proposal) => proposal.status === "failed" && proposal.frontierId === frontierId && proposal.kind === kind && proposal.issues.length);
+  const last = failed.slice(-LIVING_REPEAT_REFUSALS);
+  if (last.length < LIVING_REPEAT_REFUSALS) return null;
+  const shape = refusalShape(last[0].issues);
+  return last.every((proposal) => refusalShape(proposal.issues) === shape) ? last[0].issues[0] : null;
+};
+
 export const isWaiting = (proposal: DirectorProposal) => proposal.status === "proposed" || proposal.status === "accepted";
 
 export const patchProposal = (state: LivingRuntimeState, id: string, patch: Partial<DirectorProposal>): LivingRuntimeState =>

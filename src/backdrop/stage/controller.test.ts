@@ -1,4 +1,4 @@
-import { BackdropController, effectFor, type BackdropHost, type BackdropSources } from "./controller";
+import { BASE_MISS_MS, BackdropController, effectFor, type BackdropHost, type BackdropSources } from "./controller";
 import type { BackdropRenderer } from "./renderer";
 import { registerBuiltInLayers } from "./layers";
 import { registerAssetProvider } from "../assets";
@@ -31,7 +31,8 @@ const fakeRenderer = () => {
   return { renderer: renderer as unknown as BackdropRenderer, calls };
 };
 
-const setup = (options: { still?: string | null; reduced?: boolean; settings?: Partial<BackdropSettings>; values?: Record<string, unknown>; story?: NormalizedStory | null; noGl?: boolean; sample?: number } = {}) => {
+const setup = (options: { still?: string | null; reduced?: boolean; settings?: Partial<BackdropSettings>; values?: Record<string, unknown>; story?: NormalizedStory | null; noGl?: boolean; sample?: number; missingImage?: boolean } = {}) => {
+  const clock = { now: 1000, imageLoads: 0 };
   let listener: () => void = () => undefined;
   const frames: Array<(now: number) => void> = [];
   const flags: Array<{ active: boolean; dim: boolean }> = [];
@@ -53,11 +54,15 @@ const setup = (options: { still?: string | null; reduced?: boolean; settings?: P
     viewport: () => ({ width: 1920, height: 1080, dpr: 1 }),
     onResize: () => () => undefined,
     onPointer: () => () => undefined,
-    loadImage: async () => ({}) as HTMLImageElement,
+    loadImage: async () => {
+      clock.imageLoads += 1;
+      if (options.missingImage) throw new Error("404");
+      return {} as HTMLImageElement;
+    },
     loadVideo: async () => ({ pause: () => undefined }) as unknown as HTMLVideoElement,
     requestFrame: (callback) => { frames.push(callback); return frames.length; },
     cancelFrame: () => undefined,
-    now: () => 1000,
+    now: () => clock.now,
   };
   const sources: BackdropSources = {
     settings: () => settings, story: () => options.story ?? null, checkpointId: () => "start", values: () => values,
@@ -66,7 +71,7 @@ const setup = (options: { still?: string | null; reduced?: boolean; settings?: P
   const fake = fakeRenderer();
   const controller = new BackdropController(host, sources, () => { if (options.noGl) throw new Error("no webgl"); return fake.renderer; }, (on) => shown.push(on));
   return {
-    controller, calls: fake.calls, flags, shown, frames,
+    controller, calls: fake.calls, flags, shown, frames, clock,
     set: (patch: { settings?: Partial<BackdropSettings>; values?: Record<string, unknown>; reduced?: boolean }) => {
       if (patch.settings) settings = { ...settings, ...patch.settings };
       if (patch.values) values = patch.values;
@@ -113,6 +118,29 @@ describe("v3.0 45 A: backdrop controller", () => {
       expect(run.controller.view().active).toBe(false);
       expect(run.flags.every((flag) => !flag.active)).toBe(true);
     }
+  });
+
+  it("v3.0 86 H2: a background that failed to load is not asked again until the miss window passes", async () => {
+    const run = setup({ missingImage: true });
+    run.controller.start();
+    await flush();
+    expect(run.clock.imageLoads).toBe(1);
+    for (let index = 0; index < 5; index += 1) { run.set({ values: { weather: index % 2 ? "rain" : "snow" } }); await flush(); }
+    expect(run.clock.imageLoads).toBe(1);
+    expect(run.controller.view().active).toBe(false);
+    run.clock.now += BASE_MISS_MS;
+    run.set({ values: {} });
+    await flush();
+    expect(run.clock.imageLoads).toBe(2);
+  });
+
+  it("v3.0 86 H2 control: a background that loads is asked once and stays shown", async () => {
+    const run = setup();
+    run.controller.start();
+    await flush();
+    for (let index = 0; index < 3; index += 1) { run.set({ values: { weather: index % 2 ? "rain" : "snow" } }); await flush(); }
+    expect(run.clock.imageLoads).toBe(1);
+    expect(run.controller.view().active).toBe(true);
   });
 
   it("turning the switch off tears the canvas down", async () => {

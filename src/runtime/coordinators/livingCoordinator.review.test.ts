@@ -305,11 +305,23 @@ describe("v2.8 22 living director at runtime", () => {
     expect(rigged.coordinator.prefetchDue()).toBe(false);
   });
 
-  it("v3.0 38 R5b control: off a local route refused drafts do not pause the director", async () => {
+  it("v3.0 38 R5b control: off a local route refused drafts that differ do not pause the director", async () => {
+    const rigged = rig({ answers: ["not json", "{\"name\": 3}", answer(1, { name: "" }), answer(1, { name: "" })] });
+    await rigged.coordinator.propose();
+    await rigged.coordinator.propose();
+    expect(rigged.extras.living?.proposals.map((proposal) => proposal.status)).toEqual(["failed", "failed"]);
+    expect(rigged.coordinator.due()).toBe(true);
+  });
+
+  it("v3.0 86 H1: on any route the director stops redrafting the same refusal at one frontier", async () => {
     const rigged = rig({ answers: ["not json", "{\"name\": 3}", "not json", "{\"name\": 3}"] });
     await rigged.coordinator.propose();
-    await rigged.coordinator.propose();
     expect(rigged.coordinator.due()).toBe(true);
+    await rigged.coordinator.propose();
+    expect(rigged.coordinator.due()).toBe(false);
+    expect(rigged.calls.journal.filter((line) => line === "living director stopped redrafting here")).toHaveLength(1);
+    expect(rigged.coordinator.due()).toBe(false);
+    expect(rigged.calls.journal.filter((line) => line === "living director stopped redrafting here")).toHaveLength(1);
   });
 
   it("a second apply at the same boundary writes nothing more", async () => {

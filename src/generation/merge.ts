@@ -41,6 +41,12 @@ export const installHandOver = (next: HandOver): void => {
 };
 
 export function mergeExpansions(rawStory: unknown, entries: Record<string, ExpansionCacheEntry>): NormalizedStory {
+  const parsed = parseStory(mergeExpansionsRaw(rawStory, entries));
+  if (Array.isArray(parsed)) throw new Error(parsed.map((error) => `${error.path}: ${error.message}`).join("; "));
+  return parsed;
+}
+
+export function mergeExpansionsRaw(rawStory: unknown, entries: Record<string, ExpansionCacheEntry>): Story {
   const raw = clone(rawStory) as Story;
   const checkpoints = [...raw.checkpoints];
   const transitions = [...raw.transitions];
@@ -105,9 +111,7 @@ export function mergeExpansions(rawStory: unknown, entries: Record<string, Expan
       if (paced) transitions.push({ from, to: entry.targetAnchorId, priority: 0, gate: handOver ? handOver(raw, entry) : turnsGate(LIVING_BEAT_TURNS) });
     });
   });
-  const parsed = parseStory({ ...raw, checkpoints, transitions });
-  if (Array.isArray(parsed)) throw new Error(parsed.map((error) => `${error.path}: ${error.message}`).join("; "));
-  return parsed;
+  return { ...raw, checkpoints, transitions };
 }
 
 export function insertedCheckpointIds(entry: ExpansionCacheEntry): string[] {

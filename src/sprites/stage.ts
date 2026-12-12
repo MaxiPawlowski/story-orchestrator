@@ -29,7 +29,7 @@ import { changedLookIssues } from "./lookHealth";
 import { applyLookResult } from "./lookApply";
 import { storedReadRecord, storedReads, type StoredRead } from "./storedReads";
 import { passageRead, passageTarget } from "./passageClick";
-import { castInventory, loadCast, SpriteListCache, syncMuted, type Actor } from "./castLoad";
+import { castInventory, loadCast, SourceVerifyCache, SpriteListCache, syncMuted, type Actor } from "./castLoad";
 import { packedSet, packIdentityDeps } from "./packs/stagePacks";
 import { withDefaultBuilders } from "./defaultRecipe";
 import { stagePackIssues } from "./stageHealth"; import { cue, recentSpeakers } from "./presence";
@@ -63,6 +63,7 @@ export class SpriteStage {
   private membership: string | null = null; private rosterKey = ""; private idle = false;
   private packIssues: SpriteStageIssue[] = [];
   private readonly lists = new SpriteListCache(spriteList);
+  private readonly sourceChecks = new SourceVerifyCache(async (source) => (await import("./visualHost")).verifyVisualSource(source, new AbortController().signal));
 
   constructor(private readonly manager: RuntimeManager) {
     this.snapshot = this.compose();
@@ -166,7 +167,7 @@ export class SpriteStage {
     const off = subscribeToHostEvents([
       { eventName: "CHAT_CHANGED", handler: () => void this.reload() },
       { eventName: "GROUP_UPDATED", handler: () => this.groupUpdated() },
-      { eventName: "CHARACTER_EDITED", handler: () => { this.lists.clear(); void this.reload(); } },
+      { eventName: "CHARACTER_EDITED", handler: () => this.filesChanged() },
       { eventName: "GROUP_MEMBER_DRAFTED", handler: (id: unknown) => this.begin(typeof id === "number" || Array.isArray(id) ? spriteDraftedName(id as number | [number]) : null) },
       { eventName: "STREAM_TOKEN_RECEIVED", handler: () => this.streamToken() },
       { eventName: "GENERATION_STOPPED", handler: () => this.activity.stop() },
@@ -183,8 +184,8 @@ export class SpriteStage {
     const offViewport = spriteWatchViewport(this.notify);
     const offMotion = watchReducedMotion(this.notify);
     const offStory = this.manager.subscribe(() => this.placeChanged());
-    const offSources = subscribeVisualSources(() => { this.lists.clear(); void this.reload(); });
-    const offFiles = subscribeSpriteFiles(() => { this.lists.clear(); void this.reload(); });
+    const offSources = subscribeVisualSources(() => this.filesChanged());
+    const offFiles = subscribeSpriteFiles(() => this.filesChanged());
     const click = (event: MouseEvent) => this.clicked(event);
     document.addEventListener("click", click);
     void this.reload();
@@ -202,6 +203,12 @@ export class SpriteStage {
       this.looks?.close(); this.bodies?.close();
       spriteHideBuiltInExpressions(false);
     };
+  }
+
+  private filesChanged(): void {
+    this.lists.clear();
+    this.sourceChecks.clear();
+    void this.reload();
   }
 
   private groupUpdated(): void {
@@ -230,7 +237,7 @@ export class SpriteStage {
     const loaded = await loadCast(cast.members, {
       list: (folder) => this.lists.get(cast.chatId, folder), keysFor: (name) => this.keysFor(name), builders: this.settings().builders,
       sources: this.settings().visualSources,
-      verifySource: async (source) => (await import("./visualHost")).verifyVisualSource(source, new AbortController().signal),
+      verifySource: this.sourceChecks.verify,
       ...packIdentityDeps(this.manager.getStory()),
 ...(Object.keys(this.settings().builders).length ? { bodies: async (folder: string) => (await import("@services/stHost/media")).generatedSpriteSets(folder),
         storyId: this.manager.getCachedSnapshot().storyId ?? undefined } : {}),
