@@ -215,6 +215,37 @@ Owner-facing claim: "about an hour for a 5-character story, resumable".
 Build order when approved: demand list + ledger + runner on places (F4, the newest flow) first, then card art (F1), then fold
 sprites in. Floors: a resumed run re-renders nothing done; restore leaves text loaded; no item kept that the critic rejected.
 
+## Build plan 2026-12-12 (owner: "add everything you've recommended on the plan and build it", plus S5)
+
+Branch `v3.0-89-prep`, worktree `C:\dev\so-89-prep`. Order: places first (newest flow), focus shots (S5), then card art and
+sprites fold in. Each build closes on `npm run gates:quick`; the merge on `npm run gates`.
+
+- **B1 pure (engine + prep):**
+  - `BackgroundEffect.prompt` (what the place looks like; makes it preparable). Variants come from what the story already
+    declares: each checkpoint's `effects.backdrop` (or `backdrop_defaults`) `time`, `weather`, `indoor`. Interiors get time
+    variants only (night, dusk), exteriors also weather (rain, snow, fog). Condition variants (damaged) wait for an authored
+    field.
+  - `CodexFact.image` (focus shot prompt: the object or detail the fact reveals); validated, diffed, in the guide.
+  - `src/prep/style.ts`: style anchor prompts (character E, place style), variant edit instructions with the S2 rules
+    ("nothing added", time-only indoors), modest-outfit and visible-hands wording for card art.
+  - `src/prep/demand.ts`: demand rows `{id, flow, name, prompt, base?, variant?, key}` for places, variants and focus shots;
+    key = content hash of recipe + prompt + style anchor rev + model names.
+  - `src/prep/variant.ts`: `variantFileName(base, variant)`, `variantFor(backdrop)` (time/weather to variant).
+- **B2 host files:** media plugin routes `GET/PUT /prep/:story` (ledger `user/files/so-prep/<story>/prep.json`); prepared
+  images saved as ST backgrounds (`<base>.png`, `<base>__night.png`, ...) and focus shots under `user/images/so-focus/`;
+  Qwen 2.1 graphs (text-to-image, edit with an `ImageScale` back to the base size so variants align).
+- **B3 runner** (lazy chunk, `RunOwnership`): refuses while a chat generates; broker `control/unload` + one image burst,
+  `automatic` restore on finish/Stop/error; dependency order bases -> variants -> focus shots; ledger per item; resume skips
+  done keys. Critic: deterministic checks first, then a vision rater on the authoring route (identity/hands/"nothing added"/
+  style), 2 retries, then `rejected` for the owner.
+- **B4 UI:** Studio page "Prepare story" (Presentation group) with counts, estimate, Start/Stop/Resume, rejected grid;
+  check `story-not-prepared` (degrades) on Play linking there.
+- **F5 play:** when a background applies, the variant matching the checkpoint's backdrop time/weather is used if prepared,
+  else the base; lookup only, no GPU.
+- **S5 focus shot:** the discovery card shows the fact's prepared image when its fact latches; live check on a lane.
+- Later builds: F1 card art (Qwen + style anchor E, 4 candidates, critic, cut-out, reference views), F2/F3 sprite packs into
+  the runner, title cards, key moments, gallery, M3 motion polish with the codex critic.
+
 ## Unresolved questions
 
 1. AGENTS.md says never use Astra; the owner now proposes GPT-6.3 Astra for video critique (and maybe image QA). Allow it for those
