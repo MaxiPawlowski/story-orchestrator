@@ -219,7 +219,7 @@ v2.5 was closed unreleased 2026-09-30 and folded into v2.6 (v2.6/00 §Why v2.6 a
   - 01/A-E, W1/W2, capability, Repair, removal restore: BUILT — commits in 01 §Items
   - 01/P01-L1 file path writes before gating: BUILT — fix gate record 2026-09-26
   - 01/inv-14 rewording: BUILT — applied with R7 (architecture.md World Info)
-  - 01/W4 lost ledger save loses wasOn: NOT BUILT — 01 R7 record "W4 unchanged"; fault cell partial
+  - 01/W4 lost ledger save loses wasOn: BUILT — v3.0 91 batch 1 (6b5e71d57): wasOn saved and confirmed before the book write, a save that does not land refuses the write; fault cell covered — 91 §Gate record
 - 02-carry-in: BUILT — C10 `28c71f7`, C9 `43d3845`, C3 `1016040`, C1 `56e831e`, C2 recorder `21b3ca9`, D1/C7 fixes — carry-in
   - 02/C2 save race guard: BUILT — C2 guard gate record (late-bound save refused)
   - 02/C4 host facts: BUILT — docs `6da13de`
@@ -677,7 +677,7 @@ v2.8/v2.9 CLOSING; the v2.9 13 freeze (C11) never happened.
   - 69/K1b compaction retained-fact check (CL): NOT BUILT — owed; checklist must be written outside the repo by another model
   - 69/folds M05 fold holes, M06 VectFox keys: BUILT — 042443848
   - 69/fold M12/A02 stopped partial (K13): BUILT — `runtime/stoppedReply.ts`, A02 green x2
-  - 69/folds G03 stale-build check, G13 image upload read-back: NOT BUILT — 69 §Folds 2026-10-25, no commit
+  - 69/folds G03 stale-build check, G13 image upload read-back: PARTIAL — G03 BUILT v3.0 91 batch 1 (6b5e71d57, `stale-build` info check: cached dist/index.js vs served dist/manifest.json); G13 held (image track on hold) — 91 §Gate record
 - 70-final-suite: PARTIAL — lean suite x1 on G/H/I, verdict PARTIAL (70 Gate record 2026-10-25) — v2.8 final real-model suite
   - 70/lean rows (GS1, GS6, 47, T8, 45 seal, 42 W4): BUILT (ran) — GS1 9/9, 47 PASS, seal PASS on rerun; W4/GS6.8 recorded misses
   - 70/image POC rows (41 journey, 33 latency pair): DROPPED — owner: images on hold (70 Gate record)
@@ -941,8 +941,8 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 38/H2 bounded retry feedback (<=16 issues, <=160 chars, quoted): NOT BUILT — `living/prompt.ts:117,184` still joins raw `input.retry`
   - 38/H3 naming hint: DROPPED — Sol review (38 §Items)
   - 38/H4 off-means-unseen per chat-overridable feature (featurePolicy enumerated): MERGED a78beb83c — `offMeansUnseenChat.review.test.ts` (9 features covered, rest out of scope with reasons, guard on the list); 5 leaks fixed incl. sealed chapter list hidden with chapters off (owner 2026-12-05); deterministic, on, no W-G2 owed — 38 §record
-  - 38/H5 no empty labels assertion: NOT BUILT — no such assertion in src/test/scripts
-  - 38/H6 conflict rows: PARTIAL — TavernOS `generation-body-rewriter` built (`stHost/tavernOs.ts`); `reply-tracker-footer` (Simply-LoreAndTracker) not in `extensionConflicts.ts`
+  - 38/H5 no empty labels assertion: BUILT — v3.0 91 batch 1 (6b5e71d57): `utils/emptyLabels.ts` over the jest group payload golden and every `so-payload-golden` capture/diff; existing goldens clean — 91 §Gate record
+  - 38/H6 conflict rows: BUILT — TavernOS `generation-body-rewriter` built earlier (`stHost/tavernOs.ts`); `reply-tracker-footer` (Simply-LoreAndTracker, degrades, memory) v3.0 91 batch 1 (6b5e71d57); live no-model check owed — 91 §Gate record
   - 38/H7 nested vector thresholds + self-filter: NOT BUILT — `consolidationMatches.ts` still 3 queries per row; `createNearDups.ts` unchanged
   - 38/R1 lore-select wait budget (1.5 s a turn, late answers to the round cache, no on-path retry after a recent busy judge): BUILT (unmerged) — `sidePass.loreBudget`; replay B 46/48 turns inside budget (floor 0.9 PASS est.), A ~7.3 s/turn off the path; GPU 2026-11-29: forced-lost 0/1 both arms PASS; payload goldens owed
   - 38/R2 talk director skip + parallel: BUILT (unmerged) — `sidePass.directorSkip`, `talkDecide.ts`; replay agreement 1.0, A ~2.3 s/turn; GPU 2026-11-29: j5-group-direction GREEN x2 PASS
@@ -1017,7 +1017,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 47/D5 evidence source by claim kind: NOT BUILT — never checked
   - 47/D6 peer dry-run WI scan interop test: NOT BUILT — no test
   - 47/E1 wound line, E2 nudge pinned across swipes, E3 physical tells: NOT BUILT — grep empty; re-cited by 11-15/11-27 harvests, not re-planned
-  - 47/F small (empty macro `(none)`, lore-budget number, dim strength, Nemo cite): NOT BUILT — `macros.ts:48` still `(none)`, `extensionConflicts.ts:46` still `:105`; dim routed to 45
+  - 47/F small (empty macro `(none)`, lore-budget number, dim strength, Nemo cite): PARTIAL — Nemo cite `content.js:116` at 6.0.27 (cc54c5e) v3.0 91 batch 1 (6b5e71d57); lore-budget number built (91 scoping); `(none)` held for the owner; dim routed to 45
   - 47/archctl batch (chance invariant, doc drift, controller orphan): BUILT — merged 85a9d9ac2
 - 48-quest-resolutions: BUILT — v3.0-48-resolutions/journey/fixes merged; journey x2 floors PASS 2026-11-28 — named quest resolutions
   - 48/design rows (resolutions, precedence, conditional consequences, refs, Studio matrix + simulator, wizard, guide): BUILT — gate record 2026-11-08 (3450f0849)
@@ -1218,14 +1218,13 @@ Ranked by apparent value, then size (judgment). Duplicates across versions merge
 - v2.8 22/N05 re-establish interrupted conversation: size S, value med — guidance experiment
 - v2.8 09/V10 reference-not-instructions on extraction prompts: size S, value med — prompt-injection framing
 - v2.8 50/B1c rest (clock widget, player time display, H5b chips): size S, value med — players cannot see story time outside Here now
-- v2.8 69/folds G03 stale-build check, G13 image upload read-back: size S, value med — cheap guards
+- v2.8 69/folds G13 image upload read-back: size S, value med — cheap guard (G03 built, v3.0 91 batch 1)
 - v2.9 08/Studio false positive on observation qualities: size S, value med — authors see a wrong warning
 - v2.9 13/NG+ `degraded` record question: size S, value med — finished runs with a degraded record may vanish from the picker
 - v3.0 19/zero-cost idle nudge: size S, value med — pulls an idle player back in without a generation
 - v3.0 18/rec 5 image->next-reply TTFT metric + quiet window: size S, value med — each auto picture costs next reply 25-35 s
 - v3.0 00/R5 48K profile (CTX-BENCH arms): size S, value med — owner decision 9 never executed
 - v3.0 38/H2 bounded retry feedback: size S, value med — unbounded model text echoed into the next director prompt
-- v3.0 38/H5 no empty labels: size S, value med — empty labels churn the cache prefix and waste tokens
 - v3.0 49/threshold story-record row + recipes writing pressures: size S, value med — reached thresholds invisible in the record
 - v3.0 51/source 2 npc-goal: size S, value med — director ignores agenda goals
 - v3.0 57/SourceRevision swipeId: size S, value med — audience span may mis-key across swipes
@@ -1275,7 +1274,6 @@ Ranked by apparent value, then size (judgment). Duplicates across versions merge
 - v2.5 04/Q1 "a character claimed" author copy: size S, value low — clearer conflict card wording
 - v2.5 06/J3 agency induced arm (J13.2): size S, value low — needs owner yes on the story premise
 - v2.5 13/H10 cross-family critic measurement: size S, value low — needs H9
-- v2.5 01/W4 ledger save lost loses wasOn: size S, value low — restore cannot offer an entry's original state after a lost save
 - v2.5 12/README rewrite + U7 key scope: size S, value low — moot without a release
 - v2.5 07/A5 audit<->callId linking: size S, value low — "which route answered" for read audits
 - v2.6 12/C3 J6c judge tension read: size S, value low — pacing EMA sample; v2.8/61 skipped it to v2.8/13 which did not build it
@@ -1299,13 +1297,12 @@ Ranked by apparent value, then size (judgment). Duplicates across versions merge
 - v3.0 19/closing-question clause by speaker: size S, value low — fewer stacked questions; needs blind A/B
 - v3.0 29/UI leftovers: size S, value low — wand greyed, Review badge, phone identity wrap, mobile resume, wait reasons
 - v3.0 38/H7 nested vector thresholds: size S, value low — consolidation re-embeds each row 3x
-- v3.0 38/H6 reply-tracker-footer row: size S, value low — in-reply tracker footers corrupt reads silently
 - v3.0 38/H1 JSON repair elsewhere + count: size S, value low — wizard/expansion retries on trailing commas
 - v3.0 35/S2 story-time spans on chapters: size S, value low — chapter cards and away recap show no story time
 - v3.0 37/S1 named waits (image, judge, gpu-queue): size S, value low — player sees a generic wait
 - v3.0 32/quest target: size S, value low — needs places on quests first
 - v3.0 47/B5 ST cancel interrupts media job: size S, value low — check only
-- v3.0 47/F small items: size S, value low — cosmetics/doc refs
+- v3.0 47/F `(none)` vs empty story macros: size S, value low — owner question (Nemo cite fixed, v3.0 91 batch 1)
 - v3.0 48/owner Qs + campaign latch exemption: size S, value low
 - v3.0 55/Studio "start from recipe": size S, value low
 - v3.0 58/curator text under G5 guard, G4 tag fold: size S, value low
