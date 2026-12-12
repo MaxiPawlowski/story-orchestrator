@@ -450,7 +450,7 @@ export interface RuntimeSnapshot {
   /** Install image choices that named a retired model and now use the default. */
   imageRetired?: Array<{ where: string; was: string }>;
   /** Judge uses routed to a provider with no passed calibration for them: refused as `uncalibrated` at call time. */
-  judgeRouteGaps?: import("@judge/index").JudgeRouteGap[];
+  judgeRouteGaps?: import("@judge/index").JudgeRouteGap[]; judgeBreaker?: import("@judge/index").JudgeBreakerState;
   spriteLookIssues?: SpriteLookIssue[];
   spriteStage?: SpriteStageHealth;
   spriteRecipe?: SpriteRecipeHealth | null; staleArtwork?: string[];

@@ -105,6 +105,10 @@ export const WARDEN_ARM: WardenArm = "combined";
 export const BACKGROUND_CONFIDENCE = 0.6;
 export const BACKGROUND_MAX_OPTIONS = 254;
 
+export const JUDGE_BREAKER_ERRORS = 5;
+export const JUDGE_BREAKER_COOL_MS = 120_000;
+export const JUDGE_FINAL_COOL_MS = 600_000;
+
 export const EXTRACTION_CONFIDENCE = 0.8;
 export const EXTRACTION_LATCHING_BUMP = 0.1;
 export const STALL_TIMEOUT_MS = 4000;

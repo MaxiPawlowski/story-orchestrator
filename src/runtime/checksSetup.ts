@@ -2,6 +2,7 @@ import type { PassRole } from "@extraction/passRole";
 import { DEFAULT_JUDGE_PROVIDER, JUDGE_PROVIDERS } from "@judge/providers";
 import { judgeProviderControlId, type JudgeCalibrationProblem, type JudgeReadinessKey } from "@judge/readiness";
 import { JUDGE_USE_LABELS, ridesWardenRoute } from "@judge/settings";
+import { JUDGE_UNAVAILABLE_CHECK } from "./checksJudge";
 import type { RuntimeSnapshot } from "./types";
 import type { Check, CheckFinding } from "./checks";
 import { hasUnsavedChanges, playerSaveNotice, SAVE_PLAYER_TEXT } from "./saveHealth";
@@ -503,6 +504,7 @@ export const DEGRADING_SETUP_CHECKS: readonly Check[] = [
       };
     },
   }),
+  JUDGE_UNAVAILABLE_CHECK,
   degrades({
     id: "styles-missing", area: "display", scope: "install", audience: "player", feature: "capabilities",
     detect: (snapshot) => (snapshot.stylesMissing ? {

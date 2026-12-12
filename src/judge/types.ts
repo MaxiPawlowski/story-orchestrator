@@ -1,4 +1,5 @@
 import type { JudgeLane } from "./lanes";
+import type { JudgeBreakerState } from "./breaker";
 
 export const JUDGE_MAX_CHOICE_OPTIONS = 255;
 // TypeSafe documents 32,000 tokens for `state` + the longest question and 64,000 for the whole request;
@@ -96,7 +97,7 @@ export type JudgeTransport = (request: JudgeRequest, options: { timeoutMs: numbe
  */
 export type JudgeFallback =
   | "disabled" | "unavailable" | "timeout" | "cancelled" | "error" | "invalid" | "no-roles" | "no-seam" | "busy" | "uncalibrated" | "auth"
-  | "model-mismatch" | "too-large";
+  | "model-mismatch" | "too-large" | "quota";
 
 export interface JudgeCallRecord {
   at: string;
@@ -120,6 +121,8 @@ export interface JudgeCallRecord {
   cause?: string;
   spanId?: string;
   queueMs?: number;
+  status?: number;
+  breaker?: JudgeBreakerState;
   /** Metered, never ringed — the call was paid for but belongs to a world that moved. */
   discarded?: JudgeDiscard;
 }
@@ -138,4 +141,5 @@ export interface JudgeResult {
   cached: boolean;
   usage?: JudgeUsage;
   queueMs?: number;
+  status?: number;
 }

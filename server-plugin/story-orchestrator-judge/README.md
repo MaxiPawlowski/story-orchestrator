@@ -58,6 +58,9 @@ In order:
   `Retry-After` holds every call that long (capped at 5 minutes); the rate recovers over 120 s after a 30 s hold.
   `GET /status` reports the adaptive state.
 - **Timeout**: 10 s upstream.
+- **Refusals**: every other non-OK provider answer (402, 401, 400, 500, ...) is passed to the page with its status and
+  logged once a minute per provider and status (`<provider> answered <status> (<error>); passed to the page; N more since
+  the last line`). The extension treats 402 and 401 as final and pauses the judge for 10 minutes.
 - The judge never blocks the story and never writes to it; the extension decides what to do with each answer.
 
 ## Routes

@@ -52,6 +52,22 @@ const collectUnmetLeaves = (gate: GateNode, story: NormalizedStory, values: Reco
   if ("any" in gate) gate.any.forEach((entry) => collectUnmetLeaves(entry, story, values, out));
 };
 
+export const RECONCILE_WINDOW_CHARS = 32_000;
+
+export function newestWindow(window: SharedReadWindow, chars: number = RECONCILE_WINDOW_CHARS): SharedReadWindow {
+  let used = 0;
+  let start = window.messages.length;
+  while (start > 0 && (start === window.messages.length || used + window.messages[start - 1].text.length <= chars)) {
+    used += window.messages[start - 1].text.length;
+    start -= 1;
+  }
+  if (start === 0) return window;
+  const messages = window.messages.slice(start);
+  const from = messages[0].index;
+  const ooc = window.ooc?.filter((id) => id >= from);
+  return { from, to: window.to, messages, ...(window.form ? { form: window.form } : {}), ...(ooc?.length ? { ooc } : {}) };
+}
+
 // The stall, planned but not scheduled, so a judge pre-check can decide first.
 export function planReconciliation(story: NormalizedStory | null, state: ReconcileState | null, multiplier: number, readWindow: ChatWindowReader): ReconciliationPlan | null {
   if (!story || !state) return null;
@@ -74,7 +90,7 @@ export function planReconciliation(story: NormalizedStory | null, state: Reconci
   return {
     descriptor: { checkpointId: state.activeCheckpointId, boundary: state.boundary, targetedKeys: [...unmet] },
     reason: `reconcile:${[...unmet].join(",")}`,
-    window: readWindow(Math.max(0, state.checkpointStartedMessageId + 1), state.lastMessageId),
+    window: newestWindow(readWindow(Math.max(0, state.checkpointStartedMessageId + 1), state.lastMessageId)),
     leaves,
   };
 }

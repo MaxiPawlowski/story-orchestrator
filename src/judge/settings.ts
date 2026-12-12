@@ -1,6 +1,7 @@
 import type { SceneReadRecord } from "./scene";
 import { JUDGE_CALL_RING_LIMIT, JUDGE_DEFAULT_MODEL, JUDGE_DEFAULT_TIMEOUT_MS } from "./policy";
 import type { JudgeCallRecord } from "./types";
+import type { JudgeBreakerState } from "./breaker";
 import { DEFAULT_JUDGE_PROVIDER, isJudgeProviderId, JUDGE_PROVIDER_IDS, type JudgeProviderId } from "./providers";
 import { isRecord } from "@utils/guards";
 import { dropJudgeDriftAfter, sanitizeJudgeDrift, type JudgeDriftQueue } from "./drift";
@@ -162,7 +163,7 @@ export function sanitizeJudgeRuntime(value: unknown): JudgeRuntimeState {
   return { calls: calls.slice(-JUDGE_CALL_RING_LIMIT), scene, meter: sanitizeJudgeMeter(value.meter), ...(drift ? { drift } : {}) };
 }
 
-const NEVER_SENT: ReadonlySet<string> = new Set(["unavailable", "invalid", "disabled", "no-roles", "no-seam", "busy", "uncalibrated", "auth", "too-large"]);
+const NEVER_SENT: ReadonlySet<string> = new Set(["unavailable", "invalid", "disabled", "no-roles", "no-seam", "busy", "uncalibrated", "auth", "too-large", "quota"]);
 
 export function meterJudgeCall(meter: JudgeMeter, record: JudgeCallRecord): JudgeMeter {
   if (record.cached) return { ...meter, cachedCalls: meter.cachedCalls + 1 };
@@ -191,6 +192,11 @@ export const judgeMeterView = (state: JudgeRuntimeState): JudgeMeterView => ({
   ...(state.meter ?? emptyJudgeMeter()),
   lastAnsweredModel: [...state.calls].reverse().find((call) => call.model)?.model ?? null,
 });
+
+export const openBreakerOf = (calls: readonly JudgeCallRecord[], now: number): JudgeBreakerState | undefined => {
+  const last = [...calls].reverse().find((call) => !call.cached);
+  return last?.breaker && Date.parse(last.breaker.until) > now ? last.breaker : undefined;
+};
 
 export const dropJudgeCallsAfter = (state: JudgeRuntimeState, messageId: number): JudgeRuntimeState => ({
   calls: state.calls.filter((entry) => entry.messageId < messageId),

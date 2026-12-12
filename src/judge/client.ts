@@ -1,5 +1,5 @@
 import { judgeShapeIssues, judgeSizeIssues } from "./questions";
-import { isJudgeBusy, JudgeBusyError, pluginFallback, type JudgeGate } from "./gate";
+import { isJudgeBusy, JudgeBusyError, judgeErrorStatus, pluginFallback, type JudgeGate } from "./gate";
 import { JUDGE_BUSY_RETRIES, JUDGE_BUSY_RETRY_MS, JUDGE_STALL_GRACE_MS, JUDGE_STALL_SLACK_MS } from "./policy";
 import type { JudgeLane } from "./lanes";
 import type { JudgeFallback, JudgeRequest, JudgeResponse, JudgeResult, JudgeTransport, JudgeUsage } from "./types";
@@ -125,6 +125,7 @@ export async function askJudge(transport: JudgeTransport, request: JudgeRequest,
     // they are indistinguishable by the error alone.
     const cancelled = options.signal?.aborted === true;
     const fallback: JudgeFallback = cancelled ? "cancelled" : isJudgeBusy(error) ? "busy" : pluginFallback(error) ?? (isTimeout(error) ? "timeout" : "error");
-    return { ...base, answers: null, model: null, latencyMs: now() - startedAt, fallback, cached: false, queueMs: gateMs };
+    const status = cancelled ? undefined : judgeErrorStatus(error);
+    return { ...base, answers: null, model: null, latencyMs: now() - startedAt, fallback, cached: false, queueMs: gateMs, ...(status !== undefined ? { status } : {}) };
   }
 }
