@@ -3,6 +3,7 @@ import { foldedFind } from "@utils/foldedFind";
 import { commitmentVerdict } from "@extraction/commitGuard";
 import { contentWords, restatesWords, sharedCount } from "../words";
 import type { SourceSpan } from "../audience";
+import type { ChapterRecord, ChronicleState, MemoryEntry } from "../types";
 import { evictPromises, promiseStatus, shownQuote } from "./state";
 import {
   PROMISE_COOLDOWN_TURNS, PROMISE_OPEN_CAP, PROMISE_TRIGGER_SURFACINGS,
@@ -288,6 +289,42 @@ export interface ReminderContext {
   questStatus?: QuestStatusOf;
   storyDay?: number | null;
   location?: string;
+  unrepresented?: ReadonlySet<string>;
+  visibleFrom?: number | null;
+}
+
+export interface PromiseSummaryView {
+  visibleFrom: number | null;
+  texts: readonly string[];
+}
+
+export interface PromiseSummarySources {
+  entries: readonly MemoryEntry[];
+  chapters?: readonly ChapterRecord[];
+  chronicle?: ChronicleState;
+}
+
+export const promiseSummaryTexts = (memory: PromiseSummarySources): string[] => [
+  ...memory.entries.filter((entry) => entry.tier === "short_term" && !entry.foldedInto && !entry.supersededBy).map((entry) => entry.text),
+  ...(memory.chapters ?? []).flatMap((record) => [record.summary, record.short, record.epilogue ?? "",
+    ...record.consequences.map((entry) => entry.text), ...record.people.map((entry) => entry.text), ...record.open.map((entry) => entry.text)]),
+  ...(memory.chronicle?.eras ?? []).map((era) => era.text),
+].filter(Boolean);
+
+const holds = (texts: readonly string[], needle: string): boolean => {
+  const wanted = needle.trim().toLowerCase();
+  return Boolean(wanted) && texts.some((text) => foldedFind(text.toLowerCase(), wanted) !== null);
+};
+
+export function unrepresentedPromises(state: PromisesState | undefined, view: PromiseSummaryView, questStatus?: QuestStatusOf): Set<string> {
+  const from = view.visibleFrom;
+  if (from === null) return new Set();
+  const gone = (span: SourceSpan) => span.messageId < from;
+  return new Set((state?.rows ?? []).filter((row) => {
+    if (promiseStatus(row, questStatus) !== "open" || !gone(row.source)) return false;
+    const deadlineKept = !row.deadline || !gone(row.deadline.source) || holds(view.texts, row.deadline.text);
+    return !(holds(view.texts, shownQuote(row)) && deadlineKept);
+  }).map((row) => row.id));
 }
 
 const touches = (subject: ReadonlySet<string>, text: string): boolean => {
@@ -295,7 +332,24 @@ const touches = (subject: ReadonlySet<string>, text: string): boolean => {
   return subject.size > 0 && shared >= Math.min(2, subject.size);
 };
 
+const reattachedFor = (row: PromiseRow, ctx: ReminderContext): string => {
+  const subject = subjectWords(shownQuote(row));
+  const visible = ctx.chat.filter((entry) => entry.index >= (ctx.visibleFrom ?? 0));
+  const promiseeTurns = visible.filter((entry) => !entry.isUser && sameName(entry.speaker, ctx.promiseeNames));
+  const mention = [...promiseeTurns].reverse().find((entry) => MENTION.test(entry.text) || touches(subject, entry.text));
+  const cooling = Boolean(mention) && promiseeTurns.filter((entry) => entry.index > (mention?.index ?? 0)).length < PROMISE_COOLDOWN_TURNS;
+  const newest = ctx.chat[ctx.chat.length - 1];
+  return cooling && !(newest?.isUser && ASKS.test(newest.text)) ? "" : reminderText(row, ctx);
+};
+
+const reminderText = (row: PromiseRow, ctx: ReminderContext): string => {
+  const passed = typeof row.deadline?.dueDay === "number" && typeof ctx.storyDay === "number" && ctx.storyDay > row.deadline.dueDay;
+  const deadline = row.deadline ? ` (by "${row.deadline.text}"${passed ? ", and that day has passed" : ""})` : "";
+  return `${ctx.playerName} promised you: "${shownQuote(row)}"${deadline}. You may bring it up if it fits.`;
+};
+
 const reminderFor = (row: PromiseRow, ctx: ReminderContext): string => {
+  if (ctx.unrepresented?.has(row.id)) return reattachedFor(row, ctx);
   const quote = shownQuote(row);
   const subject = subjectWords(quote);
   const after = ctx.chat.filter((entry) => entry.index > row.source.messageId);
@@ -312,9 +366,7 @@ const reminderFor = (row: PromiseRow, ctx: ReminderContext): string => {
   const since = sinceMention ?? promiseeTurns.length;
   const persistentOpen = since >= PROMISE_COOLDOWN_TURNS && since % PROMISE_COOLDOWN_TURNS < PROMISE_TRIGGER_SURFACINGS;
   if (!(asks || (!cooling && (transient || ((due || placed) && persistentOpen))))) return "";
-  const passed = typeof row.deadline?.dueDay === "number" && typeof ctx.storyDay === "number" && ctx.storyDay > row.deadline.dueDay;
-  const deadline = row.deadline ? ` (by "${row.deadline.text}"${passed ? ", and that day has passed" : ""})` : "";
-  return `${ctx.playerName} promised you: "${quote}"${deadline}. You may bring it up if it fits.`;
+  return reminderText(row, ctx);
 };
 
 const keptLine = (row: PromiseRow, ctx: ReminderContext): string => {
@@ -328,7 +380,7 @@ export function promiseReminderLines(state: PromisesState | undefined, ctx: Remi
   return (state?.rows ?? []).filter((row) => row.promisee === ctx.rosterId).flatMap((row) => {
     const status = promiseStatus(row, ctx.questStatus);
     if (status === "kept") return [keptLine(row, ctx)].filter(Boolean);
-    if (status !== "open" || row.conditional) return [];
+    if (status !== "open" || (row.conditional && !ctx.unrepresented?.has(row.id))) return [];
     return [reminderFor(row, ctx)].filter(Boolean);
   });
 }

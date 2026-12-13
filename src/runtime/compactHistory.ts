@@ -98,6 +98,16 @@ export function compactRows(rows: CompactRow[], idOf: (row: CompactRow) => numbe
   return compacted;
 }
 
+export function firstVisible(rows: readonly CompactRow[], type: unknown, live: readonly unknown[]): number | null | undefined {
+  if (withholds(type)) return undefined;
+  const ids = liveIds(live);
+  const visible = rows.flatMap((row) => {
+    const id = ignored(row) ? undefined : ids.get(row.extra);
+    return id === undefined ? [] : [id];
+  });
+  return visible.length ? Math.min(...visible) : null;
+}
+
 export function compactionCeiling(readEnd: number | null, shortTermSummaryEnd: number): number | null {
   return readEnd === null || readEnd < 0 ? null : Math.min(readEnd, shortTermSummaryEnd);
 }

@@ -28,7 +28,7 @@ export const currentCheckpointText = (
   snapshot: { activeCheckpointId: string | null; activeCheckpointName: string | null; activeObjective: string | null },
   playerTurns = 0,
 ): string => {
-  if (!snapshot.activeCheckpointName) return "(none)";
+  if (!snapshot.activeCheckpointName) return "";
   if (openPhase(story?.checkpointById?.[snapshot.activeCheckpointId ?? ""], playerTurns) || !snapshot.activeObjective) return snapshot.activeCheckpointName;
   return `${snapshot.activeCheckpointName} — ${snapshot.activeObjective}`;
 };

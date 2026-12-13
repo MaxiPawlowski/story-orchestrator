@@ -1,11 +1,11 @@
 export const CODEX_GUIDE_TOPIC = {
   codex: {
     title: "People and Places",
-    fields: "codex, people[], places[], id, name, member, location, aliases, known_when, facts[], text, source, rev, display.codex",
+    fields: "codex, people[], places[], id, name, member, location, aliases, known_when, facts[], text, source, rev, replaces, display.codex",
     text: "codex {people, places}: entries {id, name | member (roster id), location (a value of the location enum: known once the party is there), aliases, known_when, facts}. "
-      + "facts (12 at most) {id, text (200 characters, plain, a lasting truth or a settled past event, not a passing scene moment), "
-      + "known_when: gate | {reached: checkpoint} | \"start\", source (entry or roster id), rev}. "
-      + "A line latches the first turn it holds; a swipe takes it back. Nothing unknown is sent. Gate keys are read for you. Reworded text shows at once; a new gate or rev is learned again.",
+      + "facts (12 at most) {id, text (200 characters, plain, a lasting truth or a settled past event, not a passing scene moment), known_when: gate | {reached: checkpoint} | \"start\", source (entry or roster id), rev, replaces}. "
+      + "A line latches the first turn it holds; a swipe takes it back. Nothing unknown is sent. Gate keys are read for you. Reworded text shows at once; a new gate or rev is learned again. "
+      + "replaces names an older fact of the same entry: once this one is known the older one leaves the page (nothing is unlearned).",
   },
   "codex-returns": {
     title: "Return visits",
