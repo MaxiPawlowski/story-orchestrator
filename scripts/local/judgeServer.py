@@ -238,9 +238,16 @@ def score_map_issues(data):
     return []
 
 
+TIE_BREAK = 1e-6
+
+
 def apply_score_map(score_map, raw):
     if score_map.get("kind") == "identity":
         return clamp01(raw)
+    return (1 - TIE_BREAK) * isotonic_value(score_map, raw) + TIE_BREAK * clamp01(raw)
+
+
+def isotonic_value(score_map, raw):
     xs, ys = score_map["x"], score_map["y"]
     if raw <= xs[0]:
         return clamp01(ys[0])
@@ -468,7 +475,7 @@ def rerank_self_test():
     iso = {"id": "iso-test", "kind": "isotonic", "x": [-2.0, 0.0, 2.0], "y": [0.1, 0.5, 0.9]}
     checks = [(-5, 0.1), (-1, 0.3), (0, 0.5), (1, 0.7), (9, 0.9)]
     for raw, want in checks:
-        if abs(apply_score_map(iso, raw) - want) > 1e-9:
+        if abs(isotonic_value(iso, raw) - want) > 1e-9 or abs(apply_score_map(iso, raw) - want) > 2e-6:
             failures += 1
             print(f"FAIL isotonic map at {raw}")
     if apply_score_map(load_score_map(""), 0.42) != 0.42 or apply_score_map(load_score_map(""), 1.7) != 1.0:
@@ -487,7 +494,8 @@ def rerank_self_test():
     backend.score_map = iso
     questions = {"e:0": {"type": "noul", "instructions": "entry zero"}, "e:1": {"type": "noul", "instructions": "entry one"}}
     raw, _ = backend.ask({"scene": "s"}, questions)
-    if normalize_answers(raw, questions) != {"e:0": {"type": "noul", "noul": 0.1}, "e:1": {"type": "noul", "noul": 0.9}} or backend.last_scores != {"e:0": -2.0, "e:1": 2.0}:
+    got = normalize_answers(raw, questions)
+    if abs(got["e:0"]["noul"] - 0.1) > 2e-6 or abs(got["e:1"]["noul"] - 0.9) > 2e-6 or backend.last_scores != {"e:0": -2.0, "e:1": 2.0}:
         failures += 1
         print(f"FAIL rerank answers: {raw!r} {backend.last_scores!r}")
     if sent[0]["documents"] != ["entry zero", "entry one"] or sent[0]["top_n"] != 2 or '"scene": "s"' not in sent[0]["query"]:

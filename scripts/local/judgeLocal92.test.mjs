@@ -116,7 +116,7 @@ test('v3.0 92 B3: the rerank backend answers yes/no questions with the mapped sc
         assert.match(upstream.seen[0].body.query, /hello/);
         const fitted = await post(mapped.base, request);
         assert.equal(fitted.body.model, 'rr+iso-test0001');
-        assert.deepEqual(fitted.body.answers, { 'e:0': { type: 'noul', noul: 0.45 }, 'e:1': { type: 'noul', noul: 0.1 } });
+        assert.ok(Math.abs(fitted.body.answers['e:0'].noul - 0.45) < 2e-6 && Math.abs(fitted.body.answers['e:1'].noul - 0.1) < 2e-6, JSON.stringify(fitted.body.answers));
         const choice = await post(raw.base, { state: {}, questions: { a: { type: 'choice', instructions: 'which?', criteria: { x: 'x', y: 'y' } } } });
         assert.equal(choice.status, 400);
         assert.match(choice.body.error, /yes\/no/);

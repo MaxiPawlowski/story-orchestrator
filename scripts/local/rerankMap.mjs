@@ -29,9 +29,16 @@ export function fitIsotonic(pairs) {
     return { x: blocks.map((block) => block.scoreSum / block.count), y: blocks.map((block) => block.sum / block.count) };
 }
 
+export const TIE_BREAK = 1e-6;
+
+const clamp = (value) => Math.min(1, Math.max(0, value));
+
 export function applyScoreMap(map, raw) {
-    const clamp = (value) => Math.min(1, Math.max(0, value));
     if (map.kind === 'identity') return clamp(raw);
+    return (1 - TIE_BREAK) * isotonicValue(map, raw) + TIE_BREAK * clamp(raw);
+}
+
+export function isotonicValue(map, raw) {
     const { x, y } = map;
     if (raw <= x[0]) return clamp(y[0]);
     if (raw >= x.at(-1)) return clamp(y.at(-1));

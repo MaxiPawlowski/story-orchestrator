@@ -14,9 +14,11 @@ test('v3.0 92 B3: the isotonic fit pools adjacent violators, so the map never de
 
 test('v3.0 92 B3: applying a map interpolates between its points and holds its ends; identity clamps the raw score', () => {
     const map = { kind: 'isotonic', x: [0, 0.5, 1], y: [0.1, 0.5, 0.9] };
-    assert.equal(applyScoreMap(map, -1), 0.1);
-    assert.ok(Math.abs(applyScoreMap(map, 0.25) - 0.3) < 1e-12);
-    assert.equal(applyScoreMap(map, 2), 0.9);
+    assert.ok(Math.abs(applyScoreMap(map, -1) - 0.1) < 2e-6);
+    assert.ok(Math.abs(applyScoreMap(map, 0.25) - 0.3) < 2e-6);
+    assert.ok(Math.abs(applyScoreMap(map, 2) - 0.9) < 2e-6);
+    const early = { kind: 'isotonic', x: [0.1, 0.5], y: [0.2, 0.8] };
+    assert.ok(applyScoreMap(early, 0.95) > applyScoreMap(early, 0.9) && applyScoreMap(early, 0.05) > applyScoreMap(early, 0.01), 'past either end the raw score still breaks the tie');
     assert.equal(applyScoreMap({ kind: 'identity' }, 1.3), 1);
     assert.equal(applyScoreMap({ kind: 'identity' }, 0.42), 0.42);
 });
