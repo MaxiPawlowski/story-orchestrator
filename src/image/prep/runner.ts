@@ -96,6 +96,7 @@ async function prepareOne(deps: PrepRunnerDeps, item: PrepItem, ready: Map<strin
     }
     problems = verdict.problems;
   }
-  await deps.writeRow(item.id, { key: item.key, status: "rejected", attempts: PREP_MAX_ATTEMPTS, file: candidate.file, reason: problems.join("; ").slice(0, 300) || "The critic refused it.", ms: now() - started });
+  const reason = problems.join("; ").slice(0, 300) || "The critic refused it.";
+  await deps.writeRow(item.id, { key: item.key, status: "rejected", attempts: PREP_MAX_ATTEMPTS, file: candidate.file, reason, ms: now() - started });
   return { status: "rejected" };
 }

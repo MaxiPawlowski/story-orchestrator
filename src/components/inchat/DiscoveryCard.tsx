@@ -1,5 +1,6 @@
 import type { InChatDiscovery } from "@runtime/inChatTypes";
 import { IN_CHAT_COPY } from "@features/inChatCopy";
+import { useState } from "react";
 import { Button } from "@components/ui/Button";
 import "./inchat.css";
 
@@ -16,6 +17,7 @@ export const DiscoveryCard = ({ item, onOpen }: DiscoveryCardProps) => {
       <div className="so-ic-discovery-body">
         <div className="so-ic-eyebrow">{eyebrow}</div>
         <div className="so-ic-discovery-name">{item.name}</div>
+        {item.images?.map((image) => <FocusShot key={image.src} {...image} />)}
         {item.facts.length > 0 && (
           <ul className="so-ic-discovery-facts">
             {item.facts.map((fact) => <li key={fact}>{fact}</li>)}
@@ -29,6 +31,11 @@ export const DiscoveryCard = ({ item, onOpen }: DiscoveryCardProps) => {
       )}
     </section>
   );
+};
+
+const FocusShot = ({ src, alt }: { src: string; alt: string }) => {
+  const [missing, setMissing] = useState(false);
+  return missing ? null : <img data-so="discovery-focus" className="so-ic-discovery-focus" src={src} alt={alt} loading="lazy" onError={() => setMissing(true)} />;
 };
 
 export default DiscoveryCard;

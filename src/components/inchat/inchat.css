@@ -98,6 +98,16 @@
   overflow-wrap: anywhere;
 }
 
+:is(#chat, #so-panels-root) .so-ic-discovery-focus {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  margin: 4px 0;
+  border-radius: var(--so-radius);
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
 :is(#chat, #so-panels-root) .so-ic-discovery-facts {
   margin: 0;
   padding-left: 1.1em;

@@ -1,10 +1,10 @@
 import type { RosterMember } from "@engine/index";
 
 export type StudioTab = "graph" | "story" | "features" | "qualities" | "checkpoints" | "transitions" | "roster" | "game"
-  | "sprites" | "diagnostics" | "copilot" | "world" | "presentation" | "rules" | "chapters";
+  | "sprites" | "diagnostics" | "copilot" | "world" | "presentation" | "prepare" | "rules" | "chapters";
 
 export const STUDIO_TAB_IDS: StudioTab[] = [
-  "graph", "story", "features", "qualities", "checkpoints", "transitions", "roster", "game", "sprites", "diagnostics", "world", "presentation", "rules", "chapters", "copilot",
+  "graph", "story", "features", "qualities", "checkpoints", "transitions", "roster", "game", "sprites", "diagnostics", "world", "presentation", "prepare", "rules", "chapters", "copilot",
 ];
 
 export interface StudioPage {
@@ -28,7 +28,7 @@ export interface StudioNavGroup {
 export const STUDIO_TAB_LABELS: Record<StudioTab, string> = {
   story: "Story", graph: "Graph", checkpoints: "Checkpoints", transitions: "Transitions", chapters: "Chapters",
   qualities: "Qualities", game: "Game", rules: "Story rules", roster: "Roster", sprites: "Sprites", world: "World",
-  presentation: "Presentation", features: "Story features", copilot: "Wizard", diagnostics: "Diagnostics",
+  presentation: "Presentation", prepare: "Prepare story", features: "Story features", copilot: "Wizard", diagnostics: "Diagnostics",
 };
 
 const GROUPS: Array<{ label: string; tabs: StudioTab[] }> = [
@@ -37,7 +37,7 @@ const GROUPS: Array<{ label: string; tabs: StudioTab[] }> = [
   { label: "State", tabs: ["qualities", "game", "rules"] },
   { label: "Characters", tabs: ["roster", "sprites"] },
   { label: "World", tabs: ["world"] },
-  { label: "Presentation", tabs: ["presentation"] },
+  { label: "Presentation", tabs: ["presentation", "prepare"] },
   { label: "Features", tabs: ["features"] },
   { label: "Assistant", tabs: ["copilot"] },
   { label: "Validation", tabs: ["diagnostics"] },

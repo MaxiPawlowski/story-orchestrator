@@ -4,7 +4,9 @@ import { CODEX_PAGES } from "@engine/codexSchema";
 import { indoorFrom, weatherFrom } from "@backdrop/select";
 import { fnv1a } from "@utils/fnv";
 import { PREP_STYLE_REV, PREP_VARIANTS, focusPrompt, placePrompt, variantInstruction, type PrepVariant } from "./style";
-import { allowedIndoors, backgroundStem, preparedFileName, timeVariant, variantFileName, weatherVariant } from "./variant";
+import { allowedIndoors, backgroundStem, focusFileName, preparedFileName, timeVariant, variantFileName, weatherVariant } from "./variant";
+
+export { focusFileName };
 
 export type PrepFlow = "place" | "variant" | "focus";
 
@@ -25,7 +27,7 @@ export interface PrepModels {
   vae: string;
 }
 
-type DemandStory = Pick<Story, "id" | "place_backgrounds" | "checkpoints" | "backdrop_defaults" | "clock" | "codex" | "qualities">;
+export type DemandStory = Pick<Story, "id" | "place_backgrounds" | "checkpoints" | "backdrop_defaults" | "clock" | "codex" | "qualities">;
 
 const keyOf = (parts: Record<string, unknown>): string => fnv1a(JSON.stringify(parts)) + fnv1a(JSON.stringify(parts).split("").reverse().join(""));
 
@@ -88,7 +90,3 @@ export const buildDemand = (story: DemandStory, models: PrepModels): PrepItem[] 
   }
   return items;
 };
-
-const safe = (text: string): string => text.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "x";
-
-export const focusFileName = (storyId: string, page: string, entry: string, fact: string): string => `so-focus-${safe(storyId)}-${page}-${safe(entry)}-${safe(fact)}.png`;

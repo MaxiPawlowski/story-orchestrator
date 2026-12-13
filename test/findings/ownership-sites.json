@@ -1105,6 +1105,14 @@
       "status": "checked",
       "note": "Plan 33: RunGuard checks before picks and stores; stale ownership and stage controls in sprites/poses/bodyRenderer.test.ts."
     },
+    "src/studio/components/PrepareStory.tsx#PrepareStory.start": {
+      "status": "local",
+      "note": "writes only this page's own busy/error/progress state and its stop controller. The host writes happen inside PrepareServices.run -> startPrep (image/prep/runnerHost.ts), which mints a draftOwnership token and checks it before every ledger write, render, promote and critic step (runner.test.ts \"stops writing as soon as the run is no longer owned\")."
+    },
+    "src/studio/components/PrepareStory.tsx#PrepareStory>useCallback": {
+      "status": "local",
+      "note": "writes only this page's own plan view and error after reading the ledger and file presence; aborted on unmount; nothing reaches the draft, settings or host."
+    },
     "src/studio/components/PreparePresentation.tsx#PreparePresentation.prepare": {
       "status": "checked",
       "note": "guard() runs after the last await before setReview and the error path checks current(); it writes only the panel's own review/error/busy state, nothing reaches the draft or settings until accept."

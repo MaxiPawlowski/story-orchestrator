@@ -124,6 +124,14 @@ export async function renewGpu(lease: string | null): Promise<WriteResult<{ rene
   return response.ok && isRecord(data) && data.renewed === true ? wrote({ renewed: true }) : couldNot("The GPU broker lease expired. Stop this batch and check the broker.");
 }
 
+export async function controlGpu(action: "unload" | "automatic"): Promise<WriteResult<{ applied: boolean }>> {
+  let response: Response;
+  try { response = await post(`control/${action}`, {}); } catch { return couldNot("The GPU broker could not be reached."); }
+  if (response.status === 404 || response.status === 501) return wrote({ applied: false });
+  const data: unknown = await response.json().catch(() => null);
+  return response.ok ? wrote({ applied: true }) : couldNot(isRecord(data) && typeof data.error === "string" ? data.error : `The GPU broker refused ${action}.`);
+}
+
 export interface ImageBurstRequest { count: number; ttlMs?: number; kind?: string }
 
 export async function openImageBurst(request: ImageBurstRequest): Promise<WriteResult<{ burst: string | null }>> {

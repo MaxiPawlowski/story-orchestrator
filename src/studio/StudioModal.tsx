@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { listAllLorebooks, listBackgrounds, listGroupMembers, listPersonas, readCharacterCardTexts, showConfirmPopup } from "@services/STAPI";
 import type { AuthoringStageInput, CopilotStage, ProposalResult } from "@copilot/index";
@@ -38,6 +38,7 @@ import { STUDIO_TAB_IDS, studioNav, type StudioPage, type StudioTab } from "./st
 import { StudioSectionSelect, StudioSidebar } from "./components/StudioNav";
 import type { DiagnosticTarget } from "./diagnosticTarget";
 import "./mobile.css";
+const PrepareStory = lazy(() => import("./components/PrepareStory"));
 
 export type { StudioTab } from "./studioNav";
 export { STUDIO_TAB_IDS } from "./studioNav";
@@ -217,6 +218,7 @@ const StudioTabContent = ({
   if (activeTab === "roster") return <RosterEditor memberNames={options.memberNames} memberId={member} onNavigate={onNavigate} />;
   if (activeTab === "game") return <GameEditor />;
   if (activeTab === "sprites") return <SpriteBuilder />;
+  if (activeTab === "prepare") return <Suspense fallback={null}><PrepareStory /></Suspense>;
   if (activeTab === "diagnostics") return <DiagnosticsPanel onGoTo={onGoTo} />;
   if (activeTab === "copilot") {
     return (

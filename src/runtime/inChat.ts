@@ -25,6 +25,7 @@ import { checkLabel, pushCost, type CheckRecord } from "./storyCheckDraws";
 import { chanceContext, chanceIdsOf, type ChanceIds } from "./chance";
 import { checkPushOn } from "./checkPush";
 import type { LoadedStory } from "./types";
+import { focusUrl } from "../image/prep/variant";
 
 export const METER_OPEN_LIMIT = 3;
 export const OFFER_CHIP_LIMIT = 4;
@@ -107,9 +108,11 @@ export function inChatDiscovery(story: NormalizedStory, values: Values, log: rea
     const landed = (key: string) => before[key] === undefined && after[key] !== undefined && values[key] !== undefined;
     for (const { page, entry: item } of items) {
       const first = landed(codexEntryKey(page, item.id));
-      const facts = item.facts.filter((fact) => landed(codexFactKey(page, item.id, fact.id))).map((fact) => fact.text.trim()).filter(Boolean);
+      const learned = item.facts.filter((fact) => landed(codexFactKey(page, item.id, fact.id)));
+      const facts = learned.map((fact) => fact.text.trim()).filter(Boolean);
       if (!first && !facts.length) continue;
-      push(discovery, messageId, { key: `${page}:${item.id}:${entry.boundary}`, page, name: entryName(story, item, castNames), first, facts });
+      const images = learned.filter((fact) => fact.image).map((fact) => ({ src: focusUrl(story.id ?? "story", page, item.id, fact.id), alt: fact.image ?? "" }));
+      push(discovery, messageId, { key: `${page}:${item.id}:${entry.boundary}`, page, name: entryName(story, item, castNames), first, facts, ...(images.length ? { images } : {}) });
     }
   }
   return discovery;

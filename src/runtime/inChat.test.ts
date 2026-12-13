@@ -77,6 +77,18 @@ describe("in-chat elements (v3.0 44): one view composed from the snapshot source
     expect(hidden.discovery).toEqual({});
   });
 
+  it("adds the prepared focus shot of a learned fact that carries an image (plan 89 S5)", () => {
+    const story = parseStoryOrThrow({
+      id: "lab", title: "In-chat lab", description: "x", roster: [{ id: "mara", name: "Mara" }], qualities: [bool("met_keeper")],
+      codex: { people: [{ id: "keeper", name: "The keeper", known_when: is("met_keeper"), facts: [{ id: "keys", text: "Keeps the gate keys.", known_when: is("met_keeper"), image: "an iron ring of old keys" }] }] },
+      checkpoints: [{ id: "start", name: "Gate", type: "anchor", start: true, objective: "o" }], transitions: [],
+    });
+    const run = played(story);
+    run.turn({ met_keeper: true });
+    const view = composeInChat(sources(run, { story }));
+    expect(view.discovery[2]?.[0].images).toEqual([{ src: "/user/images/so-focus/so-focus-lab-people-keeper-keys.png", alt: "an iron ring of old keys" }]);
+  });
+
   it("chat-end chips: offers naming no unknown entity and Your move under the last reply, nothing after the player's line or while generating", () => {
     const run = played();
     run.turn({});

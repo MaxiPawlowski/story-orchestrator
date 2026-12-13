@@ -9,6 +9,7 @@ export interface InChatDiscovery {
   name: string;
   first: boolean;
   facts: string[];
+  images?: Array<{ src: string; alt: string }>;
 }
 
 export interface InChatMeterRow {

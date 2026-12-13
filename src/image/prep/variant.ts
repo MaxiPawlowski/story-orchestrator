@@ -27,3 +27,9 @@ export const pickPreparedBackground = (name: string, state: Parameters<typeof va
   const file = variant ? variantFileName(name, variant) : null;
   return file && available.has(file.toLowerCase()) ? file : name;
 };
+
+const safe = (text: string): string => text.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "x";
+
+export const focusFileName = (storyId: string, page: string, entry: string, fact: string): string => `so-focus-${safe(storyId)}-${page}-${safe(entry)}-${safe(fact)}.png`;
+
+export const focusUrl = (storyId: string, page: string, entry: string, fact: string): string => `/user/images/so-focus/${encodeURIComponent(focusFileName(storyId, page, entry, fact))}`;
