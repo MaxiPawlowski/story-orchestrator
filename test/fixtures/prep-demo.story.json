@@ -1,0 +1,28 @@
+{
+  "id": "so-prep-demo",
+  "title": "SO-Prep demo",
+  "description": "Synthetic story for the plan 89 prepare-story live check.",
+  "roster": [{ "id": "mara", "name": "SO-Demo June" }],
+  "qualities": [
+    { "key": "location", "type": "enum", "values": ["tavern", "forest"], "source": "extractor", "rubric": "Where the party is." },
+    { "key": "found_letter", "type": "bool", "source": "extractor", "rubric": "Whether the player found the letter under the bar." }
+  ],
+  "place_backgrounds": {
+    "tavern": { "name": "SO-prep tavern.png", "prompt": "a cozy medieval fantasy tavern interior, wooden beams, long tables and benches, a stone fireplace, barrels behind the bar counter, hanging lanterns" },
+    "forest": { "name": "SO-prep forest.png", "prompt": "a winding dirt path through an old fantasy forest, tall mossy trees, ferns, a small wooden footbridge over a stream" }
+  },
+  "codex": {
+    "places": [
+      { "id": "tavern", "name": "The tavern", "location": "tavern", "facts": [
+        { "id": "letter", "text": "A sealed letter was hidden under the bar.", "known_when": { "q": "found_letter", "op": "==", "v": true }, "image": "a folded parchment letter sealed with black wax, lying on a dark wooden bar counter" }
+      ] }
+    ]
+  },
+  "checkpoints": [
+    { "id": "start", "name": "The tavern", "player_name": "The tavern", "type": "anchor", "start": true, "objective": "Look around the tavern.",
+      "effects": { "background": { "name": "SO-prep tavern.png", "prompt": "a cozy medieval fantasy tavern interior, wooden beams, long tables and benches, a stone fireplace, barrels behind the bar counter, hanging lanterns" }, "backdrop": { "time": "night", "indoor": true } } },
+    { "id": "road", "name": "The forest road", "player_name": "The forest road", "type": "anchor", "objective": "Follow the road.",
+      "effects": { "background": { "name": "SO-prep forest.png", "prompt": "a winding dirt path through an old fantasy forest, tall mossy trees, ferns, a small wooden footbridge over a stream" }, "backdrop": { "weather": "rain" } } }
+  ],
+  "transitions": [{ "from": "start", "to": "road", "priority": 0, "gate": { "q": "found_letter", "op": "==", "v": true } }]
+}
