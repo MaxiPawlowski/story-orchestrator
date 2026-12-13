@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { remoteAuthoringOn } from './laneModel.mts';
 import { KEYLESS_CC_PROFILE, servedBuild, servedBuildChange, laneProblems, noModelJourneys, noModelScenarios, prepareLaneSettings, prepareProblems, STRETCH_GROUP, stretchGroupFile, summarizeBatch } from './nomodelSuite.mts';
 import { noLlmPartition } from '../../lib/suiteDecisions.mjs';
 
@@ -73,7 +74,7 @@ test('lane prepare resets Story Orchestrator settings to defaults with a closed-
   const { next, profileId } = prepareLaneSettings(settings);
   const home = next.extension_settings['story-orchestrator'];
   assert.equal(profileId, 'tc2');
-  assert.deepEqual(home.settings, { judge: { enabled: false }, image: { enabled: false }, sprites: { enabled: false, explicit: true }, help: { onboardingSeen: true }, extraction: { profileId: 'tc2' } });
+  assert.deepEqual(home.settings, { judge: { enabled: false }, image: { enabled: false }, sprites: { enabled: false, explicit: true }, help: { onboardingSeen: true }, extraction: { profileId: 'tc2' }, stagecraft: { livingEnabled: false, branchingEnabled: false, prefetchEnabled: false, createEnabled: false }, display: { briefingDraft: false }, characters: { polish: false } });
   assert.equal('v2Stories' in home, false);
   assert.deepEqual(home.stories, { b: 2 });
   assert.deepEqual(next.extension_settings.disabledExtensions, ['stable-diffusion']);
@@ -110,4 +111,11 @@ test('a staged build that changes during the batch voids the run', () => {
   assert.match(String(servedBuildChange(a, servedBuild(manifest('bb', '2026-10-26T03:04:00Z')))), /staged build changed during the batch/);
   assert.match(String(servedBuildChange(null, a)), /could not be read/);
   assert.equal(servedBuild('nope'), null);
+});
+
+test('prepared lane settings switch every remote authoring path off', () => {
+  const settings = { extension_settings: { 'story-orchestrator': { settings: { stagecraft: { livingEnabled: true } } }, connectionManager: { profiles: [{ id: 'p', mode: 'tc' }] } } };
+  const { next } = prepareLaneSettings(settings);
+  assert.deepEqual(remoteAuthoringOn(next), []);
+  assert.equal(next.extension_settings.memory.promptInterval, 0);
 });

@@ -1,4 +1,5 @@
 import { classOf, noModelRunnable } from './modelClass.mts';
+import { REMOTE_AUTHORING_PATHS, withRemoteAuthoringOff } from './laneModel.mts';
 
 export const NOMODEL_LANES = [30, 31];
 
@@ -99,7 +100,8 @@ export function prepareLaneSettings(settings: unknown): { next: Record<string, a
   ext.vectors = { ...(isObject(ext.vectors) ? ext.vectors : {}), enabled_chats: false };
   if (isObject(next.accountStorage) && ['NavLockOn', 'NavOpened', 'WINavOpened'].some((key) => next.accountStorage[key] === 'true')) changes.push("ST's right and left panels unpinned and closed");
   next.accountStorage = { ...(isObject(next.accountStorage) ? next.accountStorage : {}), NavLockOn: 'false', NavOpened: 'false', WINavOpened: 'false' };
-  return { next, profileId, changes };
+  changes.push(`remote authoring off (${REMOTE_AUTHORING_PATHS.join(', ')}): no-model rows refuse to run while any is on`);
+  return { next: withRemoteAuthoringOff(next).next as Record<string, any>, profileId, changes };
 }
 
 export const LIBRARY_INDEX_FILE = ['user', 'files', 'so-library-index.json'];
