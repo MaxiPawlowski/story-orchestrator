@@ -17,6 +17,7 @@ import { openSheet } from "../../presenceUi";
 import "./workspace.css";
 import { getGlobalSettings } from "@runtime/settingsStore";
 import { Button } from "@components/ui/Button";
+import { reviewBadgeText } from "@runtime/authorConsole";
 
 const SettingsPanel = lazyRetry(() => import("../settings/SettingsPanel"));
 const DrawerTabs = lazyRetry(() => import("../drawer/DrawerTabs"));
@@ -37,6 +38,11 @@ const settingsBadges = (snapshot: RuntimeSnapshot): WorkspaceShellProps["badges"
   };
 };
 
+const storyBadges = (snapshot: RuntimeSnapshot): WorkspaceShellProps["storyBadges"] => {
+  const text = reviewBadgeText(snapshot.ui.authorView, snapshot);
+  return text ? { review: { text, tone: "info" } } : {};
+};
+
 export interface WorkspaceProps {
   intent: WorkspaceIntent;
   snapshot: RuntimeSnapshot;
@@ -53,7 +59,7 @@ export default function Workspace({ intent, snapshot, manager, settingsHost, dra
   const global = getGlobalSettings();
   const installSnapshot = { ...snapshot, extraction: { ...snapshot.extraction, settings: global.extraction },
     memory: { ...snapshot.memory, settings: global.memory }, stagecraft: { ...snapshot.stagecraft, settings: global.stagecraft } };
-  return <WorkspaceShell intent={intent} storyTitle={snapshot.storyTitle} authorView={snapshot.ui.authorView} onClose={onClose} badges={settingsBadges(snapshot)}
+  return <WorkspaceShell intent={intent} storyTitle={snapshot.storyTitle} authorView={snapshot.ui.authorView} onClose={onClose} badges={settingsBadges(snapshot)} storyBadges={storyBadges(snapshot)}
     render={(location, navigate) => {
       if (location.page === "features" && location.context === "story") return <ChatSettingsPage snapshot={snapshot} manager={manager} host={settingsHost}
         expanded={location.feature} navigate={navigate} profileName={profileName} />;

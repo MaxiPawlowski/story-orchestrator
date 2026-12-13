@@ -11,7 +11,7 @@ import { readGate, validateGate } from "./gates";
 const CODEX_KEYS = ["people", "places"] as const;
 const ENTRY_KEYS = ["id", "name", "member", "location", "aliases", "known_when", "facts", "returns"] as const;
 const RETURN_KEYS = ["id", "text", "when", "rev"] as const;
-const FACT_KEYS = ["id", "text", "known_when", "source", "rev"] as const;
+const FACT_KEYS = ["id", "text", "known_when", "source", "rev", "replaces"] as const;
 const MACRO = /\{\{|\}\}/;
 
 const readPlain = (value: unknown, max: number, path: string, errors: ValidationError[]): string | null => {
@@ -55,8 +55,9 @@ const readFact = (value: unknown, path: string, errors: ValidationError[]): Code
   const source = value.source === undefined ? undefined : asString(value.source)?.trim() ?? refuse(errors, `${path}.source`, "source is an entry or roster id", undefined);
   const rev = value.rev === undefined ? undefined : Number.isInteger(value.rev) && (value.rev as number) >= 1 ? value.rev as number
     : refuse(errors, `${path}.rev`, "rev is a whole number of at least 1", undefined);
+  const replaces = value.replaces === undefined ? undefined : readId(value.replaces, `${path}.replaces`, errors) ?? undefined;
   if (!id || !text || !known) return null;
-  return { id, text, known_when: known, ...(source ? { source } : {}), ...(rev !== undefined && rev > 1 ? { rev } : {}) };
+  return { id, text, known_when: known, ...(source ? { source } : {}), ...(rev !== undefined && rev > 1 ? { rev } : {}), ...(replaces ? { replaces } : {}) };
 };
 
 const readRev = (value: unknown, path: string, errors: ValidationError[]): number | undefined =>
@@ -151,6 +152,25 @@ const duplicates = (ids: string[], label: string, path: (index: number) => strin
   });
 };
 
+const checkReplaces = (entry: CodexEntry, path: string, factOwners: ReadonlyMap<string, string[]>, errors: ValidationError[]) => {
+  const own = new Map(entry.facts.map((fact) => [fact.id, fact]));
+  entry.facts.forEach((fact, index) => {
+    if (!fact.replaces) return;
+    const at = `${path}.facts.${index}.replaces`;
+    if (fact.replaces === fact.id) return addError(errors, at, "a fact cannot replace itself");
+    if (!own.has(fact.replaces)) {
+      const elsewhere = (factOwners.get(fact.replaces) ?? []).filter((owner) => owner !== entry.id);
+      return addError(errors, at, elsewhere.length ? `'${fact.replaces}' is a fact of another entry ('${elsewhere[0]}'): a fact replaces one of its own entry`
+        : `'${fact.replaces}' is not a fact of this entry`);
+    }
+    const seen = new Set([fact.id]);
+    for (let next = own.get(fact.replaces); next; next = next.replaces ? own.get(next.replaces) : undefined) {
+      if (seen.has(next.id)) return addError(errors, at, `replaces forms a cycle through '${next.id}'`);
+      seen.add(next.id);
+    }
+  });
+};
+
 const checkEntry = (entry: CodexEntry, path: string, refs: CodexRefs, ids: Set<string>, errors: ValidationError[]) => {
   const roster = new Set(refs.roster.map((member) => member.id));
   if (entry.member && !roster.has(entry.member)) addError(errors, `${path}.member`, `'${entry.member}' is not a roster id`);
@@ -169,6 +189,12 @@ const checkEntry = (entry: CodexEntry, path: string, refs: CodexRefs, ids: Set<s
   (entry.returns ?? []).forEach((back, index) => checkWhen(back.when, `${path}.returns.${index}.when`, refs, errors));
 };
 
+const factOwnersOf = (codex: StoryCodex): Map<string, string[]> => {
+  const owners = new Map<string, string[]>();
+  CODEX_PAGES.forEach((page) => (codex[page] ?? []).forEach((entry) => entry.facts.forEach((fact) => owners.set(fact.id, [...(owners.get(fact.id) ?? []), entry.id]))));
+  return owners;
+};
+
 export const checkCodex = (codex: StoryCodex | undefined, refs: CodexRefs, errors: ValidationError[]) => {
   if (!codex) return;
   const ids = new Set(CODEX_PAGES.flatMap((page) => (codex[page] ?? []).map((entry) => entry.id)));
@@ -177,6 +203,8 @@ export const checkCodex = (codex: StoryCodex | undefined, refs: CodexRefs, error
     duplicates(entries.map((entry) => entry.id), "entry", (index) => `codex.${page}.${index}.id`, errors);
     entries.forEach((entry, index) => checkEntry(entry, `codex.${page}.${index}`, refs, ids, errors));
   });
+  const owners = factOwnersOf(codex);
+  CODEX_PAGES.forEach((page) => (codex[page] ?? []).forEach((entry, index) => checkReplaces(entry, `codex.${page}.${index}`, owners, errors)));
   const seen = new Set<string>();
   (codex.people ?? []).forEach((entry, index) => {
     if (entry.member && seen.has(entry.member)) addError(errors, `codex.people.${index}.member`, `'${entry.member}' already has a person page`);

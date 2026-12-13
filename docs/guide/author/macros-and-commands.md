@@ -3,13 +3,14 @@
 ## Macros
 
 Use these in cards, the author's note, presets or lore entries. They read the story this chat plays and update as it
-moves. With no story, each answers a placeholder such as `(none)` or `(unknown)`.
+moves. One with nothing to say answers an empty string (so `{{if story_canon}}` tests whether there is a canon);
+the title answers `(no story)`, and the tension and scene macros `(unknown)`.
 
 | Macro | Expands to |
 |---|---|
 | `{{story_title}}` / `{{story_description}}` | Story title / description |
 | `{{story_current_checkpoint}}` | Active checkpoint name and objective |
-| `{{story_past_checkpoints}}` | Names of the anchors this chat has passed through, not the active one, one per line in the story's checkpoint order; `(none)` when there are none |
+| `{{story_past_checkpoints}}` | Names of the anchors this chat has passed through, not the active one, one per line in the story's checkpoint order; empty when there are none |
 | `{{story_possible_transitions}}` | Outgoing transitions with their gate text (spoils; author use) |
 | `{{story_tension}}` | Current tension level |
 | `{{story_player_name}}` | Player persona name |

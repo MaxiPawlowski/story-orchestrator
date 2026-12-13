@@ -150,7 +150,7 @@ export async function renderQwenJob(job: QwenJob, signal: AbortSignal): Promise<
   const key = await contentHash(new TextEncoder().encode(castSceneKey(job.identities, input, plate?.sha256)));
   await waitForTextPriority({ status: gpuBrokerStatus, loud: hostGenerating, current: () => job.run.stillOwns(), signal, now: Date.now, sleep: pause(500) });
   job.guard(); signal.throwIfAborted();
-  const lease = await leaseOutsideTurns({ acquire: () => reserveGpu({ workflowKey: key, width: render.resolution, height: render.resolution, signal, foreground: true,
+  const lease = await leaseOutsideTurns({ acquire: () => reserveGpu({ workflowKey: key, width: render.resolution, height: render.resolution, signal, foreground: true, picture: true,
     modelFiles: [{ kind: "diffusionModels", name: diffusion.name }, { kind: "textEncoders", name: encoder.name }, { kind: "vaes", name: vae.name }] }),
   release: async (held) => { await releaseGpu(held.lease); }, loud: hostGenerating, sleep: pause(500), signal });
   const waitedMs = Date.now() - started;

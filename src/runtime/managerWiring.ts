@@ -104,6 +104,7 @@ function wirePromises(port: ManagerPort, memory: MemoryCoordinator) {
     chatWindow: (from, to) => view.hosts.chat.chatWindow(from, to), chatRows: () => view.hosts.chat.chatRows(),
     historyFloor: () => (port.loaded() ? engine.historyFrom().messageId : null), playerName: () => getPlayerName(),
     journal: (summary, note) => port.journal("author", summary, note), refresh: () => memory.updateInjection(),
+    visibleFrom: () => memory.chapters.visibleFrom(view.hosts.chat.chatId()),
   });
   memory.injector.addPrivateSource((rosterId) => promises.reminder(rosterId));
   return promises;

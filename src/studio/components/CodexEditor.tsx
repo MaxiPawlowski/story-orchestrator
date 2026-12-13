@@ -70,6 +70,13 @@ const FactRow: React.FC<{ page: CodexPage; entry: CodexEntry; fact: CodexFact; s
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
+          <span className="text-xs st-muted">Replaces</span>
+          <select aria-label={`${label} replaces`} value={fact.replaces ?? ""} onChange={(event) => patch({ replaces: optionalText(event.target.value) })}>
+            <option value="">(nothing)</option>
+            {entry.facts.filter((item) => item.id !== fact.id).map((item) => <option key={item.id} value={item.id}>{item.id}</option>)}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
           <span className="text-xs st-muted">Revision</span>
           <input type="number" min={1} className="text_pole st-input w-16" aria-label={`${label} rev`} value={fact.rev ?? 1}
             onChange={(event) => { const rev = Number(event.target.value); if (Number.isInteger(rev) && rev >= 1) patch({ rev: rev > 1 ? rev : undefined }); }} />

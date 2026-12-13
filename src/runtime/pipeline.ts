@@ -17,6 +17,7 @@ import { ROLLBACK_REREAD_PREFIX } from "@extraction/rereadReason";
 import { READ_WAIT_BOUND_MS } from "@extraction/yieldGate";
 import type { ExpansionRuntimeState } from "@generation/index";
 import type { ExtractionRuntimeState } from "./types";
+import type { WaitHold, WaitHoldsView } from "@utils/waitHolds";
 
 // What the machine is doing right now, in one derived value the player surface can render calmly
 // (spec addendum §Stall surfacing). A dead pipeline (no model, paused, error) must never look
@@ -30,10 +31,39 @@ export type PipelineState = "working" | "reading" | "catching-up" | "stalled-rec
  */
 export type PipelineNextAction = "wait" | "retry" | "repair";
 
-export type PipelineWaitingOn = "inner-beat";
+export type PipelineWaitingOn = "inner-beat" | "image" | "judge" | "gpu-queue";
 
 export const WAITING_ON_COPY: Record<PipelineWaitingOn, { text: string; chip: string; detail: string }> = {
   "inner-beat": { text: "Waiting for a character to finish thinking…", chip: "waiting for a character", detail: "read held by the yield gate (inner beat, up to 15 s)" },
+  image: { text: "Waiting for the picture to finish…", chip: "waiting for a picture", detail: "reply queued at the GPU broker while this page's picture holds the GPU lease" },
+  judge: { text: "Waiting for a story check to finish…", chip: "waiting for a check", detail: "read's vector step held until the judge is idle (up to 15 s)" },
+  "gpu-queue": { text: "Waiting for the graphics card…", chip: "waiting for the GPU", detail: "reply queued at the GPU broker behind this page's GPU job" },
+};
+
+export interface PipelineHolds {
+  view: WaitHoldsView;
+  replyPending: boolean;
+}
+
+const heldFor = (hold: WaitHold, now: number) => `${Math.max(0, Math.round((now - hold.since) / 1000))} s`;
+
+const waitingStatus = (waitingOn: PipelineWaitingOn, detail: string = WAITING_ON_COPY[waitingOn].detail): PipelineStatus =>
+  ({ state: "working", text: WAITING_ON_COPY[waitingOn].text, detail, needsSetup: false, nextAction: "wait", waitingOn });
+
+const gpuDetail = (hold: WaitHold, queued: number, now: number): string =>
+  `${WAITING_ON_COPY["gpu-queue"].detail}${hold.note ? ` (${hold.note})` : ""}, lease held ${heldFor(hold, now)}; ${queued} more GPU job${queued === 1 ? "" : "s"} from this page queued`;
+
+const replyHold = (holds: PipelineHolds | undefined, now: number): PipelineStatus | null => {
+  if (!holds?.replyPending) return null;
+  const image = holds.view.holds.find((hold) => hold.kind === "image");
+  if (image) return waitingStatus("image", `${WAITING_ON_COPY.image.detail}, held ${heldFor(image, now)}`);
+  const gpu = holds.view.holds.find((hold) => hold.kind === "gpu");
+  return gpu ? waitingStatus("gpu-queue", gpuDetail(gpu, holds.view.queued, now)) : null;
+};
+
+const readHold = (holds: PipelineHolds | undefined, now: number): PipelineStatus | null => {
+  const judge = holds?.view.holds.find((hold) => hold.kind === "judge");
+  return judge ? waitingStatus("judge", `${WAITING_ON_COPY.judge.detail}, waiting ${heldFor(judge, now)}`) : null;
 };
 
 export const READ_STALLED_TEXT = "Reading is taking longer than usual. It keeps going; Try again checks on it.";
@@ -139,10 +169,10 @@ const lostPlace = (checkpointId: string): PipelineStatus =>
 
 export function derivePipelineStatus(
   extraction: ExtractionRuntimeState, expansion?: ExpansionActivity, health: ExtractionHealth | null = null, ended = false, active: { id: string } | null = null,
-  lostCheckpointId: string | null = null, now = Date.now(),
+  lostCheckpointId: string | null = null, now = Date.now(), holds?: PipelineHolds,
 ): PipelineStatus {
   if (lostCheckpointId) return lostPlace(lostCheckpointId);
-  const status = baseStatus(extraction, expansion, health, ended, active, now);
+  const status = baseStatus(extraction, expansion, health, ended, active, now, holds);
   return withFailedReply(health?.kind === "transport" && health.fallback && !status.detail ? { ...status, detail: failoverDetail(health.fallback) } : status);
 }
 
@@ -151,6 +181,7 @@ const readStalled = (since: number, now: number): PipelineStatus =>
 
 function baseStatus(
   extraction: ExtractionRuntimeState, expansion: ExpansionActivity | undefined, health: ExtractionHealth | null, ended: boolean, active: { id: string } | null, now: number,
+  holds?: PipelineHolds,
 ): PipelineStatus {
   if (ended) return { state: "complete", text: "The story has ended. You can keep playing on in the epilogue.", detail: null, needsSetup: false, nextAction: null };
   const problem = pipelineProblem(extraction, health, active?.id ?? null, now);
@@ -163,11 +194,10 @@ function baseStatus(
   }
   const since = extraction.scheduler.inFlightSince ?? null;
   if (extraction.scheduler.inFlight && since !== null && now - since >= READ_WAIT_BOUND_MS) return readStalled(since, now);
-  if (extraction.scheduler.inFlight) return { state: "reading", text: "Reading the last few messages…", detail: null, needsSetup: false, nextAction: "wait" };
-  if (extraction.scheduler.yielding) {
-    const copy = WAITING_ON_COPY["inner-beat"];
-    return { state: "working", text: copy.text, detail: copy.detail, needsSetup: false, nextAction: "wait", waitingOn: "inner-beat" };
-  }
+  const reply = replyHold(holds, now);
+  if (reply) return reply;
+  if (extraction.scheduler.inFlight) return readHold(holds, now) ?? { state: "reading", text: "Reading the last few messages…", detail: null, needsSetup: false, nextAction: "wait" };
+  if (extraction.scheduler.yielding) return waitingStatus("inner-beat");
   if (extraction.scheduler.queueDepth > 0) return { state: "working", text: "Working through what just happened…", detail: null, needsSetup: false, nextAction: "wait" };
   return { state: "idle", text: "Following along.", detail: null, needsSetup: false, nextAction: "wait" };
 }

@@ -4,6 +4,7 @@ import { TurnBridge } from "./turnBridge";
 import { branchFromOldest, classifyStoredIdentity, continueFromBranch, loadAtStartup, unbindBranchMirror, type StoredIdentityInput } from "./chatIdentity";
 import { beginRun } from "./runToken";
 import { BLOB_VERSION } from "./persistence";
+import { unpackHistory } from "@engine/historyPack";
 import { executeSlashCommands, unbindChatLorebook } from "@services/STAPI";
 import type { StoryOrchestratorMetadataBlob } from "./types";
 
@@ -319,7 +320,7 @@ describe("v2.4 plan 02 §5 (seed D out of horizon): branch from the oldest resto
   it("cuts the branch at the floor, and its Continue restores the floor exactly", async () => {
     const manager = await playedParent();
     const record = blob().stories["branch-story"];
-    const history = record.engineHistory!;
+    const history = unpackHistory(record.engineHistory!);
     const floor = history.log[0].after;
     record.engineHistory = { from: { boundary: floor.boundary, messageId: floor.lastMessageId }, base: floor, log: history.log.slice(1) };
     const reopened = new RuntimeManager();

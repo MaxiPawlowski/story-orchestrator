@@ -51,7 +51,7 @@ describe("{{story_current_checkpoint}} in an open stretch (v2.8 19: no task)", (
     expect(currentCheckpointText(story({ mode: "open", arrive_when: arrive }), snapshot)).toBe("On the road");
     expect(currentCheckpointText(story(null), snapshot)).toBe("On the road — Reach the walls.");
     expect(currentCheckpointText(story(null), { ...snapshot, activeObjective: "" })).toBe("On the road");
-    expect(currentCheckpointText(null, { activeCheckpointId: null, activeCheckpointName: null, activeObjective: null })).toBe("(none)");
+    expect(currentCheckpointText(null, { activeCheckpointId: null, activeCheckpointName: null, activeObjective: null })).toBe("");
   });
 });
 

@@ -1,10 +1,10 @@
-import { appliedConsequences, factionMoveKey, questClosedKey, questEnding, type BoundaryLogEntry, type NormalizedStory } from "@engine/index";
+import { appliedConsequences, factionMoveKey, pressureAtKey, questClosedKey, questEnding, type BoundaryLogEntry, type NormalizedStory } from "@engine/index";
 import type { EchoesState } from "@engine/life/echoes";
 import type { RumorsState } from "@memory/rumors/types";
 import type { EffectLedgerRow } from "./effectTypes";
 import type { CauseRef, EffectRef } from "./recapPort";
 
-export type RecordEventKind = "transition" | "quest" | "resolution" | "consequence" | "faction-move" | "milestone" | "check" | "agenda" | "act" | "echo" | "rumor";
+export type RecordEventKind = "transition" | "quest" | "resolution" | "consequence" | "faction-move" | "pressure" | "milestone" | "check" | "agenda" | "act" | "echo" | "rumor";
 export type RecordAudience = "witnessed" | "told" | "not-told" | "unknown";
 
 export interface RecordEvent {
@@ -39,7 +39,7 @@ export interface RecordRange {
   to?: number;
 }
 
-const KIND_ORDER: readonly RecordEventKind[] = ["transition", "quest", "resolution", "consequence", "faction-move", "milestone", "check", "agenda", "act", "echo", "rumor"];
+const KIND_ORDER: readonly RecordEventKind[] = ["transition", "quest", "resolution", "consequence", "faction-move", "pressure", "milestone", "check", "agenda", "act", "echo", "rumor"];
 const LIFECYCLE: readonly string[] = ["hidden", "offered", "active"];
 
 const inRange = (range: RecordRange) => (boundary: number): boolean => boundary >= (range.from ?? -Infinity) && boundary <= (range.to ?? Infinity);
@@ -96,6 +96,19 @@ const factionRows = (entry: BoundaryLogEntry, sources: StoryRecordSources): Stor
   }] : [];
 }));
 
+const pressureRows = (entry: BoundaryLogEntry, sources: StoryRecordSources): StoryRecordRow[] =>
+  (entry.before.blackboard.values === entry.after.blackboard.values ? [] : sources.story.quests ?? []).flatMap((quest) => (quest.pressures ?? []).flatMap((pressure) =>
+    pressure.at.flatMap((threshold) => {
+      const key = pressureAtKey(quest.id, pressure.id, threshold.value);
+      if (entry.before.blackboard.values[key] !== undefined || entry.after.blackboard.values[key] === undefined) return [];
+      const id = `${quest.id}:${pressure.id}:${threshold.value}`;
+      return [{
+        boundary: entry.boundary, messageId: entry.context.lastMessageId, event: { kind: "pressure" as const, id, to: String(threshold.value) },
+        causes: [], effects: sources.ledger.filter((row) => row.origin?.kind === "pressure" && row.origin.id === id && row.origin.boundary === entry.boundary).map((row) => row.id),
+        audience: unknownAudience(sources.roster), opens: [], closes: [],
+      }];
+    })));
+
 const echoRows = (sources: StoryRecordSources, within: (boundary: number) => boolean): StoryRecordRow[] => (sources.echoes?.events ?? []).flatMap((event) =>
   (event.landedAt && within(event.landedAt.boundary) ? [{
     boundary: event.landedAt.boundary, messageId: event.landedAt.messageId, event: { kind: "echo" as const, id: event.echoId },
@@ -125,7 +138,7 @@ export function buildStoryRecord(sources: StoryRecordSources, range: RecordRange
   const logged = sources.log.filter((entry) => within(entry.boundary));
   const rows = [
     ...refs.map((ref) => refRow(ref, sources)),
-    ...logged.flatMap((entry) => [...consequenceRows(entry, sources, resolutionCauses(entry.boundary)), ...factionRows(entry, sources)]),
+    ...logged.flatMap((entry) => [...consequenceRows(entry, sources, resolutionCauses(entry.boundary)), ...factionRows(entry, sources), ...pressureRows(entry, sources)]),
     ...echoRows(sources, within), ...rumorRows(sources, within),
   ].sort((left, right) => left.boundary - right.boundary || (KIND_RANK.get(left.event.kind) ?? 0) - (KIND_RANK.get(right.event.kind) ?? 0) || compare(left.event.id, right.event.id));
   echoOpens(rows, sources);
@@ -167,6 +180,13 @@ export const recordLabel = (story: NormalizedStory, row: StoryRecordRow): string
   if (kind === "faction-move") {
     const [factionId, moveId] = id.split(":");
     return `${(story.factions ?? []).find((faction) => faction.id === factionId)?.name ?? factionId}: ${moveId}`;
+  }
+  if (kind === "pressure") {
+    const [questId, pressureId] = id.split(":");
+    const quest = (story.quests ?? []).find((entry) => entry.id === questId);
+    const pressure = quest?.pressures?.find((entry) => entry.id === pressureId);
+    const threshold = pressure?.at.find((entry) => String(entry.value) === to);
+    return `Pressure ${pressure?.label ?? quest?.title ?? questId} reached ${to}${threshold?.label ? `: ${threshold.label}` : ""}`;
   }
   if (kind === "milestone") return `Milestone: ${(story.milestones ?? []).find((milestone) => milestone.id === id)?.title ?? id}`;
   if (kind === "check") return `Check ${id}: ${to ?? ""}`.trim();

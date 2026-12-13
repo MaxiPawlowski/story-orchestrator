@@ -138,6 +138,7 @@ export const SETTING_CONTROLS: Record<string, string> = {
   "sidePass.sideSlot": "so-side-pass-side-slot",
   "sidePass.cadence": "so-side-pass-cadence",
   "sidePass.judgeLanes": "so-side-pass-judge-lanes",
+  "sidePass.stallBackoff": "so-side-pass-stall-backoff",
 };
 
 const AUTHOR_SETTINGS: ReadonlySet<string> = new Set(["worldInfo.lorePins", "worldInfo.seededChance", "worldInfo.budgetEvidence", "worldInfo.lexicalFallback",
@@ -147,8 +148,8 @@ const AUTHOR_SETTINGS: ReadonlySet<string> = new Set(["worldInfo.lorePins", "wor
   "memory.mentionLedger", "memory.strengthRetention", "memory.stickyRecall", "memory.retrievalQuery", "memory.recapOutsideWindow", "pacing.pathArc",
   "pacing.stuckLadder", "pacing.engagement", "pacing.holdStepDown", "stagecraft.livingLeads", "stagecraft.livingCandidates",
   "memory.neighbourRead", "memory.readKeys", "memory.relationRows", "memory.socialActs", "memory.durableField", "memory.focusedPasses", "memory.permanentFacts",
-  "memory.constraintRecall", "sidePass.loreBudget", "sidePass.directorSkip", "sidePass.innerWait", "sidePass.sideSlot", "sidePass.cadence", "sidePass.judgeLanes", "memory.cleanContract",
-  "judge.driftSample", "diagnostics.feedback"]);
+  "memory.constraintRecall", "sidePass.loreBudget", "sidePass.directorSkip", "sidePass.innerWait", "sidePass.sideSlot", "sidePass.cadence", "sidePass.judgeLanes", "sidePass.stallBackoff",
+  "memory.cleanContract", "judge.driftSample", "diagnostics.feedback"]);
 
 const firstSentence = (text: string): string => /^(.+?[.!?])(\s|$)/.exec(text)?.[1] ?? text;
 const copyOf = (key: string): SettingCopy | undefined => (SETTING_COPY as Record<string, SettingCopy>)[key];

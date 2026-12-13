@@ -158,6 +158,7 @@ export interface SharedReadAudit {
   scope: string[];
   window: { from: number; to: number };
   prompt: string;
+  promptChars?: number;
   rawResponse: string;
   acceptedDeltas: ParsedDelta[];
   rejected: Array<{ line: string; reason: string }>;
@@ -196,6 +197,7 @@ export interface ReconciliationDescriptor {
   checkpointId: string;
   boundary: number;
   targetedKeys: string[];
+  gateValues?: string;
 }
 
 export interface ReconciliationEvent {
@@ -208,5 +210,6 @@ export interface ReconciliationEvent {
   evidence: string[];
   /** The stalled boundary's newest message, so the re-check can be placed under it. */
   messageId?: number;
+  gateValues?: string;
 }
 

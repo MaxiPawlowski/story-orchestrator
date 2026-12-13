@@ -211,6 +211,8 @@ const ModelsPage = ({ snapshot, manager, navigate }: PageProps) => (
         read={(settings) => settings.sidePass.cadence} write={(on) => setGlobalSettings({ sidePass: { cadence: on } })} />
       <GlobalCheck id="so-side-pass-judge-lanes" setting="sidePass.judgeLanes" manager={manager}
         read={(settings) => settings.sidePass.judgeLanes} write={(on) => setGlobalSettings({ sidePass: { judgeLanes: on } })} />
+      <GlobalCheck id="so-side-pass-stall-backoff" setting="sidePass.stallBackoff" manager={manager}
+        read={(settings) => settings.sidePass.stallBackoff} write={(on) => setGlobalSettings({ sidePass: { stallBackoff: on } })} />
     </Section>}
   </div>
 );

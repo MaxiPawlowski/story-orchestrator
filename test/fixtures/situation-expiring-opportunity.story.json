@@ -36,6 +36,13 @@
       "source": "code",
       "rubric": "Rendered message count.",
       "monotonic": true
+    },
+    {
+      "key": "chance_worsened",
+      "type": "bool",
+      "source": "extractor",
+      "monotonic": true,
+      "rubric": "Whether the situation visibly got worse while nobody settled it: The window closes with time; once it passes the quest lapses on its own, neutrally."
     }
   ],
   "checkpoints": [
@@ -75,7 +82,29 @@
           }
         }
       ],
-      "author_note": "From the an expiring opportunity recipe. Stakeholders: who brings the situation to the player: (not cast yet); someone else who wants the same chance: (not cast yet). Pressure if ignored: The window closes with time; once it passes the quest lapses on its own, neutrally.",
+      "author_note": "From the an expiring opportunity recipe. Stakeholders: who brings the situation to the player: (not cast yet); someone else who wants the same chance: (not cast yet).",
+      "pressures": [
+        {
+          "id": "ignored",
+          "label": "Left unsettled",
+          "max": 1,
+          "advance": [
+            {
+              "when": {
+                "q": "chance_worsened",
+                "op": "==",
+                "v": true
+              }
+            }
+          ],
+          "at": [
+            {
+              "value": 1,
+              "label": "The window closes with time; once it passes the quest lapses on its own, neutrally."
+            }
+          ]
+        }
+      ],
       "resolutions": [
         {
           "id": "arrived",

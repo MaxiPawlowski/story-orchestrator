@@ -399,7 +399,7 @@ export interface StoryOrchestratorMetadataBlob {
   // foreign blob, and a same-chat reload from a switch.
   integrity?: string | null;
   selectedStoryId: string | null;
-  stories: Record<string, PersistedStoryRuntime>;
+  stories: Record<string, import("./blobPack").StoredStoryRuntime>;
 }
 
 export interface ConvergenceReadout {

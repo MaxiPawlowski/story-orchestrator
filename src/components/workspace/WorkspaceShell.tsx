@@ -19,12 +19,15 @@ export interface WorkspaceLocation {
 
 export type WorkspaceNavigate = (location: WorkspaceLocation, control?: string) => void;
 
+export interface WorkspaceBadge { text: string; tone?: "neutral" | "info" | "ok" | "warn" | "error" }
+
 export interface WorkspaceShellProps {
   intent: WorkspaceIntent;
   storyTitle: string | null;
   authorView: boolean;
   onClose: () => void;
-  badges?: Partial<Record<WorkspacePage, { text: string; tone?: "neutral" | "info" | "ok" | "warn" | "error" }>>;
+  badges?: Partial<Record<WorkspacePage, WorkspaceBadge>>;
+  storyBadges?: Partial<Record<WorkspacePage, WorkspaceBadge>>;
   render: (location: WorkspaceLocation, navigate: WorkspaceNavigate) => ReactNode;
 }
 
@@ -64,7 +67,7 @@ export const revealControl = (root: HTMLElement | null, control: string): boolea
   return true;
 };
 
-export const WorkspaceShell = ({ intent, storyTitle, authorView, onClose, badges, render }: WorkspaceShellProps) => {
+export const WorkspaceShell = ({ intent, storyTitle, authorView, onClose, badges, storyBadges, render }: WorkspaceShellProps) => {
   const [location, setLocation] = useState(() => initial(intent));
   const [reveal, setReveal] = useState<{ control: string; at: number } | null>(() => intent.control ? { control: intent.control, at: 0 } : null);
   const narrow = useNarrow();
@@ -153,7 +156,7 @@ export const WorkspaceShell = ({ intent, storyTitle, authorView, onClose, badges
   const mobileTitle = showBack ? [pageLabel, subLabel].filter(Boolean).join(" › ") : title;
   const navGroups = [{ items: pages.map((page) => ({
     id: page.id, label: page.label, elementId: `so-workspace-page-${page.id}`,
-    ...(location.context === "orchestrator" && badges?.[page.id] ? { badge: badges[page.id] } : {}),
+    ...((location.context === "orchestrator" ? badges : storyBadges)?.[page.id] ? { badge: (location.context === "orchestrator" ? badges : storyBadges)?.[page.id] } : {}),
   })) }];
   return createPortal(<Dialog id="so-workspace-modal" size="full" ref={dialog} data-context={location.context} data-view={inList ? "list" : "page"}
     aria-labelledby="so-workspace-heading" onCancel={(event) => { event.preventDefault(); if (narrow && showBack) goBack(); else close.current(); }}

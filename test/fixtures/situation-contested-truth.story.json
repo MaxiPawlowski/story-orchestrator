@@ -30,6 +30,13 @@
       "type": "bool",
       "source": "extractor",
       "rubric": "Whether the player showed proof, not just an accusation."
+    },
+    {
+      "key": "truth_worsened",
+      "type": "bool",
+      "source": "extractor",
+      "monotonic": true,
+      "rubric": "Whether the situation visibly got worse while nobody settled it: Each day the convenient story hardens, and the blamed person pays for it."
     }
   ],
   "checkpoints": [
@@ -73,7 +80,29 @@
           }
         }
       ],
-      "author_note": "From the investigation with a contested truth recipe. Stakeholders: who brings the situation to the player: (not cast yet); the person everyone already blames: (not cast yet); the person the truth would hurt: (not cast yet). Pressure if ignored: Each day the convenient story hardens, and the blamed person pays for it.",
+      "author_note": "From the investigation with a contested truth recipe. Stakeholders: who brings the situation to the player: (not cast yet); the person everyone already blames: (not cast yet); the person the truth would hurt: (not cast yet).",
+      "pressures": [
+        {
+          "id": "ignored",
+          "label": "Left unsettled",
+          "max": 1,
+          "advance": [
+            {
+              "when": {
+                "q": "truth_worsened",
+                "op": "==",
+                "v": true
+              }
+            }
+          ],
+          "at": [
+            {
+              "value": 1,
+              "label": "Each day the convenient story hardens, and the blamed person pays for it."
+            }
+          ]
+        }
+      ],
       "resolutions": [
         {
           "id": "proved",

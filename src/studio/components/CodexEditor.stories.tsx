@@ -35,6 +35,18 @@ export const EditsPages: Story = {
   },
 };
 
+export const ReplacesOlderFact: Story = {
+  ...seeded,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.selectOptions(canvas.getByLabelText("ferryman.debt replaces"), "job");
+    await expect(useDraftStore.getState().draft.codex?.people?.[0].facts[1].replaces).toBe("job");
+    await expect(canvas.getByLabelText("ferryman.debt replaces")).not.toHaveTextContent("debt");
+    await userEvent.selectOptions(canvas.getByLabelText("ferryman.debt replaces"), "");
+    await expect(useDraftStore.getState().draft.codex?.people?.[0].facts[1].replaces).toBeUndefined();
+  },
+};
+
 export const ReturnVisits: Story = {
   ...seeded,
   play: async ({ canvasElement }) => {

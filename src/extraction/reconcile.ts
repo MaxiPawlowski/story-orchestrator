@@ -16,7 +16,7 @@ const collectUnmet = (gate: GateNode, story: NormalizedStory, values: Record<str
 const gateMatches = (gate: GateNode, values: Record<string, unknown>): boolean =>
   evaluateGate(gate, { get: (key: string) => values[key] as PrimitiveValue | undefined });
 
-type ReconcileState = {
+export type ReconcileState = {
   activeCheckpointId: string;
   boundary: number;
   checkpointStartedBoundary: number;
@@ -69,7 +69,11 @@ export function newestWindow(window: SharedReadWindow, chars: number = RECONCILE
 }
 
 // The stall, planned but not scheduled, so a judge pre-check can decide first.
-export function planReconciliation(story: NormalizedStory | null, state: ReconcileState | null, multiplier: number, readWindow: ChatWindowReader): ReconciliationPlan | null {
+export type ReconcileFilter = (descriptor: ReconciliationDescriptor, story: NormalizedStory, state: ReconcileState) => ReconciliationDescriptor | null;
+
+export function planReconciliation(
+  story: NormalizedStory | null, state: ReconcileState | null, multiplier: number, readWindow: ChatWindowReader, filter?: ReconcileFilter,
+): ReconciliationPlan | null {
   if (!story || !state) return null;
   const checkpoint = story.checkpointById[state.activeCheckpointId];
   if (isOpenStretch(checkpoint)) return null;
@@ -83,12 +87,15 @@ export function planReconciliation(story: NormalizedStory | null, state: Reconci
     }
   }
   if (!unmet.size) return null;
+  const base = { checkpointId: state.activeCheckpointId, boundary: state.boundary, targetedKeys: [...unmet] };
+  const descriptor = filter ? filter(base, story, state) : base;
+  if (!descriptor) return null;
   const leaves: ReconciliationPlan["leaves"] = [];
   for (const transition of story.outgoingByCheckpoint[state.activeCheckpointId] ?? []) {
     if (!gateMatches(transition.gate, state.blackboard.values)) collectUnmetLeaves(transition.gate, story, state.blackboard.values, leaves);
   }
   return {
-    descriptor: { checkpointId: state.activeCheckpointId, boundary: state.boundary, targetedKeys: [...unmet] },
+    descriptor,
     reason: `reconcile:${[...unmet].join(",")}`,
     window: newestWindow(readWindow(Math.max(0, state.checkpointStartedMessageId + 1), state.lastMessageId)),
     leaves,

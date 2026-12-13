@@ -21,6 +21,7 @@ export interface PromisePortDeps {
   journal: (summary: string, note: string) => void;
   refresh: () => void;
   audience?: SpanAudienceOf;
+  visibleFrom?: () => number | null;
 }
 
 export interface PromisePort {

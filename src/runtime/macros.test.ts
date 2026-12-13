@@ -58,6 +58,22 @@ describe("registerRuntimeMacros", () => {
     expect(mockRegistry.get("story_player_name")?.()).toBe("Max");
   });
 
+  it("v3.0 47 F: an empty story macro answers an empty string, never a (none) placeholder", () => {
+    const empty = {
+      ...makeManager([]),
+      getCachedSnapshot: () => ({ ...snapshot(), storyDescription: "", activeCheckpointName: null, activeObjective: null, checkpoints: [], memory: { conflicts: [] } }),
+      getPossibleTransitions: () => [],
+      getCanon: () => "",
+      getMemoryInjectionBlocks: () => ({ facts: "", session_details: "", short_term: "", scene_history: "" }),
+      getEpistemicBlock: () => "",
+      getLedgerBlock: () => "",
+    } as unknown as RuntimeManager;
+    registerRuntimeMacros(empty);
+    const keys = ["story_description", "story_current_checkpoint", "story_past_checkpoints", "story_possible_transitions", "story_canon",
+      "story_memory_facts", "story_memory_session_details", "story_memory_short_term", "story_memory_scene_history", "story_epistemic", "story_ledger"];
+    expect(keys.map((key) => mockRegistry.get(key)?.())).toEqual(keys.map(() => ""));
+  });
+
   it("registers a role macro per roster member and resolves its name", () => {
     registerRuntimeMacros(makeManager([{ id: "arin", name: "Arin" }, { id: "narrator", name: "DM Narrator" }]));
     expect(mockRegistry.get("story_role_arin")?.()).toBe("Arin");

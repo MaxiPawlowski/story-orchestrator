@@ -109,7 +109,7 @@ export const RECIPES = {
     diagnostics: ["disclosure-names-unknown-entity", "codex-fact-never-read", "codex-gate-holds-at-start"],
     traps: [
       { topic: "codex", cue: "names a person the player has not met yet", text: "a fact shows the moment it is known: never name someone the player has not met under that gate" },
-      { topic: "codex", cue: "not a scene event", text: "write what stays true about the person or place, not what happened in one scene" },
+      { topic: "codex", cue: "passing scene moment", text: "write what stays true about the person or place, not what happened in one scene" },
     ],
   },
   chapters: {

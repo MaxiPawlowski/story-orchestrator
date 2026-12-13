@@ -51,6 +51,7 @@ export class ChapterPort {
   recallBand: { key: string; band: Map<string, number> | null } | null = null;
   recallIndex: import("./recallIndex").RecallIndex | null = null;
   compactedTo: number | null = null;
+  private visible: { chatId: string | null; from: number | null } | null = null;
   compactMeter: CompactionMeter | null = null;
 
   constructor(readonly host: ChapterHost) {}
@@ -65,8 +66,16 @@ export class ChapterPort {
   due(): SealTarget | null { return kit?.due(this.host) ?? null; }
   fold(rows: Array<{ extra?: unknown }>, type: unknown, live: readonly unknown[]) { return kit?.fold(this.host, rows, type, live) ?? null; }
   compact(rows: Array<{ extra?: unknown }>, type: unknown, live: readonly unknown[], contextTokens: number, readEnd: number | null, head: number | null = null) {
-    return kit?.compact(this, rows, type, live, contextTokens, readEnd, head) ?? null;
+    const outcome = kit?.compact(this, rows, type, live, contextTokens, readEnd, head) ?? null;
+    const from = kit?.firstVisible(rows, type, live);
+    const chatId = this.host.deps.hosts.chat.chatId();
+    if (from !== undefined && (from !== this.visible?.from || chatId !== this.visible.chatId)) {
+      this.visible = { chatId, from };
+      this.host.coordinator.updateInjection();
+    }
+    return outcome;
   }
+  visibleFrom(chatId: string | null): number | null { return this.visible && this.visible.chatId === chatId ? this.visible.from : null; }
   async primeCompaction(rows: Array<{ extra?: unknown }>, type: unknown, contextTokens: number, head: number | null = null): Promise<number> {
     return kit ? kit.primeCompaction(this, rows, type, contextTokens, head) : 0;
   }

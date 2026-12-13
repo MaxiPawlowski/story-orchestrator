@@ -36,6 +36,13 @@
       "type": "bool",
       "source": "extractor",
       "rubric": "Whether the player settled it by threatening one side."
+    },
+    {
+      "key": "claim_worsened",
+      "type": "bool",
+      "source": "extractor",
+      "monotonic": true,
+      "rubric": "Whether the situation visibly got worse while nobody settled it: The quarrel spills over while it stays open: fences come down, friends take sides."
     }
   ],
   "checkpoints": [
@@ -87,7 +94,29 @@
           }
         }
       ],
-      "author_note": "From the competing claimants recipe. Stakeholders: who brings the situation to the player: (not cast yet); the first claimant: (not cast yet); the second claimant: (not cast yet). Pressure if ignored: The quarrel spills over while it stays open: fences come down, friends take sides.",
+      "author_note": "From the competing claimants recipe. Stakeholders: who brings the situation to the player: (not cast yet); the first claimant: (not cast yet); the second claimant: (not cast yet).",
+      "pressures": [
+        {
+          "id": "ignored",
+          "label": "Left unsettled",
+          "max": 1,
+          "advance": [
+            {
+              "when": {
+                "q": "claim_worsened",
+                "op": "==",
+                "v": true
+              }
+            }
+          ],
+          "at": [
+            {
+              "value": 1,
+              "label": "The quarrel spills over while it stays open: fences come down, friends take sides."
+            }
+          ]
+        }
+      ],
       "resolutions": [
         {
           "id": "first",

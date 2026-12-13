@@ -1,10 +1,10 @@
 import {
-  CALENDAR_KEY_PREFIX, CLOCK_DAY_KEY, CLOCK_FLASHBACK, CLOCK_MOVED_KEY, CLOCK_NIGHT_KEY, CLOCK_PART_KEY, CLOCK_READ_KEY, CLOCK_READ_RUBRIC, CLOCK_SKIP_DAYS_DEFAULT,
+  CALENDAR_KEY_PREFIX, CLOCK_DAY_KEY, CLOCK_DISPLAY_LABEL, CLOCK_FLASHBACK, CLOCK_MOVED_KEY, CLOCK_NIGHT_KEY, CLOCK_PART_KEY, CLOCK_READ_KEY, CLOCK_READ_RUBRIC, CLOCK_SKIP_DAYS_DEFAULT,
   CLOCK_STORY_TIME_KEY, CLOCK_TIME_KEY, MOOD_DEFAULT_VALUES, RELATIONSHIP_RANGE_DEFAULT,
   RELATIONSHIP_TOWARD_PLAYER, TURN_OOC_KEY, isStoryTimeKey, moodAgeKey, moodKey,
   moodSceneKey, moodWasKey, relationshipKey, timeReachedKey,
   hasLabels, labelNextKey, labelShownKey, labelSinceKey, revealKey,
-  type CalendarMonth, type CalendarSeason, type Checkpoint, type GateNode, type LifeMember, type MoodDecl, type MoodLasts,
+  type CalendarMonth, type CalendarSeason, type Checkpoint, type ClockDisplay, type GateNode, type LifeMember, type MoodDecl, type MoodLasts,
   type PrimitiveValue, type PublicLabel, type Quality,
   type RelationshipDecl, type ScheduleEntry, type SecretLabel, type StoryCalendar, type StoryClock, type StoryLife, type TimedEffects, type Transition, type ValidationError,
 } from "../schema";
@@ -30,7 +30,24 @@ export const LABEL_READS_AXIS = "this label follows the hidden feeling, so the p
   + "set follows_feeling: true to make that a stated choice, or gate it on an event";
 const MOOD_KEYS = ["values", "baseline", "lasts"] as const;
 const SCHEDULE_KEYS = ["when", "at"] as const;
-const CLOCK_KEYS = ["times", "start_day", "start_part", "night", "max_skip_days"] as const;
+const CLOCK_KEYS = ["times", "start_day", "start_part", "night", "max_skip_days", "display"] as const;
+const CLOCK_DISPLAY_KEYS = ["label", "group"] as const;
+const CLOCK_DISPLAY_TEXT_MAX = 40;
+
+const clockDisplayText = (value: unknown, path: string, errors: ValidationError[]): string | undefined => {
+  if (value === undefined) return undefined;
+  const text = asString(value)?.trim();
+  return text && text.length <= CLOCK_DISPLAY_TEXT_MAX ? text : refuse(errors, path, `a name of 1 to ${CLOCK_DISPLAY_TEXT_MAX} characters`, undefined);
+};
+
+const readClockDisplay = (value: unknown, errors: ValidationError[]): ClockDisplay | undefined => {
+  if (value === undefined) return undefined;
+  if (!isRecord(value)) return refuse(errors, "clock.display", "display is {label?, group?}: the player's stat sheet shows the story time", undefined);
+  rejectUnknownKeys(value, CLOCK_DISPLAY_KEYS, "clock.display", errors);
+  const label = clockDisplayText(value.label, "clock.display.label", errors);
+  const group = clockDisplayText(value.group, "clock.display.group", errors);
+  return { ...(label ? { label } : {}), ...(group ? { group } : {}) };
+};
 const CALENDAR_KEYS = ["start", "months", "weekdays", "seasons", "label"] as const;
 const CALENDAR_START_KEYS = ["year", "month", "day", "weekday"] as const;
 const CALENDAR_NAME_MAX = 40;
@@ -181,7 +198,7 @@ const readNames = (value: unknown, path: string, min: number, errors: Validation
 
 const readClock = (value: unknown, errors: ValidationError[]): StoryClock | undefined => {
   if (value === undefined) return undefined;
-  if (!isRecord(value)) return refuse(errors, "clock", "clock is {times, start_day?, start_part?, night?, max_skip_days?}", undefined);
+  if (!isRecord(value)) return refuse(errors, "clock", "clock is {times, start_day?, start_part?, night?, max_skip_days?, display?}", undefined);
   rejectUnknownKeys(value, CLOCK_KEYS, "clock", errors);
   const listed = Array.isArray(value.times) && value.times.length >= 2 && value.times.every((entry) => typeof entry === "string" && entry.trim())
     ? [...new Set((value.times as string[]).map((entry) => entry.trim()))] : refuse(errors, "clock.times", "times are at least two names in order, such as [\"morning\", \"evening\", \"night\"]", []);
@@ -195,9 +212,10 @@ const readClock = (value: unknown, errors: ValidationError[]): StoryClock | unde
     ? [...new Set((value.night as string[]).map((entry) => entry.trim()))] : refuse(errors, "clock.night", "night lists times of day from times", undefined);
   const skip = value.max_skip_days === undefined ? undefined : isInt(value.max_skip_days) && value.max_skip_days >= 1 && value.max_skip_days <= CLOCK_SKIP_DAYS_MAX
     ? value.max_skip_days : refuse(errors, "clock.max_skip_days", `max_skip_days is a whole number from 1 to ${CLOCK_SKIP_DAYS_MAX}`, undefined);
+  const display = readClockDisplay(value.display, errors);
   return times.length >= 2 ? {
     times, ...(start !== undefined ? { start_day: start } : {}), ...(part !== undefined ? { start_part: part } : {}), ...(night?.length ? { night } : {}),
-    ...(skip !== undefined ? { max_skip_days: skip } : {}),
+    ...(skip !== undefined ? { max_skip_days: skip } : {}), ...(display ? { display } : {}),
   } : undefined;
 };
 
@@ -319,9 +337,13 @@ const calendarQualities = (calendar: StoryCalendar): Quality[] => [
   ...(calendar.seasons ? [code(`${CALENDAR_KEY_PREFIX}season`, "enum", "The season", { values: calendar.seasons.map((season) => season.name) })] : []),
 ];
 
+const clockDisplayOf = (clock: StoryClock): Partial<Quality> => (clock.display ? {
+  display: { public: true, label: clock.display.label ?? CLOCK_DISPLAY_LABEL, as: "word", narrate: false, ...(clock.display.group ? { group: clock.display.group } : {}) },
+} : {});
+
 const clockQualities = (life: StoryLife & { clock: StoryClock }): Quality[] => [
   { key: CLOCK_READ_KEY, type: "enum", values: [...life.clock.times, CLOCK_FLASHBACK], source: "extractor", read_as: "choice", rubric: CLOCK_READ_RUBRIC },
-  code(CLOCK_STORY_TIME_KEY, "int", "Times of day passed since the story began", { monotonic: true }),
+  code(CLOCK_STORY_TIME_KEY, "int", "Times of day passed since the story began", { monotonic: true, ...clockDisplayOf(life.clock) }),
   code(CLOCK_DAY_KEY, "int", "The story's day count", { monotonic: true }),
   code(CLOCK_TIME_KEY, "enum", "The time of day in the story", { values: life.clock.times }),
   code(CLOCK_PART_KEY, "int", "The time of day as a number, 0 for the first"),
