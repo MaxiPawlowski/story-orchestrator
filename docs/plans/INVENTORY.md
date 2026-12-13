@@ -1641,3 +1641,7 @@ Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (
   - 92/S1-S3 GPU spike (free VRAM beside Artemis, d1-2B GPU footprint/latency, Artemis layers off GPU): OWED (GPU) — 92
   - 92/calibration rows d1-2B (tier 1-3): OWED (GPU) — 92
   - 92/reranker loreSelect rows (CPU, 2026-12-12): RUN, MISS (latency 12-27 s vs 1.5 s; holdout recall 4/48; lore-relevance p@4 0.24); no row added; one GPU try of an entry-only arm only if S1 shows a slot — 92 gate record
+  - 92/A L5 burst mode (light-sleep Artemis KV, judge copied in from pinned RAM, one batch per round, unload, wake): PLANNED, floors predeclared 2026-12-13; OWED (GPU, after the owner playtest) — 92 §A
+  - 92/B Artemis as judge (`llama-logprob` revived, controller `judge` lane, one request per call): PLANNED, floors + lane spec 2026-12-13 (`92-judge-lane-spec.md`); build OWED (CPU), runs OWED (GPU, after the playtest) — 92 §B
+  - 92/C LoRA distilled from logged TypeSafe answers: BLOCKED (TypeSafe MCA §2.3(b) forbids distillation, read 2026-12-13); a C' from gold labels / an Apache-2.0 teacher is an owner decision — 92 §C
+  - 92/dataset extraction (`scripts/spike/typesafe/judge-dataset.mjs`, output in so-sessions `evidence/plan92/`): RUN 2026-12-13, counts in 92 §Dataset — 92
