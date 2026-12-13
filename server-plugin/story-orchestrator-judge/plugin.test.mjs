@@ -85,19 +85,23 @@ test('status reports the key source, never the key', async () => {
     assert.deepEqual(out.body, {
         configured: true, keySource: 'env', model: plugin.DEFAULT_MODEL, pluginVersion: plugin.PLUGIN_VERSION,
         limits: { maxInFlight: plugin.MAX_IN_FLIGHT_PER_USER, perMinute: 1200, accountPerMinute: 1200, tokensPerSecond: 250_000, accountTokensPerSecond: 250_000 },
-        adaptive: { typesafe: { factor: 1, coolingMs: 0, busyAnswers: 0 }, 'llama-logprob': { factor: 1, coolingMs: 0, busyAnswers: 0 }, 'systemone-local': { factor: 1, coolingMs: 0, busyAnswers: 0 } },
+        adaptive: { typesafe: { factor: 1, coolingMs: 0, busyAnswers: 0 }, 'llama-logprob': { factor: 1, coolingMs: 0, busyAnswers: 0 }, 'systemone-local': { factor: 1, coolingMs: 0, busyAnswers: 0 }, 'rerank-local': { factor: 1, coolingMs: 0, busyAnswers: 0 } },
         refusals: { since: '1970-01-01T00:00:00.000Z', local: 0, upstreamBusyAnswers: 0, upstreamRefused: 0, lastUpstream: null },
         lanes: {
             path: { served: 0, refused: 0, waitP50Ms: null, waitP95Ms: null, waitMaxMs: 0, sample: 0 },
             background: { served: 0, refused: 0, waitP50Ms: null, waitP95Ms: null, waitMaxMs: 0, sample: 0 },
         },
-        served: { since: '1970-01-01T00:00:00.000Z', total: 0, byProvider: { typesafe: 0, 'llama-logprob': 0, 'systemone-local': 0 }, byUse: {}, cancelled: 0 },
+        served: { since: '1970-01-01T00:00:00.000Z', total: 0, byProvider: { typesafe: 0, 'llama-logprob': 0, 'systemone-local': 0, 'rerank-local': 0 }, byUse: {}, cancelled: 0 },
         providers: {
             typesafe: { configured: true, keySource: 'env', contract: 'native', local: false, host: 'api.typesafe.ai' },
             'llama-logprob': { configured: false, keySource: null, contract: 'logprob', local: false, host: null },
             'systemone-local': {
                 configured: false, keySource: null, contract: 'native', local: false, host: null, model: null, modelsDir: null, modelPath: null,
                 problem: 'no-url', detail: plugin.LOCAL_PROBLEMS['no-url'],
+            },
+            'rerank-local': {
+                configured: false, keySource: null, contract: 'native', local: false, host: null, model: null, modelsDir: null, modelPath: null,
+                problem: 'no-url', detail: plugin.LOCAL_PROBLEMS['no-url'].replace('SO_JUDGE_LOCAL_URL', 'SO_JUDGE_RERANK_URL'),
             },
         },
     });
@@ -592,7 +596,7 @@ test('provider table: each provider reads its own key, and an unknown provider h
     process.env.TYPESAFE_API_KEY = 'sk-typesafe';
     process.env.SO_JUDGE_LLAMA_KEY = 'llama-local-key';
     try {
-        assert.deepEqual(Object.keys(plugin.PROVIDERS), ['typesafe', 'llama-logprob', 'systemone-local']);
+        assert.deepEqual(Object.keys(plugin.PROVIDERS), ['typesafe', 'llama-logprob', 'systemone-local', 'rerank-local']);
         assert.equal((await plugin.resolveKey({}, 'llama-logprob', { accountsEnabled: false })).key, 'llama-local-key');
         assert.equal((await plugin.resolveKey({}, 'typesafe', { accountsEnabled: false })).key, 'sk-typesafe');
         assert.equal(await plugin.resolveKey({}, 'openai', { accountsEnabled: false }), null);
@@ -694,7 +698,7 @@ test('T6-4: /status counts every call forwarded to a provider, per provider and 
     const handlers = plugin.createHandlers({ accountsEnabled: false, fetchImpl, now: () => 0, log: () => undefined });
     const idle = fakeResponse();
     await handlers.status({}, idle.res);
-    assert.deepEqual(idle.out.body.served, { since: '1970-01-01T00:00:00.000Z', total: 0, byProvider: { typesafe: 0, 'llama-logprob': 0, 'systemone-local': 0 }, byUse: {}, cancelled: 0 });
+    assert.deepEqual(idle.out.body.served, { since: '1970-01-01T00:00:00.000Z', total: 0, byProvider: { typesafe: 0, 'llama-logprob': 0, 'systemone-local': 0, 'rerank-local': 0 }, byUse: {}, cancelled: 0 });
     for (const use of ['director', 'director', 'warden']) await handlers.receive(pageRequest(question, { headers: { 'x-so-judge-use': use } }), fakeResponse().res);
     await handlers.receive(pageRequest(question), fakeResponse().res);
     await handlers.receive(pageRequest(question, { headers: { 'x-so-judge-use': 'bad use!' } }), fakeResponse().res);
@@ -704,7 +708,7 @@ test('T6-4: /status counts every call forwarded to a provider, per provider and 
     const status = fakeResponse();
     await handlers.status({}, status.res);
     assert.deepEqual(status.out.body.served, {
-        since: '1970-01-01T00:00:00.000Z', total: 5, byProvider: { typesafe: 5, 'llama-logprob': 0, 'systemone-local': 0 }, byUse: { director: 2, warden: 1, unlabelled: 2 }, cancelled: 0,
+        since: '1970-01-01T00:00:00.000Z', total: 5, byProvider: { typesafe: 5, 'llama-logprob': 0, 'systemone-local': 0, 'rerank-local': 0 }, byUse: { director: 2, warden: 1, unlabelled: 2 }, cancelled: 0,
     });
 });
 
@@ -969,6 +973,62 @@ test('v2.8 14: the local judge is asked one call at a time by default (SO_JUDGE_
     const foreign = fakeResponse();
     await handlers.receiveLocal(pageRequest(question, { headers: { 'x-so-plugin': undefined } }), foreign.res);
     assert.equal(foreign.out.statusCode, 403);
+});
+
+const RERANK_ENV = { SO_JUDGE_RERANK_URL: 'http://127.0.0.1:8097/' };
+const loreQuestion = { state: { transcript: [{ id: 'msg_1', speaker: 'A', text: 'The ferry is late again.' }] }, questions: { 'e:0': { type: 'noul', instructions: 'Entry "Ferry": the ferry crosses twice a day.' } } };
+const rerankFetch = () => {
+    const seen = [];
+    const fetchImpl = async (url, init = {}) => {
+        seen.push({ url, body: init.body ? JSON.parse(init.body) : undefined });
+        if (url.endsWith('/health')) return new Response(JSON.stringify({ ok: true, model: 'qwen3-reranker-0.6b-fixed-q8_0+raw', modelPath: 'C:\\dev\\models\\judge\\r.gguf' }), { status: 200 });
+        return new Response(JSON.stringify({ model: 'qwen3-reranker-0.6b-fixed-q8_0+raw', answers: { 'e:0': { type: 'noul', noul: 0.81 } }, scores: { 'e:0': 0.81 } }), { status: 200 });
+    };
+    return { seen, fetchImpl };
+};
+
+test('v3.0 92 B3: the reranker route serves lore selection only, yes/no questions only, from its own loopback URL, and stamps the served model with its map', async () => {
+    const { seen, fetchImpl } = rerankFetch();
+    const handlers = plugin.createHandlers({ fetchImpl, accountsEnabled: false, env: { ...LOCAL_ENV, ...RERANK_ENV }, now: () => 0 });
+    const ok = fakeResponse();
+    await handlers.receiveRerank(pageRequest(loreQuestion, { headers: { [plugin.JUDGE_USE_HEADER]: 'lore' } }), ok.res);
+    assert.equal(ok.out.statusCode, 200, JSON.stringify(ok.out.body));
+    assert.equal(ok.out.body.model, 'qwen3-reranker-0.6b-fixed-q8_0+raw');
+    assert.deepEqual(ok.out.body.scores, { 'e:0': 0.81 }, 'the raw score reaches the calibration runner');
+    assert.deepEqual(seen.map((call) => call.url), ['http://127.0.0.1:8097/health', 'http://127.0.0.1:8097/v1/systemone']);
+    const other = fakeResponse();
+    await handlers.receiveRerank(pageRequest(loreQuestion, { headers: { [plugin.JUDGE_USE_HEADER]: 'warden' } }), other.res);
+    assert.equal(other.out.statusCode, 400);
+    assert.match(other.out.body.issues[0], /lore selection only/);
+    const choice = fakeResponse();
+    await handlers.receiveRerank(pageRequest({ state: {}, questions: { a: { type: 'choice', instructions: 'which?', criteria: { x: 'x', y: 'y' } } } }, { headers: { [plugin.JUDGE_USE_HEADER]: 'lore' } }), choice.res);
+    assert.equal(choice.out.statusCode, 400);
+    assert.equal(seen.length, 2, 'refused requests never reach the server');
+    const status = fakeResponse();
+    await handlers.status({}, status.res);
+    assert.equal(status.out.body.providers['rerank-local'].model, 'qwen3-reranker-0.6b-fixed-q8_0+raw');
+    assert.equal(status.out.body.providers['rerank-local'].host, '127.0.0.1:8097');
+    assert.equal(status.out.body.served.byProvider['rerank-local'], 1);
+    assert.equal(status.out.body.served.byProvider['systemone-local'], 0, 'control: the System One local judge was not asked');
+});
+
+test('v3.0 92 B3: the reranker URL must be loopback, and without one the route answers not configured', async () => {
+    assert.equal(plugin.localSetup({ SO_JUDGE_RERANK_URL: 'http://192.168.50.130:8097' }, 'rerank-local').problem, 'not-loopback');
+    assert.equal(plugin.localSetup({ SO_JUDGE_LOCAL_URL: 'http://127.0.0.1:8095' }, 'rerank-local').problem, 'no-url', 'the System One URL is not the reranker URL');
+    const { seen, fetchImpl } = rerankFetch();
+    const none = fakeResponse();
+    await plugin.createHandlers({ fetchImpl, accountsEnabled: false, env: LOCAL_ENV }).receiveRerank(pageRequest(loreQuestion, { headers: { [plugin.JUDGE_USE_HEADER]: 'lore' } }), none.res);
+    assert.equal(none.out.statusCode, 409);
+    assert.match(none.out.body.error, /SO_JUDGE_RERANK_URL/);
+    assert.equal(seen.length, 0);
+});
+
+test('v3.0 92 B2: d1 served as a systemone-local model keeps its own id, so a row measured on another model never clears it', async () => {
+    const d1 = localFetch({ health: { ok: true, model: 'd1-2B-b5e57368-bfloat16', modelPath: 'C:\\dev\\models\\judge\\d1-2B' }, answer: { model: 'd1-2B-b5e57368-bfloat16', answers: { greeting: { type: 'noul', noul: 0.88 } } } });
+    const out = fakeResponse();
+    await plugin.createHandlers({ fetchImpl: d1.fetchImpl, accountsEnabled: false, env: LOCAL_ENV }).receiveLocal(pageRequest(question), out.res);
+    assert.equal(out.out.statusCode, 200);
+    assert.equal(out.out.body.model, 'd1-2B-b5e57368-bfloat16');
 });
 
 test('plan 86 E1: every non-OK upstream status reaches the log, once a minute per provider and status', async () => {

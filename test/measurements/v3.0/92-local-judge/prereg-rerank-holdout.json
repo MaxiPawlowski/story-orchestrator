@@ -1,0 +1,16 @@
+{
+  "arm": "rerank-local",
+  "model": "qwen3-reranker-0.6b-fixed-q8_0+iso-7ed1fa8b (same GGUF and llama-server as the tuning note, CPU, judgeServer.py --backend rerank --score-map test/measurements/v3.0/92-local-judge/rerank-map-lore-iso-7ed1fa8b.json)",
+  "uses": ["lore", "lore-relevance"],
+  "runs": 2,
+  "rotated": "one extra pass (--rotate) on the matrix run; flips reported, not scored",
+  "map": "iso-7ed1fa8b, fitted by scripts/spike/typesafe/rerank-fit.mts on lore.json (tuning split, run 1, 465 scores, 30 needed) and frozen by this commit before any held-out row is read",
+  "holdouts": "lore-holdout.json, 22 rows (4 LH + 18 LN), never asked of this provider before; the matrix run (--holdout) also re-reports the tuning fixture with the map, in-sample, not counted",
+  "lore-relevance": "test/fixtures/judge/lore-relevance.json, 17 rows, noul arm only (the production loreSelect request; the reranker answers no score questions), via scripts/spike/typesafe/rerank-relevance.mts, ordering only, twice",
+  "thresholds": "production lore policy unchanged (LORE_MIN_P 0.6, LORE_TOP_K); the fitted map is the only provider-specific step",
+  "floors": "unchanged: lore-holdout recall 0.8 / precision 0.7 (its own floors, both runs); lore-relevance LORE_RANKING_FLOORS precision@4 >= 0.85, tie rate <= 0.05 (both runs). A use counts only when the tuning fixture, the held-out twin and the budget all pass twice",
+  "budget": "loreSelect 1500 ms p95, read as measured. The tuning run already measured p95 22-27 s on this CPU, so the budget is expected to miss whatever the accuracy",
+  "hardware": "CPU only, as the tuning note",
+  "labels": "gold labels only",
+  "committed": "v3.0-92-local, the commit that adds this note and the map, before the held-out run"
+}

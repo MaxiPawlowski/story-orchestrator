@@ -112,8 +112,28 @@ describe("lore calibration (real answers, production shape)", () => {
 
   it("held-out windows (66 entries, recorded as two calls of 64 + 2, replayed per question as one): recall and precision at their floors", async () => {
     const data = fixture("lore-holdout.json") as LoreCalibrationFixture & { floors: Record<string, number> };
-    const report = await runLoreCalibration(replay("lore-holdout.json"), resolveLoreCases(data));
+    const recorded = { ...data, rows: data.rows.filter((row) => row.pool === "adolion") };
+    const report = await runLoreCalibration(replay("lore-holdout.json"), resolveLoreCases(recorded));
     expect(judgeFamilyScores(report, data.floors).every((row) => row.ok)).toBe(true);
+  });
+
+  it("v3.0 92 B4: the held-out twin has at least 20 rows; the neutral rows name no word of a needed entry's title and never need the world overview", () => {
+    const data = fixture("lore-holdout.json") as LoreCalibrationFixture;
+    expect(data.rows.length).toBeGreaterThanOrEqual(20);
+    const neutral = data.rows.filter((row) => row.pool === "holdout-neutral");
+    expect(neutral.length).toBeGreaterThanOrEqual(16);
+    const entries = new Map(data.pools["holdout-neutral"].map((entry) => [loreKey(entry), entry]));
+    const titleWords = (comment: string) => (comment.split(" - ")[1] ?? "").toLowerCase().replace(/'s\b/g, "").split(/[^a-z]+/).filter((word) => word.length >= 3 && !["the", "old"].includes(word));
+    for (const row of neutral) {
+      const text = row.scene.window.map((line) => line.text).join(" ").toLowerCase();
+      expect(row.needed.length).toBeGreaterThan(0);
+      for (const key of row.needed) {
+        const entry = entries.get(key);
+        expect([row.id, key, Boolean(entry)]).toEqual([row.id, key, true]);
+        expect(entry?.comment.startsWith("Place - Vellmark")).toBe(false);
+        for (const word of titleWords(entry?.comment ?? "")) expect([row.id, word, new RegExp(`\\b${word}\\b`).test(text)]).toEqual([row.id, word, false]);
+      }
+    }
   });
 
   it("curator pre-filter: every entry that needs attention still reaches the curator", async () => {

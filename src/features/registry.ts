@@ -349,7 +349,7 @@ const CORE_FEATURES: readonly Feature[] = [
       + "Pick it per use in the provider list beside each use. Until a use has been measured on it, that use keeps its usual path.",
     where: settingsAt("#so-judge-local-systemone-local", "Judge › Local judge (this machine)"),
     settings: [], doc: "setup/judge.md", status: "experimental", needs: ["judge-plugin"],
-    isOn: (settings) => settings.judge.enabled && JUDGE_ROUTE_KEYS.some((key) => routedProvider(settings.judge, key) === "systemone-local"),
+    isOn: (settings) => settings.judge.enabled && JUDGE_ROUTE_KEYS.some((key) => ["systemone-local", "rerank-local"].includes(routedProvider(settings.judge, key))),
   },
   {
     id: "road-ahead", name: "Prepared road ahead", area: "authoring", audience: "author",

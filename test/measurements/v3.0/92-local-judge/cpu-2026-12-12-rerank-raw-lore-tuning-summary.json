@@ -1,0 +1,149 @@
+{
+  "finishedAt": "2026-12-13T00:42:20.055Z",
+  "head": "33dca8410f90",
+  "summaries": [
+    {
+      "arm": "rerank-local",
+      "use": "lore",
+      "fixture": "lore",
+      "run": 1,
+      "rotated": false,
+      "model": "qwen3-reranker-0.6b-fixed-q8_0+raw",
+      "right": 24,
+      "total": 63,
+      "rate": 0.381,
+      "families": [
+        {
+          "family": "recall",
+          "right": 12,
+          "total": 30,
+          "floor": 0.8,
+          "ok": false
+        },
+        {
+          "family": "precision",
+          "right": 12,
+          "total": 33,
+          "floor": 0.7,
+          "ok": false
+        }
+      ],
+      "floor": null,
+      "floorOk": false,
+      "p50LatencyMs": 14053,
+      "p95LatencyMs": 22373,
+      "budgetMs": 1500,
+      "withinBudget": false,
+      "fallbacks": 0,
+      "requests": 11,
+      "questionsPerRequest": 42.27272727272727,
+      "linked": true,
+      "brier": 0.23731997510204197,
+      "ece": 0.2556558568326254,
+      "auroc": 0.7895299145299145,
+      "twins": {
+        "agree": 0,
+        "pairs": 0,
+        "rate": null
+      },
+      "costPer1kDecisions": 0
+    },
+    {
+      "arm": "rerank-local",
+      "use": "lore",
+      "fixture": "lore",
+      "run": 2,
+      "rotated": false,
+      "model": "qwen3-reranker-0.6b-fixed-q8_0+raw",
+      "right": 24,
+      "total": 63,
+      "rate": 0.381,
+      "families": [
+        {
+          "family": "recall",
+          "right": 12,
+          "total": 30,
+          "floor": 0.8,
+          "ok": false
+        },
+        {
+          "family": "precision",
+          "right": 12,
+          "total": 33,
+          "floor": 0.7,
+          "ok": false
+        }
+      ],
+      "floor": null,
+      "floorOk": false,
+      "p50LatencyMs": 11848,
+      "p95LatencyMs": 26609,
+      "budgetMs": 1500,
+      "withinBudget": false,
+      "fallbacks": 0,
+      "requests": 11,
+      "questionsPerRequest": 42.27272727272727,
+      "linked": true,
+      "brier": 0.23731997510204197,
+      "ece": 0.2556558568326254,
+      "auroc": 0.7895299145299145,
+      "twins": {
+        "agree": 0,
+        "pairs": 0,
+        "rate": null
+      },
+      "costPer1kDecisions": 0
+    },
+    {
+      "arm": "rerank-local",
+      "use": "lore",
+      "fixture": "lore",
+      "run": 1,
+      "rotated": true,
+      "model": "qwen3-reranker-0.6b-fixed-q8_0+raw",
+      "right": 24,
+      "total": 63,
+      "rate": 0.381,
+      "families": [
+        {
+          "family": "recall",
+          "right": 12,
+          "total": 30,
+          "floor": 0.8,
+          "ok": false
+        },
+        {
+          "family": "precision",
+          "right": 12,
+          "total": 33,
+          "floor": 0.7,
+          "ok": false
+        }
+      ],
+      "floor": null,
+      "floorOk": false,
+      "p50LatencyMs": 12199,
+      "p95LatencyMs": 22146,
+      "budgetMs": 1500,
+      "withinBudget": false,
+      "fallbacks": 0,
+      "requests": 11,
+      "questionsPerRequest": 42.27272727272727,
+      "linked": true,
+      "brier": 0.23731997510204197,
+      "ece": 0.2556558568326254,
+      "auroc": 0.7895299145299145,
+      "twins": {
+        "agree": 0,
+        "pairs": 0,
+        "rate": null
+      },
+      "costPer1kDecisions": 0,
+      "rotation": {
+        "flips": 0,
+        "compared": 63,
+        "rate": 0
+      }
+    }
+  ]
+}

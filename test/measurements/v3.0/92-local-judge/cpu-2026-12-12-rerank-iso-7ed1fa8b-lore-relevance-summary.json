@@ -1,0 +1,1088 @@
+{
+  "finishedAt": "2026-12-13T01:03:26.549Z",
+  "prereg": {
+    "arm": "rerank-local",
+    "model": "qwen3-reranker-0.6b-fixed-q8_0+iso-7ed1fa8b (same GGUF and llama-server as the tuning note, CPU, judgeServer.py --backend rerank --score-map test/measurements/v3.0/92-local-judge/rerank-map-lore-iso-7ed1fa8b.json)",
+    "uses": [
+      "lore",
+      "lore-relevance"
+    ],
+    "runs": 2,
+    "rotated": "one extra pass (--rotate) on the matrix run; flips reported, not scored",
+    "map": "iso-7ed1fa8b, fitted by scripts/spike/typesafe/rerank-fit.mts on lore.json (tuning split, run 1, 465 scores, 30 needed) and frozen by this commit before any held-out row is read",
+    "holdouts": "lore-holdout.json, 22 rows (4 LH + 18 LN), never asked of this provider before; the matrix run (--holdout) also re-reports the tuning fixture with the map, in-sample, not counted",
+    "lore-relevance": "test/fixtures/judge/lore-relevance.json, 17 rows, noul arm only (the production loreSelect request; the reranker answers no score questions), via scripts/spike/typesafe/rerank-relevance.mts, ordering only, twice",
+    "thresholds": "production lore policy unchanged (LORE_MIN_P 0.6, LORE_TOP_K); the fitted map is the only provider-specific step",
+    "floors": "unchanged: lore-holdout recall 0.8 / precision 0.7 (its own floors, both runs); lore-relevance LORE_RANKING_FLOORS precision@4 >= 0.85, tie rate <= 0.05 (both runs). A use counts only when the tuning fixture, the held-out twin and the budget all pass twice",
+    "budget": "loreSelect 1500 ms p95, read as measured. The tuning run already measured p95 22-27 s on this CPU, so the budget is expected to miss whatever the accuracy",
+    "hardware": "CPU only, as the tuning note",
+    "labels": "gold labels only",
+    "committed": "v3.0-92-local, the commit that adds this note and the map, before the held-out run"
+  },
+  "summaries": [
+    {
+      "run": 1,
+      "model": "qwen3-reranker-0.6b-fixed-q8_0+iso-7ed1fa8b",
+      "turns": 17,
+      "labelled": 17,
+      "precisionAt4": 0.2353,
+      "tieRate": 0,
+      "boundaryTieRate": 0,
+      "ndcgAt4": 0.5645,
+      "meanStateChars": null,
+      "verdict": {
+        "precisionAt4": false,
+        "tieRate": true,
+        "ok": false
+      },
+      "fallbacks": 0,
+      "p50TurnMs": 11776,
+      "p95TurnMs": 15456,
+      "budgetMs": 1500,
+      "top": [
+        {
+          "id": "R01",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.23",
+              "score": 0.10658471887582906,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.12",
+              "score": 0.08799228116938979,
+              "label": "irrelevant"
+            },
+            {
+              "key": "SO-J11 Adolion World.24",
+              "score": 0.08357747060123769,
+              "label": "irrelevant"
+            },
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.08190101239676091,
+              "label": "irrelevant"
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.08093657516801585,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R02",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.33",
+              "score": 0.10613100768037399,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.41",
+              "score": 0.08188208958890748,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.20",
+              "score": 0.08118137142168594,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.08106464739036973,
+              "label": "background"
+            },
+            {
+              "key": "SO-J11 Adolion World.17",
+              "score": 0.08084965687937846,
+              "label": "irrelevant"
+            }
+          ]
+        },
+        {
+          "id": "R03",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.31",
+              "score": 0.1870855737930311,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.25",
+              "score": 0.11131400879520376,
+              "label": "background"
+            },
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.08887131888866934,
+              "label": "irrelevant"
+            },
+            {
+              "key": "SO-J11 Adolion World.20",
+              "score": 0.08093901405234094,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.08026611469202696,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R04",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.32",
+              "score": 0.10069270296260285,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.24",
+              "score": 0.06094452484885531,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.04244459637223493,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.25",
+              "score": 0.03371142022126487,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.27",
+              "score": 0.02303425361285833,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R05",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.35",
+              "score": 0.5017389673278264,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.34",
+              "score": 0.08391398954946294,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.08101416137586878,
+              "label": "irrelevant"
+            },
+            {
+              "key": "SO-J11 Adolion World.39",
+              "score": 0.08014360831250886,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.63",
+              "score": 0.07638041403170898,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R06",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.0612449863449826,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.030049908423090806,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.39",
+              "score": 0.023289931030538794,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.20",
+              "score": 0.020273319805080615,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.60",
+              "score": 0.01638743245519321,
+              "label": "irrelevant"
+            }
+          ]
+        },
+        {
+          "id": "R07",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.04810320458225213,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.27",
+              "score": 0.023118701123443736,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.24",
+              "score": 0.02203728484226229,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.019453692288509163,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.54",
+              "score": 0.01873420872778897,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R08",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.28",
+              "score": 0.11263345541790495,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.08086760635144491,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.08055271541917791,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.13",
+              "score": 0.08014714652884856,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.20",
+              "score": 0.0620200127572251,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R09",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.27",
+              "score": 0.08126787990268788,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.08012142026592471,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.04964353179526319,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.48",
+              "score": 0.03334173347801078,
+              "label": "background"
+            },
+            {
+              "key": "SO-J11 Adolion World.56",
+              "score": 0.022269096889217556,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R10",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.20",
+              "score": 0.10166664612474709,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.24",
+              "score": 0.08284778439137484,
+              "label": "irrelevant"
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.054539220581238924,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.27",
+              "score": 0.03934945634974001,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.03727772879227958,
+              "label": "irrelevant"
+            }
+          ]
+        },
+        {
+          "id": "R11",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.60",
+              "score": 0.08324928668308015,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.08243386844290186,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.6",
+              "score": 0.08176076161960508,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.28",
+              "score": 0.08107900515954625,
+              "label": "irrelevant"
+            },
+            {
+              "key": "SO-J11 Adolion World.16",
+              "score": 0.08077692728441102,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R12",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.56",
+              "score": 0.05708753176236507,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.27",
+              "score": 0.05566169722186774,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.03845062899457426,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.24",
+              "score": 0.01147878251332548,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.60",
+              "score": 0.010844768901904575,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R13",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.19",
+              "score": 0.1441121308935083,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.25",
+              "score": 0.11105635636143267,
+              "label": "background"
+            },
+            {
+              "key": "SO-J11 Adolion World.64",
+              "score": 0.08865795412995044,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.31",
+              "score": 0.08374096166835472,
+              "label": "irrelevant"
+            },
+            {
+              "key": "SO-J11 Adolion World.20",
+              "score": 0.08357408909110664,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R14",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.10",
+              "score": 0.08655951997187401,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.40",
+              "score": 0.06161701068728767,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.050230709676974364,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.20",
+              "score": 0.04447077777779513,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.27",
+              "score": 0.04357311892401666,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R15",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.47",
+              "score": 0.11204718185128343,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.2",
+              "score": 0.11101468033712336,
+              "label": "useful"
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.08090959150198071,
+              "label": "irrelevant"
+            },
+            {
+              "key": "SO-J11 Adolion World.46",
+              "score": 0.08073514260180682,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.55",
+              "score": 0.08050072495682956,
+              "label": "needed"
+            }
+          ]
+        },
+        {
+          "id": "R16",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.07550189734048403,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.06799747681506603,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.20",
+              "score": 0.03596743230186278,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.13",
+              "score": 0.03483199611687291,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.54",
+              "score": 0.02627861041577,
+              "label": "needed"
+            }
+          ]
+        },
+        {
+          "id": "R24",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.52",
+              "score": 0.08590186845835276,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.08055783955012019,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.07667479505032236,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.60",
+              "score": 0.049374284467889995,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.20",
+              "score": 0.04394398686976009,
+              "label": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "model": "qwen3-reranker-0.6b-fixed-q8_0+iso-7ed1fa8b",
+      "turns": 17,
+      "labelled": 17,
+      "precisionAt4": 0.2353,
+      "tieRate": 0,
+      "boundaryTieRate": 0,
+      "ndcgAt4": 0.5645,
+      "meanStateChars": null,
+      "verdict": {
+        "precisionAt4": false,
+        "tieRate": true,
+        "ok": false
+      },
+      "fallbacks": 0,
+      "p50TurnMs": 11648,
+      "p95TurnMs": 13278,
+      "budgetMs": 1500,
+      "top": [
+        {
+          "id": "R01",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.23",
+              "score": 0.10658471887582906,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.12",
+              "score": 0.08799228116938979,
+              "label": "irrelevant"
+            },
+            {
+              "key": "SO-J11 Adolion World.24",
+              "score": 0.08357747060123769,
+              "label": "irrelevant"
+            },
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.08190101239676091,
+              "label": "irrelevant"
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.08093657516801585,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R02",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.33",
+              "score": 0.10613100768037399,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.41",
+              "score": 0.08188208958890748,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.20",
+              "score": 0.08118137142168594,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.08106464739036973,
+              "label": "background"
+            },
+            {
+              "key": "SO-J11 Adolion World.17",
+              "score": 0.08084965687937846,
+              "label": "irrelevant"
+            }
+          ]
+        },
+        {
+          "id": "R03",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.31",
+              "score": 0.1870855737930311,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.25",
+              "score": 0.11131400879520376,
+              "label": "background"
+            },
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.08887131888866934,
+              "label": "irrelevant"
+            },
+            {
+              "key": "SO-J11 Adolion World.20",
+              "score": 0.08093901405234094,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.08026611469202696,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R04",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.32",
+              "score": 0.10069270296260285,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.24",
+              "score": 0.06094452484885531,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.04244459637223493,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.25",
+              "score": 0.03371142022126487,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.27",
+              "score": 0.02303425361285833,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R05",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.35",
+              "score": 0.5017389673278264,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.34",
+              "score": 0.08391398954946294,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.08101416137586878,
+              "label": "irrelevant"
+            },
+            {
+              "key": "SO-J11 Adolion World.39",
+              "score": 0.08014360831250886,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.63",
+              "score": 0.07638041403170898,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R06",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.0612449863449826,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.030049908423090806,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.39",
+              "score": 0.023289931030538794,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.20",
+              "score": 0.020273319805080615,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.60",
+              "score": 0.01638743245519321,
+              "label": "irrelevant"
+            }
+          ]
+        },
+        {
+          "id": "R07",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.04810320458225213,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.27",
+              "score": 0.023118701123443736,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.24",
+              "score": 0.02203728484226229,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.019453692288509163,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.54",
+              "score": 0.01873420872778897,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R08",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.28",
+              "score": 0.11263345541790495,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.08086760635144491,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.08055271541917791,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.13",
+              "score": 0.08014714652884856,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.20",
+              "score": 0.0620200127572251,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R09",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.27",
+              "score": 0.08126787990268788,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.08012142026592471,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.04964353179526319,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.48",
+              "score": 0.03334173347801078,
+              "label": "background"
+            },
+            {
+              "key": "SO-J11 Adolion World.56",
+              "score": 0.022269096889217556,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R10",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.20",
+              "score": 0.10166664612474709,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.24",
+              "score": 0.08284778439137484,
+              "label": "irrelevant"
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.054539220581238924,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.27",
+              "score": 0.03934945634974001,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.03727772879227958,
+              "label": "irrelevant"
+            }
+          ]
+        },
+        {
+          "id": "R11",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.60",
+              "score": 0.08324928668308015,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.08243386844290186,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.6",
+              "score": 0.08176076161960508,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.28",
+              "score": 0.08107900515954625,
+              "label": "irrelevant"
+            },
+            {
+              "key": "SO-J11 Adolion World.16",
+              "score": 0.08077692728441102,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R12",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.56",
+              "score": 0.05708753176236507,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.27",
+              "score": 0.05566169722186774,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.03845062899457426,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.24",
+              "score": 0.01147878251332548,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.60",
+              "score": 0.010844768901904575,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R13",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.19",
+              "score": 0.1441121308935083,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.25",
+              "score": 0.11105635636143267,
+              "label": "background"
+            },
+            {
+              "key": "SO-J11 Adolion World.64",
+              "score": 0.08865795412995044,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.31",
+              "score": 0.08374096166835472,
+              "label": "irrelevant"
+            },
+            {
+              "key": "SO-J11 Adolion World.20",
+              "score": 0.08357408909110664,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R14",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.10",
+              "score": 0.08655951997187401,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.40",
+              "score": 0.06161701068728767,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.050230709676974364,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.20",
+              "score": 0.04447077777779513,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.27",
+              "score": 0.04357311892401666,
+              "label": null
+            }
+          ]
+        },
+        {
+          "id": "R15",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.47",
+              "score": 0.11204718185128343,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.2",
+              "score": 0.11101468033712336,
+              "label": "useful"
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.08090959150198071,
+              "label": "irrelevant"
+            },
+            {
+              "key": "SO-J11 Adolion World.46",
+              "score": 0.08073514260180682,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.55",
+              "score": 0.08050072495682956,
+              "label": "needed"
+            }
+          ]
+        },
+        {
+          "id": "R16",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.07550189734048403,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.06799747681506603,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.20",
+              "score": 0.03596743230186278,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.13",
+              "score": 0.03483199611687291,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.54",
+              "score": 0.02627861041577,
+              "label": "needed"
+            }
+          ]
+        },
+        {
+          "id": "R24",
+          "picks": [
+            {
+              "key": "SO-J11 Adolion World.52",
+              "score": 0.08590186845835276,
+              "label": "needed"
+            },
+            {
+              "key": "SO-J11 Adolion World.21",
+              "score": 0.08055783955012019,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.30",
+              "score": 0.07667479505032236,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.60",
+              "score": 0.049374284467889995,
+              "label": null
+            },
+            {
+              "key": "SO-J11 Adolion World.20",
+              "score": 0.04394398686976009,
+              "label": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
