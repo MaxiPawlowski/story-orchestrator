@@ -297,6 +297,26 @@ Not done / NOT green:
   session. Loops pre-rendered by `C:\dev\so-lanes\reviews\plan89-loops\prep-loops.mts` (product recipe and keys, media
   plugin `writeLoop`, Astra 6.3 critic via codex, 3 attempts, a place with any failing still loses all its loops).
 
+## Prep and loop run 2026-12-13 (adolion-saga, owner ST, quiet GPU profile)
+
+- Night/dusk prep: 134 variants (148 reachable minus 14 the background already shows). Edited and passed: 90 (78 first round,
+  12 second). Colour-graded fallback (owner decision, refused twice): 44. Failed: 0 (3 hit a GPU lease conflict and passed on
+  Resume). Run 14:15-15:59Z plus Resume, about 1 h 50 min; draw ~27 s each, critic (authoring route, Sol 6.2) in batches of
+  at most 4 images.
+- Fixes found by the run (merged, gates green each time): JPG references as PNG; failing item recorded, run goes on; draw
+  without waiting for the critic, batches capped at the harness's 4 images; night instruction no longer asks for new lights;
+  variant check allows small new lights (re-check of 23 round-1 candidates: 7 pass, all 5 with lights in absurd places refused);
+  colour-grade fallback (ComfyUI core nodes, ledger `graded`).
+- Place loops (Wan 2.2 5B lite, Astra 6.3 via codex as critic, 3 attempts, a place with any failing still loses all loops):
+  6 places picked, 3 base loops passed, then night/dusk loops for those 3: 1 place passed all three stills, 2 lost theirs
+  (variant loops refused for warping and motion). 1 place / 1 checkpoint keeps `loop: "pre"`; the plan 88 session sets
+  `loop: false` on the other 23 checkpoints (private list `notes/plan89-loop-places.json`). Render ~36 s, critic ~35 s.
+- Environment found: the controller in Automatic kept retrying the text model while commit was short and stalled a Wan render
+  (66 min). The owner set a fixed 48 GB pagefile (CommitLimit 79.9 GB); commitGuard stays on. Images ran with text on manual
+  hold; Automatic restored after (Artemis loaded).
+- Install switch `display.backdrop.loops` = lite for the playtest. Afterwards: back to off, or `backdrop_defaults.loop: false` on
+  every other story, or their places render loops mid-game.
+
 ## Unresolved questions
 
 1. AGENTS.md says never use Astra; the owner now proposes GPT-6.3 Astra for video critique (and maybe image QA). Allow it for those
