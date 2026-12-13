@@ -3,8 +3,10 @@ import { narratesPlayer } from "./cueDiagnostics";
 import { RUSH_CONSEQUENCES, checkRushDiagnostics } from "./rushDiagnostics";
 import { LEAD_CONSEQUENCES, checkLeadDiagnostics } from "./leadDiagnostics";
 import { APPROACH_CONSEQUENCES, checkApproachDiagnostics } from "./approachDiagnostics";
+import { CLIMAX_CONSEQUENCES, checkClimaxDiagnostics } from "./climaxDiagnostics";
 
-type HookCode = "npc-reply-directs-player" | "opening-narrator-only" | keyof typeof RUSH_CONSEQUENCES | keyof typeof LEAD_CONSEQUENCES | keyof typeof APPROACH_CONSEQUENCES;
+type HookCode = "npc-reply-directs-player" | "opening-narrator-only" | keyof typeof RUSH_CONSEQUENCES | keyof typeof LEAD_CONSEQUENCES | keyof typeof APPROACH_CONSEQUENCES
+  | keyof typeof CLIMAX_CONSEQUENCES;
 
 export const HOOK_CONSEQUENCES: Record<HookCode, string> = {
   "npc-reply-directs-player": "The character is told to write what the player does or to ask what the player does, so the reply may decide for the player or read like a game master's prompt.",
@@ -12,6 +14,7 @@ export const HOOK_CONSEQUENCES: Record<HookCode, string> = {
   ...RUSH_CONSEQUENCES,
   ...LEAD_CONSEQUENCES,
   ...APPROACH_CONSEQUENCES,
+  ...CLIMAX_CONSEQUENCES,
 };
 
 export interface HookRun {
@@ -30,6 +33,7 @@ export const checkHookDiagnostics = ({ draft, push, startId }: HookRun) => {
   checkRushDiagnostics({ draft, push });
   checkLeadDiagnostics({ draft, push });
   checkApproachDiagnostics({ draft, push });
+  checkClimaxDiagnostics({ draft, push });
   draft.checkpoints.forEach((checkpoint, index) => {
     (checkpoint.effects?.npc_replies ?? []).forEach((reply, at) => {
       if (reply.kind === "llm" && directsPlayer(reply.instruction ?? "")) {

@@ -1,6 +1,7 @@
 import type { ArcEntry, ChapterRecord, LedgerEntry, MemoryEntry } from "./types";
 import { isLive } from "./provenance";
 import { shownRows } from "./heldSecrets";
+import { heldUnsourced } from "./sourcedNames";
 
 export interface ChapterInputItem {
   id: string;
@@ -32,7 +33,7 @@ export interface ChapterInput {
 const within = (messageId: number | undefined, range: { from: number; to: number }) =>
   typeof messageId === "number" && messageId >= range.from && messageId <= range.to;
 
-const usable = (entry: MemoryEntry) => isLive(entry) && !entry.supersededBy && !entry.foldedInto;
+const usable = (entry: MemoryEntry) => isLive(entry) && !entry.supersededBy && !entry.foldedInto && !heldUnsourced(entry);
 
 export function blackboardDiff(before: Readonly<Record<string, unknown>>, after: Readonly<Record<string, unknown>>): Record<string, { from: unknown; to: unknown }> {
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].sort();

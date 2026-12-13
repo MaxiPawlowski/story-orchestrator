@@ -8,6 +8,7 @@ import type { ExpansionCoordinator } from "./coordinators/expansionCoordinator";
 import type { MemoryCoordinator } from "./coordinators/memoryCoordinator";
 import type { JournalRecordKind } from "./journal";
 import { livingInputs } from "./livingInputs";
+import { directorTruth } from "./truthAuthority";
 import type { JudgeRuntime } from "./judge";
 import type { RunOwnership } from "./runToken";
 import { findStoryRecord, saveStoryRecord } from "./storyLibrary";
@@ -101,8 +102,13 @@ export function wireLiving(wiring: LivingWiring): LivingPort {
     sealsOn: () => wiring.extras().memory.settings.chapters?.seal !== false,
     inputs: () => livingInputs({
       memory: wiring.memory, state: wiring.view.getState, refused: wiring.refused, playerName: () => getPlayerName(), promiseHooks: wiring.promiseHooks,
-      enabledIds: wiring.enabledIds,
+      enabledIds: wiring.enabledIds, namesUnknown: () => (texts) => directorTruth(wiring.view.getStory(), wiring.extras().memory, wiring.memory.canon.getCanon())?.(texts) ?? [],
     }),
+    truthReady: async () => {
+      const rows = wiring.chatRows();
+      await import("./sourcedNamesHost").then((kit) => kit.readNameIndex(wiring.loaded()?.record.raw, wiring.view.getStory(), rows, rows.length - 1,
+        wiring.extras().stagecraft.overlay ?? []));
+    },
     saveRecord: (raw) => {
       const saved = saveStoryRecord(raw);
       if (isValidationErrorList(saved)) return { ok: false, reason: saved[0]?.message ?? "the story did not validate" };

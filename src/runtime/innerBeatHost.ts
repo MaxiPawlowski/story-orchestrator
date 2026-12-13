@@ -85,6 +85,7 @@ export function innerBeatHostFor(port: ManagerPort, memory: MemoryCoordinator, p
     personas: () => view.getStory()?.requirements?.personas ?? [],
     fanOut: () => port.extras().memory.settings.innerFanOut ?? "lead",
     waitOnce,
+    decisiveAct: () => pacing.decisiveOn(),
     chatId: () => view.hosts.chat.chatId(),
     chatRows: () => view.hosts.chat.chatRows(),
     window: (from, to) => view.hosts.chat.chatWindow(from, to).messages,

@@ -24,6 +24,18 @@ export const GROUNDING_FEATURES: readonly Feature[] = [
     isOn: (settings) => settings.memory.rowAudience !== false && settings.memory.enabled !== false,
   },
   {
+    id: "truth-authority", name: "Names a reply made up stay provisional", area: "characters", audience: "author",
+    oneLine: "A name only a narrator or character line introduced stays local until the player uses it or the author settles it.",
+    what: "Each memory row records whether it came from the player's, a character's or the narrator's line. A row from a narrator or character line that carries a "
+      + "proper name no story source knows (story record, its lorebooks and this chat's curator overlay, cast cards, persona) is provisional: it still reaches "
+      + "the next replies' memory, but not the canon, chapter records, the continuity check's facts or the World Info mirror. A later player line naming it, or "
+      + "the author's lock or edit, promotes it (a rollback past that line undoes the promotion). The living director's drafts may not name a proper noun outside "
+      + "the story's sources and settled memory (refused and retried). No model call, no prompt change.",
+    where: settingsAt("#so-truth-authority", "Models › Knowledge tracking"),
+    settings: ["memory.truthAuthority"], doc: authorGuideDoc("private-memories"), status: "shipped", needs: ["memory-profile"],
+    isOn: (settings) => settings.memory.truthAuthority !== false && settings.memory.enabled !== false,
+  },
+  {
     id: "lore-pins", name: "Lore for where you are", area: "world", audience: "author",
     oneLine: "The lore entry for the current place, and for whoever was just met, is in the next reply.",
     what: "A story can bind a lorebook entry to each place and to the people on its People page. The entry for where the party is now, and for a place or person met "

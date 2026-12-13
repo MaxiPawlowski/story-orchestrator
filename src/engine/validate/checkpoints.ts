@@ -190,7 +190,7 @@ export const readCheckpointEffects = (value: unknown, path: string, errors: Vali
   return effects;
 };
 
-const AGENCY_KEYS = ["protect_player_choice", "never_narrate_player_action", "objective_kind", "alternate", "player_attempts_only", "skip"] as const;
+const AGENCY_KEYS = ["protect_player_choice", "never_narrate_player_action", "objective_kind", "alternate", "player_attempts_only", "skip", "decisive_act"] as const;
 
 // An unknown objective_kind is an error rather than a silent default: the whole
 // point of the field is that the author said which objective this is.
@@ -223,6 +223,10 @@ const readAgency = (value: unknown, path: string, errors: ValidationError[]): Pa
   if (value.skip !== undefined) {
     if (typeof value.skip !== "boolean") addError(errors, `${path}.skip`, "must be a boolean");
     else agency.skip = value.skip;
+  }
+  if (value.decisive_act !== undefined) {
+    if (value.decisive_act !== "player" && value.decisive_act !== "any") addError(errors, `${path}.decisive_act`, "must be player or any");
+    else agency.decisive_act = value.decisive_act;
   }
   return agency;
 };

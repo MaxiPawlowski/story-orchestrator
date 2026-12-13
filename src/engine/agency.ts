@@ -1,4 +1,6 @@
 import type { AgencyPolicy, Checkpoint, NormalizedStory, ObjectiveKind, Story } from "./schema";
+
+export type DecisiveAct = NonNullable<AgencyPolicy["decisive_act"]>;
 import { openPhase } from "./stretch";
 
 // The policy is the defaults, not "absent = today's phrasing": every story that
@@ -19,6 +21,19 @@ export const agencyForCheckpoint = (story: NormalizedStory | null | undefined, c
   agencyFor(checkpointId ? story?.checkpointById[checkpointId] : null);
 
 export const PLAYER_REF = "{{user}}";
+
+const CLIMAX_TENSION = new Set(["critical", "peak"]);
+
+export const decisiveActFor = (story: Pick<Story, "transitions"> | null | undefined, checkpoint: Checkpoint | null | undefined): DecisiveAct => {
+  if (!checkpoint) return "any";
+  if (checkpoint.agency?.decisive_act) return checkpoint.agency.decisive_act;
+  const climax = CLIMAX_TENSION.has(checkpoint.tension_target ?? "") || Boolean(checkpoint.checks?.length)
+    || (story?.transitions ?? []).some((transition) => transition.from === checkpoint.id && Boolean(transition.check));
+  return climax ? "player" : "any";
+};
+
+export const DECISIVE_ACT_LINE = `This scene turns on ${PLAYER_REF}'s own decisive act: companions may help set it up (an opening, a warning, a hand), `
+  + `but the act that settles it is ${PLAYER_REF}'s; no one else lands it, wins it or ends it.`;
 
 /** The clause every prompt and hint carries when the player's own acts are not narration's to write. */
 export const PLAYER_ACTION_CLAUSE = `${PLAYER_REF}'s own words and decisions are theirs to write: do not narrate ${PLAYER_REF} acting, accepting, agreeing or refusing.`;

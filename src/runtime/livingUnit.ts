@@ -34,6 +34,10 @@ export interface DirectNextInput {
 
 const MAX_PLANS = 8;
 
+export const directorGuard = (inputs: LivingInputs) => ({
+  playerNames: inputs.playerNames, restatesSecret: inputs.restatesSecret, ...(inputs.namesUnknown ? { namesUnknown: inputs.namesUnknown } : {}),
+});
+
 export function absentMembers(story: NormalizedStory, values: EngineState["blackboard"]["values"], enabled: readonly string[] = []): string[] {
   const away = new Set(awayMembers(story, values));
   return story.roster.filter((member) => away.has(member.id) || (enabled.length > 0 && !enabled.includes(member.id)))
@@ -96,7 +100,7 @@ export function directorInput(input: DirectNextInput): DirectorInput {
 export async function directNext(input: DirectNextInput): Promise<DirectorOutcome> {
   return runDirector({
     story: input.story, raw: input.raw, frontierId: input.frontierId, values: input.state.blackboard.values, latched: input.state.blackboard.latched ?? {},
-    sealsOn: input.sealsOn, input: directorInput(input), guard: { playerNames: input.inputs.playerNames, restatesSecret: input.inputs.restatesSecret }, critic: true,
+    sealsOn: input.sealsOn, input: directorInput(input), guard: directorGuard(input.inputs), critic: true,
     absent: absentMembers(input.story, input.state.blackboard.values, input.inputs.enabled),
     ...(input.judgeCritic ? { judgeCritic: input.judgeCritic } : {}),
   }, input.model, { role: "authoring", pass: "living", ...(input.signal ? { signal: input.signal } : {}), debugResponse: input.debugResponse, refuseIncomplete: true });
@@ -131,7 +135,7 @@ export async function branchNext(input: BranchNextInput): Promise<BranchOutcome>
   };
   return runBranch({
     story, raw: input.raw, frontierId: sourceId, targetId, branchId: input.branchId, context, values: state.blackboard.values, latched: state.blackboard.latched ?? {},
-    input: director, guard: { playerNames: input.inputs.playerNames, restatesSecret: input.inputs.restatesSecret }, critic: true,
+    input: director, guard: directorGuard(input.inputs), critic: true,
     absent: absentMembers(story, state.blackboard.values, input.inputs.enabled),
     ...(input.judgeCritic ? { judgeCritic: input.judgeCritic } : {}),
   }, input.model, { role: "authoring", pass: "living", ...(input.signal ? { signal: input.signal } : {}), debugResponse: input.debugResponse, refuseIncomplete: true });

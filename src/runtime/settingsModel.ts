@@ -67,7 +67,7 @@ export interface GlobalSettings {
   featureSwitches?: Partial<Record<"agency" | "meanwhile" | "thinking" | "questResolutions" | "storyRecord" | "situations" | "situationPressures"
     | "checkPush" | "checkPending", boolean>>;
   extraction: ExtractionRuntimeSettings;
-  pacing: { hintEnabled: boolean; pathArc: boolean; stuckLadder: boolean; engagement: boolean; holdStepDown: boolean; holdThreshold: boolean };
+  pacing: { hintEnabled: boolean; pathArc: boolean; stuckLadder: boolean; engagement: boolean; holdStepDown: boolean; holdThreshold: boolean; decisiveAct: boolean };
   display: {
     announceTransitions: boolean; hudEnabled: boolean; yourMove: boolean; compactThoughts: boolean; regenerateOwnRows: boolean; strayScriptRepair: boolean; inChat: ChatElementSettings;
     briefing: boolean; briefingDraft: boolean; playerSetup: boolean; inline: InlineSettings; presence: PresenceSettings; backdrop: BackdropSettings;
@@ -307,6 +307,7 @@ export const defaultMemorySettings = (): MemoryRuntimeSettings => ({
   socialActs: true,
   copierFilter: true,
   rowAudience: true,
+  truthAuthority: true,
   durableField: false,
   focusedPasses: false,
   permanentFacts: false,
@@ -322,7 +323,7 @@ export const defaultStagecraftSettings = (): StagecraftSettings => ({
 
 export const defaultGlobalSettings = (): GlobalSettings => ({
   extraction: defaultExtractionSettings(),
-  pacing: { hintEnabled: true, pathArc: true, stuckLadder: true, engagement: true, holdStepDown: false, holdThreshold: true },
+  pacing: { hintEnabled: true, pathArc: true, stuckLadder: true, engagement: true, holdStepDown: false, holdThreshold: true, decisiveAct: true },
   display: {
     announceTransitions: false, hudEnabled: true, yourMove: true, compactThoughts: true, regenerateOwnRows: true, strayScriptRepair: true, inChat: defaultChatElements(),
     briefing: true, briefingDraft: true, playerSetup: true, inline: defaultInlineSettings(), presence: defaultPresenceSettings(), backdrop: defaultBackdropSettings(),
@@ -355,7 +356,7 @@ const sanitizeInnerVoice = (memory: MemoryRuntimeSettings, defaults: MemoryRunti
   if (typeof memory.deferredOutOfPrompt !== "boolean") memory.deferredOutOfPrompt = defaults.deferredOutOfPrompt;
   for (const key of ["historyNotes", "outwardNarration", "placeExpiry", "compactionTokens", "summaryGuard", "citedCanon", "removalEvidence",
     "shorterRetry", "supersedeVerdicts", "placeFold", "recapOutsideWindow", "mentionLedger", "strengthRetention", "retrievalQuery", "neighbourRead",
-    "readKeys", "relationRows", "socialActs", "copierFilter", "rowAudience"] as const) memory[key] = memory[key] !== false;
+    "readKeys", "relationRows", "socialActs", "copierFilter", "rowAudience", "truthAuthority"] as const) memory[key] = memory[key] !== false;
   for (const key of ["memberWorldLine", "placeSceneBreak", "meanwhileAway", "toldRetires", "removalHold", "tellingCheck", "durableField", "focusedPasses", "permanentFacts",
     "cleanContract", "constraintRecall"] as const) memory[key] = memory[key] === true;
   return memory;
@@ -428,7 +429,7 @@ export const sanitizeGlobalSettings = (value: unknown): GlobalSettings => {
       ...sanitizeReadPrompt({ readLayout, promiseAddressee }),
     },
     pacing: { hintEnabled: pacing.hintEnabled !== false, pathArc: pacing.pathArc !== false, stuckLadder: pacing.stuckLadder !== false, engagement: pacing.engagement !== false,
-      holdStepDown: pacing.holdStepDown === true, holdThreshold: pacing.holdThreshold !== false },
+      holdStepDown: pacing.holdStepDown === true, holdThreshold: pacing.holdThreshold !== false, decisiveAct: pacing.decisiveAct !== false },
     display: {
       announceTransitions: display.announceTransitions === true, hudEnabled: display.hudEnabled !== false, yourMove: display.yourMove !== false, compactThoughts: display.compactThoughts !== false,
       regenerateOwnRows: display.regenerateOwnRows !== false, strayScriptRepair: display.strayScriptRepair !== false,

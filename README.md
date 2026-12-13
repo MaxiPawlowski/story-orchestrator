@@ -227,6 +227,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Characters | Rumors and gossip | News a story declares travels between characters along the channels it authors, and may change on the way. |  |
 | Characters | Secrets kept out of Summarize and Vector Storage | SillyTavern's summary and recalled messages reach each character without the secrets kept from them. |  |
 | Characters | Private memories stay private | A memory tagged as one character's own reaches only that character. |  |
+| Characters | Names a reply made up stay provisional | A name only a narrator or character line introduced stays local until the player uses it or the author settles it. |  |
 | Characters | Time and place notes in the history | Messages where the scene or the time changed carry a short note of the day and place. |  |
 | Characters | Narrate only what can be seen | The narrator shows other characters' feelings through what they say and do. |  |
 | Characters | Members leave the world to the narrator | Group members are told that arrivals and outcomes are the narrator's to tell. | Off by default |
@@ -292,6 +293,7 @@ Generated from the feature registry. "Experimental" means not yet measured; it i
 | Authoring | Help a stuck player with leads | A gated scene that has stopped moving gets its authored leads one at a time, as world pressure. |  |
 | Authoring | Ease the pacing note after a long hold | A beat that has sat at its tension target for a while stops hearing its level restated every reply. | Off by default |
 | Authoring | Hold the next scene's threshold | While an exit is one step away, the narrator brings the player to the next scene and leaves that scene to play out on screen. |  |
+| Authoring | Leave the decisive act to the player | At a climax companions help set the decisive act up, and the act that settles the scene stays the player's. |  |
 | Authoring | Tell a stalled scene from an engaged one | Before pacing pushes a quiet scene on, it reads why the scene is quiet and answers that instead. |  |
 | Authoring | Several ways into a written turning point | Each turning point the living director writes can be reached two or three different ways. | Experimental |
 | Authoring | Answer the player's acts first | The living director writes the world's answer to what changed, chosen in code, instead of always heading to the next stop. | Experimental |

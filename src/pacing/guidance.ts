@@ -61,12 +61,15 @@ export const oneShotDirectionLine = (member: MemberGuidanceLine): string => `Dir
 export const composeGuidanceBlock = (
   checkpoint: Checkpoint | null | undefined, policy: AgencyPolicy, withObjective = false, member: MemberGuidanceLine | null = null, stretch: string | null = null,
   oneShot: MemberGuidanceLine | null = null, length: string | null = null, background: string | null = null, hold: string | null = null,
+  decisive: string | null = null, discovery: string | null = null,
 ): string => {
   const guidance = guidanceShared(checkpoint?.guidance).trim();
   const directed = [
     guidance,
     stretch ?? "",
     hold ?? "",
+    decisive ?? "",
+    discovery ?? "",
     member?.text.trim() ? memberGuidanceLine(member) : "",
     oneShot?.text.trim() ? oneShotDirectionLine(oneShot) : "",
     length ?? "",

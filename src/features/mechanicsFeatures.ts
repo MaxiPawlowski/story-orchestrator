@@ -167,6 +167,16 @@ export const MECHANICS_FEATURES: readonly Feature[] = [
     settings: ["pacing.holdThreshold"], guideTopic: "approach-lore", doc: authorGuideDoc("approach-lore"), status: "shipped", needs: ["story"],
   },
   {
+    id: "decisive-act", name: "Leave the decisive act to the player", area: "authoring", audience: "author",
+    oneLine: "At a climax companions help set the decisive act up, and the act that settles the scene stays the player's.",
+    what: "Each beat has agency.decisive_act: player or any. Absent, it is derived: player on a beat whose tension target is critical or peak, or one with a check "
+      + "(its own checks or a check on one of its exits), any elsewhere. While it is player, the guidance block carries one line saying the act that settles the "
+      + "scene is the player's, and each companion's inner-beat task adds that they help set it up and leave the act to the player. No model call. "
+      + "On by default (owner 2026-12-12); not rated yet.",
+    where: settingsAt("#so-authoring-decisive-act", "Authoring › Prompt trials"),
+    settings: ["pacing.decisiveAct"], guideTopic: "objective-agency", doc: authorGuideDoc("objective-agency"), status: "shipped", needs: ["story"],
+  },
+  {
     id: "pacing-engagement", name: "Tell a stalled scene from an engaged one", area: "authoring", audience: "author",
     oneLine: "Before pacing pushes a quiet scene on, it reads why the scene is quiet and answers that instead.",
     what: "A scene where no exit has moved is classed from what the story already records, first match wins: an aftermath (a climax just eased or a "

@@ -1,4 +1,4 @@
-import { agencyForCheckpoint, openPhase, renderAgencyPolicy, type EngineState, type NormalizedStory } from "@engine/index";
+import { agencyForCheckpoint, decisiveActFor, openPhase, renderAgencyPolicy, type EngineState, type NormalizedStory } from "@engine/index";
 import { askText, type ModelCall } from "@extraction/modelRoute";
 import { stripChannelNoise } from "@extraction/parse";
 import type { InnerBeat } from "@memory/index";
@@ -45,6 +45,7 @@ export interface InnerCoordinatorDeps {
   persist: () => Promise<void>;
   journal: (summary: string, note?: string) => void;
   waitOnce?: () => boolean;
+  decisiveAct?: () => boolean;
   now?: () => number;
 }
 
@@ -123,6 +124,7 @@ export class InnerCoordinator {
       window: this.deps.window(Math.max(0, anchor - INNER_WINDOW_MESSAGES + 1), anchor).map(({ speaker, text }) => ({ speaker, text })),
       ...(rules.narrator ? { narrator: true, selfVoiced: rules.voiced } : {}),
       ...(rules.recentBeats.length ? { recentBeats: rules.recentBeats } : {}),
+      ...(this.deps.decisiveAct?.() && decisiveActFor(story, checkpoint) === "player" ? { decisive: true } : {}),
     });
     const judged = (parsed: ParsedInnerBeat | null) => (parsed ? beatViolation(parsed.beat, rules) ?? parsed : null);
     const first = judged(parseInnerBeat(await this.ask(prompt, signal)));

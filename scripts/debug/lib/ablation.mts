@@ -76,6 +76,10 @@ export const FEATURES: Record<string, AblationFeature> = {
     id: 'holdThreshold', label: "next scene's threshold held", off: { 'pacing.holdThreshold': false }, perReply: true,
     note: "on by default (owner 2026-12-12): the off arm drops the guidance line naming a near exit's next scene; pick chat points where an exit is one step away (Author Steer column 'Near exits'), not on urgent exits or an open stretch's arrival",
   },
+  decisiveAct: {
+    id: 'decisiveAct', label: "decisive act left to the player", off: { 'pacing.decisiveAct': false }, perReply: true,
+    note: "on by default (owner 2026-12-12): the off arm drops the guidance line and the companions' inner-beat line at a beat whose decisive act is the player's (critical/peak tension target, a check, or agency.decisive_act player); pick chat points inside such a climax beat",
+  },
   toldRetires: {
     id: 'toldRetires', label: "told secrets retired", off: { 'memory.toldRetires': false }, perReply: false,
     note: "default off: the lane must set memory.toldRetires true before plan/run; the on arm retires a hiding/unaware row once a read says its target knows the content, so its value lands at later boundaries: pick chat points after a secret is told aloud",

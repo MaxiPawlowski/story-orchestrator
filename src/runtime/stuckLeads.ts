@@ -17,6 +17,7 @@ export const pacingTrials = (view: TrialView, memory: TrialMemory, sources?: () 
   stuckLadder: () => getGlobalSettings().pacing.stuckLadder,
   holdStepDown: () => getGlobalSettings().pacing.holdStepDown,
   holdThreshold: () => getGlobalSettings().pacing.holdThreshold,
+  decisiveAct: () => getGlobalSettings().pacing.decisiveAct,
   engagement: () => getGlobalSettings().pacing.engagement,
   engagementSignals: () => (sources ? engagementSignalsFrom(sources()) : null),
   leadSafe: (text: string) => stuckLeadSafe(view.getStory(), view.getState(), enabledCharacterIds(view.getStory(), view.hosts.roster), memory.injector.restingFilter())(text),

@@ -31,7 +31,11 @@ export interface Provenance {
   /** Store anyway, a manual edit, a reconfirmation or a lock: what the author decided, and when. */
   override?: { by: "author"; at: string; boundary: number; from?: string };
   validity: Validity;
+  origin?: LineOrigin;
 }
+
+export const LINE_ORIGINS = ["player", "member", "narrator"] as const;
+export type LineOrigin = typeof LINE_ORIGINS[number];
 
 export interface Provenanced {
   provenance?: Provenance;
@@ -45,6 +49,7 @@ export interface ProvenanceInputSpec {
   sourceRevision?: number;
   inputs?: ProvenanceInput[];
   confidence?: number;
+  origin?: LineOrigin;
 }
 
 export function provenance(spec: ProvenanceInputSpec): Provenance {
@@ -57,6 +62,7 @@ export function provenance(spec: ProvenanceInputSpec): Provenance {
     ...(spec.inputs?.length ? { inputs: spec.inputs.map((input) => ({ ...input })) } : {}),
     ...(spec.confidence === undefined ? {} : { confidence: spec.confidence }),
     validity: "live",
+    ...(spec.origin ? { origin: spec.origin } : {}),
   };
 }
 

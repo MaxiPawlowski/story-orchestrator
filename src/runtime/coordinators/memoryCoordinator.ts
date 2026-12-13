@@ -12,7 +12,7 @@ import {
   reverseMemoryState, capOpenArcs, capResolvedArcs, CONSOLIDATION_MIN_GROUP, consolidateTier,
   editEntryText, expireScoped, matchArcBridges, openArcTexts, withoutExcludedThreads, removeArc, removeEpistemic,
   removeLedger, restoreEntry, setArcPinned, setLocked, setArcSummary, setEpistemicPinned, setLedgerPinned, setPinned,
-  arcDeferred, type ApplyArcSignalsResult, type ArcRead,
+  arcDeferred, isSourced, type ApplyArcSignalsResult, type ArcRead,
   type ArcEntry, type DerivedRecord, type EpistemicEntry, type LedgerBinding, type LedgerView, type MemoryEntry,
   type MemoryTier, type ParsedArcSignal, type ParsedEpistemicSignal, type ParsedLedgerSignal, type UncertainPair,
   consolidateTierJudged, clearContradicted, sceneRangeFrom, rollingShortTerm, type ShortTermPlacement, innerRender, stampUsed, retentionStamp,
@@ -100,7 +100,7 @@ export class MemoryCoordinator {
   private consolidationInFlight = false;
   readonly mirror = new MirrorSync({
     title: () => (this.enabled ? this.deps.getStory()?.title ?? null : null),
-    input: () => ({ entries: this.injector.restingEntries(this.state.entries), writes: this.state.wiWrites, book: this.state.wiBook }),
+    input: () => ({ entries: this.injector.restingEntries(this.state.entries).filter(isSourced), writes: this.state.wiWrites, book: this.state.wiBook }),
     host: () => ({ ...this.deps.hosts.mirror, getChatId: this.deps.hosts.chat.chatId, ownership: this.deps.ownership }),
     commit: (writes, book) => { this.patch({ wiWrites: writes, wiBook: book }, false); return this.save(); },
   });

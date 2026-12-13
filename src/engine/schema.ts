@@ -212,7 +212,7 @@ export interface AgencyPolicy {
   objective_kind: ObjectiveKind;
   /** Optional: the checkpoint to fall back to when the player refuses the prepared route. */
   alternate?: string;
-  player_attempts_only?: boolean; skip?: boolean;
+  player_attempts_only?: boolean; skip?: boolean; decisive_act?: "player" | "any";
 }
 
 export interface Checkpoint {

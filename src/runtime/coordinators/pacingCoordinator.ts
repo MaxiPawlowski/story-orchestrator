@@ -1,5 +1,5 @@
 import {
-  TENSION_CURRENT_KEY, agencyForCheckpoint, guidanceForMember, objectiveLineApplies, offersEncounters, openPhase, openStretch, pullStage, stretchDestination,
+  DECISIVE_ACT_LINE, TENSION_CURRENT_KEY, agencyForCheckpoint, decisiveActFor, guidanceForMember, objectiveLineApplies, offersEncounters, openPhase, openStretch, pullStage, stretchDestination,
   type ArcTemplate, type BoundaryLogEntry, type BoundaryResult,
   type Checkpoint, type EngineState, type NormalizedStory, type TensionLevel,
 } from "@engine/index";
@@ -51,6 +51,7 @@ export interface PacingCoordinatorDeps {
   holdStepDown?: () => boolean;
   leadSafe?: (text: string) => boolean;
   holdThreshold?: () => boolean;
+  decisiveAct?: () => boolean;
   nearExits?: () => readonly NearExit[];
   engagement?: () => boolean;
   engagementSignals?: () => EngagementSignals | null;
@@ -195,7 +196,7 @@ export class PacingCoordinator {
     if (oneShot && direction && direction !== this.answered && asksPlayerDirection(oneShot.text)) this.asking = direction;
     const stretch = this.stretchLine(story, active, rows, turns);
     const guidance = composeGuidanceBlock(active, policy, objectiveLineApplies(story, active, turns), this.memberLine(story, active), stretch,
-      oneShot, this.lengthLine(), this.deps.placeAway?.() ?? null, this.holdLine());
+      oneShot, this.lengthLine(), this.deps.placeAway?.() ?? null, this.holdLine(), this.decisiveLine(story, active));
     if (this.deps.getPacing().hintEnabled && hint) prompt.setStoryExtensionPrompt(PACING_HINT_EXTENSION_KEY, withoutCarriedClauses(hint.text, guidance), PACING_HINT_DEPTH);
     else prompt.clearStoryExtensionPrompt(PACING_HINT_EXTENSION_KEY);
     if (guidance) prompt.setStoryExtensionPrompt(GUIDANCE.key, guidance, GUIDANCE.depth);
@@ -215,6 +216,12 @@ export class PacingCoordinator {
     const shown = held ? null : stage;
     const answer = stage ? this.answerLine(reading) : null;
     return [pullLine(shown, stretchDestination(story, active.id), pressure, reading !== null), answer, offer].filter(Boolean).join("\n");
+  }
+
+  decisiveOn(): boolean { return this.deps.decisiveAct?.() === true; }
+
+  private decisiveLine(story: NormalizedStory, active: Checkpoint | null): string | null {
+    return this.decisiveOn() && decisiveActFor(story, active) === "player" ? DECISIVE_ACT_LINE : null;
   }
 
   private holdLine(): string | null {

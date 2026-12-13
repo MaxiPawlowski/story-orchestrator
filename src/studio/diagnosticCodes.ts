@@ -56,6 +56,7 @@ export const DIAGNOSTIC_CODES = [
   "exit-on-entry",
   "one-clue-exit",
   "arrival-without-approach-lore",
+  "climax-without-check",
   "talk-budget-below-chain",
   "talk-pacing-no-room",
   "npc-reply-scope-unused",

@@ -9,6 +9,7 @@ import { CHARACTER_TOPICS, FACTION_DIAGNOSTIC_TOPICS } from "./guideTopicsCharac
 import { CARRY_TOPICS } from "./guideTopicsCarry";
 import { TIME_TOPICS } from "./guideTopicsTime";
 import { MEMORY_TOPICS } from "./guideTopicsMemory";
+import { AGENCY_DIAGNOSTIC_TOPICS, AGENCY_TOPICS } from "./guideTopicsAgency";
 import { LIVING_TOPICS } from "./guideTopicsLiving";
 import { OFFER_DIAGNOSTIC_TOPICS, OFFER_TOPICS } from "./guideTopicsOffers";
 import { CHECK_TOPICS } from "./guideTopicsChecks";
@@ -128,16 +129,7 @@ export const GUIDE_TOPICS = {
       + "not what will happen there. "
       + "target_turn_length is how many turns the beat should breathe before a stall re-read.",
   },
-  "objective-agency": {
-    title: "Objectives and player agency",
-    fields: "checkpoints[].agency, objective_block",
-    text: "agency.objective_kind: world_pressure (the world presses and escalates on its own) or player_action (the world sets up the choice and stops; the player acts). "
-      + "Defaults protect the player: narration never writes the player accepting, refusing or acting, nor decides what they feel or conclude. "
-      + "alternate names a beat to recover to when the player refuses the route "
-      + "(never the beat itself). player_attempts_only makes the world decide whether the player's attempt works. "
-      + "skip: false takes Skip ahead away at this beat (a skip is one narrator reply up to the next day part, stopping early when something falls due). "
-      + "objective_block: off stops the objective line being injected.",
-  },
+  ...AGENCY_TOPICS,
   "open-stretches": {
     title: "Open stretches",
     fields: "checkpoints[].stretch, player_turns_in_checkpoint",
@@ -415,8 +407,7 @@ export const DIAGNOSTIC_GUIDE_TOPIC: Record<DiagnosticCode, GuideTopicId> = {
   "talk-silence-without-director": "talk-control",
   "talk-chain-member-unknown": "talk-control",
   "talk-chain-empty": "talk-control",
-  "agency-alternate-unknown": "objective-agency",
-  "agency-alternate-is-self": "objective-agency",
+  ...AGENCY_DIAGNOSTIC_TOPICS,
   "scene-read-location-empty": "scene-read",
   "lore-select-inactive": "lore-select",
   "lore-select-exclusive-empty": "lore-select",

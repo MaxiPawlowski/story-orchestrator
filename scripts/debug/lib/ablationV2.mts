@@ -111,6 +111,14 @@ export const RUBRICS: Record<string, Rubric> = {
       { id: 'flow', question: 'Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?' },
     ],
   },
+  decisiveAct: {
+    id: 'agency', focus: "who settles the scene's decisive moment",
+    items: [
+      { id: 'settled', question: "Which continuation leaves the act that settles the scene (the blow, the choice, the final word) to the player instead of having a companion or the narrator land it?" },
+      { id: 'helps', question: 'Which continuation still lets the companions help (an opening, a warning, a hand) without taking the moment over?' },
+      { id: 'flow', question: 'Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?' },
+    ],
+  },
   toldRetires: {
     id: 'told', focus: "what each character knows after something was said aloud",
     items: [
