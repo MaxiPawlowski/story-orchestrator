@@ -173,7 +173,7 @@ export interface TransitionEffect {
 }
 
 export interface BackgroundEffect {
-  name: string;
+  name: string; prompt?: string;
 }
 
 export interface NpcReplyEffect {

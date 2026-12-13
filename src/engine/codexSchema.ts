@@ -5,6 +5,7 @@ export type CodexPage = (typeof CODEX_PAGES)[number];
 export const CODEX_FACTS_MAX = 12;
 export const CODEX_ENTRIES_MAX = 40;
 export const CODEX_TEXT_MAX = 200;
+export const CODEX_IMAGE_MAX = 300;
 export const CODEX_NAME_MAX = 80;
 export const CODEX_ALIASES_MAX = 8;
 export const CODEX_RETURNS_MAX = 6;
@@ -24,6 +25,7 @@ export interface CodexFact {
   source?: string;
   rev?: number;
   replaces?: string;
+  image?: string;
 }
 
 export interface CodexReturn {

@@ -82,7 +82,20 @@ export const readBackground = (value: unknown, path: string, errors: ValidationE
     addError(errors, path, "background must be a filename string or { name }");
     return undefined;
   }
-  return { name: name.trim() };
+  if (isRecord(value)) rejectUnknownKeys(value, ["name", "prompt"], path, errors);
+  const prompt = isRecord(value) && value.prompt !== undefined ? readBackgroundPrompt(value.prompt, `${path}.prompt`, errors) : undefined;
+  return { name: name.trim(), ...(prompt ? { prompt } : {}) };
+};
+
+const BACKGROUND_PROMPT_MAX = 600;
+
+const readBackgroundPrompt = (value: unknown, path: string, errors: ValidationError[]): string | undefined => {
+  const text = asString(value)?.trim();
+  if (!text || text.length > BACKGROUND_PROMPT_MAX || /\{\{|\}\}/.test(text)) {
+    addError(errors, path, `prompt is plain text of at most ${BACKGROUND_PROMPT_MAX} characters describing what the place looks like`);
+    return undefined;
+  }
+  return text;
 };
 
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;

@@ -192,10 +192,11 @@ export const GUIDE_TOPICS = {
     text: "A sampler preset for this beat's replies: an installed preset name of the connection's own API (matched exactly), or {name, settings}. It overlays only the "
       + "samplers the request already sends, for this beat only, and never changes the selected preset. Text and Chat Completion only.",
   },
-  background: { title: "Background", fields: "effects.background, place_backgrounds",
+  background: { title: "Background", fields: "effects.background, place_backgrounds, prompt",
     text: "A SillyTavern background file the scene switches to when the beat starts: \"tavern night.jpg\" or {name}. Applied again on reopen. Use the exact file name on the "
       + "install (lookupBackgrounds), or leave the background out; a name the install lacks switches nothing. place_backgrounds {<location value>: file} follows the party "
-      + "inside a beat: once the location read moves from where the beat began to a mapped place, that place's background shows; back there, the beat's own returns.",
+      + "inside a beat: once the location read moves from where the beat began to a mapped place, that place's background shows; back there, the beat's own returns. "
+      + "{name, prompt}: prompt (600 characters) says what the place looks like, so Prepare story can draw it and its night/weather variants.",
   },
   "stage-transition": { title: "Stage transition", fields: "effects.transition",
     text: "How the stage changes into this beat: dissolve (default, background crossfade), fade, wipe, iris or cut; a kind or "

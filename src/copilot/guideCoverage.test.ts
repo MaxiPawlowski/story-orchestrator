@@ -67,7 +67,7 @@ const CARD_FIELD: Record<keyof CardFieldBinding, Covered> = { quality: "living-c
 const REGION: Record<keyof NonNullable<CardFieldBinding["region"]>, Covered> = { x: "poses", y: "poses", width: "poses", height: "poses" };
 const CODEX: Record<keyof StoryCodex, Covered> = { people: "codex", places: "codex" };
 const CODEX_ENTRY: Record<keyof CodexEntry, Covered> = { id: "codex", name: "codex", member: "codex", location: "codex", aliases: "codex", known_when: "codex", facts: "codex", returns: "codex-returns" };
-const CODEX_FACT: Record<keyof CodexFact, Covered> = { id: "codex", text: "codex", known_when: "codex", source: "codex", rev: "codex", replaces: "codex" };
+const CODEX_FACT: Record<keyof CodexFact, Covered> = { id: "codex", text: "codex", known_when: "codex", source: "codex", rev: "codex", replaces: "codex", image: "codex" };
 const CODEX_RETURN: Record<keyof CodexReturn, Covered> = { id: "codex-returns", text: "codex-returns", when: "codex-returns", rev: "codex-returns" };
 const OBSERVATION: Record<keyof Observation, Covered> = {
   id: "observations", text: "observations", when: "observations", source: "observations", rev: "observations", passive: "observations",

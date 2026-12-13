@@ -1,5 +1,5 @@
 import {
-  CODEX_ALIASES_MAX, CODEX_ENTRIES_MAX, CODEX_FACTS_MAX, CODEX_ID_PATTERN, CODEX_NAME_MAX, CODEX_PAGES, CODEX_RETURNS_MAX, CODEX_START, CODEX_TEXT_MAX, PARTY_LOCATION_KEY,
+  CODEX_ALIASES_MAX, CODEX_ENTRIES_MAX, CODEX_FACTS_MAX, CODEX_ID_PATTERN, CODEX_IMAGE_MAX, CODEX_NAME_MAX, CODEX_PAGES, CODEX_RETURNS_MAX, CODEX_START, CODEX_TEXT_MAX, PARTY_LOCATION_KEY,
   codexArmedKey, codexEntryKey, codexFactKey, codexReturnKey, isCodexKey, isReached,
   type Checkpoint, type CodexEntry, type CodexFact, type CodexKnownWhen, type CodexPage, type CodexReturn, type Quality, type RosterMember, type StoryCodex,
   type ValidationError,
@@ -11,7 +11,7 @@ import { readGate, validateGate } from "./gates";
 const CODEX_KEYS = ["people", "places"] as const;
 const ENTRY_KEYS = ["id", "name", "member", "location", "aliases", "known_when", "facts", "returns"] as const;
 const RETURN_KEYS = ["id", "text", "when", "rev"] as const;
-const FACT_KEYS = ["id", "text", "known_when", "source", "rev", "replaces"] as const;
+const FACT_KEYS = ["id", "text", "known_when", "source", "rev", "replaces", "image"] as const;
 const MACRO = /\{\{|\}\}/;
 
 const readPlain = (value: unknown, max: number, path: string, errors: ValidationError[]): string | null => {
@@ -56,8 +56,10 @@ const readFact = (value: unknown, path: string, errors: ValidationError[]): Code
   const rev = value.rev === undefined ? undefined : Number.isInteger(value.rev) && (value.rev as number) >= 1 ? value.rev as number
     : refuse(errors, `${path}.rev`, "rev is a whole number of at least 1", undefined);
   const replaces = value.replaces === undefined ? undefined : readId(value.replaces, `${path}.replaces`, errors) ?? undefined;
+  const image = value.image === undefined ? undefined : readPlain(value.image, CODEX_IMAGE_MAX, `${path}.image`, errors) ?? undefined;
   if (!id || !text || !known) return null;
-  return { id, text, known_when: known, ...(source ? { source } : {}), ...(rev !== undefined && rev > 1 ? { rev } : {}), ...(replaces ? { replaces } : {}) };
+  return { id, text, known_when: known, ...(source ? { source } : {}), ...(rev !== undefined && rev > 1 ? { rev } : {}), ...(replaces ? { replaces } : {}),
+    ...(image ? { image } : {}) };
 };
 
 const readRev = (value: unknown, path: string, errors: ValidationError[]): number | undefined =>
