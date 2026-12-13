@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Decisiones pendientes</title>
+<meta name="claude:search" content="Lista de decisiones abiertas del proyecto Story Orchestrator, cada una con su contexto, opciones y una recomendación. El dueño elige una opción por decisión, el progreso queda guardado en el navegador y al final copia un resumen. Agrupadas por cuándo conviene decidir.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.dec{background:var(--panel);border-radius:12px;padding:18px 20px;margin:0 0 16px;border-left:8px solid var(--c,var(--blue))}
+.dec h3{margin:0 0 6px;font-size:20px}
+.dec .ctx{margin:6px 0 12px;max-width:80ch}
+.dec .meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.opts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.opt{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start;background:var(--bg);border:2px solid var(--rule);border-radius:10px;padding:10px 12px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--ink)}
+.opt input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--blue)}
+.opt b{display:block}
+.opt span{color:var(--mute);font-size:15px}
+.rec{font-size:12.5px;font-weight:800;color:var(--green-ink);margin-left:6px}
+.bar2{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.bar2 .bar{flex:1 1 200px}
+textarea{width:100%;font:15px Figtree,system-ui,sans-serif;padding:8px 10px;border:2px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px;margin-top:8px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><b><a href="index.html">Story Orchestrator</a></b><nav class="scroll">
+<a href="index.html">Start</a><a href="product.html">The product</a><a href="features.html">Features</a><a href="machinery.html">Machinery</a><a href="status.html">Status</a><a href="roadmap.html">Roadmap</a><a href="playtest.html">Playtest</a><a href="decisions.html" aria-current="page">Decisiones</a><a href="review.html">Honest review</a><a href="glossary.html">Glossary</a>
+</nav></div></header>
+
+<section class="band hero"><div class="wrap">
+<p class="kicker">Actualizado el 13 de diciembre de 2026, mañana del playtest</p>
+<h1>Lo que solo vos podés decidir</h1>
+<p class="lead">Cada tarjeta explica el contexto en dos líneas, te da opciones y marca mi recomendación. Ninguna bloquea el playtest de hoy: las de arriba conviene decidirlas al terminar de jugar, las de abajo cuando quieras. Lo que elijas queda guardado en este navegador, y al final podés copiar un resumen para pasármelo.</p>
+<div class="bar2"><div class="bar"><i id="pb" style="width:0;background:var(--green)"></i></div><b id="pt"></b><button id="cp">Copiar resumen</button><button id="clr">Borrar elecciones</button><span id="cpd" style="color:var(--mute)"></span></div>
+</div></section>
+
+<section class="band"><div class="wrap" id="out"></div></section>
+
+<section class="band"><div class="wrap">
+<p class="note blue">Decisiones ya tomadas que no aparecen acá: imágenes prendidas en el playtest, plan 88 adentro con la campaña, variantes de noche y fondos animados revisados por Astra, juez real (TypeSafe recargado), prune de ramas y CLAUDE.md padre reducido, perfil silencioso de GPU. Todo quedó en <code>docs/plans/v3.0/93-pre-playtest-2026-12-13.md</code>.</p>
+<p class="next"><a href="playtest.html">← Your playtest</a><a href="review.html">Honest review →</a></p>
+</div></section>
+
+<script>
+{
+const G=[
+['Después del playtest','var(--red)',[
+ ['loops','Fondos animados: qué hacer con el switch global','Para hoy prendimos los loops en modo "lite" para toda la instalación. La saga apaga los loops por defecto y anima solo 6 lugares, pero cualquier otra historia que juegues en esta instalación generaría loops durante el juego, peleándole la GPU a Artemis.','Plan 89',
+  [['off','Apagarlo después del playtest','Volver a "off" hasta que los loops estén integrados en el preparador.',1],['keep','Dejarlo y blindar las otras historias','Agregar el apagado por defecto a las demás historias de la campaña (otra reinstalación).'],['decide','Decidir según cómo se vieron hoy','Si los loops no sumaron, apagar; si sumaron, blindar.']]],
+ ['judge-c','Juez propio: de dónde sacar el entrenamiento','Destilar un LoRA de las respuestas de TypeSafe está prohibido por su contrato (§2.3(b)). Quedan dos caminos limpios para entrenar un juez nuestro, si hiciera falta.','Plan 92',
+  [['c2','C2: destilar un modelo abierto','Usar como maestro un modelo de decisión con licencia Apache 2.0, en un box rentado. Unos 1–2 USD.',1],['c1','C1: etiquetas propias','Primero una pasada de etiquetado (modelo + revisión) para tener un set de referencia; más lento, más control.'],['drop','No entrenar nada','Quedarse con TypeSafe y/o Artemis como juez.']]],
+ ['judge-b','Juez con Artemis: si no llega a tiempo antes de la respuesta','La idea B usa el mismo Artemis como juez con prioridad en la cola. Si responde a tiempo para todo, perfecto. Si no entra en los 1,5 s de la elección de lore (que corre antes de cada respuesta), hay que elegir.','Plan 92',
+  [['bg','Usarlo solo para los juicios de fondo','Los que corren después de la respuesta; la elección de lore sigue en TypeSafe o fallback.',1],['all','Usarlo igual para todo','Aceptar algunos segundos más por turno.'],['no','Descartarlo','Seguir con TypeSafe.']]],
+ ['typesafe','TypeSafe: seguir pagando o ir a local','Hoy está recargado y es el juez calibrado. El local no existe todavía: depende de B o C.','Plan 92',
+  [['keep','Seguir pagando mientras se construye el local','Lo más seguro para la calidad.',1],['cap','Pagar con tope mensual','Definir un monto; al llegar, fallbacks.'],['stop','Dejar de pagar','Fallbacks hasta que el local pase la calibración.']]],
+ ['bnb','Instalar bitsandbytes para cuantizar el juez','Para probar el juez d1-2B en 8 bits (cabe en lo que libera Artemis en la ráfaga) hace falta instalar esa librería en el entorno del juez.','Plan 92',
+  [['yes','Sí, instalarla (versión fija)','Descarga de un paquete de Python, en su propio entorno.',1],['no','No','La ráfaga queda solo con el reranker chico.']]],
+ ['rules','Regla "todo lo construido va prendido"','Hoy hay ~140 funciones prendidas por defecto y casi ninguna medida contra su piso. Cuando algo sale mal en el juego no se sabe cuál fue. La revisión honesta propone invertir la regla.','Review · plan 87',
+  [['invert','Apagado hasta que mueva el scoreboard','Cada función se prende solo si mejora los números del playtest.',1],['pillars','Agrupar en 4 pilares','Verdad, Presión, Agencia y Presencia: un switch por pilar, como propone el plan 87.'],['keep','Mantener todo prendido','La regla del 9 de octubre tal cual.']]],
+ ['budget','Presupuesto de tiempo por ronda','Tu sesión del 30/11: 194 s de mediana por ronda. El plan 87 propone que una función no pueda empujar la ronda por encima de un tope.','Plan 87',
+  [['45','45 s por ronda','El número propuesto.',0],['60','60 s por ronda','Más realista con imágenes y voz interior.',1],['hw','Según el hardware','Un tope para la 3090 local y otro para el box rentado.']]],
+ ['chrome','Interfaz alrededor del chat','La revisión de inmersión marcó que la línea bajo cada respuesta, los banners y los chips recuerdan la máquina todo el tiempo.','Plan 87',
+  [['quiet','Silenciosa por defecto','Línea de notas apagada, banners solo cuando la historia realmente se frena.',1],['keep','Como está','Decidir después de ver el playtest.']]],
+ ['next','Qué construimos después','Lo que el playtest no va a cambiar: hay varias líneas grandes listas para arrancar.','Roadmap',
+  [['88','Medir y pulir el plan 88','Puntuar sus partes (A/B/D/E) con el scoreboard y corregir.',1],['89','Imágenes en el chat y preparador completo','Primeros planos de pistas, tarjetas de título, momentos clave, loops dentro del preparador.'],['speed','Velocidad','Sacar pasadas laterales del camino de la respuesta, foco de cast, presupuesto por ronda.'],['memory','Memoria tanda 3','"Desde la última vez que hablaron", recap con perspectiva, recuerdos del jugador.']]]]],
+['Imágenes y presentación','var(--amber)',[
+ ['styleE','Estilo E en las imágenes del juego','Elegiste el estilo E (portada de novela ligera con más detalle en ojos y vestuario), pero hoy solo lo usan las pruebas. Ponerlo en las escenas del juego es una línea, pero cambia las caras.','Plan 89',
+  [['rate','Puntuarlo y aplicarlo','Unas imágenes de prueba, tu voto, y si gana se aplica.',1],['now','Aplicarlo sin puntuar','Más rápido, con riesgo de caras distintas a las de los sprites.'],['wait','Esperar al preparador','Que llegue con el arte nuevo de personajes.']]],
+ ['sprites','Sprites y poses de la campaña (en pausa desde octubre)','Los sprites, poses y animaciones de la campaña están en pausa. El preparador nuevo podría generarlos con el estilo E, unos 5–7 min por personaje.','Plan 89 Q4',
+  [['reopen','Reabrir con el preparador','Generarlos con el estilo nuevo y revisión del crítico.',1],['keep','Mantener la pausa','Solo fondos e imágenes de escena.']]],
+ ['inchat','12 candidatos de elementos en el chat','Hay 5 elementos en el chat construidos (divisores, chips, tarjetas). Otros 12 candidatos nunca los revisaste.','Plan 44',
+  [['review','Revisarlos después del playtest','Con lo que aprendas de la interfaz hoy.',1],['drop','Descartarlos','Si querés menos cosas alrededor del chat.']]]]],
+['Memoria y motor','var(--blue)',[
+ ['cast','80.4 foco de cast','Recorta ~30% el prompt de cada lectura de la historia. Está construido pero apagado: falta una medición con modelo (30–45 min de GPU).','Plan 80',
+  [['measure','Medirlo y prenderlo si pasa','Una corrida de la suite en vivo.',1],['skip','Dejarlo apagado','']]],
+ ['push','Costo de empujar una tirada fallida','Cuando una tirada falla podés empujarla con un costo. Falta decidir el costo por defecto.','Plan 60 C2',
+  [['default','Lo que propone el plan','Aceptar el valor del plan.',1],['harder','Más caro','Que empujar sea una decisión seria.'],['off','Sin empujar por defecto','Solo donde el autor lo pide.']]],
+ ['spike66','Etapa 3 del spike de memoria','Las etapas 0 a 2 no adoptaron ninguna variante. La 3 tiene registros en una rama y requiere gasto de GPU para cerrar.','Plan 66',
+  [['stop','Cerrarlo así','Registrar el resultado y no gastar más.',1],['run','Correr la etapa 3','GPU rentada o local.']]],
+ ['facts','Un formato por nivel de memoria','La variante A del formato de hechos quedó en 0,65 contra un piso de 0,68.','Plan 25 Q2',
+  [['keep','Mantener el formato actual','La variante no pasó el piso.',1],['retry','Probar otra variante','']]],
+ ['maxmem','Perfil de memoria máxima de la controladora','Construido y probado, pero no adoptado en tu config: usa más RAM para el caché de miembros.','Plan 10',
+  [['adopt','Adoptarlo','Turnos un poco más rápidos al cambiar de personaje; más RAM ocupada.'],['keep','No adoptarlo','La RAM y el commit de Windows ya están justos con Artemis + ComfyUI.',1]]]]],
+['Proceso y repo','var(--green)',[
+ ['privacy','Nombres de la campaña en el repo público','Hay nombres de personajes de la campaña en archivos del repo público (un script de debug y fixtures del arnés). No se puede borrar la historia de git sin force-push, que está prohibido.','Privacidad',
+  [['remove','Sacarlos de ahora en adelante','Mover esos archivos al repo privado de sesiones o a la campaña.',1],['private','Hacer privado el repo','Si no necesitás que sea público.'],['leave','Dejarlo','']]],
+ ['instr','Tamaño de las instrucciones para agentes','Cada sesión de este proyecto carga ~140 KB de reglas antes de empezar (ya sacamos 65 KB del padre). Mezclan reglas con historia de planes.','Review',
+  [['cap','Recortar a ~40 KB','Solo invariantes; la historia queda en git y los planes; los trucos de debug como skill bajo demanda.',1],['keep','Dejarlas','']]],
+ ['harness','El arnés de pruebas','scripts/debug tiene 98.500 líneas, más que cualquier carpeta del producto, con herramientas de release (attestation, Phase C) para releases que nunca pasan.','Review',
+  [['freeze','Congelarlo y podar','Sacar attestation y Phase C; archivar herramientas sin uso en 30 días; una entra, una sale.',1],['keep','Dejarlo','']]],
+ ['plans','Cómo entran las ideas nuevas','Cada revisión generó 3 a 7 planes nuevos y no cerró ninguno. El inventario tiene 172 filas sin construir.','Review',
+  [['rows','Una idea = una fila del inventario','Sin planes nuevos; borrar en bloque las filas sin dueño de más de 30 días.',1],['keep','Seguir con planes','']]],
+ ['worktrees','Worktrees viejos','Quedan ~38 worktrees de sesiones anteriores, algunos con node_modules enlazado. Ocupan disco y confunden.','Repo',
+  [['clean','Limpiar los que no tengan cambios','Solo los sin cambios sin commitear; los demás te los listo.',1],['keep','Dejarlos','']]]]],
+['Máquina y costos','var(--mute)',[
+ ['vast','Box rentado en Vast','Detenido desde el 8/12 con 2,12 USD de crédito. Un box detenido sigue cobrando el disco. Ahora jugás en la 3090 local.','Costos',
+  [['destroy','Destruirlo','Si vuelve a hacer falta, se arma uno nuevo con el bootstrap.',1],['keep','Mantenerlo detenido','Para las corridas grandes de GPU (gates remotos, suites).'],['topup','Recargar y usarlo','Para mover las corridas pesadas fuera de tu PC.']]],
+ ['undervolt','Undervolt de la 3090 con Afterburner','El perfil silencioso baja potencia. Un undervolt rinde igual con menos calor y ruido, pero hay que probar estabilidad, y conviene ver la temperatura de la memoria con HWiNFO.','GPU',
+  [['try','Probarlo después del playtest','Instalar HWiNFO, probar una curva bajo carga, agregarlo como tercer perfil.',1],['no','Quedarse con el perfil silencioso','']]],
+ ['gpu2','Segunda GPU','Una 3060 de 12 GB usada correría un juez de 8–12B sin tocar Artemis y sacaría las pasadas laterales del camino de la respuesta.','Hardware',
+  [['look','Evaluarla','Te armo números de costo y ganancia.'],['no','No por ahora','Intentar primero el juez dentro de Artemis.',1]]]]]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let st={};try{st=JSON.parse(localStorage.getItem('so-decisions')||'{}')}catch(e){}
+const all=G.flatMap(g=>g[2]);
+document.getElementById('out').innerHTML=G.map(([t,c,ds])=>`<h2 style="margin-top:0">${esc(t)}</h2>`+ds.map(d=>`<div class="dec" style="--c:${c}"><div class="meta"><span class="tag t-soon">${esc(d[3])}</span></div><h3>${esc(d[1])}</h3><p class="ctx">${esc(d[2])}</p><div class="opts">${d[4].map(o=>`<label class="opt"><input type="radio" name="${d[0]}" value="${o[0]}" ${st[d[0]]===o[0]?'checked':''}><span><b>${esc(o[1])}${o[3]?'<span class="rec">recomendada</span>':''}</b>${o[2]?esc(o[2]):''}</span></label>`).join('')}</div><textarea id="n-${d[0]}" placeholder="Nota (opcional)">${esc(st['n-'+d[0]]||'')}</textarea></div>`).join('')).join('<div style="height:24px"></div>');
+const save=()=>{try{localStorage.setItem('so-decisions',JSON.stringify(st))}catch(e){}};
+const upd=()=>{const n=all.filter(d=>st[d[0]]).length;document.getElementById('pb').style.width=n/all.length*100+'%';document.getElementById('pt').textContent=`${n} de ${all.length} decididas`};
+document.addEventListener('change',e=>{if(e.target.type==='radio'){st[e.target.name]=e.target.value;save();upd()}});
+document.addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA'){st[e.target.id]=e.target.value;save()}});
+document.getElementById('cp').onclick=async()=>{const lines=all.filter(d=>st[d[0]]).map(d=>{const o=d[4].find(x=>x[0]===st[d[0]]);const n=(st['n-'+d[0]]||'').trim();return `- ${d[1]}: ${o?o[1]:st[d[0]]}${n?` (${n})`:''}`});const pend=all.filter(d=>!st[d[0]]).map(d=>d[1]);const t=`Decisiones del owner\n${lines.join('\n')}${pend.length?`\n\nSin decidir: ${pend.join('; ')}`:''}`;try{await navigator.clipboard.writeText(t);document.getElementById('cpd').textContent='Copiado. Pegámelo en el chat.'}catch(e){document.getElementById('cpd').textContent='No se pudo copiar; seleccioná a mano.'}};
+document.getElementById('clr').onclick=()=>{st={};save();document.querySelectorAll('input[type=radio]').forEach(r=>r.checked=false);document.querySelectorAll('textarea').forEach(t=>t.value='');upd()};
+upd();
+}
+</script>
+</body>
+</html>

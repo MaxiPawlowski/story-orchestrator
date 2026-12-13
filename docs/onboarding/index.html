@@ -26,7 +26,7 @@
 </head>
 <body>
 <header class="top"><div class="wrap"><b><a href="index.html">Story Orchestrator</a></b><nav class="scroll">
-<a href="index.html" aria-current="page">Start</a><a href="product.html">The product</a><a href="features.html">Features</a><a href="machinery.html">Machinery</a><a href="status.html">Status</a><a href="roadmap.html">Roadmap</a><a href="playtest.html">Playtest</a><a href="review.html">Honest review</a><a href="glossary.html">Glossary</a>
+<a href="index.html" aria-current="page">Start</a><a href="product.html">The product</a><a href="features.html">Features</a><a href="machinery.html">Machinery</a><a href="status.html">Status</a><a href="roadmap.html">Roadmap</a><a href="playtest.html">Playtest</a><a href="decisions.html">Decisiones</a><a href="review.html">Honest review</a><a href="glossary.html">Glossary</a>
 </nav></div></header>
 
 <section class="band hero"><div class="wrap">
@@ -80,6 +80,7 @@ const ch=[
 ['status.html','4 · Where we are','Versions, plan status by theme, what is built, off, parked or on a branch.','10 min','var(--amber)'],
 ['roadmap.html','5 · Coming soon','What is planned next, what blocks the playtest, what waits.','8 min','var(--amber)'],
 ['playtest.html','6 · Your playtest','A checklist you can tick off, the lean profile, what to watch, how to score.','6 min','var(--red)'],
+['decisions.html','Decisiones','Todo lo que solo vos podés decidir, con contexto, opciones y recomendación.','10 min','var(--red)'],
 ['review.html','7 · Honest review','What we are not doing right, with numbers, and what to change.','10 min','var(--red)'],
 ['glossary.html','Glossary','Boundary, gate, read, latch, lane, Sol, Artemis and the rest.','reference','var(--green)']];
 document.getElementById('chap').innerHTML=ch.map(c=>`<a href="${c[0]}" style="--c:${c[4]}"><b>${c[1]}</b><span>${c[2]}</span><br><em>${c[3]}</em></a>`).join('');
