@@ -277,7 +277,7 @@ Not done / NOT green:
 - Full `npm run gates` not run: other sessions were running gates and the playtest integration tonight (one run at a time).
 - **Live gate not run**: it needs `npm run plugins:install` (new media routes) and an ST restart on the shared install,
   which the playtest session (plan 93) asked to hold tonight and during the 2026-12-13 playtest. Owed: lane run with the
-  demo story (`test/fixtures/prep-demo.story.json`: tavern night, forest rain, a codex letter focus shot), Prepare story
+  demo story (`test/prep/prep-demo.story.json`: tavern night, forest rain, a codex letter focus shot), Prepare story
   from the Studio, then play to the forest beat and the letter fact. Until then the merge waits.
 - Check `story-not-prepared` (Play banner) not built: needs prep status on the snapshot; next build.
 - Critic only runs when the authoring route is a harness that takes images (opencode Sol by default).
