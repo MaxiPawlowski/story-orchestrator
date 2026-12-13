@@ -11,6 +11,7 @@ import { mountDownloadRoutes } from './downloadRoutes.mjs';
 import { mountLandmarkRoutes } from './landmarkRoutes.mjs';
 import { mountPackRoutes } from './packRoutes.mjs';
 import { mountLoopRoutes } from './loops.mjs';
+import { mountPrepRoutes } from './prep.mjs';
 
 export const info = { id: 'story-orchestrator-media', name: 'Story Orchestrator media', description: 'Owned ComfyUI jobs and generated sprite files.' };
 const home = path.dirname(fileURLToPath(import.meta.url));
@@ -144,6 +145,7 @@ export async function init(router) {
     mountLandmarkRoutes(router, { configured: config.landmarkUrl });
     mountPackRoutes(router);
     mountLoopRoutes(router, { target, owner });
+    mountPrepRoutes(router, { target, owner });
     console.log('[story-orchestrator-media] owned render jobs ready');
 }
 
