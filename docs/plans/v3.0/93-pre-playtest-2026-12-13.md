@@ -93,6 +93,16 @@ arms compare against exactly this build), and an overnight 88 build would land u
 - Card: Gigabyte RTX 3090 Turbo (blower, 1 fan, VBIOS auto curve, minimum 30 %, no zero-RPM). Under 180-345 W load 2026-12-12: 83-89 %,
   ~4,800 RPM at 68-82 C. Fan curve not changed: GDDR6X junction temperature is not readable on Windows.
 
+## Judge after the playtest (owner 2026-12-13 OK; plan 92 session, branch `v3.0-92-local` 41c491bf6)
+- A burst (light sleep frees ~2.8 GiB): background uses only; d1 8-bit or the 0.6B reranker may fit, bf16 does not.
+- B Artemis as judge through a controller judge lane (`docs/plans/v3.0/92-judge-lane-spec.md` on that branch); deciding floor >= 95 %
+  answered under play load (October: 0/96).
+- C LoRA distilled from logged TypeSafe answers: **blocked**, TypeSafe's customer agreement §2.3(b) forbids distillation from Output.
+  Alternatives C1 gold labels, C2 distil an Apache-2.0 decision model on a rented box (~1-2 USD).
+- Dataset: 33,040 logged play calls (load shape only, no question text), 3,297 re-askable requests (goldens + spike cache).
+- Owner decisions owed after the playtest: C drop / C1 / C2; B for background uses only if pre-reply misses 1.5 s; bitsandbytes in the
+  judge venv for 8-bit d1; top up TypeSafe or stay on fallbacks.
+
 ## Unresolved questions (owner)
 - A4 rename OK (not answered; not done).
 
