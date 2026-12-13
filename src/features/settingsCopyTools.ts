@@ -42,6 +42,11 @@ export const SETTING_COPY_TOOLS = {
     "Judge calls the next voice or a visible reply waits on (the speaker pick, the lore pick, the continuity note, the picture cue) skip ahead of "
       + "background judge checks, and one judge slot is kept free for them. Background checks still run, just behind.",
   ),
+  "sidePass.stallBackoff": copy(
+    "Stall re-checks back off",
+    "When the story waits at one place, the re-read of the whole stretch runs every 3 turns. With this on, a re-check that keeps finding the same "
+      + "things missing waits 3, then 6, then 12 turns, and starts over when what is missing changes or a gate value moves. Fewer long model reads in a long stall.",
+  ),
   "copilot.enabled": copy(
     "Enable the wizard",
     "Turns on the story wizard in the Studio and the author's suggestion tools. It uses your authoring model and costs calls only while you use it.",

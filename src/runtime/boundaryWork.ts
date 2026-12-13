@@ -7,6 +7,7 @@ import type { RecapOutcome } from "./recapPort";
 import { RECONCILIATION_MULTIPLIER } from "./settingsModel";
 import { log } from "@utils/log";
 import { traceLog } from "./traceLog";
+import { trialsKit } from "./trialsPort";
 
 export const CONSOLIDATION_CADENCE = 10;
 
@@ -140,7 +141,7 @@ const WORK_ITEMS: BoundaryWorkItem[] = [
     id: "reconciliation",
     order: 30,
     run: ({ manager, scheduler }) => {
-      const plan = planReconciliation(manager.getStory(), manager.getEngineState(), RECONCILIATION_MULTIPLIER, getChatWindow);
+      const plan = planReconciliation(manager.getStory(), manager.getEngineState(), RECONCILIATION_MULTIPLIER, getChatWindow, trialsKit()?.stallBackoff(manager));
       if (!plan) return;
       manager.recordReconciliation(plan.descriptor);
       const reread = () => scheduler.schedule({ priority: 0, reason: plan.reason, window: plan.window });

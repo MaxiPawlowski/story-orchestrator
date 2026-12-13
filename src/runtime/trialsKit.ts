@@ -5,3 +5,4 @@ export { placeBreakOf } from "./placeBreak";
 export { keptFlips, keptRemovals } from "@memory/removalHold";
 export { summaryPrivacy as privacy } from "./summaryPrivacyGate";
 export { steppedHold } from "@pacing/holdStepDown";
+export { stallBackoff } from "@extraction/stallBackoff";

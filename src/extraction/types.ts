@@ -197,6 +197,7 @@ export interface ReconciliationDescriptor {
   checkpointId: string;
   boundary: number;
   targetedKeys: string[];
+  gateValues?: string;
 }
 
 export interface ReconciliationEvent {
@@ -209,5 +210,6 @@ export interface ReconciliationEvent {
   evidence: string[];
   /** The stalled boundary's newest message, so the re-check can be placed under it. */
   messageId?: number;
+  gateValues?: string;
 }
 

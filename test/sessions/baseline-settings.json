@@ -361,7 +361,8 @@
       "innerWait": true,
       "sideSlot": true,
       "cadence": true,
-      "judgeLanes": true
+      "judgeLanes": true,
+      "stallBackoff": true
     },
     "diagnostics": {
       "feedback": true
