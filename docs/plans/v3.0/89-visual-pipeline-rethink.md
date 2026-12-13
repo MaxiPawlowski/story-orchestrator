@@ -246,6 +246,42 @@ sprites fold in. Each build closes on `npm run gates:quick`; the merge on `npm r
 - Later builds: F1 card art (Qwen + style anchor E, 4 candidates, critic, cut-out, reference views), F2/F3 sprite packs into
   the runner, title cards, key moments, gallery, M3 motion polish with the codex critic.
 
+## Gate record 2026-12-12 (B1-B4, F5, S5 on branch v3.0-89-prep, not merged)
+
+Built (commits d5640649c, ebb7b0d2f, c5f52c788):
+- B1: `BackgroundEffect.prompt` (600 chars, plain), `CodexFact.image` (300 chars, plain), guide text + compact topics;
+  `src/image/prep/{style,variant,demand}.ts` (style anchor rev 1, variant rules: interiors time only, exteriors + weather;
+  variants reachable from beat/default backdrops, the clock and a `weather` quality; keys chain variant -> base).
+- B2: media plugin `prep.mjs` (allowlisted Qwen nodes + `EmptySD3LatentImage` + `ImageScale`, one owned save per job,
+  candidates in `user/images/so-prep-candidates/`, promote to backgrounds or `user/images/so-focus/`, never overwrites a
+  file Prepare story did not make, ledger `user/files/so-prep/<story>.json`); page client `stHost/prepFiles.ts`;
+  `image/prep/graphs.ts` (edits scaled back to the base size, so variants align: fixes the S2 32 px drift).
+- B3: `image/prep/runner.ts` (order, resume by key + file, 3 attempts with new seeds, rejected never promoted, variant
+  without base fails, stops on lost ownership) + `critic.ts` + `runnerHost.ts` (refuses while a reply is written, broker
+  `control/unload` + one image burst, per-item lease outside turns, `control/automatic` restore in `finally`; critic on the
+  authoring route when it is a harness, else "Not checked by the picture critic" in the ledger).
+- B4: Studio Presentation -> **Prepare story** (`#so-prepare-story`, `#so-prepare-start|stop`, `[data-so=prep-row]`
+  with status), stories `Studio/PrepareStory`.
+- F5: `runtime/sceneBackground.ts` shows the prepared variant (`image/prep/scenePick.ts`) for the beat's backdrop
+  time/weather or the blackboard's time, else the authored background.
+- S5: the journal card (`[data-so=discovery-card]`) shows a learned fact's focus shot (`[data-so=discovery-focus]`);
+  a missing file hides the image and keeps the text.
+
+Gates:
+- `npm run gates:quick` (worktree): green in 356 s — lint, typecheck, typecheck:test, jest whole suite (package.json
+  changed), Storybook all stories, defect replay --cached.
+- `node scripts/release/tmpGuard.mjs --test server-plugin/story-orchestrator-media/prep.test.mjs media.test.mjs`: 5 + 26 pass.
+- `npm run build`: compiled; main bundle 1,242,882 B (budget 1,300,000).
+
+Not done / NOT green:
+- Full `npm run gates` not run: other sessions were running gates and the playtest integration tonight (one run at a time).
+- **Live gate not run**: it needs `npm run plugins:install` (new media routes) and an ST restart on the shared install,
+  which the playtest session (plan 93) asked to hold tonight and during the 2026-12-13 playtest. Owed: lane run with the
+  demo story (scratchpad `SO-prep-demo.story.json`: tavern night, forest rain, a codex letter focus shot), Prepare story
+  from the Studio, then play to the forest beat and the letter fact. Until then the merge waits.
+- Check `story-not-prepared` (Play banner) not built: needs prep status on the snapshot; next build.
+- Critic only runs when the authoring route is a harness that takes images (opencode Sol by default).
+
 ## Unresolved questions
 
 1. AGENTS.md says never use Astra; the owner now proposes GPT-6.3 Astra for video critique (and maybe image QA). Allow it for those

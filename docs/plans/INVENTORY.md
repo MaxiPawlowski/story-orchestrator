@@ -1621,8 +1621,9 @@ Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (
   - 88 E1-E4 discoveries: BUILT on `v3.0-88-ade` (06e0492e9): `checkpoints[].discoveries`, effort dispenser `pacing.discoveries` (on), lore_while unset-latch test + `discovery-in-open-lore`, Studio section + agent tool `setDiscoveries`; owed: W-G2 `discoveries` arm — 88 §Gate record
   - owed: A4b calibration (judge), W-G2 arms holdThreshold/decisiveAct/discoveries (GPU+SOL), live checks A/B (GPU)
 - 89 visual pipeline rethink: S1-S4 done 2026-12-12 (style anchor E, place variants, Astra video critic via codex, prep runner design) — 89
-- 89 B1-B4 prep runner (demand list, ledger, runner, critic, Prepare story page, check), F4 place variants, F5 variant pick: IN BUILD (branch v3.0-89-prep) — 89
-- 89 S5 focus shot (codex fact image, discovery card): IN BUILD — 89
+- 89 B1-B4 prep runner (demand list, ledger, runner, critic, Prepare story page), F4 place variants, F5 variant pick: BUILT on branch v3.0-89-prep, gates:quick green, live gate + full gates owed, not merged — 89
+- 89 check story-not-prepared (Play banner): NOT BUILT — 89
+- 89 S5 focus shot (codex fact image, discovery card): BUILT on branch v3.0-89-prep, live check owed — 89
 - 89 F1 card art, F2/F3 sprite packs in the runner, title cards, key moments, gallery, M3 motion polish: NOT BUILT — 89
 
 ## v3.0 plan 90 (gate speed, 2026-12-12)
