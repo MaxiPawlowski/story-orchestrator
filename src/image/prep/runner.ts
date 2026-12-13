@@ -5,7 +5,7 @@ import type { CriticEntry, CriticVerdict } from "./critic";
 import { FOCUS_SIZE, PLACE_SIZE, editImageGraph, gradeImageGraph, gradeable, textToImageGraph } from "./graphs";
 
 export const PREP_MAX_ATTEMPTS = 3;
-export const PREP_REVIEW_BATCH = 4;
+export const PREP_REVIEW_IMAGES = 4;
 export const PREP_GRADE_AFTER = 2;
 
 export interface PrepProgress { done: number; total: number; current: string | null; rendered: number; skipped: number; rejected: number; failed: number; checking: number; graded: number }
@@ -152,9 +152,10 @@ export async function runPrep(deps: PrepRunnerDeps, signal: AbortSignal): Promis
         const rendered = await deps.render(item.key, graph, candidate, signal);
         if (!live()) break;
         if (!rendered.ok) { await settle(item, { key: item.key, status: "failed", attempts: attempt + 1, reason: rendered.reason }, "failed"); continue; }
+        const images = (entry: { baseUrl: string | null }) => (entry.baseUrl ? 2 : 1);
+        if (batch.reduce((sum, entry) => sum + images(entry), 0) + images({ baseUrl }) > PREP_REVIEW_IMAGES) flush();
         batch.push({ item, candidateUrl: rendered.url, baseUrl, candidate });
         progress.checking += 1;
-        if (batch.length >= PREP_REVIEW_BATCH) flush();
       } catch (error) {
         if (!live()) break;
         await settle(item, { key: item.key, status: "failed", attempts: attempt + 1, reason: reasonOf(error) }, "failed");

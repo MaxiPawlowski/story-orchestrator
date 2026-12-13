@@ -3,7 +3,7 @@ import type { PrepLedgerRow } from "@services/stHost/prepFiles";
 import type { Story } from "@engine/schema";
 import { buildDemand } from "./demand";
 import { criticBatchPrompt, readVerdict, readVerdicts, UNRATED } from "./critic";
-import { runPrep, PREP_MAX_ATTEMPTS, PREP_REVIEW_BATCH, type PrepRunnerDeps } from "./runner";
+import { runPrep, PREP_MAX_ATTEMPTS, PREP_REVIEW_IMAGES, type PrepRunnerDeps } from "./runner";
 
 const MODELS = { diffusion: "d", encoder: "e", vae: "v" };
 const STORY = {
@@ -90,7 +90,7 @@ describe("prep runner", () => {
     expect(run.last("place:forest:rain")).toMatchObject({ status: "failed", reason: "The reference upload refused a JPEG." });
   });
 
-  it("draws everything first and checks in batches; a refused picture is drawn again in the next round", async () => {
+  it("draws everything first and checks in batches of at most 4 images (the harness limit); a refused picture is drawn again in the next round", async () => {
     const items = Array.from({ length: 6 }, (_, index) => ({ id: `installed:p${index}:night`, flow: "variant" as const, file: `p${index}__night.png`, prompt: "night",
       key: `${index}`.padStart(16, "a"), baseFile: `p${index}.jpg`, variant: "night" as const, label: `p${index}` }));
     const batches: number[] = [];
@@ -110,8 +110,9 @@ describe("prep runner", () => {
     });
     const result = await runPrep(run.deps, new AbortController().signal);
     expect(result).toMatchObject({ done: 6, rendered: 6, rejected: 0, checking: 0 });
-    expect(batches).toEqual([PREP_REVIEW_BATCH, 2, 1]);
-    expect(events.slice(0, 5)).toEqual(["draw:0", "draw:1", "draw:2", "draw:3", "check:4"]);
+    expect(batches).toEqual([2, 2, 2, 1]);
+    expect(PREP_REVIEW_IMAGES).toBe(4);
+    expect(events.slice(0, 4)).toEqual(["draw:0", "draw:1", "draw:2", "check:2"]);
     expect(run.last("installed:p1:night")).toMatchObject({ status: "done", attempts: 2 });
   });
 
