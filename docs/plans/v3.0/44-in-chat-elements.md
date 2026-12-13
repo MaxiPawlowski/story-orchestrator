@@ -128,3 +128,17 @@ Open questions for the owner:
   away as now?
 - Dividers above the speaker's name, or a full-width line between messages? Full width needs a spot outside the
   message, which SillyTavern's own code walks through; above the name is the safe choice made for now.
+
+## Owner decisions 2026-12-13 (picker page `docs/onboarding/inchat.html`)
+
+Build after the playtest (the playtest build is frozen):
+- Promise highlights: yes. Note (Claude): promises are off by default since plan 70 D1, so this needs `memory.promises` back on
+  (owner's call when it is built). Owner asked whether promises complement quests: they are separate (a promise is the player's
+  exact words to one character, tracked open/kept/broken; quests are authored objectives).
+- Feeling ticks beside the name: yes. Inner-voice bubble: yes (player version through the held-secret filter).
+- Quest stamps: yes (pick one place against the notes line and the because line when built).
+- Place on the divider: yes. New place banner: yes. Why this character spoke (author): yes. Rewind marker: yes.
+- Remember this: later.
+- No: illustration/pose thumbnail (the owner prefers the inline image in the chat), kept-out marker, warden/judge flags.
+- Open questions: Ideas stay one click away (no model call per turn); dividers stay above the name.
+

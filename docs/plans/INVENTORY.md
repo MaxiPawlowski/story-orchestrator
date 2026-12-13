@@ -987,7 +987,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 43/phase 5 memory wave 3 ("you and the player" memories, "since you last spoke", per-member perspective recap): NOT BUILT — grep empty
   - 43/phase 5 director (setup/payoff ledger, motive check, re-plan after divergence): NOT BUILT — grep empty (`living.payoffs`, `living.spine` only in research)
   - 43/phase 5 reserved lore budget slot: NOT BUILT — conditional on phase 4 rating
-- 44-in-chat-elements: PARTIAL — five built (b57d6c43a), twelve candidates left "for review" with no decision — in-chat elements
+- 44-in-chat-elements: PARTIAL — five built (b57d6c43a); owner 2026-12-13: 8 to build after the playtest (promise highlights, feeling ticks, inner-voice bubble, quest stamps, place on divider, new place banner, why-spoke (author), rewind marker), remember-this later, 3 dropped (thumbnail, kept-out marker, warden/judge flags) — in-chat elements
   - 44/1-5 dividers, because line, chips, journal cards, gate meter: BUILT — b57d6c43a, `components/inchat/`, `display.inChat.*`
   - 44/rest (promise highlights, feeling ticks, inner-voice bubble, quest stamps, illustration slot, kept-out marker, warden/judge flags, place on divider, new place banner, why-this-character-spoke, rewind marker, remember this): NOT BUILT — candidate list, owner review open
   - 44/owner Qs (chips show Ideas directly; full-width dividers): NOT BUILT — undecided
