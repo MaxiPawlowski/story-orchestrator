@@ -147,3 +147,41 @@ Owed:
 - Calibration rows (GPU, preregistration notes first): d1-2B tier 1-3 (`--arm systemone-local`, served `d1-2B-b5e57368-bfloat16`);
   reranker: raw run on `lore` -> `rerank-fit.mts` -> restart with the map -> `lore` holdout (22 rows) + `lore-relevance`
   (the matrix has no lore-relevance use yet; run through the judge harness) + play-load check.
+
+### Reranker calibration on CPU (loreSelect / lore), 2026-12-12 evening (Claude, coordinator request for the playtest)
+
+GPU unavailable; everything on CPU (`-ngl 0`, llama-server b11889, 8 threads, PC shared with other agents). Notes committed
+before each run: `test/measurements/v3.0/92-local-judge/prereg-rerank-tuning.json` (33dca8410),
+`prereg-rerank-holdout.json` + map (cb323bd97). Floors and budget unchanged from the fixtures / matrix.
+
+Latency (loreSelect budget 1500 ms per turn):
+- Screen straight to llama-server, one real 64-entry lore request (20,758 tokens, about 324 per entry): 1 doc 0.6 s, 8 docs
+  4.3 s, 64 docs 35.4 s (busy PC). In the matrix runs one 64-entry request took 11.6-14.8 s (p50 11.8-14.1 s, p95 12.1-26.6 s).
+  CPU is ~10-20x over the budget: **MISS** whatever the accuracy. Prefill-bound (~1.5-1.8 ms/token); a GPU slot is the only
+  way the budget could hold.
+
+Accuracy (all runs: 2 runs + 1 rotated pass, identical answers every pass, 0 fallbacks, 0 flips):
+- Raw (`+raw`) on `lore` (tuning): recall 12/30 (0.40, floor 0.80), precision 12/33 (0.36, floor 0.70), decision AUROC 0.79.
+  **MISS.**
+- Map `iso-7ed1fa8b` fitted on the raw tuning scores (465 scores, 30 needed, 9 points; only raw > 0.99 reaches p >= 0.6).
+- Mapped on `lore` (in-sample, not counted): recall 8/30, precision 8/9.
+- Mapped on `lore-holdout` (22 rows, first time asked): recall 4/48 (0.08, floor 0.80), precision 4/4 (1.00, floor 0.70),
+  AUROC 0.68. **MISS** (recall).
+- `lore-relevance` (17 rows, noul arm only, ordering only, `scripts/spike/typesafe/rerank-relevance.mts`): precision@4
+  0.2353 both runs (floor 0.85), tie rate 0 (floor 0.05), nDCG@4 0.56, turn p50 11.7 s / p95 13.3-15.5 s. **MISS.** A first
+  attempt asked nothing (the runner ignored the fixture's `poolsFrom`, every case had 0 candidates); fixed with a guard
+  that refuses an empty pool, rerun; the empty attempt is not a result.
+
+Verdict: no row passes, so no calibration row was added; `rerank-local` stays refused (`uncalibrated`) for loreSelect.
+The ranking itself is weak (AUROC 0.68-0.79, precision@4 0.24), not just the threshold: a better map cannot fix it.
+Arm shape not tried (would need a new note, not a retune of this one): document = the entry text alone (not the whole
+noul instruction), query = the transcript as text with a task instruction in Qwen3-Reranker's format. Worth one GPU try
+only if the GPU spike shows a slot; otherwise the reranker is dropped for loreSelect.
+
+Defects found and fixed on the way: `judge.mjs start` reported the reranker up before llama-server had loaded (the judge
+server's `/health` now reads the upstream's, test added); local providers had a fixed 10 s plugin timeout and a 30 s
+judge-server timeout (now `SO_JUDGE_LOCAL_TIMEOUT_MS` in the plugin, `SO_JUDGE_RERANK_TIMEOUT_S` → `--upstream-timeout`;
+defaults unchanged); the isotonic map clamped ties past its last point, which would have tied top entries (now
+(1-1e-6)·map + 1e-6·raw, fixed in f92b48086 before any tuning result was read).
+
+Summaries: `test/measurements/v3.0/92-local-judge/cpu-2026-12-12-*.json`.

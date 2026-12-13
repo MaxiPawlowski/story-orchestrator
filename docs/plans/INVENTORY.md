@@ -1645,4 +1645,5 @@ Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (
   - 92/B3 local reranker provider `rerank-local` (loreSelect only, llama-server --reranking, isotonic score map): BUILT on branch v3.0-92-local, unmerged — 92 gate record
   - 92/B4 lore held-out twin >= 20 rows (22: 4 recorded + 18 neutral): BUILT on branch v3.0-92-local, unmerged — 92 gate record
   - 92/S1-S3 GPU spike (free VRAM beside Artemis, d1-2B GPU footprint/latency, Artemis layers off GPU): OWED (GPU) — 92
-  - 92/calibration rows d1-2B (tier 1-3) and reranker (lore tuning fit, then lore holdout + lore-relevance): OWED (GPU) — 92
+  - 92/calibration rows d1-2B (tier 1-3): OWED (GPU) — 92
+  - 92/reranker loreSelect rows (CPU, 2026-12-12): RUN, MISS (latency 12-27 s vs 1.5 s; holdout recall 4/48; lore-relevance p@4 0.24); no row added; one GPU try of an entry-only arm only if S1 shows a slot — 92 gate record

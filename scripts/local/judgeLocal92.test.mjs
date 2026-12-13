@@ -56,6 +56,11 @@ test('v3.0 92 B3: the reranker is a stock llama-server with --reranking behind t
 async function fakeReranker() {
     const seen = [];
     const server = http.createServer((request, response) => {
+        if (request.method === 'GET') {
+            response.writeHead(request.url === '/health' ? 200 : 404, { 'Content-Type': 'application/json' });
+            response.end('{"status":"ok"}');
+            return;
+        }
         let text = '';
         request.on('data', (chunk) => { text += chunk; });
         request.on('end', () => {
@@ -121,7 +126,7 @@ test('v3.0 92 B3: the rerank backend answers yes/no questions with the mapped sc
         assert.equal(choice.status, 400);
         assert.match(choice.body.error, /yes\/no/);
         const health = await (await fetch(`${raw.base}/health`)).json();
-        assert.deepEqual([health.model, health.backend], ['rr+raw', 'rerank']);
+        assert.deepEqual([health.model, health.backend, health.ok], ['rr+raw', 'rerank', true]);
     } finally {
         raw.stop();
         mapped.stop();
@@ -143,5 +148,15 @@ test('v3.0 92 B2/B3: the server refuses a d1 folder without config.json and a ma
         assert.match(map.stderr, /never decrease/);
     } finally {
         fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test('v3.0 92 B3: the rerank server reports not ready until its llama-server answers /health, so start waits for the model', { skip: python ? false : 'no python on PATH' }, async () => {
+    const server = await startServer(['--backend', 'rerank', '--upstream', 'http://127.0.0.1:9', '--model-id', 'rr']);
+    try {
+        const health = await (await fetch(`${server.base}/health`)).json();
+        assert.equal(health.ok, false);
+    } finally {
+        server.stop();
     }
 });

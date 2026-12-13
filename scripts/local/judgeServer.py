@@ -292,6 +292,13 @@ class RerankBackend:
         self.timeout = getattr(args, "upstream_timeout", 30.0)
         self.post = post or self.post_json
 
+    def ready(self):
+        try:
+            with urllib.request.urlopen(self.url[: -len("/v1/rerank")] + "/health", timeout=1.5) as response:
+                return response.status == 200
+        except (OSError, ValueError):
+            return False
+
     def post_json(self, body):
         data = json.dumps(body).encode("utf-8")
         request = urllib.request.Request(self.url, data=data, headers={"Content-Type": "application/json"}, method="POST")
@@ -343,8 +350,9 @@ def make_handler(state):
         def do_GET(self):
             if self.path.rstrip("/") != "/health":
                 return self.reply(404, {"error": "not found"})
+            ready = state["backend"] is not None and getattr(state["backend"], "ready", lambda: True)()
             return self.reply(200, {
-                "ok": state["backend"] is not None,
+                "ok": ready,
                 "model": state["model_id"],
                 "modelPath": state["model_path"],
                 "backend": state["backend_name"],
