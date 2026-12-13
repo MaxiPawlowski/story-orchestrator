@@ -4,14 +4,14 @@ import { digest, ownsReference } from './files.mjs';
 import { ComfyJobs } from './jobs.mjs';
 
 export const PREP_NODES = Object.freeze(['LoadImage', 'UNETLoader', 'QwenImage21Cache', 'CLIPLoader', 'VAELoader', 'TextEncodeQwenImage21', 'EmptySD3LatentImage',
-    'KSampler', 'VAEDecode', 'ImageScale', 'SaveImage']);
+    'KSampler', 'VAEDecode', 'ImageScale', 'EmptyImage', 'ImageBlend', 'AdjustBrightness', 'AdjustContrast', 'SaveImage']);
 export const FOCUS_FOLDER = 'so-focus';
 export const PREP_FOLDER = 'so-prep';
 export const CANDIDATE_FOLDER = 'so-prep-candidates';
 const KEY = /^[a-f0-9]{16}$/;
 const STORY = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$/;
 const FILE = /^[^\\/:*?"<>|\u0000-\u001f]{1,120}\.png$/;
-const STATUSES = new Set(['pending', 'running', 'done', 'rejected', 'failed']);
+const STATUSES = new Set(['pending', 'running', 'done', 'graded', 'rejected', 'failed']);
 const MAX_ROWS = 2000;
 const MAX_BYTES = 24 * 1024 * 1024;
 const allowed = new Set(PREP_NODES);

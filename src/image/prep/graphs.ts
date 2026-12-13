@@ -42,3 +42,24 @@ export function editImageGraph(models: PrepModels, reference: string, instructio
     9: node("SaveImage", { filename_prefix: `so_prep_${key}`, images: ["11", 0] }),
   };
 }
+
+const GRADES = {
+  night: { color: 0x6e7daa, mode: "multiply", blend: 0.85, brightness: 0.95, contrast: 1.12 },
+  dusk: { color: 0xff9a50, mode: "soft_light", blend: 0.55, brightness: 0.93, contrast: 1.03 },
+} as const;
+
+export type GradeVariant = keyof typeof GRADES;
+
+export const gradeable = (variant: string | undefined): variant is GradeVariant => variant === "night" || variant === "dusk";
+
+export function gradeImageGraph(reference: { name: string; width: number; height: number }, variant: GradeVariant, key: string): Record<string, Node> {
+  const grade = GRADES[variant];
+  return {
+    1: node("LoadImage", { image: reference.name }),
+    2: node("EmptyImage", { width: reference.width, height: reference.height, batch_size: 1, color: grade.color }),
+    3: node("ImageBlend", { image1: ["1", 0], image2: ["2", 0], blend_factor: grade.blend, blend_mode: grade.mode }),
+    4: node("AdjustBrightness", { images: ["3", 0], factor: grade.brightness }),
+    5: node("AdjustContrast", { images: ["4", 0], factor: grade.contrast }),
+    9: node("SaveImage", { filename_prefix: `so_prep_${key}`, images: ["5", 0] }),
+  };
+}

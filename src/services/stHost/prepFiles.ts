@@ -6,7 +6,7 @@ import { randomId } from "@utils/uuid";
 const ROOT = "/api/plugins/story-orchestrator-media/prep";
 const headers = () => getContext().getRequestHeaders?.() ?? { "Content-Type": "application/json" };
 
-export type PrepStatus = "pending" | "running" | "done" | "rejected" | "failed";
+export type PrepStatus = "pending" | "running" | "done" | "graded" | "rejected" | "failed";
 export interface PrepLedgerRow { key: string; status: PrepStatus; attempts: number; file?: string; sha256?: string; reason?: string; ms?: number; at?: string }
 export interface PrepDestination { kind: "background" | "focus" | "candidate"; file: string }
 export interface PreparedFile { url: string; file: string; sha256: string }

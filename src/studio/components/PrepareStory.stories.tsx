@@ -13,7 +13,7 @@ const items: PrepItem[] = [
 const services = (done: string[]): PrepareServices => ({
   plan: async () => ({ items, done, ledger: { "focus:places:mill:letter": { key: "cccccccccccccccc", status: "rejected", attempts: 3, reason: "a person in the picture" } } }),
   run: async (_story, _signal, onProgress) => {
-    const progress = { done: 3, total: 3, current: null, rendered: 2, skipped: 1, rejected: 0, failed: 0, checking: 0 };
+    const progress = { done: 3, total: 3, current: null, rendered: 2, skipped: 1, rejected: 0, failed: 0, checking: 0, graded: 0 };
     onProgress(progress);
     return progress;
   },

@@ -33,12 +33,12 @@ const FLOW_LABEL: Record<PrepItem["flow"], string> = { place: "Places", variant:
 export const estimateMinutes = (items: readonly PrepItem[]): number => Math.ceil(items.reduce((sum, item) => sum + SECONDS[item.flow], 30) * 1.15 / 60);
 
 const statusOf = (item: PrepItem, view: PrepareView): string => {
-  if (view.done.includes(item.id)) return "done";
+  if (view.done.includes(item.id)) return view.ledger[item.id]?.status === "graded" ? "graded" : "done";
   const row = view.ledger[item.id];
   return row && row.key === item.key && (row.status === "rejected" || row.status === "failed") ? row.status : "missing";
 };
 
-const STATUS_WORD: Record<string, string> = { done: "Ready", missing: "To prepare", rejected: "Refused by the critic", failed: "Failed" };
+const STATUS_WORD: Record<string, string> = { done: "Ready", graded: "Ready (colour-graded)", missing: "To prepare", rejected: "Refused by the critic", failed: "Failed" };
 
 export default function PrepareStory({ services = host }: { services?: PrepareServices }) {
   const draft: DemandStory = useDraftStore((state) => state.draft);
@@ -69,7 +69,7 @@ export default function PrepareStory({ services = host }: { services?: PrepareSe
     finally { setRunning(false); stopper.current = null; await refresh(new AbortController().signal, true); }
   };
 
-  const missing = view ? view.items.filter((item) => statusOf(item, view) !== "done") : [];
+  const missing = view ? view.items.filter((item) => !view.done.includes(item.id)) : [];
   const groups = (["place", "variant", "focus"] as const).map((flow) => ({ flow, items: view?.items.filter((item) => item.flow === flow) ?? [] }))
     .filter((group) => group.items.length);
 
@@ -102,10 +102,10 @@ export default function PrepareStory({ services = host }: { services?: PrepareSe
               <ul className="flex flex-col gap-1">
                 {group.items.map((item) => {
                   const status = statusOf(item, view);
-                  const reason = status === "rejected" || status === "failed" ? view.ledger[item.id]?.reason : undefined;
+                  const reason = status === "rejected" || status === "failed" || status === "graded" ? view.ledger[item.id]?.reason : undefined;
                   return <li key={item.id} data-so="prep-row" data-status={status} className="flex flex-wrap gap-2 text-sm">
                     <span>{item.label}</span>
-                    <StatusText as="span" tone={status === "done" ? "ok" : status === "missing" ? "info" : "warn"}>{STATUS_WORD[status]}</StatusText>
+                    <StatusText as="span" tone={status === "done" || status === "graded" ? "ok" : status === "missing" ? "info" : "warn"}>{STATUS_WORD[status]}</StatusText>
                     {reason && <span className="opacity-80">{reason}</span>}
                   </li>;
                 })}

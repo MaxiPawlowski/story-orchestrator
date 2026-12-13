@@ -13,7 +13,7 @@ import { discoveredSceneRecipe } from "../castScene";
 import { hostGenerating, leaseOutsideTurns } from "../../sprites/builder/textPriority";
 import { buildDemand, installedIndex, type DemandStory, type PrepItem, type PrepModels } from "./demand";
 import { criticBatchPrompt, criticPrompt, readVerdict, readVerdicts, UNRATED, type CriticEntry, type CriticVerdict } from "./critic";
-import { destinationFor, runPrep, type PrepProgress } from "./runner";
+import { destinationFor, isDone, runPrep, type PrepProgress } from "./runner";
 
 export interface PrepPlan { models: PrepModels; items: PrepItem[]; done: Set<string> }
 
@@ -24,7 +24,7 @@ export async function planPrep(story: DemandStory, signal?: AbortSignal): Promis
   const items = buildDemand(story, models, installedIndex(listBackgrounds()));
   const [ledger, presence] = await Promise.all([readPrepLedger(story.id ?? "story", signal), preparedPresence(items.map(destinationFor), signal)]);
   const present = new Set(presence.filter((row) => row.exists && row.owned).map((row) => row.file.toLowerCase()));
-  const done = new Set(items.filter((item) => ledger[item.id]?.key === item.key && ledger[item.id]?.status === "done" && present.has(item.file.toLowerCase())).map((item) => item.id));
+  const done = new Set(items.filter((item) => isDone(item, ledger, present)).map((item) => item.id));
   return { models, items, done };
 }
 

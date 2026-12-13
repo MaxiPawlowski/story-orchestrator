@@ -2,12 +2,13 @@ import type { WriteResult } from "@utils/writeResult";
 import type { PrepLedgerRow, PrepDestination, PreparedFile } from "@services/stHost/prepFiles";
 import type { PrepItem, PrepModels } from "./demand";
 import type { CriticEntry, CriticVerdict } from "./critic";
-import { FOCUS_SIZE, PLACE_SIZE, editImageGraph, textToImageGraph } from "./graphs";
+import { FOCUS_SIZE, PLACE_SIZE, editImageGraph, gradeImageGraph, gradeable, textToImageGraph } from "./graphs";
 
 export const PREP_MAX_ATTEMPTS = 3;
 export const PREP_REVIEW_BATCH = 4;
+export const PREP_GRADE_AFTER = 2;
 
-export interface PrepProgress { done: number; total: number; current: string | null; rendered: number; skipped: number; rejected: number; failed: number; checking: number }
+export interface PrepProgress { done: number; total: number; current: string | null; rendered: number; skipped: number; rejected: number; failed: number; checking: number; graded: number }
 
 export interface PrepRunnerDeps {
   items: PrepItem[];
@@ -30,7 +31,7 @@ export const urlOf = (dest: PrepDestination): string => (dest.kind === "backgrou
   : dest.kind === "focus" ? `/user/images/so-focus/${encodeURIComponent(dest.file)}` : `/user/images/so-prep-candidates/${encodeURIComponent(dest.file)}`);
 
 export const isDone = (item: PrepItem, ledger: Record<string, PrepLedgerRow>, present: ReadonlySet<string>): boolean =>
-  ledger[item.id]?.key === item.key && ledger[item.id]?.status === "done" && present.has(item.file.toLowerCase());
+  ledger[item.id]?.key === item.key && (ledger[item.id]?.status === "done" || ledger[item.id]?.status === "graded") && present.has(item.file.toLowerCase());
 
 const MAX_EDGE = 2048;
 
@@ -43,7 +44,7 @@ const reasonOf = (error: unknown): string => (error instanceof Error ? error.mes
 
 export async function runPrep(deps: PrepRunnerDeps, signal: AbortSignal): Promise<PrepProgress> {
   const now = deps.now ?? Date.now;
-  const progress: PrepProgress = { done: 0, total: deps.items.length, current: null, rendered: 0, skipped: 0, rejected: 0, failed: 0, checking: 0 };
+  const progress: PrepProgress = { done: 0, total: deps.items.length, current: null, rendered: 0, skipped: 0, rejected: 0, failed: 0, checking: 0, graded: 0 };
   const report = () => deps.onProgress?.({ ...progress });
   const live = () => !signal.aborted && deps.stillOwned();
   let chain: Promise<unknown> = Promise.resolve();
@@ -89,6 +90,23 @@ export async function runPrep(deps: PrepRunnerDeps, signal: AbortSignal): Promis
           ready.set(entry.item.id, placed.url);
           progress.rendered += 1;
           progress.done += 1;
+        } else if (attempt + 1 >= PREP_GRADE_AFTER && gradeable(entry.item.variant) && entry.baseUrl) {
+          const refused = (verdict?.problems ?? []).join("; ");
+          try {
+            const reference = references.get(entry.item.id) ?? await deps.reference(entry.baseUrl, signal);
+            const graded = await deps.render(entry.item.key, gradeImageGraph(reference, entry.item.variant, entry.item.key), entry.candidate, signal);
+            const placed = graded.ok ? await deps.promote(entry.candidate, destinationFor(entry.item)) : graded;
+            if (!live()) return;
+            if (!placed.ok) { await settle(entry.item, { key: entry.item.key, status: "failed", attempts: attempt + 1, reason: placed.reason }, "failed"); continue; }
+            await write(entry.item.id, { key: entry.item.key, status: "graded", attempts: attempt + 1, file: entry.item.file, sha256: placed.sha256,
+              ms: now() - (started.get(entry.item.id) ?? now()), reason: `Colour-graded from the original after ${attempt + 1} refused edits: ${refused}`.slice(0, 300) });
+            ready.set(entry.item.id, placed.url);
+            progress.graded += 1;
+            progress.done += 1;
+          } catch (error) {
+            if (!live()) return;
+            await settle(entry.item, { key: entry.item.key, status: "failed", attempts: attempt + 1, reason: reasonOf(error) }, "failed");
+          }
         } else if (last) {
           await settle(entry.item, { key: entry.item.key, status: "rejected", attempts: PREP_MAX_ATTEMPTS, file: entry.candidate.file,
             reason: (verdict?.problems ?? problems.get(entry.item.id) ?? []).join("; ").slice(0, 300) || "The critic refused it." }, "rejected");

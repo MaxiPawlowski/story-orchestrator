@@ -115,6 +115,25 @@ describe("prep runner", () => {
     expect(run.last("installed:p1:night")).toMatchObject({ status: "done", attempts: 2 });
   });
 
+  it("colour-grades the original when a night or dusk edit is still refused after the second round, and checks it no more", async () => {
+    const items = [{ id: "installed:p:night", flow: "variant" as const, file: "p__night.png", prompt: "night", key: "b".repeat(16), baseFile: "p.jpg", variant: "night", label: "p" },
+      { id: "installed:p:rain", flow: "variant" as const, file: "p__rain.png", prompt: "rain", key: "c".repeat(16), baseFile: "p.jpg", variant: "rain", label: "p" }];
+    const graphs: string[] = [];
+    let checks = 0;
+    const run = harness({
+      items,
+      render: async (key, graph, dest) => { graphs.push(`${key[0]}:${JSON.stringify(graph).includes("AdjustBrightness") ? "grade" : "edit"}`); return wrote({ url: `/c/${dest.file}`, file: dest.file, sha256: "s" }); },
+      critic: async (entries) => { checks += entries.length; return entries.map(() => ({ ok: false, problems: ["a new lamp"], rated: true })); },
+    });
+    const result = await runPrep(run.deps, new AbortController().signal);
+    expect(result).toMatchObject({ done: 2, graded: 1, rejected: 1, rendered: 0 });
+    expect(graphs.filter((entry) => entry.startsWith("b"))).toEqual(["b:edit", "b:edit", "b:grade"]);
+    expect(graphs.filter((entry) => entry.startsWith("c"))).toEqual(["c:edit", "c:edit", "c:edit"]);
+    expect(checks).toBe(5);
+    expect(run.last("installed:p:night")).toMatchObject({ status: "graded", attempts: 2, reason: expect.stringContaining("a new lamp") });
+    expect(run.promoted).toEqual(["p__night.png"]);
+  });
+
   it("stops writing as soon as the run is no longer owned or is aborted", async () => {
     let owned = true;
     const run = harness({ render: async (_key, _graph, dest) => { owned = false; return wrote({ url: `/c/${dest.file}`, file: dest.file, sha256: "s" }); }, stillOwned: () => owned });
