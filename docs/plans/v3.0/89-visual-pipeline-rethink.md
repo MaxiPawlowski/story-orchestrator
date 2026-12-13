@@ -282,6 +282,21 @@ Not done / NOT green:
 - Check `story-not-prepared` (Play banner) not built: needs prep status on the snapshot; next build.
 - Critic only runs when the authoring route is a harness that takes images (opencode Sol by default).
 
+## Merge record 2026-12-13 (owner decision relayed by the plan 93 session: prep and place loops into today's playtest)
+
+- Added after the 12-12 record: night/dusk variants of backgrounds already installed (no prompt needed; the saga has 0
+  prompts, 74 installed places -> 148 variants), shorthand string backgrounds read in the demand list (Studio drafts are
+  raw), loops pre-render the prepared variants of a `loop: "pre"` background and `pre` never loops an unplanned still
+  (no mid-game Wan render).
+- Rebased over plan 88 (codex `replaces` and `image` coexist). `npm run gates` all green (affected, no --resume) in 406 s on
+  2e2b165d5 over 8d4f92e25; an earlier full run was green except 2 test:debug rows that failed on master too (pin bumps;
+  fixed on master c366f3ea7) and one inlineMount timing row (3/3 in isolation).
+- Install switch `display.backdrop.loops` goes to "lite" for the playtest. After it: switch it back off, or give every other
+  story `backdrop_defaults.loop: false`, or their places go "auto" and render loops mid-game (plan 93 relays this to the owner).
+- Loop places: 6 places / 24 checkpoints picked privately (campaign `notes/plan89-loop-places.json`), authored by the plan 88
+  session. Loops pre-rendered by `C:\dev\so-lanes\reviews\plan89-loops\prep-loops.mts` (product recipe and keys, media
+  plugin `writeLoop`, Astra 6.3 critic via codex, 3 attempts, a place with any failing still loses all its loops).
+
 ## Unresolved questions
 
 1. AGENTS.md says never use Astra; the owner now proposes GPT-6.3 Astra for video critique (and maybe image QA). Allow it for those
