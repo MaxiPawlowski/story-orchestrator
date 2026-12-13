@@ -256,3 +256,96 @@ lock held) run 1 RED only at test:release (`suiteCoverage`: no plan 24 matrix ro
 Owed (GPU / rating): B5 live arrival on a no-campaign test story (arrival beat with `location` exit, onEnter + check) on a model
 lane; B3 W-G2 arm `holdThreshold` (rubric pacing + "resolved the next scene early" count); lane payload golden with the declared
 hold line; real-model check that approach lore reaches the arrival reply. Nothing here is called done on mocks for model proof.
+
+### Parts A, D, E (plan 91 batch 4, Claude 2026-12-12/13; branch `v3.0-88-ade` from `v3.0-88-b`, worktree `C:\dev\so-88-ade`)
+
+Commits: 09899bcc5 (A + D; one commit, the two parts share settings/guide/Studio files), 06e0492e9 (E), this record.
+
+Part A (truth authority). Built on plan 85 D-3 (`memory/sourcedNames.ts`, `unsourced`), which already stamped rows and kept them out of
+canon facts; deviation: the provisional flag is the existing `unsourced` list plus `promotedAt`, not a new `provisional` field.
+- A1 `Provenance.origin` (`player` | `member` | `narrator`, `memory/provenance.ts`); `runtime/truthAuthority.ts` `lineOrigin` reads the
+  chat row of the row's `messageId` (narrator = roster `view: "omniscient"`, by name, id or alias). Stamped on every read row.
+- A2 truth index: `runtime/sourcedNamesHost.ts` `readNameIndex` now adds this chat's curator overlay rows (`stagecraft.overlay`) and
+  caches the authored part by the hash of every authored text (story record, cards, persona, lorebooks, overlay), so the key names
+  everything it depends on; chat rows are joined per call (`withRows`). `runtime/truthCache.ts` keeps the last index per story for
+  the director's synchronous check. Lazy, like before.
+- A3 provisional rows: only rows from narrator/member lines are stamped (a player-line row never is). `heldUnsourced` now also keeps
+  them out of chapter input (`memory/chapterInput.ts`), the warden's facts (`runtime/continuity.ts` `establishedFacts`) and the WI
+  mirror (`memoryCoordinator` mirror input, `isSourced`); canon facts / arc summaries / director canon were already covered by
+  `highImportanceFacts`. Promotion: a later in-character player line naming the name adds `promotedAt {name, messageId, boundary}`
+  (`promoteNamed`, run through `MemoryQueue.promoteNamed` after `applyEntries`); `stripLinksAfter` drops a promotion at or after a
+  rollback cut, so the row is provisional again (deviation: an in-row link like `confirmedAt`, not a `derived` record). Author lock
+  or edit settles it (`isEstablished`, unchanged). A name nobody engages stays local (owner A3). Switch `memory.truthAuthority`
+  (Models › Knowledge tracking, `#so-truth-authority`, on; no prompt change, no model call), feature `truth-authority`.
+- A4a: `ConflictSide.store` gains `lore` (Review renders "Lore:"; keep-lore supersedes the fact through the existing resolution,
+  keep-fact leaves the lore untouched); `memory/loreConflict.ts` pre-filter `loreConflictCandidates` (facts-tier live unlocked rows
+  whose subject tokens an entry covers >= 0.6; deviation: coverage, not `subjectOverlap` Jaccard, which found 0 pairs on the recorded
+  chat because entries are much longer than facts), `heldByLore` (only a `contradicts` verdict holds, lore side standing). No judge
+  use is wired (A4b: TypeSafe has no credit, the local judge failed its rows in plan 92): with no decider nothing is held by lore.
+  The queue hookup and `judge.uses.loreConflict` land with A4b's calibration row.
+- A5 (+ v3.0 47 D5): `generation/living/guard.ts` `guardDraft` refuses `director-names-unknown` when the objective, a new rubric or
+  the opens-when rubric names a proper noun that no story source, a name the player used, the canon, a settled memory row or the
+  played graph knows (provisional rows are not a source: the D5 "source class by claim kind" rule for names). Checkpoint names and
+  chapter titles are titles and are not checked. The ordinary retry gets the issue; the check also runs again at apply. The director
+  awaits a fresh truth index first (`LivingCoordinatorDeps.truthReady`). The warden side of D5 is A3 (a provisional row is never a
+  fact the warden corrects toward). No `@memory` import in `generation/living` (architecture guard): the check comes in as
+  `namesUnknown` through `LivingInputs`.
+- A6 offline replay (`src/runtime/truthAuthority.recorded.test.ts`, skipped unless `SO_TRUTH_CHAT` + `SO_TRUTH_DATA`; private JSON in
+  so-sessions `test/sessions/evidence/plan88/a6-truth-2026-12-12.json`). 12-06 chat, 209 memory rows: origins 106 narrator / 88 member
+  / 15 player. Index parity with 85 D-3: the old rule stamps 28 rows / 7 names (as recorded in 85); A3 stamps 27 rows / 7 names (1
+  player-line row exempt), 0 names lost (all 7 review-flagged strings, incl. the 1 sanctioned improvised name, still caught), 0
+  authored names flagged. Promotion by later player lines: 12 rows; after it 15 rows stay provisional (12 session details, 2 scene
+  history, 1 fact), 6 names. Warden facts removed: 1. A4a pre-filter over all 599 entries of the 16 story books: 1 candidate pair
+  (1 fact); with no judge nothing is held. Director: 9 recorded drafts, 0 name an unknown proper noun in objective/rubrics.
+
+Part D (the player's moment).
+- D1 `checkpoints[].agency.decisive_act: "player" | "any"` (validator + AGENCY_KEYS, Studio Agency select "Who lands the act that
+  settles this beat"); absent = derived by `engine/agency.ts` `decisiveActFor`: player on a critical/peak tension target or a beat
+  with a check (own `checks` or an exit `check`), any elsewhere. While player: one guidance line (`DECISIVE_ACT_LINE`, through
+  `composeGuidanceBlock`'s new `decisive` slot after B3's `hold`) and each companion's inner-beat task adds `decisiveAimLine` (never
+  the narrator's). Switch `pacing.decisiveAct` (Authoring › Prompt trials, on, owner 2026-12-12), feature `decisive-act`, W-G2 arm
+  `decisiveAct` (`ablation.mts`, `ablationV2.mts` rubric agency: settled / helps / flow).
+- D2 not built (the plan builds it only if D1's arm shows companions still settle it: owed GPU).
+- D3 Studio `climax-without-check` (info, `studio/climaxDiagnostics.ts` via `hookDiagnostics.ts`): critical/peak anchor, no checks, no
+  exit check, objective not player_action. Guide: objective-agency topic (decisive act + the climax line); compact twin moved to
+  `copilot/guideTopicsAgency.ts` (guideTopics.ts was at the 600 effective-line budget).
+
+Part E (discovery).
+- E1 `checkpoints[].discoveries` (1-6 `people:<entry>.<fact>` / `places:<entry>.<fact>`, `engine/validate/discoveries.ts`; unknown fact,
+  duplicate, malformed and empty refused; each fact keeps its own `known_when`).
+- E2 `pacing/discovery.ts`: next = first fact not yet known; offered once the in-character player turns of this visit hold more
+  efforts (a `?` or an English investigation verb) than facts of the list already found; stays offered until its latch lands; one
+  line `discoveryLine` through `composeGuidanceBlock`'s `discovery` slot, `leadSafe`-filtered (unknown entities, held secrets); while
+  one is on offer the stuck ladder's rung-1 lead waits. Derived from chat + values, so rollback replays it. Switch
+  `pacing.discoveries` (on, owner 2026-12-12), feature `discoveries`, W-G2 arm `discoveries` (rubric discovery: handed / earned / flow).
+- E3 test `runtime/discoveries.test.ts`: an unset latch is false for every comparison (also `!=`), `not` of it true, so a `lore_while`
+  on the earlier fact's latch keeps the later entry off until the fact is known. Studio `discovery-in-open-lore` (warning,
+  `studio/discoveryDiagnostics.ts` via `loreDiagnostics.ts`): a discovery fact whose words an entry the beat enables without a
+  lore_while covers >= 0.6 (deviation: coverage instead of `jaccardSimilarity`, same reason as A4a); the Studio lore source now
+  carries entry content (`loreTokenHost.ts`).
+- E4 Studio: checkpoint editor section "Discoveries" (`DiscoveriesEditor.tsx`: pick from codex facts, reorder, remove; story
+  `Studio/DiscoveriesEditor`), mutation `setDiscoveries`, agent tool `setDiscoveries` (`copilot/agent/discoveryOps.ts`, via gameOps),
+  guide topic `discoveries` (story-guide + compact twin + Studio checkpoints tab + guideTopicGroups), `npm run docs:guide`.
+- Story diff: discoveries and decisive_act change prompt lines only, so a library update with them is compatible (no `storyDiff`
+  identity added).
+
+Tests: `runtime/truthAuthority.test.ts` (4), `unsourcedNames.review.test.ts` (+3: origin, switch off, promotion + rollback),
+`generation/living/directorNames.test.ts` (3, scripted director retried), `memory/loreConflict.test.ts` (2),
+`runtime/coordinators/decisiveAct.review.test.ts` (4), `runtime/discoveries.test.ts` (9), `studio/diagnostics.test.ts` (D3 block +
+both codes seeded once), `showMeRenders`, `settingsAreas`, guide coverage; stories `AgencyEditor` DecisiveActDerivedUntilSet,
+`DiscoveriesEditor` (2), `CheckpointEditor` section index (11 sections).
+- The public example story (`exampleStory.test.ts`) gets two `climax-without-check` info notes (its critical and peak anchors have no
+  check); listed in that test like its exit-on-entry note, example unchanged.
+
+Commands: targeted jest on every touched suite green; `npm run typecheck`, `npm run typecheck:test` green; `npm run gates:quick --
+--base v3.0-88-b` run once after A (RED at jest: hosts-less review harnesses, showMe target, coordinator budget; all fixed).
+`npm run gates -- --base v3.0-88-b` (affected, lock `C:\dev\so-gates.lock` held) run 1 on 06e0492e9: 10/11 green (build, test:replay,
+test:debug, typecheck, typecheck:test, debug:typecheck, test:plugin, lint, test:release, test-storybook:ci), RED at test only:
+`engine/exampleStory.test.ts` (the example story's two climaxes now raise `climax-without-check`, a real new note, not a flake) ->
+listed in that test; run 2 below.
+
+Owed (GPU / rating / cloud): A3/A5 live real-model check that a provisional name reaches neither canon nor a director draft; A4b
+judge calibration (TypeSafe credit; floor proposal precision 0.9 on `contradicts`) and the queue hookup with it; D1 W-G2
+`decisiveAct` arm (Sol + Opus) and D2 if it shows companions still settle it; E2 W-G2 `discoveries` arm on a no-campaign test story;
+lane payload goldens with the declared lines (decisive act at a climax beat, discovery offer); campaign adoption (another model, no
+spoilers): checks at the climax beats D3 flags, `discoveries` + `lore_while` withholding.
