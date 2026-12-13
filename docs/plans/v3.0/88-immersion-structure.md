@@ -342,7 +342,7 @@ Commands: targeted jest on every touched suite green; `npm run typecheck`, `npm 
 `npm run gates -- --base v3.0-88-b` (affected, lock `C:\dev\so-gates.lock` held) run 1 on 06e0492e9: 10/11 green (build, test:replay,
 test:debug, typecheck, typecheck:test, debug:typecheck, test:plugin, lint, test:release, test-storybook:ci), RED at test only:
 `engine/exampleStory.test.ts` (the example story's two climaxes now raise `climax-without-check`, a real new note, not a flake) ->
-listed in that test; run 2 below.
+listed in that test; run 2 (no `--resume`) on 3611d4df6: **all green (affected) in 749.1 s**, 11/11 steps, Storybook included; lock released.
 
 Owed (GPU / rating / cloud): A3/A5 live real-model check that a provisional name reaches neither canon nor a director draft; A4b
 judge calibration (TypeSafe credit; floor proposal precision 0.9 on `contradicts`) and the queue hookup with it; D1 W-G2
