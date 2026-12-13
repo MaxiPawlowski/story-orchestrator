@@ -8,6 +8,7 @@ export * from "./derived";
 export * from "./excludedThreads";
 export * from "./entities";
 export * from "./sourcedNames";
+export * from "./loreConflict";
 export * from "./reverse";
 export * from "./epistemic";
 export * from "./innerVoice";

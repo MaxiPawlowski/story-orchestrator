@@ -63,6 +63,7 @@ import { createSkipPort } from "./skipPort";
 import { gameLayer } from "@engine/validate/gameLayer";
 import { readMemoryFor } from "./readMemoryPort";
 import { checkpointAwayLine } from "./scenePlace";
+import { lookaheadOf } from "./lookaheadView";
 
 const reconcileWith = (read: () => RuntimeExtras) => (previous: NormalizedStory, next: NormalizedStory): void => {
   const extras = read();
@@ -323,7 +324,9 @@ export function wireCoordinators(port: ManagerPort) {
     judge: () => port.judge(),
     requestBudget: (role) => requestBudgetFor(role),
     spikes: () => getGlobalSettings().spikes, promises, witness, journal: (summary, note) => port.journal("story", summary, note), heldReply: heldStoppedReply,
-    nameSources: (rows, to) => import("./sourcedNamesHost").then((kit) => kit.readNameIndex(port.loaded()?.record.raw, view.getStory(), rows, to)),
+    truth: () => ({ rows: () => view.hosts.chat.chatRows(), roster: view.getStory()?.roster ?? [], on: port.extras().memory.settings.truthAuthority !== false,
+      nameSources: (rows, to) => import("./sourcedNamesHost").then((kit) => kit.readNameIndex(port.loaded()?.record.raw, view.getStory(), rows, to,
+        port.extras().stagecraft.overlay ?? [])) }),
     ...lifecycle,
   });
   const speech = wireSpeech(port);
@@ -340,6 +343,7 @@ export function wireCoordinators(port: ManagerPort) {
       view.getState()?.blackboard.values ?? {}, memory.injector.restingFilter()),
     ended: () => storyEnded(port.extras().memory.chapters ?? []),
     onHoldChange: lifecycle.notify,
+    nearExits: () => lookaheadOf({ story: view.getStory(), state: view.getState(), pendingTo: port.loaded() ? engine.pendingTransition()?.to ?? null : null, scene: port.extras().judge.scene }),
   });
   const stagecraft = new StagecraftCoordinator({
     ...view,

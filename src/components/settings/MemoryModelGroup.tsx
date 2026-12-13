@@ -196,6 +196,8 @@ export const MemoryModelGroup = ({ snapshot, manager, onOpenReplyThinking }: {
           onChange={(on) => manager.setMemorySettings({ copierFilter: on })} />
         <CheckRow id="so-row-audience" setting="memory.rowAudience" checked={snapshot.memory.settings.rowAudience !== false}
           onChange={(on) => manager.setMemorySettings({ rowAudience: on })} />
+        <CheckRow id="so-truth-authority" setting="memory.truthAuthority" checked={snapshot.memory.settings.truthAuthority !== false}
+          onChange={(on) => manager.setMemorySettings({ truthAuthority: on })} />
       </Section>
     </div>
   );

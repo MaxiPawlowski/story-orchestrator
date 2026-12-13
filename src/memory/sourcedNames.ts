@@ -70,6 +70,18 @@ export function buildNameIndex(authored: readonly string[], rows: readonly NameS
   return { phrases: joined.toLowerCase(), capitals, rows: rows.map((row) => ({ text: row.text.toLowerCase(), user: row.user })) };
 }
 
+export const withRows = (index: NameIndex, rows: readonly NameSourceRow[]): NameIndex =>
+  ({ ...index, rows: rows.map((row) => ({ text: row.text.toLowerCase(), user: row.user })) });
+
+export function knownNameCheck(index: NameIndex, extra: readonly string[]): (name: string) => boolean {
+  const more = buildNameIndex(extra, []);
+  return (name) => authoredName(name, index) || authoredName(name, more)
+    || index.rows.some((row) => row.user && containsTerm(row.text, name.toLowerCase()));
+}
+
+export const unknownNames = (texts: readonly string[], known: (name: string) => boolean): string[] =>
+  [...new Set(texts.flatMap((text) => namesIn(text)))].filter((name) => !known(name)).sort();
+
 const capitalKnown = (word: string, capitals: ReadonlySet<string>): boolean => {
   const lower = word.toLowerCase();
   return capitals.has(lower) || (lower.endsWith("s") && capitals.has(lower.slice(0, -1))) || capitals.has(`${lower}s`);
@@ -98,9 +110,40 @@ export function unsourcedNames(entry: Pick<MemoryEntry, "text" | "entities">, in
 
 export function stampUnsourced(entries: MemoryEntry[], index: NameIndex): MemoryEntry[] {
   return entries.map((entry) => {
+    if (entry.provenance?.origin === "player") return entry;
     const unsourced = unsourcedNames(entry, index);
     return unsourced.length ? { ...entry, unsourced } : entry;
   });
 }
 
-export const heldUnsourced = (entry: MemoryEntry): boolean => Boolean(entry.unsourced?.length) && !isEstablished(entry);
+export const provisionalNames = (entry: Pick<MemoryEntry, "unsourced" | "promotedAt">): string[] => {
+  const promoted = new Set((entry.promotedAt ?? []).map((at) => at.name));
+  return (entry.unsourced ?? []).filter((name) => !promoted.has(name));
+};
+
+export const heldUnsourced = (entry: MemoryEntry): boolean => provisionalNames(entry).length > 0 && !isEstablished(entry);
+
+export const isSourced = (entry: MemoryEntry): boolean => !heldUnsourced(entry);
+
+export interface PlayerLine {
+  messageId: number;
+  text: string;
+}
+
+export function promoteNamed(entries: MemoryEntry[], lines: readonly PlayerLine[], boundary: number): MemoryEntry[] {
+  if (!lines.length) return entries;
+  let changed = false;
+  const next = entries.map((entry) => {
+    const open = provisionalNames(entry);
+    if (!open.length) return entry;
+    const after = lines.filter((line) => line.messageId > (entry.messageId ?? -1)).map((line) => ({ ...line, text: line.text.toLowerCase() }));
+    const promoted = open.flatMap((name) => {
+      const line = after.find((candidate) => containsTerm(candidate.text, name.toLowerCase()));
+      return line ? [{ name, messageId: line.messageId, boundary }] : [];
+    });
+    if (!promoted.length) return entry;
+    changed = true;
+    return { ...entry, promotedAt: [...(entry.promotedAt ?? []), ...promoted] };
+  });
+  return changed ? next : entries;
+}

@@ -102,6 +102,11 @@ export function stripLinksAfter(entry: MemoryEntry, messageId: number): MemoryEn
     const removed = next.confirmedAt.length - kept.length;
     if (removed) next = { ...next, recallCount: Math.max(0, next.recallCount - removed), ...(kept.length ? { confirmedAt: kept } : { confirmedAt: undefined }) };
   }
+  if (next.promotedAt?.some((at) => at.messageId >= messageId)) {
+    const { promotedAt, ...rest } = next;
+    const kept = promotedAt.filter((at) => at.messageId < messageId);
+    next = kept.length ? { ...rest, promotedAt: kept } : rest;
+  }
   return next;
 }
 

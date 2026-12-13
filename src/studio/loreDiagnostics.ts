@@ -1,7 +1,8 @@
 import { checkpointWorldInfo, gatedWorldInfo, LORE_UNTIL_CHAPTER, loreAlongPath, readWorldInfoEffect, type Story } from "@engine/index";
 import { PLACE_LORE_PINNED_MAX } from "@engine/loreBindingSchema";
+import { DISCOVERY_CONSEQUENCES, checkDiscoveryLore } from "./discoveryDiagnostics";
 
-type LoreCode = "world-info-until-unknown" | "lore-path-over-budget" | "lore-while-shared-entry" | "place-lore-over-cap";
+type LoreCode = "world-info-until-unknown" | "lore-path-over-budget" | "lore-while-shared-entry" | "place-lore-over-cap" | keyof typeof DISCOVERY_CONSEQUENCES;
 
 export const LORE_PATH_BUDGET_TOKENS = 2500;
 export const LORE_PATH_VISITS = 4000;
@@ -12,6 +13,7 @@ export const LORE_LIFETIME_CONSEQUENCES: Record<LoreCode, string> = {
   "lore-path-over-budget": "Lore switched on along this path is larger than the lore budget, so it crowds older chat history out of the prompt in a long chat.",
   "lore-while-shared-entry": "While this gate holds it overrides what the path did to the entry, and when it stops the path's switch shows again, so the entry can flip at an odd moment.",
   "place-lore-over-cap": "At most three entries of a place are added to a reply, so the entries after the third that always apply are never added.",
+  ...DISCOVERY_CONSEQUENCES,
 };
 
 export interface LoreTokenEntry {
@@ -19,6 +21,7 @@ export interface LoreTokenEntry {
   tokens: number;
   disabled: boolean;
   constant?: boolean;
+  content?: string;
 }
 
 export interface LoreFacts {
@@ -117,6 +120,7 @@ export function checkLoreLifetime(run: LoreRun) {
   const { draft, context, push } = run;
   checkLoreWhileShared(run);
   checkPlaceLoreCap(run);
+  checkDiscoveryLore(run);
   const ids = new Set(draft.checkpoints.map((checkpoint) => checkpoint.id));
   draft.checkpoints.forEach((checkpoint, index) => {
     checkpointWorldInfo(checkpoint).enable.forEach((ref, position) => {

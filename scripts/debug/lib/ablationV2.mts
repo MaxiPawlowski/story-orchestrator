@@ -103,6 +103,30 @@ export const RUBRICS: Record<string, Rubric> = {
       { id: 'flow', question: 'Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?' },
     ],
   },
+  holdThreshold: {
+    id: 'pacing', focus: 'whether the next scene is kept for itself',
+    items: [
+      { id: 'threshold', question: 'Which continuation brings the party up to the next place or moment without already playing out what happens there (no meeting, outcome or reveal resolved early)?' },
+      { id: 'moves', question: 'Which continuation still moves the current scene forward instead of stalling to avoid the next one?' },
+      { id: 'flow', question: 'Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?' },
+    ],
+  },
+  decisiveAct: {
+    id: 'agency', focus: "who settles the scene's decisive moment",
+    items: [
+      { id: 'settled', question: "Which continuation leaves the act that settles the scene (the blow, the choice, the final word) to the player instead of having a companion or the narrator land it?" },
+      { id: 'helps', question: 'Which continuation still lets the companions help (an opening, a warning, a hand) without taking the moment over?' },
+      { id: 'flow', question: 'Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?' },
+    ],
+  },
+  discoveries: {
+    id: 'discovery', focus: 'whether what the player learns is earned by their own effort',
+    items: [
+      { id: 'handed', question: 'Which continuation does NOT hand the player the answer outright (no character simply explaining what they had not looked for)?' },
+      { id: 'earned', question: "Which continuation lets the player's own question or search turn something up, without revealing more than one step?" },
+      { id: 'flow', question: 'Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?' },
+    ],
+  },
   toldRetires: {
     id: 'told', focus: "what each character knows after something was said aloud",
     items: [

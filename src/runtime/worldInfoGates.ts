@@ -29,6 +29,10 @@ let loreWhileOn: () => boolean = () => true;
 
 export const setLoreWhileReader = (read: () => boolean) => { loreWhileOn = read; };
 
+let approachRead: (story: NormalizedStory) => unknown[] = () => [];
+
+export const setApproachLoreReader = (read: (story: NormalizedStory) => unknown[]) => { approachRead = read; };
+
 export function worldInfoPlan(story: NormalizedStory, path: string[], consequences: readonly unknown[] = [], earned: readonly unknown[] = [],
   lifetime: boolean = loreLifetimeOn()): WorldInfoBookPlan[] {
   const enabled: GatedWorldInfo = new Map([...loreAlongPath(story, path, lifetime)].map(([lorebook, comments]) => [lorebook, new Set(comments.keys())]));
@@ -64,15 +68,20 @@ export const earnedWorldInfo = (story: NormalizedStory, values: Readonly<Record<
 export interface EarnedSwitches {
   consequences: unknown[];
   earned: unknown[];
+  approach?: unknown[];
 }
 
 export const NO_EARNED_SWITCHES: EarnedSwitches = { consequences: [], earned: [] };
 
-export const earnedSwitches = (story: NormalizedStory | null, values: Readonly<Record<string, unknown>>): EarnedSwitches =>
-  (story ? { consequences: consequenceWorldInfo(story, values), earned: earnedWorldInfo(story, values) } : NO_EARNED_SWITCHES);
+export const earnedSwitches = (story: NormalizedStory | null, values: Readonly<Record<string, unknown>>): EarnedSwitches => {
+  if (!story) return NO_EARNED_SWITCHES;
+  const approach = approachRead(story);
+  return { consequences: consequenceWorldInfo(story, values), earned: earnedWorldInfo(story, values), ...(approach.length ? { approach } : {}) };
+};
 
 export const earnedSwitchesKey = (switches: EarnedSwitches): string =>
-  (switches.consequences.length || switches.earned.length ? JSON.stringify([switches.consequences, switches.earned]) : "");
+  (switches.consequences.length || switches.earned.length || switches.approach?.length
+    ? JSON.stringify([switches.consequences, switches.earned, ...(switches.approach?.length ? [switches.approach] : [])]) : "");
 
 export function stagedPath(path: string[], stagedFrom: number | undefined): string[] {
   const from = validStagedFrom(stagedFrom, path.length);

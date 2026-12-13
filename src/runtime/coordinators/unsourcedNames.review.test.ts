@@ -28,7 +28,7 @@ const stapi = {
 import { StoryEngine, parseStoryOrThrow, type NormalizedStory } from "@engine/index";
 import { runSharedRead } from "@extraction/sharedRead";
 import type { SharedReadWindow } from "@extraction/types";
-import { buildNameIndex } from "@memory/index";
+import { buildNameIndex, dropByMessageId, heldUnsourced } from "@memory/index";
 import { mintToken, tokenMatches, type RunContext, type RunOwnership, type RunToken } from "../runToken";
 import type { MemoryRuntimeState } from "../types";
 import { ExtractionCoordinator } from "./extractionCoordinator";
@@ -88,8 +88,9 @@ function harness(nameSources?: (rows: readonly unknown[], to: number) => Promise
   const hosts = { ...fakeHosts(stapi), chat: { ...fakeHosts(stapi).chat, chatRows: () => ROWS } };
   const common = { getStory: () => story, getState: () => engine, model: plantedModel, getFiredTransitions: () => [], getExpansionGateSources: () => [], enqueueExtractorDeltas: () => {}, ownership, judge: () => null, persist: async () => {}, notify: () => {} };
   const memoryCoordinator = new MemoryCoordinator({ ...common, hosts: fakeHosts(stapi), getMemory: () => memory, setMemory: (next: MemoryRuntimeState) => { memory = next; }, enqueueMechanical: () => {} } as never);
-  const extractionCoordinator = new ExtractionCoordinator({ ...common, hosts, nameSources, getExtraction: () => extraction, memory: memoryCoordinator, commitBoundary: async () => {}, fireSceneBreakReplies: async () => {}, emitSceneBreak: () => {}, emitArcsResolved: () => {}, setStatus: () => {} } as never);
-  return { memory: () => memory, memoryCoordinator, extractionCoordinator, current };
+  const truth = { on: true, rows: () => ROWS, roster: story.roster, nameSources };
+  const extractionCoordinator = new ExtractionCoordinator({ ...common, hosts, truth: () => truth, getExtraction: () => extraction, memory: memoryCoordinator, commitBoundary: async () => {}, fireSceneBreakReplies: async () => {}, emitSceneBreak: () => {}, emitArcsResolved: () => {}, setStatus: () => {} } as never);
+  return { memory: () => memory, memoryCoordinator, extractionCoordinator, current, truth };
 }
 
 const read = async () => {
@@ -126,5 +127,33 @@ describe("plan 85 D-3: a read stamps the names a reply made up", () => {
     const result = await read();
     await env.extractionCoordinator.applyAudit(result.audit, result.facts, result.memory);
     expect(env.memory().entries).toEqual([]);
+  });
+});
+
+describe("v3.0 88 A1/A3: origin, provisional rows, promotion", () => {
+  it("records the origin of the line each row's evidence came from", async () => {
+    const env = harness(sources);
+    const result = await read();
+    await env.extractionCoordinator.applyAudit(result.audit, result.facts, result.memory);
+    expect(env.memory().entries.map((entry) => entry.provenance.origin)).toEqual(["member", "player"]);
+  });
+
+  it("switch off: rows are not stamped", async () => {
+    const env = harness(sources);
+    env.truth.on = false;
+    const result = await read();
+    await env.extractionCoordinator.applyAudit(result.audit, result.facts, result.memory);
+    expect(env.memory().entries.every((entry) => entry.unsourced === undefined)).toBe(true);
+  });
+
+  it("a later player line naming the made-up name promotes the row; a rollback past that line undoes it", async () => {
+    const env = harness(sources);
+    const result = await read();
+    await env.extractionCoordinator.applyAudit(result.audit, result.facts, result.memory);
+    env.memoryCoordinator.queue.promoteNamed([{ messageId: 5, text: "Let's find Elder Vosk." }]);
+    const vosk = () => env.memory().entries.find((entry) => entry.text.startsWith("Elder Vosk"))!;
+    expect(heldUnsourced(vosk())).toBe(false);
+    expect(vosk().promotedAt).toEqual([{ name: "Elder Vosk", messageId: 5, boundary: 2 }]);
+    expect(heldUnsourced(dropByMessageId({ ...env.memory() }, 5).entries.find((entry) => entry.text.startsWith("Elder Vosk"))!)).toBe(true);
   });
 });

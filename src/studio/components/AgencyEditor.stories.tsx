@@ -82,3 +82,14 @@ export const ShowsAnAuthoredPolicy: Story = {
     await expect(canvas.getByLabelText("If the player refuses the route here")).toHaveValue("gate");
   },
 };
+
+export const DecisiveActDerivedUntilSet: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByLabelText("Decisive act")).toHaveValue("");
+    await userEvent.selectOptions(canvas.getByLabelText("Decisive act"), "player");
+    await expect(canvasElement.querySelector('[data-so="agency-record"]')?.textContent).toBe('{"decisive_act":"player"}');
+    await userEvent.selectOptions(canvas.getByLabelText("Decisive act"), "");
+    await expect(canvasElement.querySelector('[data-so="agency-record"]')?.textContent).toBe("null");
+  },
+};

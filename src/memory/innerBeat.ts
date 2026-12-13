@@ -13,6 +13,7 @@ export interface InnerBeatPromptInput {
   narrator?: boolean;
   selfVoiced?: string[];
   recentBeats?: string[];
+  decisive?: boolean;
 }
 
 export interface ParsedInnerBeat {
@@ -34,11 +35,15 @@ export const NO_INVENTED_THREAT = "Never invent a danger, enemy or threat the tr
 
 const listed = (names: string[]) => (names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 
+export const decisiveAimLine = (name: string): string =>
+  `This scene turns on the player's own decisive act: ${name} may help set it up, but leaves the act that settles it to the player.`;
+
 const aimLines = (input: InnerBeatPromptInput): string[] => {
   if (!input.narrator) {
     return [
       `Decide what ${input.memberName} is trying to do in their next reply, from their own point of view.`,
       `Use only what ${input.memberName} wants and knows below. Never decide what the player does, says or feels.`,
+      ...(input.decisive ? [decisiveAimLine(input.memberName)] : []),
     ];
   }
   const others = (input.selfVoiced ?? []).filter(Boolean);

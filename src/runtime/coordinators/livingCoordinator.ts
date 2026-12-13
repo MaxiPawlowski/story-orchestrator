@@ -72,6 +72,7 @@ export interface LivingCoordinatorDeps {
   director?: () => { leads: boolean; candidates?: boolean; judgeCritic?: DirectorJudge };
   choiceSources?: () => ChoiceSources | null;
   paused?: (frontierId: string, proposals: readonly DirectorProposal[]) => boolean;
+  truthReady?: () => Promise<void>;
 }
 
 export type LivingDecision = "accepted" | "rejected";
@@ -204,7 +205,7 @@ export class LivingCoordinator {
     const choice = this.choice(story, state, frontierId, inputs, unknownNames, sceneTest);
     this.inFlight = true;
     try {
-      const unit = await loadUnit();
+      const [unit] = await Promise.all([loadUnit(), this.deps.truthReady?.()]);
       const outcome = await unit.directNext({
         story, raw: this.played(loaded), frontierId, state, sealsOn: this.deps.sealsOn(), inputs, model: this.deps.model, sceneTest, choice, ...this.deps.director?.(),
         recent: await this.deps.recentTurns(),
@@ -310,7 +311,7 @@ export class LivingCoordinator {
     const base: ProposalBase = { ...this.baseFor(story, state, sourceId), kind: "branch", convergeTo: targetId, why, ...(prepared ? { prepared: true } : {}) };
     this.inFlight = true;
     try {
-      const unit = await loadUnit();
+      const [unit] = await Promise.all([loadUnit(), this.deps.truthReady?.()]);
       const outcome = await unit.branchNext({
         story, raw: this.played(loaded), sourceId, targetId, branchId: nextBranchId(story), state, why, ...(prepared ? { prepared: true } : {}),
         recent: await this.deps.recentTurns(), inputs: this.disclosed(story, state).inputs,

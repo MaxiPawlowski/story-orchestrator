@@ -255,6 +255,7 @@ export interface MemoryEntry {
   /** Names the row carries that no story source knows (story record, its lorebooks, cast cards, the
    *  player's own first use): a reply made them up. Such a row stays out of synthesis inputs until the author settles it. */
   unsourced?: string[];
+  promotedAt?: Array<{ name: string; messageId: number; boundary: number }>;
   /** Where this claim came from and whether it is still valid. */
   provenance: Provenance;
   tokens?: number;

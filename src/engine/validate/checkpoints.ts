@@ -13,6 +13,8 @@ import { readWorkflowMap } from "./illustrations";
 import { checkReplyIds } from "./replyIds";
 import { readMinTurns } from "./dwell";
 import { readLeads } from "./leads";
+import { readApproachLore } from "./approachLore";
+import { readDiscoveries } from "./discoveries";
 
 type Member = Story["roster"][number];
 
@@ -189,7 +191,7 @@ export const readCheckpointEffects = (value: unknown, path: string, errors: Vali
   return effects;
 };
 
-const AGENCY_KEYS = ["protect_player_choice", "never_narrate_player_action", "objective_kind", "alternate", "player_attempts_only", "skip"] as const;
+const AGENCY_KEYS = ["protect_player_choice", "never_narrate_player_action", "objective_kind", "alternate", "player_attempts_only", "skip", "decisive_act"] as const;
 
 // An unknown objective_kind is an error rather than a silent default: the whole
 // point of the field is that the author said which objective this is.
@@ -222,6 +224,10 @@ const readAgency = (value: unknown, path: string, errors: ValidationError[]): Pa
   if (value.skip !== undefined) {
     if (typeof value.skip !== "boolean") addError(errors, `${path}.skip`, "must be a boolean");
     else agency.skip = value.skip;
+  }
+  if (value.decisive_act !== undefined) {
+    if (value.decisive_act !== "player" && value.decisive_act !== "any") addError(errors, `${path}.decisive_act`, "must be player or any");
+    else agency.decisive_act = value.decisive_act;
   }
   return agency;
 };
@@ -351,7 +357,8 @@ export const readCheckpoint = (value: unknown, path: string, errors: ValidationE
   if (isRecord(value.state_snapshot)) checkpoint.state_snapshot = value.state_snapshot as Record<string, PrimitiveValue>;
   if (isOneOf(value.tension_target, TENSION_LEVELS)) checkpoint.tension_target = value.tension_target;
   if (typeof value.target_turn_length === "number" && Number.isFinite(value.target_turn_length)) checkpoint.target_turn_length = value.target_turn_length;
-  Object.assign(checkpoint, readMinTurns(value.min_turns, `${path}.min_turns`, errors), readLeads(value, path, errors));
+  Object.assign(checkpoint, readMinTurns(value.min_turns, `${path}.min_turns`, errors), readLeads(value, path, errors), readApproachLore(value, path, errors),
+    readDiscoveries(value, path, errors));
   if (isRecord(value.effects)) checkpoint.effects = readCheckpointEffects(value.effects, `${path}.effects`, errors) ?? undefined;
   if (value.talk_control !== undefined) checkpoint.talk_control = readTalkControl(value.talk_control, `${path}.talk_control`, errors) ?? undefined;
   if (value.agency !== undefined) {
