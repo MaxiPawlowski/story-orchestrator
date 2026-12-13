@@ -1,14 +1,14 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve, join, basename, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { harnessFs } from '../lib/laneSafety.mjs';
-import { lanesRootFor } from '../lib/stRoot.mjs';
+import { configuredStRoot, lanesRootFor } from '../lib/stRoot.mjs';
 import { askClaude, askSol, type Exec, spawnExec } from './lib/e0LabelRun.mts';
 
 const { mkdir, writeFile } = harnessFs;
 
-const USAGE = `Usage: node scripts/debug/so-playtest-score.mts <group chat.jsonl> [--journal <journal.jsonl>] [--out <dir>] [--label claude|sol|both]
+const USAGE = `Usage: node scripts/debug/so-playtest-score.mts <group chat.jsonl> [--journal <journal.jsonl>] [--out <dir>] [--label claude|sol|both] [--books auto|<name,name>] [--worlds <dir>]
 
 v3.0 93 A3: scores one owner playtest chat. Deterministic, from the chat file alone: player turns, replies, swipes, empty replies,
 pictures, round time (player line -> last reply of the round, first take of a swiped reply), first-reply wait and the
@@ -16,7 +16,9 @@ wait before each reply starts generating (side passes, inner beats), p50/p90/max
 guardrail report (per 100 replies). Writes metrics.json and a labelling pack (pack.md: transcript + rubric) to --out, default
 <so-lanes>/0/debug/playtest/<chat>; the pack holds campaign text, so it stays outside this repo. --label asks another model
 (claude = claude -p, sol = opencode openai/gpt-6.2-sol) to label the pack with plan 87's immersion categories and plan 70's
-transition labels; labels-<model>.json holds the findings, stdout prints counts only (the owner plays the campaign blind).`;
+transition labels; labels-<model>.json holds the findings, stdout prints counts only (the owner plays the campaign blind).
+--books adds the story's authored world facts to the pack (auto = the lorebooks the chat's pinned story requires; read from
+--worlds, default <ST root>/data/default-user/worlds), so invented names and lore contradictions are judged against the lore.`;
 
 export interface ChatMessage { swipe_info?: Array<{ gen_started?: string; gen_finished?: string; send_date?: string }>; name?: string; is_user?: boolean; is_system?: boolean | string; send_date?: string; gen_started?: string; gen_finished?: string; mes?: string; swipes?: unknown[]; extra?: Record<string, unknown> }
 
@@ -110,9 +112,24 @@ Categories:
 - voice_overlap: one reply speaks for another present character who then answers the same beat
 Answer with one JSON object: {"findings":[{"message":<index>,"category":<one of the categories>,"severity":"high"|"medium"|"low","note":<one short sentence>}],"overall":<one short paragraph>}. Messages are numbered [n].`;
 
-export function packOf(messages: ChatMessage[]): string {
+export const WORLD_BUDGET = 200_000;
+
+export function worldFacts(books: Array<{ name: string; entries: Array<{ comment?: string; content?: string; constant?: boolean; disable?: boolean }> }>, budget = WORLD_BUDGET): string {
+  const rows = books.flatMap((book) => book.entries.filter((e) => !e.disable && String(e.content ?? '').trim()).sort((a, b) => Number(Boolean(b.constant)) - Number(Boolean(a.constant))).map((e) => `- ${e.comment ? `${e.comment}: ` : ''}${String(e.content).trim().replace(/\s+/g, ' ')}`));
+  const kept: string[] = [];
+  let used = 0;
+  for (const row of rows) {
+    if (used + row.length > budget) break;
+    kept.push(row);
+    used += row.length + 1;
+  }
+  return kept.join('\n');
+}
+
+export function packOf(messages: ChatMessage[], world = ''): string {
   const lines = messages.map((m, i) => (typeof m.mes === 'string' ? `[${i}] ${m.is_user ? 'PLAYER' : isSystem(m) ? 'SYSTEM' : m.name ?? '?'}: ${m.mes.trim()}` : null)).filter(Boolean);
-  return `${RUBRIC}\n\nTRANSCRIPT\n\n${lines.join('\n\n')}\n`;
+  const facts = world ? `\n\nSTORY WORLD FACTS (authored; judge invented names and lore contradictions against these)\n\n${world}` : '';
+  return `${RUBRIC}${facts}\n\nTRANSCRIPT\n\n${lines.join('\n\n')}\n`;
 }
 
 export function parseLabels(text: string) {
@@ -131,7 +148,23 @@ const argValue = (args: string[], name: string) => {
   return at >= 0 ? args[at + 1] ?? null : null;
 };
 
-const readChat = (file: string): ChatMessage[] => readFileSync(file, 'utf-8').split(/\r?\n/).filter((l) => l.trim()).map((l) => JSON.parse(l)).filter((row) => !('chat_metadata' in row));
+const readRows = (file: string): Array<Record<string, any>> => readFileSync(file, 'utf-8').split(/\r?\n/).filter((l) => l.trim()).map((l) => JSON.parse(l));
+
+export const requiredBooks = (header: Record<string, any> | undefined): string[] => {
+  const blob = header?.chat_metadata?.story_orchestrator;
+  const run = blob?.stories?.[blob?.selectedStoryId] ?? blob;
+  const books = run?.pinnedStory?.requirements?.lorebooks;
+  return Array.isArray(books) ? books.filter((b: unknown): b is string => typeof b === 'string') : [];
+};
+
+function loadBooks(names: string[], dir: string) {
+  return names.flatMap((name) => {
+    const file = join(dir, `${name}.json`);
+    if (!existsSync(file)) return [];
+    const parsed = JSON.parse(readFileSync(file, 'utf-8')) as { entries?: Record<string, { comment?: string; content?: string; constant?: boolean; disable?: boolean }> };
+    return [{ name, entries: Object.values(parsed.entries ?? {}) }];
+  });
+}
 
 async function label(which: 'claude' | 'sol', pack: string, out: string, exec: Exec) {
   const reply = which === 'claude' ? await askClaude(pack, out, exec) : await askSol(pack, out, exec);
@@ -141,12 +174,14 @@ async function label(which: 'claude' | 'sol', pack: string, out: string, exec: E
 }
 
 export async function main(args: string[], exec: Exec = spawnExec) {
-  const chat = args.find((a, i) => !a.startsWith('--') && !['--journal', '--out', '--label'].includes(args[i - 1] ?? ''));
+  const chat = args.find((a, i) => !a.startsWith('--') && !['--journal', '--out', '--label', '--books', '--worlds'].includes(args[i - 1] ?? ''));
   if (!chat) {
     console.log(USAGE);
     return 2;
   }
-  const messages = readChat(resolve(chat));
+  const rows = readRows(resolve(chat));
+  const header = rows.find((row) => 'chat_metadata' in row);
+  const messages = rows.filter((row) => !('chat_metadata' in row)) as ChatMessage[];
   const out = resolve(argValue(args, '--out') ?? join(lanesRootFor(process.env), '0', 'debug', 'playtest', basename(chat).replace(/\.jsonl$/, '').replace(/[^\w.-]+/g, '_')));
   await mkdir(out, { recursive: true });
   const report: Record<string, unknown> = { chat: basename(chat), scoredAt: new Date().toISOString(), metrics: metricsOf(messages) };
@@ -159,7 +194,12 @@ export async function main(args: string[], exec: Exec = spawnExec) {
       report.kpi = { error: `so-kpi exit ${kpi.status}`, stderr: String(kpi.stderr).slice(-400) };
     }
   }
-  const pack = packOf(messages);
+  const booksArg = argValue(args, '--books');
+  const names = booksArg === 'auto' ? requiredBooks(header) : booksArg ? booksArg.split(',').map((s) => s.trim()).filter(Boolean) : [];
+  const worldsDir = resolve(argValue(args, '--worlds') ?? join(configuredStRoot(process.env) ?? '', 'data', 'default-user', 'worlds'));
+  const books = loadBooks(names, worldsDir);
+  report.world = { books: books.length, missing: names.length - books.length, entries: books.reduce((n, b) => n + b.entries.length, 0) };
+  const pack = packOf(messages, worldFacts(books));
   await writeFile(join(out, 'pack.md'), pack, 'utf-8');
   const which = argValue(args, '--label');
   if (which) {

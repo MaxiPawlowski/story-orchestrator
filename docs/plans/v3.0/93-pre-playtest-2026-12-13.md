@@ -118,4 +118,10 @@ arms compare against exactly this build), and an overnight 88 build would land u
   synthetic chat; `claude -p` is signed out (OAuth expired), so Claude labels run from this session.
 - Images: configured checkpoints (WAI, JANKU) present after the 12-12 model cleanup; Artemis Q4_K_M and its MTP drafter present.
 - B: not run (owner paused heavy GPU work for tonight).
+- A3 check against the 12-06 private campaign review (Opus, with campaign sources: 29 findings, 7 high; invented 5, lore 9, out of
+  character 3, continuity 6, place/beat 6). `so-playtest-score --label sol` on the same chat (66 turns, round p50 153 s, first reply
+  p50 73 s): transcript only 35 findings (4 high; lore 1, continuity 19); with `--books auto` (the pinned story's 16 lorebooks, 599
+  entries, ~200k chars) 35 findings (6 high; invented 8, lore 1, out of character 2, continuity 14, place/beat 3, guidance 5, voice 2).
+  Totals and high-severity counts are close; the category boundary is not (Sol files lore breaks as invented names or continuity).
+  Report totals + high per 100 replies, and invented + lore together; tomorrow label with Sol and with Claude (this session).
 

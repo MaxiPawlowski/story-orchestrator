@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { metricsOf, packOf, parseLabels, quantile, roundsOf, type ChatMessage } from './so-playtest-score.mts';
+import { metricsOf, packOf, parseLabels, quantile, requiredBooks, roundsOf, worldFacts, type ChatMessage } from './so-playtest-score.mts';
 
 const at = (s: number) => new Date(Date.UTC(2026, 11, 13, 20, 0, s)).toISOString();
 
@@ -53,4 +53,17 @@ test('labels keep known categories only and count them', () => {
   assert.equal(labels.counts.continuity, 1);
   assert.equal(labels.severity.high, 1);
   assert.throws(() => parseLabels('no json'));
+});
+
+test('world facts: constant entries first, disabled and empty skipped, budget respected', () => {
+  const facts = worldFacts([{ name: 'b', entries: [{ comment: 'Town', content: 'A  small\ntown.' }, { comment: 'Rule', content: 'Magic is rare.', constant: true }, { content: 'off', disable: true }, { content: ' ' }] }]);
+  assert.equal(facts, '- Rule: Magic is rare.\n- Town: A small town.');
+  assert.equal(worldFacts([{ name: 'b', entries: [{ content: 'x'.repeat(50) }] }], 10), '');
+  assert.match(packOf(chat, facts), /STORY WORLD FACTS[\s\S]*Magic is rare[\s\S]*TRANSCRIPT/);
+});
+
+test('required books come from the pinned story', () => {
+  assert.deepEqual(requiredBooks({ chat_metadata: { story_orchestrator: { pinnedStory: { requirements: { lorebooks: ['A', 3, 'B'] } } } } }), ['A', 'B']);
+  assert.deepEqual(requiredBooks({ chat_metadata: { story_orchestrator: { selectedStoryId: 's', stories: { s: { pinnedStory: { requirements: { lorebooks: ['C'] } } } } } } }), ['C']);
+  assert.deepEqual(requiredBooks(undefined), []);
 });
