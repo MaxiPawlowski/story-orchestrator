@@ -102,7 +102,8 @@ export function wireLiving(wiring: LivingWiring): LivingPort {
     sealsOn: () => wiring.extras().memory.settings.chapters?.seal !== false,
     inputs: () => livingInputs({
       memory: wiring.memory, state: wiring.view.getState, refused: wiring.refused, playerName: () => getPlayerName(), promiseHooks: wiring.promiseHooks,
-      enabledIds: wiring.enabledIds, namesUnknown: () => (texts) => directorTruth(wiring.view.getStory(), wiring.extras().memory, wiring.memory.canon.getCanon(), wiring.chatId?.() ?? null)?.(texts) ?? [],
+      enabledIds: wiring.enabledIds,
+      namesUnknown: () => (texts) => directorTruth(wiring.view.getStory(), wiring.extras().memory, wiring.memory.canon.getCanon(), wiring.chatId?.() ?? null)?.(texts) ?? [],
     }),
     truthReady: async () => {
       const rows = wiring.chatRows(), chatId = wiring.chatId?.() ?? null;
