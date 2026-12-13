@@ -1648,4 +1648,7 @@ Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (
   - 92/A L5 burst mode (light-sleep Artemis KV, judge copied in from pinned RAM, one batch per round, unload, wake): PLANNED, floors predeclared 2026-12-13; OWED (GPU, after the owner playtest) — 92 §A
   - 92/B Artemis as judge (`llama-logprob` revived, controller `judge` lane, one request per call): PLANNED, floors + lane spec 2026-12-13 (`92-judge-lane-spec.md`); build OWED (CPU), runs OWED (GPU, after the playtest) — 92 §B
   - 92/C LoRA distilled from logged TypeSafe answers: BLOCKED (TypeSafe MCA §2.3(b) forbids distillation, read 2026-12-13); a C' from gold labels / an Apache-2.0 teacher is an owner decision — 92 §C
+  - 92/B+ FlexDM reading protocol in `llama-logprob` (lettered options, `Answer: (` prefill, label-logit softmax, read twice, reverse-and-average < 0.6), no LoRA: PLANNED 2026-12-13 (owner link, relayed); build OWED (CPU), runs OWED (GPU) as B's first arm — 92 §B+ and C3
+  - 92/C2 LoRA from an Apache-2.0 teacher: CHOSEN by the owner 2026-12-13 (relayed), runs only if C3 misses — 92 §C
+  - 92/C3 FlexDM-LoRA-v2.1 as GGUF applied per request on Artemis: PLANNED 2026-12-13; download (~4 GB) needs the owner's OK; OWED (GPU) — 92 §B+ and C3
   - 92/dataset extraction (`scripts/spike/typesafe/judge-dataset.mjs`, output in so-sessions `evidence/plan92/`): RUN 2026-12-13, counts in 92 §Dataset — 92

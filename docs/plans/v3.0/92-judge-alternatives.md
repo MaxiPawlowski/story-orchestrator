@@ -361,6 +361,34 @@ Either way C loses the chat KV reuse (a per-request `lora` changes the computati
 slot) and is post-reply only. Floors if run: B1/B3/B4/B5 unchanged on the adapter's served id. Cost: rented box (one 24 GB
 card, QLoRA ~1-3 h, ~1-2 USD at Vast rates seen in plan 84) + download of the teacher (~10-18 GB) on the box only.
 
+### B+ and C3 — FlexDM (added 2026-12-13, owner's link relayed by the plan 93 session; for next week, nothing today)
+
+Source: https://huggingface.co/1000luca/FlexDM-LoRA-v2.1 (not downloaded, not run; figures below are the card's own). A
+LoRA "decision model" on `google/gemma-4-31B-it`, the base family Artemis is finetuned from. Rank 128, PEFT safetensors
+(~4 GB), applied at strength 0.7; adapter CC BY-SA 4.0, code MIT. Trained on 180k questions with the base model as the only
+teacher, so no TypeSafe terms issue (unlike C as first written). Reading protocol: questions first, then state, then
+lettered options, prefill `Answer: (`, per-option probability from the label logits under fixed softmax temperatures, read
+twice under 3K tokens, reverse-and-average when the top option is under 0.6. Self-reported Decision Index 71.61; the
+untrained base under the same reader scores 67.56, so most of the value is the reading protocol, not the adapter.
+
+- **B+** (Claude): run B with the FlexDM reading protocol instead of our current prompt, still no LoRA: a change to the
+  `llama-logprob` provider's request layout and scoring (lettered options, prefill, label-logit softmax at the card's
+  temperatures, reverse-and-average below 0.6). Calibrated on our goldens with B's floors (B1 per use, B3-B6 unchanged);
+  the card's temperatures are a starting point, fitted on tuning rows only and checked on the held-out twin. Cost: CPU build
+  in the provider + the B GPU rows (no extra download). The read-twice and reverse passes double or triple prompt work, so
+  B3 latency is measured with them on.
+- **C3** (Claude): this LoRA converted to GGUF (`convert_lora_to_gguf.py`, q8_0 or f16) and applied per request on Artemis
+  (llama.cpp `--lora` loaded scaled 0, per-request `lora` scale 0.7). Measure: (1) transfer — does an adapter trained on the
+  -it base help an RP finetune of it, vs B+ without it, on the same goldens; (2) VRAM — the adapter must stay resident
+  beside Artemis (~2-4 GB at q8), which on the 3090 means a context trim or A's burst mode (`fast` uses 23.4 of 24.6 GB);
+  (3) prefill cost — no chat KV reuse while the adapter is applied, so every judge call pays its full prompt. If C3 passes
+  B1 where B+ misses and fits (2), it replaces C2 (no teacher run, no training). Download ~4 GB needs the owner's OK and the
+  space check.
+
+Owner decisions relayed 2026-12-13 (plan 93 session): **C2 chosen** over C1/drop; **B for every use** (path uses included,
+measured against their 1.5 s budget); judge work revisited next week. Order then: B+ is B's first arm (B with our current
+prompt only as its control), C3 before C2 (C2 runs only if C3 does not transfer or does not fit).
+
 ### Run order
 
 1. CPU builds: B lane + transport (spec), A burst state + judge load/unload. `gates:quick` per change, `gates` per merge.
