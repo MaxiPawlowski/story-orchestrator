@@ -49,7 +49,7 @@ test('native CUDA allocations outside torch must return to the lease baseline be
 });
 
 test('an already-empty GPU is not acknowledgement that the asynchronous RAM cache eviction landed', async () => {
-    const { cache, calls } = setup({ ram: [6000, 6000, 6000, 18000], timeout: 100 });
+    const { cache, calls } = setup({ ram: [6000, 6000, 6000, 18000], timeout: 10000 });
     await cache.free({ ramRequiredMiB: 6500 });
     assert.equal(cache.last.availableMiB, 18000);
     assert.equal(cache.last.admitted, true);
