@@ -185,3 +185,162 @@ defaults unchanged); the isotonic map clamped ties past its last point, which wo
 (1-1e-6)·map + 1e-6·raw, fixed in f92b48086 before any tuning result was read).
 
 Summaries: `test/measurements/v3.0/92-local-judge/cpu-2026-12-12-*.json`.
+
+## Owner-approved measurements A/B/C (after the playtest; plan written 2026-12-13, Claude)
+
+Owner 2026-12-12 (relayed by the plan 93 session): three judge measurements, run only **after** the owner playtest. Tonight:
+docs + one CPU script only (no GPU, no model, no lanes, no ST). Facts these rows build on (master, commits d5e9585cf,
+c80535f43, 05fb91b94): S1 Artemis `fast` 32K + MTP fills the card to the 1 GiB reserve (23,377 of 24,576 MiB), so no
+resident slot; S2 d1-2B bf16 on GPU 83 / 146-165 / 336-357 ms per request at 500 / 2,000 / 4,000 state tokens, peak
+3.8 / 4.3-4.4 / 5.7-6.0 GB; S3 4 layers in RAM = decode -70 %; L3 KV already q8, drafter off = decode -33 %; plan 26 C1
+light sleep frees 2,794 MiB (contexts freed 36-44 ms, wake 195-215 ms standalone, 484 ms p50 through the controller).
+
+### Dataset (CPU, run 2026-12-13)
+
+`scripts/spike/typesafe/judge-dataset.mjs` (public, holds no data; read only; refuses an `--out` outside the so-sessions
+tree). Output only in so-sessions `test/sessions/evidence/plan92/judge-dataset/` (`rings.jsonl`, `requests.jsonl`,
+`summary.json`). Sources: chat-metadata rings `extras.judge.calls` in the owner's ST data (read only: chats, group chats,
+backups; first line of each `.jsonl`), every lane copy under `C:/dev/so-*lanes*/<n>/data`, JSON/JSONL evidence under
+`test/sessions` and lane debug dirs, the spike cache (`<lanes>/<n>/debug/typesafe-spike/cache`), matrix `calls.jsonl`
+(`test/measurements`, lane debug) and `test/goldens/judge`.
+
+Dedup: ring rows by sha256 of `[use, at, boundary, messageId, latencyMs, stateChars, questionCount, fallback, p]` (a row
+copied into a lane seed, a backup or an export counts once); full requests by sha256 of `[state, questions]` + served
+model. Usable TypeSafe answer: ring = provider `typesafe` (or absent), model `jev*`, no fallback, not discarded, not a cache
+hit, `p` present; request = answers present, model `jev*`. Overlap = a request whose `[state, questions]` hash equals a
+golden call (the calibration fixtures' recorded TypeSafe calls).
+
+Result (run 2026-12-13, 31 min wall, IO-bound; 181,615 files read, 3,638 holding calls, 4 skipped over 64 MB, 0 unparsable):
+- Ring rows (play and lane calls, 2026-09-20 to 2026-12-08): 33,040 unique; 27,466 answered by TypeSafe (`jev-1.13.0`, no
+  fallback, not a cache hit); 24,314 of those with per-question `p` logged; 4,813 answered rows were seen in the owner's own
+  ST data (chats + backups), the rest only in lane copies / session evidence. Non-answers: error 2,050, busy 1,269,
+  timeout 887, invalid 119, no-roles 68, too-large 11, uncalibrated 6, unavailable 3 (+ cache hits); 122 rows on
+  `llama-logprob`, 3 on `systemone-local`. No `quota`/`auth` fallback rows: the 402 period (since 2026-12-08) left no ring rows in the stored chats.
+- Per use, unique ring rows / answered / answered with p / seen in owner data:
+  lore 6,262 / 5,603 / 5,603 / 812; memoryPairs 4,837 / 3,362 / 3,362 / 402; warden 3,426 / 2,993 / 2,993 / 707;
+  typed 3,342 / 2,668 / 0 / 0; scene 2,681 / 2,077 / 2,077 / 490; memoryVerify 2,524 / 2,281 / 2,281 / 433;
+  director 2,447 / 2,134 / 2,134 / 582; wardenLore 1,605 / 1,433 / 1,433 / 232; idleCheck 1,377 / 1,160 / 1,160 / 264;
+  toneCheck 1,375 / 1,159 / 1,159 / 266; adversityTrend 1,370 / 1,147 / 1,147 / 263; divergence 468 / 343 / 343 / 153;
+  stall 371 / 303 / 303 / 95; expressions 346 / 323 / 0; curatorFilter 269 / 186 / 186 / 49; critic 140 / 133 / 133 / 65;
+  canonVerify 99 / 77 / 0; directorCritic 49 / 43 / 0; beatSame 43 / 33 / 0; pictureCue 9 / 8 / 0. (typed, expressions,
+  canonVerify, directorCritic, beatSame, pictureCue rings record no `p`.) No `wardenVoice` or `houseRules` ring rows.
+- Full requests (state + questions + TypeSafe answer; re-askable), 2026-09-19 to 2026-11-29: 3,297 unique, all answered
+  (`jev-1.13.0`): 963 from the judge goldens (36 files) + 2,334 from the spike cache. 975 overlap a golden call (= the
+  calibration fixtures' recorded TypeSafe calls; 12 spike-cache rows repeat a golden input); 2,322 are spike/experiment
+  inputs not mapped to a use. Golden per fixture: beat-same 80, scene 66, divergence 64, typed 54, director-critic 49,
+  stall 47, agency 41, expressions 40, warden-voice 40, critic 34, lore-exclusive 32, memory-pairs 29 (+ 11 holdout),
+  adolion-house-rules 25, continuity 23 (+ combined 23, holdout 5), house-rules 20, scene-holdout 20, backgrounds 19,
+  memory-verify 9, lore-holdout 8, curator-filter 3, plus 233 from the idea spikes; director 25 fixture rows (answers
+  without the request).
+- Overlap of ring rows with the fixtures: not determinable (rings store no input); by construction they are play/lane
+  states, not fixture rows.
+
+What the dataset can and cannot do (Claude, from the record shapes):
+- **Play rings carry no state and no question text** (`JudgeCallRecord`: use, p per question id, stateChars,
+  questionCount, latency, fallback). They give the real play shape per use (calls per turn, `stateChars` and
+  `questionCount` distributions, TypeSafe's answer distribution, answered/fallback rates) for A and B's load floors; they
+  cannot be re-asked, so they cannot calibrate anything.
+- **Full requests** (spike cache, goldens, matrix) can be re-asked against Artemis / a burst judge. Only rows with a gold
+  label (the calibration fixtures) can fit a threshold or pass a floor (MCA §2.3, unchanged rule: gold labels only).
+  TypeSafe's answers on the same rows are a comparison column (agreement rate, p-scale correlation), never a fitting label.
+
+### A — L5 burst mode (Artemis KV out, judge in, one batch per round)
+
+Shape: after a round's last reply (the controller sees the chat lane drain), light-sleep Artemis at level `context` (KV,
+compute buffers, MTP context out; weights stay; member states already saved to the RAM cache), copy a judge from pinned
+host RAM to the freed VRAM, answer every queued background judge call of the round as one batch, unload the judge, wake
+Artemis (contexts recreated; the next reply restores its member state from RAM, token-checked). Controller order:
+reply (Artemis) > judge burst > ComfyUI lease; an image lease arriving during a burst waits for the burst's end or its
+deadline (never preempts a running batch); a reply arriving during a burst aborts the burst at once (the remaining
+calls take their fallback) and wakes Artemis.
+
+Candidates: d1-2B 8-bit (weights ~2 GB; bf16 3.66 GB + activations 4.3-6.0 GB does not fit in ~2.8 + 1 GiB) and the 0.6B
+reranker Q8 (639 MB; loreSelect only, already failed its accuracy rows on CPU, so it enters A only if a new arm is
+preregistered).
+
+Pre-reply uses (`JUDGE_PATH_USES`: director, lore/loreSelect/loreExclusive, warden + agency, wardenLore, pictureCue) cannot
+use A: they would pay a sleep + copy + wake inside their 1.5 s budget every turn. A serves the background uses only (typed,
+stall, beatSame, divergence, directorCritic, memory pairs/verify, scene, curatorFilter, houseRules when split from the
+warden). Judged separately; no A row may route a path use.
+
+Floors (predeclared; existing per-use floors unchanged, new ones justified):
+- A1 VRAM (new): light sleep at the owner config (32K, q8 KV, MTP) frees ≥ judge peak + the controller's 1,024 MiB reserve,
+  measured by nvidia-smi + the controller's per-process reading at the judge's largest play state (dataset p95
+  `stateChars`). Why: the reserve is what plan 09 showed is needed against foreign VRAM; crossing it spills Artemis.
+- A2 round trip (new): sleep + copy-in + batch + unload + wake, p95 ≤ 4,000 ms for the round's whole batch, measured from
+  the last reply's end. Why: the shortest background-use timeout that a burst serves is 2,500 ms (scene, critic) from issue,
+  and the median gap between a reply's end and the player's next send is unmeasured; 4 s keeps the burst inside a typical
+  reading pause and inside the longest background budgets (4-5 s). Record the reply→send gap from the playtest evidence
+  first; if its p25 is under 4 s, A2 tightens to that p25 (declared now, so not a retune).
+- A3 next reply (new): first-reply TTFT after a burst ≤ the same corpus's TTFT after a plain light sleep + 10 %; decode
+  ≥ 97 % of the pre-burst reply. Why: plan 26 C1 floors 2/5 and the play-load rule "ST reply latency moves ≤ 10 %".
+- A4 restore exactness: greedy output after a burst identical to the no-burst control at the first-divergence measure of
+  plan 26 C1 floor 7. Why: the burst must not change replies.
+- A5 accuracy: each use's fixture floors (`test/fixtures/judge/*.json`, ×2 + rotate + held-out twin, thresholds fitted on
+  tuning only), unchanged, for the judge model served in the burst.
+- A6 answered under play load (new): ≥ 95 % of routed background calls answered (not fallback) over ≥ 12 real turns with
+  images on, and ComfyUI leases delayed by bursts p95 ≤ 5 s. Why: the 95 % rule is the existing play-load check; 5 s is
+  under the image journey's own noise (render p50 17.9-21.3 s, plan 26).
+Stop rules: A1 miss for both judges -> A stops (record, no further runs). A2 or A3 miss -> A stops for play; the burst stays a
+calibration-only tool. A5 per use: a use that misses stays on its fallback.
+Cost: GPU ~1.5-2 h local 3090 (owner not playing; S1-style measure 20 min, A2/A3 bench 40 min, A5 tier 1-2 ×2 ~40 min,
+A6 lane 30 min). Downloads: none (d1-2B, reranker on disk); an 8-bit d1 needs `bitsandbytes` in the judge venv (pin and
+read first; owner OK). Build first (CPU): controller burst state (`judge-burst` decision, pinned-RAM judge process, abort on
+chat arrival), `judgeServer.py` load/unload on demand, unit tests with fakes.
+
+### B — Artemis as judge (`llama-logprob` revived, no LoRA)
+
+Shape and controller lane: `92-judge-lane-spec.md` (one request per judge call, prefix shared across questions with a
+checkpoint, new `judge` arbiter lane after chat and before side, deadline-dropped, never wakes the model, never preempts a
+reply or an inner beat).
+
+Floors:
+- B1 accuracy: each use's fixture floors, unchanged, ×2 + rotate + held-out twin, on the served Artemis id (`measuredOn` =
+  the so5 binary + GGUF), thresholds fitted on tuning only. The October rows are void for the new request shape and binary
+  (`feature-impact` risk 7: logits drift on a new binary), so every use is re-measured; October's numbers are the
+  expectation, not a pass.
+- B2 agreement (informational, never a gate): per use, Artemis vs logged TypeSafe answers on the same full requests:
+  agreement of the argmax and Spearman of p. Why informational: TypeSafe answers are not gold, and MCA §2.3 forbids using
+  them as labels.
+- B3 budget: p95 per call within the use's timeout (`judge/policy.ts`) measured **through the controller under play
+  load**, not idle. Path uses 1,500 ms; background 2,500-5,000 ms.
+- B4 answered under play load (new): ≥ 95 % answered per routed use over ≥ 12 real turns, thinking + inner voice + reads on,
+  images on. Why: the existing play-load rule; October was 0/96, so this is the row that decides B.
+- B5 chat cost (new): reply TTFT p50 moves ≤ 10 %, decode ≥ 97 %, inner-beat p95 ≤ +10 % vs the same corpus without the
+  judge routed. Why: existing play-load rule + plan 26 floor 5 + plan 09 side-pass limit (side p95 110.5 % accepted).
+- B6 regression: feature-impact base set 1-8 + MTP/binary rows, green.
+Stop rules: B4 or B5 miss on the background uses -> B stops for play (the lane is not merged). B1 per use: a use that misses
+keeps its fallback; C is considered only for uses that miss B1 and pass B4/B5.
+Cost: CPU build (lane + plugin batch route + page transport, unit tests, the M2 multi-prompt probe needs the GPU) then GPU
+~2-3 h local (tier 1-3 ×2 on Artemis: the October column took 36 min on a pod for 11 fixtures with per-question calls; one
+request per call is cheaper), plus a 12-turn lane run per arm (~40 min each). No download, no rented box.
+
+### C — LoRA distilled from the logged TypeSafe answers: blocked as written
+
+TypeSafe Master Customer Agreement (last updated 2026-09-23, read 2026-12-13, https://typesafe.ai/legal/mca), §2.3(b): the
+customer may not "use the Services or any Output ... to perform model distillation" (same clause the v2.6 J4 row recorded).
+A LoRA trained on Jev answers is that. Output is assigned to the customer (§4.2), which does not lift §2.3. So C as approved
+cannot run. Alternatives for the owner (none run without a decision):
+- C1 LoRA from **gold labels only** (fixture rows + new labelled play states, labelled by Sol under the no-spoiler rule):
+  few hundred rows today; needs a labelling pass first.
+- C2 LoRA distilled from an **Apache-2.0 open decision model** as teacher (Clef-flash or Torchcast Decision 4B on a rented
+  box over the full-request dataset and play states), checked against gold. Clean licence; teacher quality is
+  vendor-claimed only.
+Either way C loses the chat KV reuse (a per-request `lora` changes the computation, so no shared prefix with the chat
+slot) and is post-reply only. Floors if run: B1/B3/B4/B5 unchanged on the adapter's served id. Cost: rented box (one 24 GB
+card, QLoRA ~1-3 h, ~1-2 USD at Vast rates seen in plan 84) + download of the teacher (~10-18 GB) on the box only.
+
+### Run order
+
+1. CPU builds: B lane + transport (spec), A burst state + judge load/unload. `gates:quick` per change, `gates` per merge.
+2. GPU, owner not playing: B M2 probe (multi-prompt prefix sharing, 10 min) -> B1 tier 1-2 ×2 -> B4/B5 lane run.
+3. A1 VRAM measure -> A2/A3 bench -> A5 for the background uses B missed -> A6 lane run.
+4. C only if the owner picks C1 or C2, only for uses that miss B1 and A5 but where the lane passes B4/B5.
+
+### Owed decisions (owner)
+
+- C: drop, or C1 (gold labels, needs a labelling pass) / C2 (Apache-2.0 teacher on a rented box)?
+- B fits background uses only if path-use p95 misses 1.5 s: accept B for background uses with path uses on their
+  fallback (as today under the 402)?
+- A needs `bitsandbytes` (8-bit d1) in the judge venv: OK to install (pinned, read first)?
+- Top up TypeSafe for the playtest meanwhile, or keep every use on its fallback until A/B land?
