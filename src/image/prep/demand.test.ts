@@ -47,7 +47,7 @@ describe("prep demand", () => {
 
   it("draws night variants from backgrounds already installed, night first, and keys them by the installed file", () => {
     const plain = story({ clock: {}, checkpoints: [
-      { id: "a", name: "A", objective: "o", effects: { background: { name: "inn" } } },
+      { id: "a", name: "A", objective: "o", effects: { background: "inn" } },
       { id: "b", name: "B", objective: "o", effects: { background: { name: "Old Road.png" } } },
       { id: "c", name: "C", objective: "o", effects: { background: { name: "missing.png" } } },
     ] } as unknown as Partial<Story>);

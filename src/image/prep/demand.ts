@@ -30,11 +30,15 @@ export interface PrepModels {
 
 export type DemandStory = Pick<Story, "id" | "place_backgrounds" | "checkpoints" | "backdrop_defaults" | "clock" | "codex" | "qualities">;
 
+const asBackground = (value: BackgroundEffect | string | undefined): BackgroundEffect | undefined =>
+  (typeof value === "string" ? (value.trim() ? { name: value.trim() } : undefined) : value?.name ? value : undefined);
+
 const keyOf = (parts: Record<string, unknown>): string => fnv1a(JSON.stringify(parts)) + fnv1a(JSON.stringify(parts).split("").reverse().join(""));
 
 const preparable = (story: DemandStory): Map<string, { name: string; prompt: string; indoor: boolean | undefined }> => {
   const places = new Map<string, { name: string; prompt: string; indoor: boolean | undefined }>();
-  const add = (background: BackgroundEffect | undefined, backdrop: BackdropEffect | undefined) => {
+  const add = (raw: BackgroundEffect | string | undefined, backdrop: BackdropEffect | undefined) => {
+    const background = asBackground(raw);
     if (!background?.prompt) return;
     const stem = backgroundStem(background.name).toLowerCase();
     const seen = places.get(stem);
@@ -48,7 +52,8 @@ const preparable = (story: DemandStory): Map<string, { name: string; prompt: str
 
 const installedPlaces = (story: DemandStory, installed: ReadonlyMap<string, string>): Array<{ name: string; file: string; indoor: boolean | undefined }> => {
   const places = new Map<string, { name: string; file: string; indoor: boolean | undefined }>();
-  const add = (background: BackgroundEffect | undefined, backdrop: BackdropEffect | undefined) => {
+  const add = (raw: BackgroundEffect | string | undefined, backdrop: BackdropEffect | undefined) => {
+    const background = asBackground(raw);
     if (!background || background.prompt) return;
     const stem = backgroundStem(background.name).toLowerCase();
     const file = installed.get(stem);
