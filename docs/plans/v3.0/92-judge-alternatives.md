@@ -137,8 +137,9 @@ Decisions (Claude, from the code):
 Checks: `python scripts/local/judgeServer.py --self-test` ok; node:test scripts/local judge + plugin 80/80, laneRange 6/6;
 jest judge/lore/rerank/local-provider green; matrix `--dry` for rerank-local ok and refuses `--use director`; rerank-fit run
 on synthetic scores wrote a 6-point map the Python server loads. `npm run gates:quick` first run RED (3 lines over 200
-chars: lint + codeHealth S5), fixed and re-checked (eslint, codeHealth + architecture green). Full `npm run gates`: see the
-commit / merge report.
+chars: lint + codeHealth S5), fixed and re-checked (eslint, codeHealth + architecture green). Full `npm run gates` (affected, no
+`--resume`) on 99b6cb3cb: all green in 716 s (build, test:debug, test-storybook:ci, test:replay, typecheck, lint,
+typecheck:test, debug:typecheck, test:release, test:plugin, test 5118 passed / 2 skipped).
 
 Owed:
 - S1-S3 GPU spike (owner not playing): free VRAM beside Artemis at 32K; d1-2B GPU bf16 footprint/latency per use; reranker
