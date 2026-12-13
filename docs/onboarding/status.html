@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where we are</title>
+<meta name="claude:search" content="Chapter 4 of the Story Orchestrator onboarding: version history, commit activity by month, inventory status counts, every v3.0 plan by theme with its build status, features built but switched off, unmerged branches and stale documents.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end;height:220px;margin-top:10px}
+.months div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:14px}
+.months i{display:block;background:var(--blue);border-radius:6px 6px 0 0}
+.months b{display:block;font-size:15px}
+.months span{color:var(--mute)}
+.theme{margin-top:24px}
+.theme ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.theme li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;border-bottom:1px solid var(--rule);padding:6px 0;max-width:none}
+.theme li small{color:var(--mute);display:block}
+.vt{display:grid;gap:8px}
+.vt div{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;align-items:center}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><b><a href="index.html">Story Orchestrator</a></b><nav class="scroll">
+<a href="index.html">Start</a><a href="product.html">The product</a><a href="features.html">Features</a><a href="machinery.html">Machinery</a><a href="status.html" aria-current="page">Status</a><a href="roadmap.html">Roadmap</a><a href="playtest.html">Playtest</a><a href="review.html">Honest review</a><a href="glossary.html">Glossary</a>
+</nav></div></header>
+
+<section class="band hero"><div class="wrap">
+<p class="kicker">Chapter 4 · 10 minutes</p>
+<h1>Most of what was planned is built. Almost none of it is accepted.</h1>
+<p class="lead">v3.0 is in build. Of 1,034 plan rows in the inventory, 425 were built by 28 November and roughly 25 to 30 more since. What is missing is not code: it is a played, scored session that says which of it works.</p>
+<h3>Commits per month</h3>
+<div class="months" id="months"></div>
+<p style="color:var(--mute);font-size:14.5px">4,266 commits in total. October ran at about 78 a day. Since 1 November, doc-only commits outnumber commits touching <code>src/</code> (373 to 329).</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2 style="margin-top:0">Versions</h2>
+<div class="vt" id="vt"></div>
+<h2>The inventory, as counted on 28 November</h2>
+<p>Every plan row under <code>docs/plans/</code> with a status from evidence (<code>docs/plans/INVENTORY.md</code>).</p>
+<div class="bar" id="inv" role="img" aria-label="Inventory status shares"></div>
+<div class="legend" id="invl"></div>
+<div class="note"><b>The inventory is stale.</b> Branches it calls unmerged were merged 28 to 30 November (plans 38, 67, 69, 70 D1/D6, 71, 73, 74 C). Plan 91 batches 1 and 2 built rows it still lists as not built. Its header says 230 owed runs; its own sections disagree after plan 82 dropped 12. A recount is part of the <a href="roadmap.html">roadmap</a>.</div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2 style="margin-top:0">Every v3.0 plan, by theme</h2>
+<p class="legend"><span class="tag t-built">built</span><span class="tag t-partial">partial</span><span class="tag t-off">built, off</span><span class="tag t-soon">on a branch</span><span class="tag t-not">not built</span><span class="tag t-off">parked / research</span></p>
+<div class="grid" id="themes"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2 style="margin-top:0">Built but switched off, and why</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Switch</th><th>Why off</th></tr></thead><tbody>
+<tr><td>witness record, promises, lore-exclusive</td><td>Plan 70 D1: cost GPU or prompt every turn while below floor or unused.</td></tr>
+<tr><td>told-retires, meanwhile-away, place-scene-break, removal-hold, hold-step-down</td><td>Trials. Plan 84 batch A found no measured value; batch B fired too rarely to rate.</td></tr>
+<tr><td>clean-contract, constraint-recall (plan 69)</td><td>Measured and failed.</td></tr>
+<tr><td>read layout, promise addressee</td><td>Missed their floors.</td></tr>
+<tr><td>skip-ahead, swipe-contrast, chunk-trim, member-world-line</td><td>Rating missed or rerun owed. Chunk-trim (p 0.068) and member-world-line (p 0.075) leaned positive.</td></tr>
+<tr><td>reply polish</td><td>Shadow mode only; plan 17 parked.</td></tr>
+<tr><td>controller: disk cache, light sleep, cache spill, thrash policy</td><td>Superseded or missed. Max-memory profile built but not adopted on your controller.</td></tr>
+<tr><td>sprites, backdrop loops, GPU sharing</td><td>Off by default; the image track is on hold.</td></tr>
+</tbody></table></div>
+
+<h2>Built work sitting on branches</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Branch</th><th>What</th><th>State</th></tr></thead><tbody>
+<tr><td><code>v3.0-91-3</code></td><td>Plan 91 batch 3: chapter time spans, named waits, pressure record</td><td>Gated, about to merge</td></tr>
+<tr><td><code>v3.0-80-backoff</code></td><td>80.3 stall back-off</td><td>Full gates green on its tree</td></tr>
+<tr><td><code>v3.0-86-g1</code></td><td>Save blob shrink. 7 MB saves were dropped 809 times in 93 boundaries</td><td>Built, unmerged</td></tr>
+<tr><td><code>v3.0-80-roster</code></td><td>80.4 cast focus, about 30% off each read prompt</td><td>Built, off, waits on one live arm</td></tr>
+<tr><td><code>v3.0-66-s3</code></td><td>Memory spike stage 3 records</td><td>Docs only</td></tr>
+<tr><td><code>v3.0-88-b</code></td><td>Plans 87 and 88 docs (also untracked on master)</td><td>1 commit</td></tr>
+</tbody></table></div>
+<p>Plus 248 local branches in total (214 already merged) and 36 worktrees. Pruning is owed and waits on your decision.</p>
+
+<h2>Stale documents found</h2>
+<ul>
+<li><code>.claude/CLAUDE.md</code> status row: dated 28 Nov, says "38 not built" (merged 29 Nov), nothing about plans 76 to 92.</li>
+<li><code>AGENTS.md</code> "Current work": still says the feature freeze holds; plans 85 and 88 lifted it for their rows.</li>
+<li><code>docs/plans/v3.0/00-overview.md</code> plan status: says plan 69 is not written and 25 is unmerged; stops at 69.</li>
+<li>Plan 83's header says not merged; it is. Plan 80 row 80.1 still reads "gates owed" though merged later in the same doc.</li>
+<li>Plans 87 and 88 are untracked files, against the "everything in a plan doc" rule.</li>
+</ul>
+<p class="next"><a href="machinery.html">← The machinery</a><a href="roadmap.html">Next: coming soon →</a></p>
+</div></section>
+
+<script>
+{
+const M=[['Jul',20],['Aug',7],['Sep',672],['Oct',2432],['Nov',790],['Dec*',312]];
+document.getElementById('months').innerHTML=M.map(m=>`<div><b>${m[1]}</b><i style="height:${Math.max(2,m[1]/2432*170)}px"></i><span>${m[0]}</span></div>`).join('');
+const V=[['v2','Accepted 6–7 Jul. Plans 01–14: engine, runtime, extractor, pacing, memory, Studio, copilot, speaker direction.','t-built','accepted'],['v2.1–v2.9','Closed 28 Nov, unaccepted, superseded by v3.0. Their human-eval rows fold into your playtest.','t-off','closed'],['v3.0','In build since 26 Oct, not frozen. Plans 01–92. Freeze until your playtests are triaged (plan 70 D2), lifted twice since.','t-partial','in build']];
+document.getElementById('vt').innerHTML=V.map(v=>`<div><span class="tag ${v[2]}">${v[3]}</span><p style="margin:0"><b>${v[0]}</b> · ${v[1]}</p></div>`).join('');
+const I=[['Built',425,'var(--green)'],['Built, off',25,'#7fbf9d'],['Partial',98,'var(--amber)'],['Folded',104,'#8f9bb0'],['Dropped',123,'#c3c8d0'],['Not built',172,'var(--red)'],['Research',85,'var(--blue)']];
+const tot=I.reduce((a,b)=>a+b[1],0);
+document.getElementById('inv').innerHTML=I.map(x=>`<i style="width:${x[1]/tot*100}%;background:${x[2]}" title="${x[0]} ${x[1]}"></i>`).join('');
+document.getElementById('invl').innerHTML=I.map(x=>`<span style="--c:${x[2]}">${x[0]} ${x[1]}</span>`).join('');
+const T={
+'Memory':[['12 Witness redesign','Who heard what; nothing reads it','off'],['25 Read facts tier','0.65 vs 0.68 floor; owner question open','partial'],['35 Here-now and last-seen','Spans on 91-3','partial'],['36 Secret grid','Read health per route missing','partial'],['40 Long-context compaction','On since 11 Dec; rerun owed','built'],['41 Memory wave 1','','built'],['61 Cited memory','E3 not built, E4 queued','partial'],['66 Extraction spike','No arm adopted; stage 3 on branch','partial'],['69 Read contract cleanup','Measured, failed','off'],['76 Memory freshness','76.7 trial off','built'],['77 Lore isolation','Per-chat curator overlay','built']],
+'Engine and graph':[['33 Deferred threads','','built'],['34 Place and time','','built'],['42 Mechanics wave','','built'],['48 Quest resolutions','','built'],['49 Situations, pressures','Complication pool not built','built'],['50 Adaptive agendas','','built'],['51 Consequence-aware director','','built'],['52 Engagement signals','','built'],['53 Belief, trust, factions','Until a playtest flags it','parked'],['54 Story record','','built'],['55 Situation recipes','','built'],['60 Checks and offers','Push-cost owner question','built'],['81 Graph pacing','hold-step-down trial off','built'],['88 Immersion by structure','Truth, timing, voice, decisive act, discovery','not']],
+'Prose and replies':[['19 Talk pacing','','built'],['31 Outward narration','Swipe contrast off','built'],['32 Skip-ahead','Rating missed','off'],['17 Polish re-admission','Shadow only','parked'],['59 Prose measures','','built'],['71 Playtest fixes 29 Nov','47 rows','built'],['78 Prose quality','Repetition arm: no value','built']],
+'Images and visuals':[['20 Visual bridge','Stages 3, 5, 6 missing','partial'],['21 Image fixes','','built'],['22 Wake after image','','built'],['39 Sprite motion','','built'],['45 Animated backdrops','','built'],['11b Image-to-video','','not'],['62 Identity and audio','Held with the image track','parked'],['89 Visual pipeline rethink','S1 ran; your style pick pending','not']],
+'UI':[['29 UI rework','Native-theme kit, workspace, sheet','built'],['37 Honest pipeline','Named waits on 91-3','partial'],['44 In-chat elements','5 built, 12 candidates unreviewed','partial'],['46 Guide site','Clips owed','built'],['58 Extension conflicts','','built'],['79 Player surfaces','','built']],
+'Local inference':[['06 / 09 Controller','','built'],['10 Max-memory profile','Not adopted on yours','off'],['26 / 27 / 28 llama fork rounds','Missed or superseded','off'],['38 Side-pass hygiene','','built'],['80 Turn cost','80.3 and 80.4 on branches','branch'],['83 Bundle trim','','built'],['86 G1 Save shrink','','branch'],['92 Judge alternatives','Research and local strategy','not']],
+'Testing and gates':[['14 / 15 End tests','','built'],['82 CPU owed runs','12 dropped','built'],['84 Vast run','All six arms: no measured value','built'],['90 Gate speed','Affected-only by default','built'],['91 CPU backlog','Batches 1–2 merged, 3 on branch, 4–6 next','partial']]};
+const cls={built:'t-built',partial:'t-partial',off:'t-off',branch:'t-soon',not:'t-not',parked:'t-off'};
+const lab={built:'built',partial:'partial',off:'off',branch:'branch',not:'not built',parked:'parked'};
+document.getElementById('themes').innerHTML=Object.entries(T).map(([k,r])=>`<div class="card theme"><h3>${k}</h3><ul>${r.map(x=>`<li><span>${x[0]}${x[1]?`<small>${x[1]}</small>`:''}</span><span class="tag ${cls[x[2]]}">${lab[x[2]]}</span></li>`).join('')}</ul></div>`).join('');
+}
+</script>
+</body>
+</html>

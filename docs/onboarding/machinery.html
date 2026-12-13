@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The machinery</title>
+<meta name="claude:search" content="Chapter 3 of the Story Orchestrator onboarding: a diagram of the components around the extension (SillyTavern, server plugins, local controller, patched llama.cpp, ComfyUI, judge, opencode, rented GPU box), which model does which job, and which pieces are ours versus upstream open source.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.dia{overflow-x:auto}
+.dia svg{min-width:760px;width:100%;height:auto}
+.dia text{font:600 13px Figtree,system-ui,sans-serif;fill:var(--ink)}
+.dia .h{font-weight:800;font-size:14.5px}
+.dia .m{fill:var(--mute);font-size:12px}
+.dia rect{rx:8}
+.own{fill:var(--panel);stroke:var(--blue);stroke-width:3}
+.up{fill:var(--bg);stroke:var(--ink);stroke-width:2}
+.ext{fill:var(--bg);stroke:var(--mute);stroke-width:2;stroke-dasharray:6 4}
+.pat{fill:var(--panel);stroke:var(--red);stroke-width:3}
+.ln{stroke:var(--mute);stroke-width:2;fill:none}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><b><a href="index.html">Story Orchestrator</a></b><nav class="scroll">
+<a href="index.html">Start</a><a href="product.html">The product</a><a href="features.html">Features</a><a href="machinery.html" aria-current="page">Machinery</a><a href="status.html">Status</a><a href="roadmap.html">Roadmap</a><a href="playtest.html">Playtest</a><a href="review.html">Honest review</a><a href="glossary.html">Glossary</a>
+</nav></div></header>
+
+<section class="band hero"><div class="wrap">
+<p class="kicker">Chapter 3 · 10 minutes</p>
+<h1>The plugin is one piece of a machine you also built</h1>
+<p class="lead">SillyTavern and llama.cpp are upstream open source. Around them sit five server plugins, a GPU controller, a patched llama.cpp, a test harness bigger than any source folder, and two private repos. Blue is ours, red is our patch of upstream, black is upstream, dashed is a paid service.</p>
+<div class="dia">
+<svg viewBox="0 0 980 470" role="img" aria-label="Component diagram">
+<path class="ln" d="M175 95 V140 M175 205 V250 M300 172 H380 M300 280 H380 M560 172 H620 M560 280 H620 M700 205 V250 M790 172 H850 M470 205 V250 M470 330 V370 M175 330 V370"/>
+<rect class="up" x="40" y="30" width="270" height="65"/><text class="h" x="55" y="57">Your browser · SillyTavern UI</text><text class="m" x="55" y="78">127.0.0.1:8000, group chats</text>
+<rect class="own" x="40" y="140" width="260" height="65"/><text class="h" x="55" y="167">Story Orchestrator bundle</text><text class="m" x="55" y="188">dist/, 1.24 MB of a 1.3 MB budget</text>
+<rect class="up" x="40" y="250" width="260" height="80"/><text class="h" x="55" y="277">SillyTavern server</text><text class="m" x="55" y="298">unpatched; 2 runtime overrides</text><text class="m" x="55" y="316">C:\dev\SillyTavern-MainBranch</text>
+<rect class="own" x="380" y="140" width="180" height="65"/><text class="h" x="395" y="167">Server plugins ×5</text><text class="m" x="395" y="188">judge · lore · harness · media · gpu</text>
+<rect class="own" x="380" y="250" width="180" height="80"/><text class="h" x="395" y="277">Local controller</text><text class="m" x="395" y="298">:18888, leases, VRAM and</text><text class="m" x="395" y="316">commit admission, RAM cache</text>
+<rect class="pat" x="620" y="250" width="170" height="80"/><text class="h" x="635" y="277">llama.cpp b11888</text><text class="m" x="635" y="298">+ our cache and reasoning</text><text class="m" x="635" y="316">patches · :18889</text>
+<rect class="up" x="620" y="140" width="170" height="65"/><text class="h" x="635" y="167">ComfyUI</text><text class="m" x="635" y="188">:8188, images</text>
+<rect class="up" x="850" y="250" width="110" height="80"/><text class="h" x="862" y="277">Artemis 31B</text><text class="m" x="862" y="298">Gemma 4 tune</text><text class="m" x="862" y="316">+ MTP drafter</text>
+<path class="ln" d="M790 290 H850"/>
+<rect class="ext" x="850" y="140" width="110" height="65"/><text class="h" x="862" y="167">TypeSafe</text><text class="m" x="862" y="188">judge · 402</text>
+<rect class="ext" x="380" y="370" width="180" height="70"/><text class="h" x="395" y="397">opencode · Sol 6.2</text><text class="m" x="395" y="418">wizard, Ask, raters</text>
+<rect class="ext" x="40" y="370" width="260" height="70"/><text class="h" x="55" y="397">Vast box 2×3090 (rented)</text><text class="m" x="55" y="418">stopped since 8 Dec · 2.12 USD left</text>
+<rect class="own" x="620" y="370" width="340" height="70"/><text class="h" x="635" y="397">Harness: lanes, scenarios, journeys, gates</text><text class="m" x="635" y="418">scripts/debug 98.5k lines · private repos: campaign, so-sessions</text>
+<path class="ln" d="M560 405 H620 M560 172 C600 172 600 120 850 160"/>
+</svg></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2 style="margin-top:0">Which model does which job</h2>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Job</th><th>Model and route</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>Play replies</td><td>Artemis 31B v1.1 (Gemma 4), Text Completion, thinking on, preset <code>Artemis v1.1 RP</code>. 32K context locally, 128K on the Vast controller.</td><td>Local 3090, or rented</td></tr>
+<tr><td>Story reads, inner voice, director, curator, side passes</td><td>The "memory model": by default the same Artemis server, non-streamed, on a side slot where possible.</td><td>Same GPU, competing with replies</td></tr>
+<tr><td>Wizard, Ask, authoring</td><td>opencode <code>openai/gpt-6.2-sol</code> through the harness plugin. Fallback DeepSeek, then the memory model. Never Artemis, never a <code>-fast</code> variant.</td><td>Your subscription</td></tr>
+<tr><td>Judge (29 uses)</td><td>TypeSafe Jev via the judge plugin. <b>402 no credit since 8 December</b>: every use runs its fallback. Plan 92 studies replacements.</td><td>Pay per token, empty</td></tr>
+<tr><td>Blind A/B rating</td><td>Sol and Claude Opus in parallel, Cohen's kappa. Sol often hits usage limits.</td><td>Subscription</td></tr>
+<tr><td>Visual critic</td><td><code>openai/gpt-6.3-astra</code>, only this job (your call, 12 Dec).</td><td>Subscription</td></tr>
+<tr><td>Images</td><td>ComfyUI on the 3090. Plan 89 favours Qwen Image 2.1; old FLUX models deleted 12 Dec.</td><td>Local GPU</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2 style="margin-top:0">What is ours on top of open source, and why</h2>
+<div class="grid">
+<div class="card"><h3>llama.cpp patches</h3><p><b>so-cache</b>: per-speaker prompt cache keys, checkpoints, sleep that keeps the cache, light sleep, disk spill. Group chats rotate speakers and Gemma's sliding-window attention can only resume from checkpoints; warm switch went from 8.6 s to about 3.8 s. <b>so-reasoning-budget</b>: lets the thinking budget count a thought the prompt opened.</p><p><span class="tag t-not">fragile</span> Pinned to b11888; every upstream bump is a hand rebase in a user-space CUDA 12.8 env.</p></div>
+<div class="card"><h3>Local controller</h3><p>Owns llama-server and ComfyUI on one 3090: lease queue, VRAM, RAM and Windows commit admission (a 29 Nov crash was commit exhaustion, not RAM), member cache, MTP drafter, modes, orphan reaper.</p></div>
+<div class="card"><h3>Five server plugins</h3><p><b>judge</b> keeps keys off the page and refuses uncalibrated uses · <b>lore</b> conditional lorebook commit (ST overwrites blindly) · <b>harness</b> runs Sol/Claude/Codex with a tool bridge · <b>media</b> owned ComfyUI jobs and downloads · <b>gpu</b> broker sharing one GPU.</p></div>
+<div class="card"><h3>SillyTavern overrides, no source patch</h3><p>Lorebook editor saves merge field by field on conflict; group Regenerate deletes our own trailing rows first. Plus hooks: speaker interceptor, Summarize and Vectors secret filter, per-request sampler overlay, slot pinning, scan-time lore gating, and <code>host.css</code> restyling behind flags.</p></div>
+</div>
+<div class="note green"><b>Forks are on the table.</b> Everything above already proves the point: when upstream did not do what the story needs, we patched it at runtime or forked. The <a href="review.html#custom">honest review</a> lists the custom pieces that would pay off most next.</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2 style="margin-top:0">Fragile spots to keep in mind</h2>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Risk</th><th>Why it bites</th></tr></thead>
+<tbody>
+<tr><td>Judge out of credit</td><td>Every play now measures fallbacks, not the judge. About 80% of the 8 Dec corpus already ran on fallbacks.</td></tr>
+<tr><td>One 3090, many claimants</td><td>Artemis (~21 GB), ComfyUI, and your on-demand HyperQwen and Qwen4 for opencode. Exclusivity lives in three separate scripts.</td></tr>
+<tr><td>Profile URLs repointed by hand</td><td>Flip-flopped between 18888 (local), 18890 (Vast tunnel) and stale ports. Tunnels die with the session that opened them. The profile called "Artemis RunPod RP" now points at your local controller.</td></tr>
+<tr><td>Campaign drift</td><td>The plugin pins the campaign at <code>70d7304</code>, but your own ST library needs a separate reinstall and re-import. Unclear which version it holds today.</td></tr>
+<tr><td>Rented box billing</td><td>Bills idle. Credit ran out mid-playtest on 1 Dec.</td></tr>
+</tbody></table></div>
+<p class="next"><a href="features.html">← The features</a><a href="status.html">Next: where we are →</a></p>
+</div></section>
+</body>
+</html>

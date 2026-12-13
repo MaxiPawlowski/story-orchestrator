@@ -1640,3 +1640,4 @@ Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (
 ## v3.0 plan 92 (judge alternatives, 2026-12-12)
 
 - 92 judge alternatives to TypeSafe: PLANNED (research + test plan; build B1-B4 CPU, calibration rows owed on hosted keys / GPU; 5 owner questions) — 92
+- 93 pre-playtest 2026-12-13: IN BUILD (A1 docs, A2 merge 91-3/80-backoff/86-g1, A3 playtest scoreboard, B lane smoke + round time; owner 2026-12-12) — 93

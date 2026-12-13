@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The features</title>
+<meta name="claude:search" content="Chapter 2 of the Story Orchestrator onboarding: a searchable, filterable catalogue of the extension's features grouped in ten families, showing what each does, whether it is on by default and what it costs per turn.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}
+.tools input{flex:1 1 240px}
+.fam{margin-top:28px}
+.fam h3{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.fam h3 small{font-weight:600;color:var(--mute);font-size:14px}
+.cost{display:inline-block;min-width:22px;text-align:center;font-weight:800;font-size:12.5px;border-radius:5px;padding:1px 5px;margin-right:3px;background:var(--panel)}
+.c-R{color:var(--amber-ink)}.c-W{color:var(--red-ink)}.c-J{color:var(--blue-ink)}.c-G{color:var(--red-ink)}.c-0{color:var(--green-ink)}
+td.id code{white-space:nowrap}
+.off td{color:var(--mute)}
+.sum{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><b><a href="index.html">Story Orchestrator</a></b><nav class="scroll">
+<a href="index.html">Start</a><a href="product.html">The product</a><a href="features.html" aria-current="page">Features</a><a href="machinery.html">Machinery</a><a href="status.html">Status</a><a href="roadmap.html">Roadmap</a><a href="playtest.html">Playtest</a><a href="review.html">Honest review</a><a href="glossary.html">Glossary</a>
+</nav></div></header>
+
+<section class="band hero"><div class="wrap">
+<p class="kicker">Chapter 2 · 12 minutes</p>
+<h1>215 features, ten families, and what each one costs you</h1>
+<p class="lead">The registry in <code>src/features/</code> lists 186 features plus 29 judge uses. Settings defaults decide what is actually on (<code>src/runtime/settingsModel.ts</code>). Most are on; "experimental" also means on, by your policy.</p>
+<div class="sum">
+<div class="stat"><div class="big">215</div><span>features (186 + 29 judge uses)</span></div>
+<div class="stat"><div class="big">201</div><span>settings rows across 9 areas</span></div>
+<div class="stat"><div class="big">3</div><span>slash commands: <code>/story</code>, <code>/so-mem</code>, <code>/cp</code></span></div>
+<div class="stat"><div class="big">168k</div><span>lines of product code in 1,751 files</span></div>
+</div>
+<p class="legend" style="margin-top:20px"><span style="--c:var(--green)">0 code only</span><span style="--c:var(--amber)">R background model call</span><span style="--c:var(--red)">W adds wait before a reply · G uses the GPU / ComfyUI</span><span style="--c:var(--blue)">J judge call</span></p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<div class="tools">
+<input type="search" id="q" placeholder="Search features, e.g. memory, lore, judge" aria-label="Search features">
+<button id="fOn" aria-pressed="false">On only</button>
+<button id="fOff" aria-pressed="false">Off only</button>
+<button id="fCost" aria-pressed="false">Costs a model call</button>
+</div>
+<p id="count" style="color:var(--mute)"></p>
+<div id="out"></div>
+<div class="note red"><b>Registry and defaults disagree</b> on seven features: <code>promises-remembered</code>, <code>witness-record</code> and five story-read changes (<code>durable-field</code>, <code>focused-passes</code>, <code>permanent-facts</code>, <code>clean-contract</code>, <code>constraint-recall</code>) are marked "shipped" in the registry but default off. This page follows the defaults.</div>
+<p class="next"><a href="product.html">← The product</a><a href="machinery.html">Next: the machinery →</a></p>
+</div></section>
+
+<script>
+{
+const F={
+'Story engine and play':['The spine: graph, beats, pacing.',[
+['stories','Play an authored story over a group chat','on','R'],['group-binding','A group starts each new chat with the same story','on','0'],['branches','A branched chat continues from the branch point','on','0'],['recap','Welcome-back recap after a break','on','0'],['pacing','Measures tension, nudges the reply toward the intended shape','on','0'],['path-arc','Dramatic shape follows the beats left','on','0'],['stuck-ladder','A stalled scene gets its leads one at a time','on','0'],['pacing-engagement','Reads why a scene is quiet before pushing','on','0'],['hold-step-down','Trial; no measured value in plan 84','off','0'],['open-stretches','Free play between beats','on','0'],['skip-ahead','Narrator skips travel or waiting; rating missed','off','R'],['story-briefing','Before-you-start page','on','0'],['briefing-draft','A model writes a missing briefing','on','R'],['player-setup','Asks who you play at the start','on','0'],['new-game-plus','Carry a finished run into a sequel','on','0']]],
+'Memory and secrets':['What characters remember, and who may know what.',[
+['memory','Notes facts and scenes, moves the story on','on','R'],['memory-tab','See, search, pin or remove memories','on','0'],['chapters','Chapter write-ups and recaps','on','R'],['continuity-warden','Catches a reply that breaks a fact, restates it next turn','on','J'],['private-knowledge','Who knows what','on','R'],['copier-filter','Secrets filtered out of ST Summarize and Vectors per character','on','0'],['row-audience','A character\'s own memory reaches only them','on','0'],['promises-remembered','The player\'s promises in exact words','off','R'],['witness-record','Who heard each message; nothing reads it yet','off','R'],['threads-put-off','A topic you put off stops being pushed','on','0'],['compaction-tokens','Long-context compaction by tokens','on','R'],['summary-guard','Guards the rolling summary','on','0'],['cited-canon','Canon lines carry citations','on','0'],['sticky-recall','Recalled rows stay a while (added 12 Dec)','on','0'],['mention-ledger','Tracks who was mentioned','on','0'],['strength-retention','Keeps strong memories longer','on','0'],['place-expiry','Place facts expire','on','0'],['told-retires','Told secrets retire; trial','off','0'],['meanwhile-away','Off-stage life while away; no measured value','off','R'],['removal-hold','Hold before removing a memory; too rare to rate','off','0'],['neighbour-read','Story read sees neighbouring context','on','R'],['relation-rows','Read records relations','on','R'],['social-acts','Read records social acts','on','R'],['focused-passes','Would triple the read','off','R'],['clean-contract','Read contract cleanup; measured and failed','off','R'],['chunk-trim','Chunked history trim; leaned positive, p 0.068','off','0']]],
+'Characters and speaker direction':['Who talks, how they sound, what they want.',[
+['speaker-direction','Story picks who speaks next','on','J'],['talk-chain','Several characters can answer one line','on','0'],['keep-last-question','A character keeps only its last question','on','0'],['inner-voice','Characters prepare a private intent before speaking','on','W'],['thought-carry','Keeps the aim of a character\'s last thought','on','0'],['character-delivery','Each character told privately how they word things','on','0'],['reply-polish','Shadow mode only, at most 40 an hour','on','R'],['cross-voice-trim','Cuts lines where a reply voices another character','on','0'],['prose-repairs','Trims looks-tacked-on and dashes','on','0'],['dry-names','Stops a name being repeated','on','0'],['character-life','Feelings, moods, schedules','on','0'],['adaptive-agendas','Agendas adapt to play','on','0'],['factions','Group standing shown as a word','on','0'],['relationship-labels','How a character treats you','on','0'],['rumors','News spreads by code, no model call','on','0'],['delayed-echoes','Past acts echo later','on','0'],['meanwhile-proposals','What characters did off stage','on','R'],['member-world-line','Members author a world line; leaned positive, p 0.075','off','0'],['swipe-contrast','A swipe differs from the last one','off','0']]],
+'Stagecraft and lore':['Lorebooks that switch with the story.',[
+['lorebook-switching','Checkpoint lore on and off as the story moves','on','0'],['story-lorebooks','A story\'s books load only in its chats','on','0'],['memory-lore','Established facts activate lore entries','on','0'],['late-lore','Changing lore placed late for caching','on','0'],['lore-pins','Current place and who you just met are in the next reply','on','0'],['lore-editor-merge','ST\'s lorebook editor merges instead of clobbering','on','0'],['curator','Proposes lorebook updates, applied as a per-chat overlay','on','R'],['curator-create','Proposes new entries; waits for the author','on','R'],['story-scenario','A beat sets scenario text','on','0'],['backgrounds','A beat or place sets the background','on','0']]],
+'Living director and branches':['The future, written as you play. All experimental.',[
+['living-story','Director writes the next turning point','on','R'],['story-branching','A branch follows a player who leaves the prepared ways','on','R'],['scene-test','Seeded draw: the scene may arrive changed','on','0'],['living-leads','Each new turning point reachable two or three ways','on','R'],['director-candidates','World\'s answer to what changed','on','R'],['road-ahead','Writes scenes between turning points ahead of play','on','R'],['save-run-as-story','Keep a living run as a story','on','0']]],
+'Game layer':['Quests, checks, codex, sheets.',[
+['journal','Session journal','on','0'],['stat-sheet','Stats panel','on','0'],['story-panels','Clock, quest board, clue wall, map','on','0'],['story-made-panels','Sandboxed HTML panels a story ships','on','0'],['codex','People and places fill in as discovered','on','0'],['quests','Quests','on','0'],['quest-resolutions','Several ways a quest can end','on','0'],['situations','What is at stake, who wants what','on','0'],['situation-pressures','Pressures worsen over time','on','0'],['check-push','Push a failed check at a cost','on','0'],['roll-chips','A public roll shows under the message','on','0'],['story-record','What happened, why, who heard','on','0'],['consequences-recap','"Because you…" lines','on','0'],['story-patterns','Callbacks when events happen in order','on','0']]],
+'Presence and in-chat UI':['What you see around the chat.',[
+['hud','Scene, tension, turn and one status chip above the input','on','0'],['inline-notes','One quiet line under each reply','on','0'],['story-card','Opens from the HUD scene','on','0'],['transition-notes','A chat note when the story moves on. Off since 1 Oct (v2.6 sessions): it was a real chat row that got in the way of swiping the reply that moved the story; the HUD and the line under replies show the move without one','off','0'],['in-chat-dividers','Scene and time dividers','on','0'],['in-chat-chips','Chips that fill the input, never send','on','0'],['in-chat-discovery','Discovery cards','on','0'],['chapter-cards','Chapter title cards','on','0'],['regenerate-own-rows','Group Regenerate removes our trailing rows first','on','0'],['compact-thoughts','Reasoning toggle as a pill','on','0'],['suggestions','"What could I do?"','on','R'],['tour','Guided tour','on','0']]],
+'Images and stage':['Pictures, backdrops, sprites. Images are on hold as a track.',[
+['images','Draws scenes and characters through ComfyUI','on','G'],['story-workflows','A story picks the workflow per picture kind','on','G'],['backdrop','Scene backdrops','on','0'],['backdrop-effects','Weather, light, drift (CSS)','on','0'],['backdrop-depth','Parallax','on','0'],['backdrop-loops','Video loops of places','off','G'],['sprites','Expression sprites while replies stream; needs packs','off','G'],['sprite-animation','Animated sprites','on','G'],['live-head','Live close-shot head','on','G'],['gpu-sharing','Local text model and ComfyUI share one GPU','off','G']]],
+'Judge':['29 small judgement calls through the judge plugin. TypeSafe is out of credit since 8 Dec, so all run on fallbacks.',[
+['judge','Master switch','on','J'],['director','Speaker pick','on','J'],['loreSelect','Picks this turn\'s lore (1.5 s cap)','on','J'],['loreExclusive','Narrows lore to only the selection','off','J'],['memoryVerify','Checks a memory claim','on','J'],['memoryPairs','Same-or-different memory pairs','on','J'],['sceneTrigger','Scene change read','on','J'],['agencyCheck','Did the reply act for the player?','on','J'],['houseRules','Story house rules','on','J'],['wardenLore','Lore contradiction check','on','J'],['expansionCritic','Checks generated routes','on','J'],['repetitionCheck','Repetition read','on','J'],['…17 more','attentionCheck, wardenVoice, beatSame, sceneTracker, typedExtraction, stallCheck, canonVerify, curatorFilter, expressions, pictureCue, expansionLookahead, lookahead, divergence, directorCritic, canonDraft, adversityTrend, idleCheck, toneCheck','on','J']]],
+'Authoring tools and setup':['How stories get written and repaired.',[
+['studio','Checkpoint Studio: graph editor with diagnostics','on','0'],['wizard','Agentic story wizard on Sol','on','R'],['ask','Read-only questions about the story or the plugin','on','R'],['author-view','Shows the internals; spoils the story','on','0'],['diagnostics','Story checks with Go to','on','0'],['situation-recipes','Six starting recipes for situations','on','0'],['repair','The one check registry, ordered','on','0'],['play-feedback','Flag a moment','on','0'],['reply-thinking','Reply thinking budget on llama.cpp','on','0'],['models-per-task','Route each role to a model','on','0'],['side-pass-hygiene','Side passes kept off the reply path','on','0'],['experiments','11 trial switches','on','0']]]};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st={on:false,off:false,cost:false};
+const q=document.getElementById('q');
+const draw=()=>{const t=q.value.trim().toLowerCase();let n=0,tot=0;
+document.getElementById('out').innerHTML=Object.entries(F).map(([fam,[desc,rows]])=>{
+const r=rows.filter(x=>{tot++;if(st.on&&x[2]!='on')return false;if(st.off&&x[2]!='off')return false;if(st.cost&&x[3]=='0')return false;return !t||(fam+' '+x.join(' ')).toLowerCase().includes(t)});
+n+=r.length;if(!r.length)return '';
+const on=rows.filter(x=>x[2]=='on').length;
+return `<div class="fam"><h3>${esc(fam)} <small>${on} of ${rows.length} shown on · ${esc(desc)}</small></h3><div class="tbl"><table class="stack"><thead><tr><th>Feature</th><th>What it does</th><th>Default</th><th>Cost</th></tr></thead><tbody>${r.map(x=>`<tr class="${x[2]}"><td class="id"><code>${esc(x[0])}</code></td><td>${esc(x[1])}</td><td><span class="tag ${x[2]=='on'?'t-built':'t-off'}">${x[2]}</span></td><td><span class="cost c-${x[3]}">${x[3]}</span></td></tr>`).join('')}</tbody></table></div></div>`}).join('');
+document.getElementById('count').textContent=`Showing ${n} of ${tot} representative features (the full list is in src/features/ and docs/guide/setup/settings-reference.md).`;};
+q.addEventListener('input',draw);
+[['fOn','on','off'],['fOff','off','on'],['fCost','cost']].forEach(([id,k,other])=>document.getElementById(id).onclick=e=>{st[k]=!st[k];if(other&&st[k]){st[other]=false;document.getElementById(other=='on'?'fOn':'fOff').setAttribute('aria-pressed','false')}e.currentTarget.setAttribute('aria-pressed',st[k]);draw()});
+draw();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your playtest</title>
+<meta name="claude:search" content="Chapter 6 of the Story Orchestrator onboarding: a tickable checklist to start a playtest on the local GPU, a lean playtest profile, what to watch during play, and a scoring card that produces a copyable session note.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.check{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.check li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;background:var(--panel);border-radius:10px;padding:12px 14px;max-width:none}
+.check input{width:26px;height:26px;margin:4px 0 0 6px;accent-color:var(--green)}
+.check li.done{opacity:.6}
+.check b{display:block}
+.check pre{margin:8px 0 0}
+.prog{display:flex;align-items:center;gap:14px;margin:14px 0}
+.prog .bar{flex:1}
+.copy{min-height:36px;padding:4px 10px;font-size:13.5px;margin-top:6px}
+.score{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.score label{display:block;font-weight:700;margin-bottom:6px}
+.score input[type=range]{width:100%;accent-color:var(--red);min-height:32px}
+textarea{width:100%;font:16px Figtree,system-ui,sans-serif;padding:10px;border:2px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);min-height:80px}
+.cols{display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><b><a href="index.html">Story Orchestrator</a></b><nav class="scroll">
+<a href="index.html">Start</a><a href="product.html">The product</a><a href="features.html">Features</a><a href="machinery.html">Machinery</a><a href="status.html">Status</a><a href="roadmap.html">Roadmap</a><a href="playtest.html" aria-current="page">Playtest</a><a href="review.html">Honest review</a><a href="glossary.html">Glossary</a>
+</nav></div></header>
+
+<section class="band hero"><div class="wrap">
+<p class="kicker">Chapter 6 · 6 minutes to read, one evening to play</p>
+<h1>You don't need to understand it to test it</h1>
+<p class="lead">Play like a player. Swipe a bad reply, press Flag on a wrong moment, write a few words at the end. Another model reads the transcript and scores it, so the campaign stays unspoiled. Ticks below are saved in this browser only.</p>
+<div class="prog"><div class="bar"><i id="pbar" style="width:0;background:var(--green)"></i></div><b id="ptxt">0 of 0</b></div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+<div>
+<h2 style="margin-top:0">Before you play</h2>
+<ul class="check" id="pre"></ul>
+</div>
+<div>
+<h2 style="margin-top:0">During play</h2>
+<ul class="check" id="dur"></ul>
+<div class="note blue"><b>Where to look.</b> Only these: the HUD above the input (scene, tension, one status chip), the story card when you click the scene, the story sheet (journal, people, memory), the one quiet line under each reply, and the Play page from the top-bar route icon. Leave Author view off: it spoils the story.</div>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2 style="margin-top:0">Suggested: a lean playtest profile</h2>
+<p>With about 140 features on, a bad moment has no clear cause. For the first session, consider turning off what the campaign barely uses, then switching things back on one at a time against the same scoreboard. This is a recommendation; nothing has been changed.</p>
+<div class="grid">
+<div class="card" style="border-top:6px solid var(--green)"><h3>Keep on</h3><p>Engine and gates, story read, memory core, privacy filters, speaker direction, HUD, journal, <b>thinking and inner voice</b> (your standing preference).</p></div>
+<div class="card" style="border-top:6px solid var(--amber)"><h3>Consider off for session one</h3><p>Living director, branching and road-ahead prefetch; rumors, meanwhile, character life and agendas; reply polish shadow; in-chat elements and the inline line; images and backdrops.</p></div>
+<div class="card" style="border-top:6px solid var(--red)"><h3>Why</h3><p>The campaign uses character life on 0 roster members across 9 stories and the living director in 2 of 9, yet they cost model calls every turn. Fewer side passes also means faster turns.</p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2 style="margin-top:0">After play: your session card</h2>
+<p>The four scores and questions from the 8 November playtest guide. Fill it in, then copy it into the session's plan doc or send it to Claude.</p>
+<div class="score" id="sc"></div>
+<p><label for="ann"><b>Three biggest annoyances</b></label><textarea id="ann"></textarea></p>
+<p><label for="best"><b>Best moment</b></label><textarea id="best"></textarea></p>
+<button id="cp">Copy session note</button> <span id="cpd" style="color:var(--mute)"></span>
+<h3>What gets scored for you</h3>
+<p>Plan 87's immersion scoreboard, labelled by another model: invented names, lore contradictions, out-of-character replies, continuity breaks, place or beat mismatch, transition lag, voice overlap, and round time. Plus plan 70's labels: each transition right or wrong, stall rate, guidance ignored, "acted for me".</p>
+<p class="next"><a href="roadmap.html">← Coming soon</a><a href="review.html">Next: honest review →</a></p>
+</div></section>
+
+<script>
+{
+const P=[
+['Free the GPU','Make sure HyperQwen and Qwen4 (the opencode servers) are unloaded and heavy apps are closed. Artemis needs about 21 GB.',''],
+['Install the latest build','From the repo on master. Restart ST if plugins:install reports restartNeeded.','npm run build && npm run stage && npm run plugins:install'],
+['Start everything','Tray → Story Orchestrator → Start everything, or:','node scripts/local/cli.mjs start\nnode scripts/local/cli.mjs start-st'],
+['Check the controller','Look for memberCache store ram, speculative draft-mtp2, no textOrphans. The model loads on the first message (25–70 s). Unknown: whether a local load has worked since the pagefile change on 29 Nov.','node scripts/local/cli.mjs status'],
+['Pick profile and preset','In ST: profile "Artemis RunPod RP" (despite the name it points at your local controller, 127.0.0.1:18888), preset "Artemis v1.1 RP", 32K context, thinking on. If Send is hidden, re-select the profile.',''],
+['Campaign at its pin','Reinstall with the campaign\'s install_st.py and re-import the stories in Library, so your ST matches campaign 70d7304.',''],
+['Open the group, start a new chat','Use the Start pane: read the briefing, choose who you play, press the story\'s start button.',''],
+['Check nothing blocks','HUD shows a scene and no blocking chip. Play → attention banner has no blocking rows. Expect the judge to show as fallback while TypeSafe is out of credit.','']];
+const D=[
+['Play 30 to 50 turns of the first hub','Talk as you would. No need to test features.',''],
+['Swipe bad replies','Swipes are safe: the story rolls back with them.',''],
+['Flag wrong moments','Play page footer → Flag a moment, or the wand menu. One click, a few words if you like.',''],
+['Note the waits','If a round takes more than a minute, that is a finding, not your patience failing.',''],
+['Stop when it stops being fun','That is data too. Write down where.','']];
+let saved={};try{saved=JSON.parse(localStorage.getItem('so-onb-check')||'{}')}catch(e){}
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const mk=(L,pre)=>L.map((x,i)=>{const id=pre+i;return `<li class="${saved[id]?'done':''}"><input type="checkbox" id="${id}" ${saved[id]?'checked':''} aria-label="${esc(x[0])}"><div><label for="${id}"><b>${esc(x[0])}</b></label>${esc(x[1])}${x[2]?`<pre><code>${esc(x[2])}</code></pre><button class="copy" data-c="${encodeURIComponent(x[2])}">Copy</button>`:''}</div></li>`}).join('');
+document.getElementById('pre').innerHTML=mk(P,'p');document.getElementById('dur').innerHTML=mk(D,'d');
+const total=P.length+D.length;
+const upd=()=>{const n=Object.values(saved).filter(Boolean).length;document.getElementById('pbar').style.width=n/total*100+'%';document.getElementById('ptxt').textContent=`${n} of ${total}`};
+document.addEventListener('change',e=>{if(e.target.type!='checkbox')return;saved[e.target.id]=e.target.checked;e.target.closest('li').classList.toggle('done',e.target.checked);try{localStorage.setItem('so-onb-check',JSON.stringify(saved))}catch(err){}upd()});
+document.addEventListener('click',async e=>{const b=e.target.closest('.copy');if(!b)return;try{await navigator.clipboard.writeText(decodeURIComponent(b.dataset.c));b.textContent='Copied'}catch(err){b.textContent='Select and copy'}});
+upd();
+const S=['Fun','Characters felt alive','The story reacted to me','Fast enough'];
+document.getElementById('sc').innerHTML=S.map((s,i)=>`<div><label for="s${i}">${s}: <span id="v${i}">3</span> / 5</label><input type="range" id="s${i}" min="1" max="5" value="3"></div>`).join('');
+S.forEach((_,i)=>document.getElementById('s'+i).addEventListener('input',e=>document.getElementById('v'+i).textContent=e.target.value));
+document.getElementById('cp').onclick=async()=>{const d=new Date();const ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const t=`Owner playtest ${ds}\n`+S.map((s,i)=>`- ${s}: ${document.getElementById('s'+i).value}/5`).join('\n')+`\n- Annoyances: ${document.getElementById('ann').value.trim()}\n- Best moment: ${document.getElementById('best').value.trim()}`;
+try{await navigator.clipboard.writeText(t);document.getElementById('cpd').textContent='Copied.'}catch(e){document.getElementById('cpd').textContent='Copy was blocked; select the fields by hand.'}};
+}
+</script>
+</body>
+</html>

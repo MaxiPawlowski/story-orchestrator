@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Honest review</title>
+<meta name="claude:search" content="Chapter 7 of the Story Orchestrator onboarding: a measured critique of the project's process and product, what is done well, concrete recommendations, and custom pieces worth building on top of open-source parts such as llama.cpp and SillyTavern.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.prob{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.prob article{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:20px;border-top:2px solid var(--ink);padding-top:16px}
+@media(max-width:700px){.prob article{grid-template-columns:minmax(0,1fr)}}
+.prob .big{font-size:clamp(30px,4vw,44px);color:var(--red-ink)}
+.prob small{display:block;color:var(--mute);font-size:14px;margin-top:4px}
+.prob h3{margin-top:0}
+.prob p{margin:.3em 0}
+.fix{color:var(--green-ink);font-weight:700}
+.vs{display:grid;gap:10px}
+.vs div{display:grid;grid-template-columns:150px minmax(0,1fr) 70px;gap:12px;align-items:center;font-size:15px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><b><a href="index.html">Story Orchestrator</a></b><nav class="scroll">
+<a href="index.html">Start</a><a href="product.html">The product</a><a href="features.html">Features</a><a href="machinery.html">Machinery</a><a href="status.html">Status</a><a href="roadmap.html">Roadmap</a><a href="playtest.html">Playtest</a><a href="review.html" aria-current="page">Honest review</a><a href="glossary.html">Glossary</a>
+</nav></div></header>
+
+<section class="band hero"><div class="wrap">
+<p class="kicker">Chapter 7 · 10 minutes</p>
+<h1>The engine is good. The way we build around it is the problem.</h1>
+<p class="lead">Every review since 28 November said roughly the same thing and produced more plans. The project grew without you because it learned to run on proxies: Claude plays, Claude rates, Claude plans. The fix is to put you back in the loop and make "close" mean something.</p>
+<h3>Where the size went</h3>
+<div class="vs" id="vs"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2 style="margin-top:0">Eight things we are not doing right</h2>
+<div class="prob" id="prob"></div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2 style="margin-top:0">Were the earlier self-critiques followed?</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Review</th><th>Followed</th><th>Not followed</th></tr></thead><tbody>
+<tr><td>Plan 70, 28 Nov</td><td>Three heavy features off; v2.1–v2.9 closed; duplicate gate evaluator merged; bundle headroom back; faster gates.</td><td>Feature freeze (22 plan docs added after it). Cap agent rules near 30 KB, archive old plan docs, "one tool in, one out", prune branches: all four numbers got worse.</td></tr>
+<tr><td>Plan 80, 5 Dec</td><td>Recall index and stall back-off built.</td><td>Cast focus left off. Whole-turn time never re-measured after it.</td></tr>
+<tr><td>Plan 87, 11 Dec</td><td>Owner decisions on plan 88 recorded.</td><td>Not committed. Its top three have no code; the 43 commits since went to visuals, gate speed, CPU backlog and judge research.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2 style="margin-top:0">What is done well, and worth protecting</h2>
+<div class="grid">
+<div class="card"><h3>Rollback equals replay</h3><p>Property-tested, one pinned boundary order, a guard that fails on any uncovered state key. No other SillyTavern tool can promise safe swipes.</p></div>
+<div class="card"><h3>Secrets hold</h3><p>0 of 139 replies leaked an authored secret on 6 Dec. Every shared text is filtered per speaker through one path.</p></div>
+<div class="card"><h3>Architecture enforced by tests</h3><p>Line budgets, engine purity, one host import surface, ownership census, typed write results, lane safety after the 1 Nov incident.</p></div>
+<div class="card"><h3>Honest self-critique</h3><p>Plans 70, 75 and 87 are specific, numbered and correct themselves. The problem was acting on them, not writing them.</p></div>
+<div class="card"><h3>Character voices</h3><p>Backstories kept, tics kept, voices distinct; the narrator voicing companions dropped from 8 in 10 to about 0 in 110.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="custom" style="background:var(--panel)"><div class="wrap">
+<h2 style="margin-top:0">Custom pieces worth building</h2>
+<p>Most parts are open source, so forking is always available. These are the ones where owning the piece would pay off most, in order. Each is a recommendation, not a decision.</p>
+<div class="grid">
+<div class="card"><span class="tag t-soon">highest value</span><h3>Our own small judge</h3><p>Fine-tune a 1–4B classifier on the judge calls already logged (<code>extras.judge.calls</code>) and the calibration goldens. Removes the 402 dependency and the 6–12 s p95, runs on CPU or a spare slot. Plan 92 already lists local options; this makes it ours.</p></div>
+<div class="card"><span class="tag t-soon">speed</span><h3>A dedicated reader model</h3><p>The story read, inner voice and director all queue on Artemis, about 47% of GPU time. A small model tuned on our recorded extraction goldens, on its own slot or CPU, would take the side passes off the reply path entirely.</p></div>
+<div class="card"><span class="tag t-soon">reliability</span><h3>Grammar-constrained reads</h3><p>llama.cpp GBNF for the read contract, as the Image Director already does. Malformed reads become impossible instead of repaired.</p></div>
+<div class="card"><span class="tag t-soon">immersion</span><h3>A post-reply checker</h3><p>Plan 88's direction made concrete: one code-first pass after each reply for unknown names, lore contradictions and voice ownership, before the reply is remembered. Structure, not "please don't".</p></div>
+<div class="card"><span class="tag t-off">not needed</span><h3>A SillyTavern fork</h3><p>Runtime overrides have covered every case so far without a source patch. Keep it that way until one truly cannot be done at runtime.</p></div>
+<div class="card"><span class="tag t-off">keep, but freeze</span><h3>The llama.cpp fork</h3><p>The cache patches earn their keep. Stop adding rounds (26, 27, 28 all ended off) and plan one rebase per quarter.</p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2 style="margin-top:0">What I would do this week</h2>
+<div class="line" style="--c:var(--green)">
+<div class="stop"><h3>Commit plans 87 and 88, merge the three ready branches</h3><p>Then recount the inventory header and refresh the status rows in <code>.claude/CLAUDE.md</code> and <code>AGENTS.md</code>.</p></div>
+<div class="stop"><h3>Prune 214 merged branches and cap worktrees near five</h3><p>Built-but-unmerged work is invisible state.</p></div>
+<div class="stop"><h3>Move unrelated notes out of the parent folder's CLAUDE.md</h3><p>About 65 KB of notes about other projects load into every session of this project. A separate file loaded only there cuts a third of the instruction load at once.</p></div>
+<div class="stop hot"><h3>Play one session on the lean profile</h3><p>Get it scored. Triage into keep, fix, remove as inventory rows, not new plans.</p></div>
+<div class="stop"><h3>Then build plan 88, measuring each part on the same scoreboard</h3><p>A feature earns "on" by moving the scoreboard, not by existing.</p></div>
+</div>
+<p class="next"><a href="playtest.html">← Your playtest</a><a href="glossary.html">Glossary →</a></p>
+</div></section>
+
+<script>
+{
+const V=[['Product code','168k lines',168],['Test harness (scripts)','121k lines',121],['Tests in src and test','150k lines',150],['Plan docs','153k lines',153],['Agent instructions','~205 KB a session',60]];
+document.getElementById('vs').innerHTML=V.map(v=>`<div><b>${v[0]}</b><span class="bar"><i style="width:${v[2]/170*100}%;background:${v[0]=='Product code'?'var(--blue)':'var(--red)'}"></i></span><span>${v[1]}</span></div>`).join('');
+const P=[
+['9 of 10','versions never accepted','Every review produces more plans, and nothing closes','The inventory is a 1,642-line backlog with 172 rows not built and about 230 runs owed. Plans 70, 75 and 87 each produced 3 to 7 new docs and closed none.','A new finding is one inventory row, not a plan doc. A row closes only by a scored owner session or a dated drop. Bulk-drop not-built rows older than 30 days with no owner, in one cited decision.'],
+['1','owner session in 5 months','The product signal comes from proxies','Your only full play is 29–30 November. The 6 December run was Claude. Batch A rated six features by blind models: all "no measured value". 0 of 55 owner rows scored.','Your playtest is the acceptance gate. Nothing else counts as evidence that a feature is good for you.'],
+['~140','features on by default','Everything on, most of it unmeasured','Floors are "informational", so a missed floor changes nothing. Only three features went off in plan 70. A new on-by-default memory feature landed 12 Dec during the freeze.','Invert the default for anything without an owner-play benefit: off until it moves the scoreboard.'],
+['~200 s','average turn','Turns are slow and nobody owns the number','84 s median to the first reply, 14–17 side calls a turn. The 45 s budget was proposed, never adopted; whole-turn time was not re-measured after plan 80.','Put round time in the run header and the scoreboard with a hard budget. Turn on cast focus after one live arm. Move side passes off Artemis.'],
+['~205 KB','instructions per session','The rule files tax every agent','The project rules grew after plan 70 said to cap them at 30 KB. A third of the load is an unrelated home-server file. Architecture rules mix invariants with dated changelog prose.','Invariants only, about 40 KB. History to git and plan docs. Gotchas and debug notes as on-demand skills.'],
+['98.5k','lines in scripts/debug','The test harness is its own product','More lines than any source folder. Lanes, frozen bundles, replay, remote gates, attestation, Phase C manifests, for releases that never happen. About half the effort is process (plan 70).','Freeze the harness. Drop attestation and Phase C. Archive tools unused for 30 days. One in, one out.'],
+['~10','"world reacts" systems','Many reactions, no owner for truth','Director, branching, agendas, rumors, factions, labels, pressures, echoes… The campaign uses character life on 0 roster members. Meanwhile an invented mystery overwrote the authored one on 6 Dec.','Plan 87\'s order: truth, timing, voice first. Unused reaction systems behind one switch, off.'],
+['248','local branches','Work runs in parallel faster than it merges','214 already merged, 36 worktrees. Built rows sat on branches for days. The disk has filled before.','Prune merged branches, cap worktrees, merge or drop anything older than 7 days.']];
+document.getElementById('prob').innerHTML=P.map(p=>`<article><div><div class="big">${p[0]}</div><small>${p[1]}</small></div><div><h3>${p[2]}</h3><p>${p[3]}</p><p><span class="fix">Do this:</span> ${p[4]}</p></div></article>`).join('');
+}
+</script>
+</body>
+</html>

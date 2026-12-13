@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coming soon</title>
+<meta name="claude:search" content="Chapter 5 of the Story Orchestrator onboarding: the roadmap in three horizons (before the playtest, the immersion build, later), the open owner decisions and the owed runs, drawn as a route with stations.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.cols{display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.cols h2{margin-top:0}
+.q li{margin-bottom:8px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><b><a href="index.html">Story Orchestrator</a></b><nav class="scroll">
+<a href="index.html">Start</a><a href="product.html">The product</a><a href="features.html">Features</a><a href="machinery.html">Machinery</a><a href="status.html">Status</a><a href="roadmap.html" aria-current="page">Roadmap</a><a href="playtest.html">Playtest</a><a href="review.html">Honest review</a><a href="glossary.html">Glossary</a>
+</nav></div></header>
+
+<section class="band hero"><div class="wrap">
+<p class="kicker">Chapter 5 · 8 minutes</p>
+<h1>The north star: the world stays true, your choices decide, and it answers fast</h1>
+<p class="lead">That line is from plan 87 (11 December); you accepted its items 1 to 5. Below is the route there, in three horizons. Red stations are things only you can do.</p>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+<div>
+<h2>Now: before the playtest</h2>
+<div class="line" style="--c:var(--red)">
+<div class="stop"><h3>Merge what is already built</h3><p><code>v3.0-91-3</code>, 80.3 stall back-off, 86 G1 save shrink. The save shrink matters for play: big saves were being dropped. <span class="tag t-soon">coming soon</span></p></div>
+<div class="stop hot"><h3>Decide the judge</h3><p>TypeSafe answers 402. Top up, or accept fallbacks for the playtest and let plan 92 pick a replacement. Otherwise the playtest measures fallbacks. <span class="tag t-not">your call</span></p></div>
+<div class="stop"><h3>Install the campaign at its pin</h3><p>Your ST library and lorebooks re-imported at campaign <code>70d7304</code>, so you play what the tests saw.</p></div>
+<div class="stop"><h3>Measure one round</h3><p>A no-player lane run with the playtest profile, reporting median round time. Target under 60 s.</p></div>
+<div class="stop hot"><h3>Play and get scored</h3><p>30 to 50 turns, journal on, scored by another model. See <a href="playtest.html">chapter 6</a>. <span class="tag t-not">your call</span></p></div>
+</div>
+</div>
+<div>
+<h2>Next: immersion by structure</h2>
+<p>Plan 88, the main fix for what the 6 December run showed. Built as plan 91 batch 4. All five parts default on, your decision 12 Dec. No code yet.</p>
+<div class="line" style="--c:var(--blue)">
+<div class="stop"><h3>C0 · Recount voice overlap</h3><p>If under 1 in 20, drop C1 and C2. Voicing was already cut from 8 in 10 to about 0 in 110.</p></div>
+<div class="stop"><h3>B · Beats own their scene ahead of time</h3><p>Lookahead for near exits, "hold the threshold" line from code, optional approach lore, a read on the player's own line. Target lag 0 to 1 replies.</p></div>
+<div class="stop"><h3>A · Truth authority</h3><p>Memory rows record their source. Invented names are provisional and never promoted. Authored lore becomes a side in memory conflicts. Director drafts checked for unknown names.</p></div>
+<div class="stop"><h3>D · The player's decisive act</h3><p><code>decisive_act: player</code> at climactic beats; Studio warns on a climax without a check.</p></div>
+<div class="stop"><h3>E · Discovery the engine hands out</h3><p>Ordered clue lists per beat, one at a time on player effort; withheld lore gated out of the prompt.</p></div>
+</div>
+</div>
+<div>
+<h2>Later</h2>
+<div class="line" style="--c:var(--mute)">
+<div class="stop"><h3>Speed as a product gate</h3><p>Plan 87 item 6: a round budget (45 s proposed). Turn on 80.4 cast focus after one live arm.</p></div>
+<div class="stop"><h3>Immersion scoreboard</h3><p>Plan 87 item 7: invented names, contradictions, transition lag, voice overlap, round time per 100 replies.</p></div>
+<div class="stop"><h3>Quiet chrome and a VN stage</h3><p>Plan 87 item 8 and plan 70 D4: fewer meta lines and banners by default, then the stage.</p></div>
+<div class="stop"><h3>Judge replacement</h3><p>Plan 92: Clef-flash, Liquid d1-2B, Jev via OpenRouter, a reranker for lore select, or local options L1 to L5.</p></div>
+<div class="stop"><h3>Visual pipeline</h3><p>Plan 89 spikes S2 to S5, after your style pick. Visual bridge stages 3, 5, 6; image-to-video.</p></div>
+<div class="stop"><h3>Memory wave 3 and engine extras</h3><p>"Since you last spoke", perspective recap, player memories; complication pool; time skip; epilogue play; toolchain upgrade (approved, runs last).</p></div>
+</div>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap cols">
+<div>
+<h2>Decisions waiting on you</h2>
+<ul class="q">
+<li>Judge: top up TypeSafe or go without for now (plan 92, five questions).</li>
+<li>Plan 89: your visual style pick (blind Opus preferred the gacha-premium arm), Q2 and Q4.</li>
+<li>Plan 87: consolidate unused reaction systems behind four pillar switches? Round budget 45 s or per hardware?</li>
+<li>Plan 66 stage 3 spend; plan 60 push-cost default; plan 25 one format per tier.</li>
+<li>Adopt the max-memory controller profile (plan 10).</li>
+<li>Prune 214 merged branches; keep or destroy the stopped Vast box.</li>
+<li>Review the 12 in-chat element candidates (plan 44).</li>
+</ul>
+</div>
+<div>
+<h2>Owed runs</h2>
+<p>About 230 counted on 28 Nov (fewer after plan 82): CPU about 24, GPU about 92, Sol 46, owner 55.</p>
+<div class="bar" role="img" aria-label="Owed runs by kind"><i style="width:9%;background:var(--green)"></i><i style="width:40%;background:var(--blue)"></i><i style="width:24%;background:var(--amber)"></i><i style="width:27%;background:var(--red)"></i></div>
+<div class="legend"><span style="--c:var(--green)">CPU</span><span style="--c:var(--blue)">GPU</span><span style="--c:var(--amber)">Sol ratings</span><span style="--c:var(--red)">Owner</span></div>
+<p>The next GPU suite holds: compaction 8K rerun, prefix rerun, privacy live checks, removal-hold and summary-privacy rating packs (48+ pairs each), the 88 arms, the living W-G2 run, judge calibration rows.</p>
+<p>Most owner rows are folded into one thing: <b>your playtest</b>.</p>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<div class="note red"><b>Not on the roadmap, deliberately:</b> no new "world reacts" system until truth, timing and voice land (plan 87). Image work stays on hold except what plan 89 prepares. If a new idea comes up, it goes in as one inventory row, not a new plan doc.</div>
+<p class="next"><a href="status.html">← Where we are</a><a href="playtest.html">Next: your playtest →</a></p>
+</div></section>
+</body>
+</html>

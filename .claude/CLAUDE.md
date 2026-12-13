@@ -20,7 +20,7 @@ Status lives in tables, not prose (v2.3 process rule 15). One line per version; 
 |---|---|---|
 | v2 (plans 01–14) | ACCEPTED 2026-07-06; plan 14 (speaker direction) 2026-07-07 | `docs/plans/v2/13-surfacing-polish.md`, `14-speaker-direction.md` Gate records |
 | v2.1–v2.9 | CLOSED 2026-11-28: unaccepted, superseded by v3.0 (owner, plan 70 D5); their human-eval/playtest rows fold into the v3.0 owner playtest | per-version records (v2.1 08, v2.2 08, v2.3 11, v2.4 09, v2.6 15, v2.7 39 wrap, v2.9 13), `docs/plans/v3.0/70-deep-review-2026-11-28.md` §5 |
-| v3.0 | IN BUILD, not frozen (2026-11-28): 06-29 built or parked (10, 27, 28 merged; 27/28 off); 31-34 built (32 off), 35-37 inside 29, 38 not built; 39-61 mostly merged (53, 62, 63 parked); 64 partly; 66 memory spike stages 0-2 done, stage 3 on unmerged `v3.0-66-s3`; GPU rows and gates on a rented Vast box; real-model rows + Sol ratings owed | `docs/plans/v3.0/00-overview.md` §Plan status 2026-11-28, `docs/plans/INVENTORY.md`, `docs/plans/v3.0/68-decisions-2026-11-28.md` |
+| v3.0 | IN BUILD, not frozen (2026-12-12): 06-86 built, off or parked except 88 (immersion A-E, not built, next as 91 batch 4), 89 (visuals, spikes), 92 (judge alternatives, research); 91 batches 1-2 merged, built and unmerged: `v3.0-91-3`, `v3.0-80-backoff`, `v3.0-86-g1`; TypeSafe judge 402 since 12-08 (fallbacks); owner playtest scored 0 of 55 owner rows | `docs/onboarding/index.html` (owner onboarding, 2026-12-12), `docs/plans/INVENTORY.md` (header counts from 11-28, stale), `docs/plans/v3.0/87-product-direction-2026-12-11.md`, `88-immersion-structure.md`, `91-cpu-batch-2026-12-12.md` |
 
 Older status paragraphs: `docs/plans/v2.3/status-history.md` (history only).
 

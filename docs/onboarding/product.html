@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The product</title>
+<meta name="claude:search" content="Chapter 1 of the Story Orchestrator onboarding: what the extension is for, a step-through of one player turn from send to boundary commit, and the parts an author writes into a story.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.loop{display:grid;gap:24px;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}
+@media(max-width:820px){.loop{grid-template-columns:minmax(0,1fr)}}
+.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+.steps li{counter-increment:s;margin:0}
+.steps button{width:100%;text-align:left;border:0;border-left:6px solid var(--rule);border-radius:0;background:none;padding:9px 12px;font-weight:600}
+.steps button::before{content:counter(s) "  ";font-weight:800;color:var(--mute)}
+.steps button[aria-pressed=true]{border-left-color:var(--red);background:var(--panel);color:var(--ink)}
+.steps .who{font-size:13px;color:var(--mute);font-weight:600;margin-left:6px}
+.detail{background:var(--panel);border-radius:12px;padding:22px 24px;position:sticky;top:80px}
+.detail h3{margin-top:0;font-size:24px}
+.ctrl{display:flex;gap:10px;margin-top:16px}
+.pillars{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.pillars div{border-top:6px solid var(--c);padding-top:10px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><b><a href="index.html">Story Orchestrator</a></b><nav class="scroll">
+<a href="index.html">Start</a><a href="product.html" aria-current="page">The product</a><a href="features.html">Features</a><a href="machinery.html">Machinery</a><a href="status.html">Status</a><a href="roadmap.html">Roadmap</a><a href="playtest.html">Playtest</a><a href="review.html">Honest review</a><a href="glossary.html">Glossary</a>
+</nav></div></header>
+
+<section class="band hero"><div class="wrap">
+<p class="kicker">Chapter 1 · 8 minutes</p>
+<h1>A story that holds together while the characters stay free</h1>
+<p class="lead">Language models write a good next message but cannot hold a story: the plot wanders, tension goes flat, setups never pay off. Story Orchestrator puts a map of key scenes underneath an ordinary SillyTavern group chat and moves along it only when the chat has actually earned the next scene.</p>
+<div class="pillars">
+<div style="--c:var(--blue)"><b>The author draws the map</b><p>Checkpoints (key scenes) joined by gates: plain conditions over tracked story facts.</p></div>
+<div style="--c:var(--amber)"><b>One model reads the chat</b><p>A second model reads recent replies and proposes fact changes, each backed by a quoted line.</p></div>
+<div style="--c:var(--green)"><b>The engine decides</b><p>Gates are fixed arithmetic. Same state, same answer. At most one scene change per reply.</p></div>
+<div style="--c:var(--red)"><b>Swipes are safe</b><p>Swipe, edit or delete a message and the story rolls back to exactly where replay would put it.</p></div>
+</div>
+<p class="note">The spec names its own limit: the gates are deterministic, the whole system is not, because a model still produces the values the gates read (<code>docs/plans/v2/story-orchestrator-spec-v2.md</code> §Design spine). Almost every later problem lives in that gap.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2 style="margin-top:0">One turn, step by step</h2>
+<p>The story only acts at a <b>boundary</b>: the moment a reply has finished appearing. Click a step, or use Next.</p>
+<div class="loop">
+<ol class="steps" id="steps"></ol>
+<div class="detail" aria-live="polite"><p class="kicker" id="dk"></p><h3 id="dh"></h3><p id="dp"></p><p id="dm" style="color:var(--mute);font-size:15px"></p>
+<div class="ctrl"><button id="prev">← Back</button><button id="next">Next →</button></div></div>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2 style="margin-top:0">What a story is made of</h2>
+<p>The author's guide (<code>docs/authoring/story-guide.md</code>, 89 topics) covers all of these. The first six are the spine; the rest are optional layers.</p>
+<div class="grid" id="anat"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2 style="margin-top:0">Who it is for, and the rules that follow</h2>
+<div class="grid">
+<div class="card"><h3>One user: you</h3><p>A private plugin. Versions are symbolic, nothing is released, no backward compatibility, one build. The repository is public, so campaign content lives in a private repo.</p></div>
+<div class="card"><h3>Everything built is on</h3><p>The 9 October rule: every built feature defaults on so it gets exercised. Plan 70 narrowed it on 28 November: a feature that costs GPU or prompt every turn while below its floor goes off. Only three did.</p></div>
+<div class="card"><h3>Thinking and inner voice stay on</h3><p>Your standing preference. Any fix that would switch them off has to be raised with you first.</p></div>
+<div class="card"><h3>You play the campaign blind</h3><p>You have never read it. Reports name no character, place or plot; content review goes to another model.</p></div>
+</div>
+<p class="next"><a href="index.html">← Start</a><a href="features.html">Next: the features →</a></p>
+</div></section>
+
+<script>
+{
+const S=[
+['Player','You send a line','A story only runs in a group chat with a story bound to it. In a one-on-one chat the runtime stays inactive and offers to build the group for you.','runtime/noGroup.ts, makeGroup.ts'],
+['Speaker direction','Who speaks is decided','The judge and an LLM director race; the judge gets at most 1.5 s. Characters not picked are cancelled. One line can draw several characters in a row (the talk chain).','talk/, runtime/talkControl.ts, talkDecide.ts'],
+['Prompt','The prompt is assembled','Memory tiers, the speaker\'s private block (what they know, inner-voice intent, life lines), pacing hint, narrator guidance, this turn\'s story lore placed late so the prompt prefix stays cacheable, and the thinking budget. Secrets are filtered for each speaker.','runtime/memoryInjector.ts, storyLore.ts, lorePlacement.ts'],
+['Model','The reply streams, then is cleaned','Lines where it writes another character are cut, two prose habits trimmed, stray CJK removed. A reply that came back as thinking only is swiped once.','runtime/emptyReply.ts, thoughtLeak.ts, prose repairs'],
+['Turn bridge','The reply becomes a pending boundary','Greetings and extension rows are ignored. Each real reply queues one boundary, committed once SillyTavern is idle.','runtime/turnBridge.ts'],
+['Engine','The boundary commits, in one fixed order','Apply queued read deltas → counters → derived values → quest closes and rewards → latch pass (codex, factions, labels) → pick at most one transition → on a move, the new checkpoint\'s entry and a second latch pass.','engine/engine.ts BOUNDARY_STEPS, pinned by boundaryOrder.test.ts'],
+['Effects','Effects run behind a write-ahead ledger','Author\'s Note, checkpoint lore switching, cast changes, background, scenario, preset overlay, NPC lines. A pending row is saved before each SillyTavern write; if that save did not land, the effect is refused.','runtime/effectsApplier.ts, effectLedger.ts'],
+['Save','The chat\'s story state is saved','A detached copy goes into chat_metadata.story_orchestrator (blob version 7). Each chat pins its own full copy of the story.','runtime/persistence.ts, chatSave.ts'],
+['Boundary work','Scheduled work runs, then the next read is booked','Game layer, consequences recap, rumor spread, living-director changes, then the next story read: every 3 character replies by default, sooner on a scene change. What it finds applies at the next boundary, not this one.','runtime/boundaryWork.ts, extraction/scheduler'],
+['Background','Side passes run while you type','Summaries, chapter records, continuity warden, curator proposals, judge checks, illustrations. Around 14 to 17 side calls a turn (plan 73), about 47% of GPU time (plan 70).','runtime/coordinators/*'],
+['UI','One snapshot redraws every surface','HUD, notes under messages, the sheet and the Play page all redraw from one snapshot. Components never ask the manager directly.','runtime/snapshotBuilder.ts'],
+['Rollback','Swipe, edit or delete rolls it back','The engine rewinds to the boundary before the changed message and rebuilds effects from the path the chat took. Rollback equals replay, and a property test proves it.','runtime/rollback.ts, rollbackReplay.property.test.ts']];
+let i=0;const ol=document.getElementById('steps');
+ol.innerHTML=S.map((s,k)=>`<li><button id="st${k}" aria-pressed="false">${s[1]}<span class="who">${s[0]}</span></button></li>`).join('');
+const show=k=>{i=(k+S.length)%S.length;S.forEach((_,n)=>document.getElementById('st'+n).setAttribute('aria-pressed',n==i));const s=S[i];
+document.getElementById('dk').textContent=`Step ${i+1} of ${S.length} · ${s[0]}`;document.getElementById('dh').textContent=s[1];document.getElementById('dp').textContent=s[2];document.getElementById('dm').textContent='Code: '+s[3];};
+ol.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.id.slice(2))});
+document.getElementById('next').onclick=()=>show(i+1);document.getElementById('prev').onclick=()=>show(i-1);
+show(0);
+const A=[
+['Qualities','The tracked facts (yes/no, number, choice), each with a rubric telling the reading model how to read it. Can latch or only move one way.'],
+['Checkpoints','The beats. Exactly one is active. Each has an objective, an agency policy, a tension target, leads for a stuck player and narrator guidance.'],
+['Gates and transitions','Conditions over qualities, and the exits they open. One exit fires per turn.'],
+['Roster','The cast and their roles, voice, drives, inner voice and private memories.'],
+['Effects','What happens on entering a beat: Author\'s Note, lore, preset, background, scenario text, cast changes, opening scene, NPC lines.'],
+['Requirements and lorebooks','Characters, personas and books the story needs. A story\'s books load only in chats that play it.'],
+['Quests, checks, offers','Quests with resolutions and consequences, seeded dice checks, quests the player can accept.'],
+['Codex and discovery','People and places that fill in only as the player discovers them.'],
+['Character life','Feelings, moods, schedules, adaptive agendas, what characters do off stage.'],
+['Factions, rumors, labels','How groups regard the player, news that spreads along authored channels, how a character treats the player.'],
+['Story time','Time of day, day count, optional calendar, moved only by the story.'],
+['Living stories','A director writes future checkpoints ahead of the player; branches follow a player who leaves the prepared ways.'],
+['New Game+','A finished run carries its outcome into a sequel or a replay.'],
+['Widgets and presentation','Stat sheet, story panels, illustrations, poses, backdrops.']];
+document.getElementById('anat').innerHTML=A.map((a,k)=>`<div class="card"${k<6?' style="border-left:6px solid var(--blue)"':''}><h3>${a[0]}</h3><p>${a[1]}</p></div>`).join('');
+}
+</script>
+</body>
+</html>

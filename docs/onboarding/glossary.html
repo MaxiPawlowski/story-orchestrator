@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glossary</title>
+<meta name="claude:search" content="Glossary for the Story Orchestrator onboarding: searchable plain-language definitions of the project's jargon, such as boundary, checkpoint, gate, read, latch, lane, gates, Sol and Artemis.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+dl{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:0;margin:0}
+dt,dd{border-bottom:1px solid var(--rule);padding:10px 0;margin:0}
+dt{font-weight:800;padding-right:14px}
+dd small{color:var(--mute)}
+@media(max-width:600px){dl{grid-template-columns:minmax(0,1fr)}dt{border:0;padding-bottom:0}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><b><a href="index.html">Story Orchestrator</a></b><nav class="scroll">
+<a href="index.html">Start</a><a href="product.html">The product</a><a href="features.html">Features</a><a href="machinery.html">Machinery</a><a href="status.html">Status</a><a href="roadmap.html">Roadmap</a><a href="playtest.html">Playtest</a><a href="review.html">Honest review</a><a href="glossary.html" aria-current="page">Glossary</a>
+</nav></div></header>
+<section class="band"><div class="wrap">
+<p class="kicker">Reference</p>
+<h1>Glossary</h1>
+<p><input type="search" id="q" placeholder="Filter terms" aria-label="Filter terms" style="width:min(100%,420px)"></p>
+<dl id="g"></dl>
+<p class="next"><a href="review.html">← Honest review</a><a href="index.html">Back to start</a></p>
+</div></section>
+<script>
+{
+const G=[
+['Boundary','The moment a reply has finished appearing. The story only changes state here.','engine'],
+['Checkpoint','A key scene or beat. Exactly one is active at a time.','engine'],
+['Gate','A plain condition over story facts that opens an exit from a checkpoint.','engine'],
+['Transition','The move from one checkpoint to the next. At most one per boundary.','engine'],
+['Quality','A tracked story fact (yes/no, number, choice) with a rubric for how to read it from the chat.','engine'],
+['Blackboard','Where all qualities live. The engine\'s state.','engine'],
+['Latch','A value that once set never goes back, e.g. a discovery.','engine'],
+['Story read / extraction','The second model pass that reads recent replies and proposes quality changes with quoted evidence. Runs every 3 replies by default; applies at the next boundary.','memory'],
+['Apply queue','Read deltas waiting for the next boundary.','engine'],
+['Rollback','Rewinding story state when a message is swiped, edited or deleted. Equals replay.','engine'],
+['Side pass','Any model call besides the reply itself: read, inner voice, director, curator, summaries.','cost'],
+['Memory model','The model route side passes use. By default the same Artemis server.','cost'],
+['Inner voice / inner beat','A private intent a character prepares before speaking.','characters'],
+['Speaker direction / talk control','Choosing which character speaks next in a group.','characters'],
+['Held secret','Knowledge kept from some characters. Filtered out of everything those characters see.','memory'],
+['Curator','A background pass that proposes lorebook edits. Writes go to a per-chat overlay, never the book file.','lore'],
+['Warden','The continuity check that catches a reply breaking an established fact.','memory'],
+['Living director','Writes future checkpoints from what the player pursued.','engine'],
+['Judge','29 small yes/no or pick-one calls through the judge plugin, provider TypeSafe. Never blocks, never writes.','models'],
+['Floor','A predeclared quality bar for a measurement. Informational: a miss is recorded, not retuned.','process'],
+['W-G2','The blind A/B rating method: per-feature rubric, planted control pairs, two raters, kappa.','process'],
+['Author view','The switch that shows internals. Spoils the story; keep it off when playing.','ui'],
+['HUD','The strip above the chat input: scene, tension, turn, one status chip.','ui'],
+['Story sheet','Side panel with journal, people, stats, memory.','ui'],
+['Studio','Checkpoint Studio: the graph editor for stories.','authoring'],
+['Wizard','The agentic story-writing assistant, running on Sol.','authoring'],
+['Artemis','Artemis 31B v1.1, a Gemma 4 fine-tune. Writes the play replies.','models'],
+['Sol','openai/gpt-6.2-sol via opencode on your subscription. Authoring, wizard, Ask, rating.','models'],
+['Astra','openai/gpt-6.3-astra. Visual critic only.','models'],
+['TypeSafe / Jev','The hosted judge model. Out of credit since 8 Dec.','models'],
+['Controller','Our Node gateway that owns llama-server and ComfyUI on the 3090.','infra'],
+['Member cache','Our llama.cpp patch keeping each speaker\'s prompt state in RAM so speaker switches are fast.','infra'],
+['MTP drafter','A small draft head that speeds up generation (speculative decoding).','infra'],
+['Vast box','A rented 2×3090 Linux machine for GPU runs and remote gates.','infra'],
+['Lane','An isolated copy of SillyTavern data with its own server and browser, for tests. Never your data.','testing'],
+['Gates','The test suite: gates:quick per change, gates per plan or merge.','testing'],
+['Scenario / journey','Scripted test runs: scenarios are step lists, journeys are multi-check acceptance runs.','testing'],
+['adolion-fresh','The script that seeds a lane with the campaign at its pinned commit.','testing'],
+['Harvest','A research sweep of other extensions and papers that produced new plan rows.','process'],
+['Inventory','docs/plans/INVENTORY.md: every plan row and its status from evidence.','process'],
+['Feature freeze (D2)','Plan 70\'s rule: no new plan rows until 2–3 owner sessions are triaged. Lifted for plans 85 and 88.','process']];
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const q=document.getElementById('q');
+const draw=()=>{const t=q.value.toLowerCase();document.getElementById('g').innerHTML=G.filter(x=>!t||x.join(' ').toLowerCase().includes(t)).map(x=>`<dt>${esc(x[0])}</dt><dd>${esc(x[1])} <small>· ${x[2]}</small></dd>`).join('')};
+q.addEventListener('input',draw);draw();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Story Orchestrator onboarding</title>
+<meta name="claude:search" content="A multi-page onboarding library for the Story Orchestrator SillyTavern extension. It explains the objective, how the engine works, every feature family, the model and server machinery, build status, the roadmap, a playtest checklist and an honest review. Laid out like a metro line where each chapter is a station.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.hero .wrap{display:grid;gap:32px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.metro{width:100%;height:auto}
+.metro text{font:700 15px Figtree,system-ui,sans-serif;fill:var(--ink)}
+.metro .s{font-weight:600;font-size:12.5px;fill:var(--mute)}
+.metro a:hover text,.metro a:focus text{fill:var(--blue-ink)}
+.chap{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.chap a{display:block;background:var(--panel);border-radius:10px;padding:16px 18px;text-decoration:none;color:var(--ink);border-left:8px solid var(--c)}
+.chap a:hover{outline:2px solid var(--c)}
+.chap b{display:block;font-size:18px;font-weight:800}
+.chap span{color:var(--mute);font-size:15px}
+.chap em{font-style:normal;font-weight:700;font-size:13px;color:var(--mute)}
+.stats{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><b><a href="index.html">Story Orchestrator</a></b><nav class="scroll">
+<a href="index.html" aria-current="page">Start</a><a href="product.html">The product</a><a href="features.html">Features</a><a href="machinery.html">Machinery</a><a href="status.html">Status</a><a href="roadmap.html">Roadmap</a><a href="playtest.html">Playtest</a><a href="review.html">Honest review</a><a href="glossary.html">Glossary</a>
+</nav></div></header>
+
+<section class="band hero"><div class="wrap">
+<div>
+<p class="kicker">Onboarding library · rebuilt 12 December 2026 from master, the plans and the code</p>
+<h1>You built a story engine. Here is the map back in.</h1>
+<p class="lead">Story Orchestrator runs an authored story underneath a SillyTavern group chat, so the plot holds together while the characters stay free. The engine works. It is buried under 215 features, 104 v3.0 plan docs and 248 branches. This library takes you through it one station at a time.</p>
+<p><b>The objective right now:</b> play the story yourself, have the session scored, and let that decide what stays. Everything else waits for that playtest.</p>
+</div>
+<svg class="metro" viewBox="0 0 520 420" role="img" aria-label="Reading path drawn as a metro line with nine stations">
+<path d="M40 40 H260 L320 100 V180 L260 240 H120 L60 300 V340 L100 380 H480" fill="none" stroke="var(--blue)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<g id="stations"></g>
+</svg>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2 style="margin-top:0">Where things stand, in four numbers</h2>
+<div class="stats">
+<div class="stat"><div class="big">1 of 10</div><span>versions ever accepted (v2, July 2026). v2.1 to v2.9 were closed unaccepted; v3.0 is in build.</span></div>
+<div class="stat"><div class="big">~200 s</div><span>average turn in your 29 November playtest. The target proposed in plan 87 is 45 s.</span></div>
+<div class="stat"><div class="big">0</div><span>of the 55 owner-owed runs scored. The playtest guide from 8 November was never run as written.</span></div>
+<div class="stat"><div class="big">0 / 139</div><span>authored secrets leaked in the 6 December run. Privacy and rollback are the strong core.</span></div>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2 style="margin-top:0">Read in this order</h2>
+<p>Each chapter takes 5 to 15 minutes. Chapters 1 and 6 are enough to start a playtest; the rest are for when you want the whole picture.</p>
+<div class="chap" id="chap"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2 style="margin-top:0">Three things to know before anything else</h2>
+<div class="grid">
+<div class="card"><h3>The core idea is sound</h3><p>A deterministic checkpoint graph, one fuzzy model read that proposes state with evidence, and rollback that equals replay. Plans 70 and 87 both say this core is the best thing in the project.</p></div>
+<div class="card"><h3>The problem is volume, not quality</h3><p>Around 15 model passes a turn and about 140 features on by default. When something feels wrong in play, nobody can say which feature caused it. That is the "lost control" feeling, and it is real.</p></div>
+<div class="card"><h3>You are not behind on knowledge</h3><p>You do not need to know the features to playtest. Play, swipe when a reply is bad, press Flag when a moment is wrong. Another model scores the session. Chapter 6 is the whole procedure.</p></div>
+</div>
+<div class="note blue"><b>How this was built.</b> Five readers went through the spec, every v3.0 plan, the inventory, the feature registry, the settings defaults, the server plugins, the controller and git history, then cross-checked the docs against the code. Where the docs were stale, these pages follow the code and say so. No campaign content appears anywhere here; you can read it without spoilers.</div>
+<p class="next"><span></span><a href="product.html">Next: the product →</a></p>
+</div></section>
+
+<footer class="band"><div class="wrap">Generated 2026-12-12 on master ee7d1a33f. Sources are cited per page. Local files under <code>docs/onboarding/</code>.</div></footer>
+
+<script>
+{
+const ch=[
+['product.html','1 · The product','What it is for, what one turn does, what a story is made of.','8 min','var(--blue)'],
+['features.html','2 · The features','215 features in 10 families, filterable by default and cost.','12 min','var(--blue)'],
+['machinery.html','3 · The machinery','SillyTavern, the patched llama.cpp, the controller, the judge, Sol, Vast. What is ours, what is upstream.','10 min','var(--blue)'],
+['status.html','4 · Where we are','Versions, plan status by theme, what is built, off, parked or on a branch.','10 min','var(--amber)'],
+['roadmap.html','5 · Coming soon','What is planned next, what blocks the playtest, what waits.','8 min','var(--amber)'],
+['playtest.html','6 · Your playtest','A checklist you can tick off, the lean profile, what to watch, how to score.','6 min','var(--red)'],
+['review.html','7 · Honest review','What we are not doing right, with numbers, and what to change.','10 min','var(--red)'],
+['glossary.html','Glossary','Boundary, gate, read, latch, lane, Sol, Artemis and the rest.','reference','var(--green)']];
+document.getElementById('chap').innerHTML=ch.map(c=>`<a href="${c[0]}" style="--c:${c[4]}"><b>${c[1]}</b><span>${c[2]}</span><br><em>${c[3]}</em></a>`).join('');
+const st=[[40,40,'Start','you are here'],[180,40,'Product','what and why'],[320,110,'Features','10 families'],[320,180,'Machinery','models, servers'],[200,240,'Status','built and not'],[60,320,'Roadmap','coming soon'],[200,380,'Playtest','your next step'],[330,380,'Review','what to change'],[480,380,'Glossary','reference']];
+const href=['index.html','product.html','features.html','machinery.html','status.html','roadmap.html','playtest.html','review.html','glossary.html'];
+document.getElementById('stations').innerHTML=st.map((s,i)=>{const hot=i==6;const lx=s[0]>=300&&i<4?s[0]+18:s[0]-0;const anchor=s[0]>=300&&i<4?'start':'middle';const ly=i<4&&s[0]>=300?s[1]+5:s[1]-20;return `<a href="${href[i]}"><circle cx="${s[0]}" cy="${s[1]}" r="${hot?13:10}" fill="var(--bg)" stroke="${hot?'var(--red)':'var(--ink)'}" stroke-width="5"/><text x="${lx}" y="${ly}" text-anchor="${anchor}">${s[2]}</text><text class="s" x="${lx}" y="${ly+(i<4&&s[0]>=300?17:-16)}" text-anchor="${anchor}">${s[3]}</text></a>`}).join('');
+}
+</script>
+</body>
+</html>
