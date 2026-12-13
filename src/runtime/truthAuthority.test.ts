@@ -50,10 +50,12 @@ describe("v3.0 88 A1-A3: origin and provisional rows", () => {
 
   it("the director's truth knows authored names, the played graph, the canon and settled rows, not provisional ones", () => {
     const memory = { entries: [entry("Sergeant Doyle keeps the keys.", 1, { locked: true }), entry("Warden Pell bars the gate.", 1, { unsourced: ["Warden Pell"] })], settings: {} };
-    expect(directorTruth(story, memory, "")).toBeNull();
-    setTruthIndex("truth", buildNameIndex(["Reach the Old Gate"], []));
-    const unknown = directorTruth(story, memory, "The party met Captain Ross.")!;
+    expect(directorTruth(story, memory, "", "chat-a")).toBeNull();
+    setTruthIndex("chat-a", "truth", buildNameIndex(["Reach the Old Gate"], []));
+    const unknown = directorTruth(story, memory, "The party met Captain Ross.", "chat-a")!;
     expect(unknown(["Sergeant Doyle and Captain Ross wait at the Old Gate; Warden Pell watches."])).toEqual(["Warden Pell"]);
-    expect(directorTruth(story, { ...memory, settings: { truthAuthority: false } }, "")).toBeNull();
+    expect(directorTruth(story, memory, "", "chat-b")).toBeNull();
+    expect(directorTruth(story, memory, "", null)).toBeNull();
+    expect(directorTruth(story, { ...memory, settings: { truthAuthority: false } }, "", "chat-a")).toBeNull();
   });
 });

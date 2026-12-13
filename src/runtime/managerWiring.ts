@@ -325,8 +325,8 @@ export function wireCoordinators(port: ManagerPort) {
     requestBudget: (role) => requestBudgetFor(role),
     spikes: () => getGlobalSettings().spikes, promises, witness, journal: (summary, note) => port.journal("story", summary, note), heldReply: heldStoppedReply,
     truth: () => ({ rows: () => view.hosts.chat.chatRows(), roster: view.getStory()?.roster ?? [], on: port.extras().memory.settings.truthAuthority !== false,
-      nameSources: (rows, to) => import("./sourcedNamesHost").then((kit) => kit.readNameIndex(port.loaded()?.record.raw, view.getStory(), rows, to,
-        port.extras().stagecraft.overlay ?? [])) }),
+      nameSources: (rows, to) => { const chatId = view.hosts.chat.chatId(); return import("./sourcedNamesHost").then((kit) => kit.readNameIndex(port.loaded()?.record.raw,
+        view.getStory(), rows, to, port.extras().stagecraft.overlay ?? [], chatId)); } }),
     ...lifecycle,
   });
   const speech = wireSpeech(port);

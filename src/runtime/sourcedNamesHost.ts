@@ -47,12 +47,12 @@ const authoredIndex = (authored: readonly string[]): NameIndex => {
 };
 
 export async function readNameIndex(raw: unknown, story: NormalizedStory | null, rows: readonly unknown[], to: number,
-  overlay: readonly LoreOverlayRow[] = []): Promise<NameIndex | null> {
+  overlay: readonly LoreOverlayRow[] = [], chatId: string | null = null): Promise<NameIndex | null> {
   if (!story || !raw) return null;
   try {
     const authored = [...stringsOf(raw, []), ...cardTexts(story), getPlayerName(), ...(await loreTexts(raw)), ...overlayTexts(overlay)];
     const index = withRows(authoredIndex(authored), chatSources(rows, to));
-    setTruthIndex(story.id ?? story.title, index);
+    if (chatId) setTruthIndex(chatId, story.id ?? story.title, index);
     return index;
   } catch (error) {
     log.warn("the story's name sources could not be read; new memory rows are not checked for made-up names", error);

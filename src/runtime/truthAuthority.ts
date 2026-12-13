@@ -40,9 +40,9 @@ export interface TruthMemory {
   settings: { truthAuthority?: boolean };
 }
 
-export function directorTruth(story: NormalizedStory | null, memory: TruthMemory, canon: string): ((texts: readonly string[]) => string[]) | null {
+export function directorTruth(story: NormalizedStory | null, memory: TruthMemory, canon: string, chatId: string | null): ((texts: readonly string[]) => string[]) | null {
   if (!story || memory.settings.truthAuthority === false) return null;
-  const index = truthIndexFor(story.id ?? story.title);
+  const index = truthIndexFor(chatId, story.id ?? story.title);
   if (!index) return null;
   const played = story.checkpoints.flatMap((checkpoint) => [checkpoint.name ?? "", checkpoint.objective ?? "", checkpoint.player_name ?? ""]);
   const known = knownNameCheck(index, [canon, ...memory.entries.filter(standsEstablished).map((entry) => entry.text), ...played]);
