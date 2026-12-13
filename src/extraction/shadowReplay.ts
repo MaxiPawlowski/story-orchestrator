@@ -1,4 +1,5 @@
 import type { BoundaryLogEntry, EngineHistory, EngineState, NormalizedStory, NormalizedTransition, PrimitiveValue, QualityReadAs } from "@engine/index";
+import { unpackHistory, type StoredEngineHistory } from "@engine/historyPack";
 import { fnv1a, stableStringify } from "@runtime/hash";
 import { windowOf } from "./chatRows";
 import { renderSharedReadPrompt } from "./contract";
@@ -82,7 +83,7 @@ const hostRow = (message: unknown): Record<string, unknown> => {
 const isAuditRow = (row: Record<string, unknown>): row is Record<string, unknown> & ArchivedAudit =>
   row.kind === "audit" && typeof row.at === "string" && isObject(row.detail) && typeof row.detail.prompt === "string" && Array.isArray(row.detail.scope);
 
-const isHistory = (value: unknown): value is EngineHistory => isObject(value) && isObject(value.base) && Array.isArray(value.log);
+const isHistory = (value: unknown): value is StoredEngineHistory => isObject(value) && isObject(value.base) && Array.isArray(value.log);
 
 const jsonLines = (text: string | undefined): unknown[] => (text ?? "").split(/\r?\n/).filter((line) => line.trim()).map((line) => JSON.parse(line) as unknown);
 
@@ -99,7 +100,7 @@ export function readSessionArchive(files: SessionFiles): SessionArchive {
   const revisions = jsonLines(files.transcripts).filter(isObject).filter((row) => Array.isArray(row.messages))
     .map((row, index) => ({ label: `transcripts:${index + 1}`, at: typeof row.at === "string" ? row.at : null, rows: (row.messages as unknown[]).map(hostRow) }));
   const full = Array.isArray(files.chatFull) ? [{ label: "chat-full", at: null, rows: files.chatFull.map(hostRow) }] : [];
-  return { storyId, storyRaw: record.pinnedStory, history: record.engineHistory, transcripts: [...revisions, ...full], boundaries, audits };
+  return { storyId, storyRaw: record.pinnedStory, history: unpackHistory(record.engineHistory), transcripts: [...revisions, ...full], boundaries, audits };
 }
 
 export interface AnsweredKey {
