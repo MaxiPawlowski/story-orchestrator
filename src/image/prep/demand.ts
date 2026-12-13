@@ -17,6 +17,7 @@ export interface PrepItem {
   prompt: string;
   key: string;
   base?: string;
+  baseFile?: string;
   variant?: PrepVariant;
   label: string;
 }
@@ -45,6 +46,23 @@ const preparable = (story: DemandStory): Map<string, { name: string; prompt: str
   return places;
 };
 
+const installedPlaces = (story: DemandStory, installed: ReadonlyMap<string, string>): Array<{ name: string; file: string; indoor: boolean | undefined }> => {
+  const places = new Map<string, { name: string; file: string; indoor: boolean | undefined }>();
+  const add = (background: BackgroundEffect | undefined, backdrop: BackdropEffect | undefined) => {
+    if (!background || background.prompt) return;
+    const stem = backgroundStem(background.name).toLowerCase();
+    const file = installed.get(stem);
+    if (!file || stem.includes("__")) return;
+    const seen = places.get(stem);
+    places.set(stem, { name: background.name, file, indoor: backdrop?.indoor ?? seen?.indoor ?? indoorFrom(background.name) });
+  };
+  for (const checkpoint of story.checkpoints) add(checkpoint.effects?.background, checkpoint.effects?.backdrop ?? story.backdrop_defaults);
+  for (const background of Object.values(story.place_backgrounds ?? {})) add(background, story.backdrop_defaults);
+  return [...places.values()];
+};
+
+export const installedIndex = (files: readonly string[]): Map<string, string> => new Map(files.map((file) => [backgroundStem(file).toLowerCase(), file]));
+
 export const reachableVariants = (story: DemandStory): Set<PrepVariant> => {
   const found = new Set<PrepVariant>();
   const effects = [story.backdrop_defaults, ...story.checkpoints.map((checkpoint) => checkpoint.effects?.backdrop)];
@@ -63,7 +81,7 @@ export const reachableVariants = (story: DemandStory): Set<PrepVariant> => {
   return found;
 };
 
-export const buildDemand = (story: DemandStory, models: PrepModels): PrepItem[] => {
+export const buildDemand = (story: DemandStory, models: PrepModels, installed: ReadonlyMap<string, string> = new Map()): PrepItem[] => {
   const items: PrepItem[] = [];
   const variants = reachableVariants(story);
   for (const place of preparable(story).values()) {
@@ -76,6 +94,18 @@ export const buildDemand = (story: DemandStory, models: PrepModels): PrepItem[] 
       const instruction = variantInstruction(variant);
       items.push({ id: `${baseId}:${variant}`, flow: "variant", file: variantFileName(place.name, variant), prompt: instruction, base: baseId, variant,
         key: keyOf({ rev: PREP_STYLE_REV, flow: "variant", instruction, base: baseKey, models }), label: `${backgroundStem(place.name)} (${variant})` });
+    }
+  }
+  const existing = installedPlaces(story, installed);
+  for (const variant of PREP_VARIANTS) {
+    if (!variants.has(variant)) continue;
+    for (const place of existing) {
+      if (place.indoor === true && !allowedIndoors(variant)) continue;
+      const instruction = variantInstruction(variant);
+      const stem = backgroundStem(place.name);
+      items.push({ id: `installed:${stem.toLowerCase()}:${variant}`, flow: "variant", file: variantFileName(place.name, variant), prompt: instruction,
+        base: `installed:${stem.toLowerCase()}`, baseFile: place.file, variant, key: keyOf({ rev: PREP_STYLE_REV, flow: "variant", instruction, baseFile: place.file, models }),
+        label: `${stem} (${variant})` });
     }
   }
   for (const page of CODEX_PAGES) {

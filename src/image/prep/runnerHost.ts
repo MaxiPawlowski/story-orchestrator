@@ -2,7 +2,7 @@ import type { RunOwnership } from "@runtime/runToken";
 import { comfyDiscover, comfyReference } from "@services/stHost/media";
 import { closeImageBurst, controlGpu, openImageBurst, releaseGpu, reserveGpu } from "@services/stHost/gpuBroker";
 import { preparedPresence, promotePrepared, readPrepLedger, renderPrepared, writePrepLedger } from "@services/stHost/prepFiles";
-import { harnessListed, profileExists } from "@services/STAPI";
+import { harnessListed, listBackgrounds, profileExists } from "@services/STAPI";
 import { sendHarnessRequest } from "@services/stHost/harness";
 import { compactHarnessImages } from "@utils/harnessImages";
 import { resolveRoute } from "@runtime/passProfiles";
@@ -11,7 +11,7 @@ import { busyWork } from "@runtime/busy";
 import { log } from "@utils/log";
 import { discoveredSceneRecipe } from "../castScene";
 import { hostGenerating, leaseOutsideTurns } from "../../sprites/builder/textPriority";
-import { buildDemand, type DemandStory, type PrepItem, type PrepModels } from "./demand";
+import { buildDemand, installedIndex, type DemandStory, type PrepItem, type PrepModels } from "./demand";
 import { criticPrompt, readVerdict, UNRATED, type CriticVerdict } from "./critic";
 import { destinationFor, runPrep, type PrepProgress } from "./runner";
 
@@ -21,7 +21,7 @@ export async function planPrep(story: DemandStory, signal?: AbortSignal): Promis
   const recipe = discoveredSceneRecipe(await comfyDiscover(signal));
   if (!recipe) throw new Error("ComfyUI has no single Qwen 2.1 model trio installed, so the story cannot be prepared.");
   const models = { diffusion: recipe.models.diffusion, encoder: recipe.models.encoder, vae: recipe.models.vae };
-  const items = buildDemand(story, models);
+  const items = buildDemand(story, models, installedIndex(listBackgrounds()));
   const [ledger, presence] = await Promise.all([readPrepLedger(story.id ?? "story", signal), preparedPresence(items.map(destinationFor), signal)]);
   const present = new Set(presence.filter((row) => row.exists && row.owned).map((row) => row.file.toLowerCase()));
   const done = new Set(items.filter((item) => ledger[item.id]?.key === item.key && ledger[item.id]?.status === "done" && present.has(item.file.toLowerCase())).map((item) => item.id));

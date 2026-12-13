@@ -1,5 +1,5 @@
 import type { Story } from "@engine/schema";
-import { buildDemand, focusFileName, reachableVariants } from "./demand";
+import { buildDemand, focusFileName, installedIndex, reachableVariants } from "./demand";
 import { pickPreparedBackground, variantFileName, variantFor } from "./variant";
 
 const MODELS = { diffusion: "d", encoder: "e", vae: "v" };
@@ -43,6 +43,18 @@ describe("prep demand", () => {
     const tavern = (items: typeof first) => items.find((item) => item.id === "place:tavern day:night")!.key;
     expect(variant(second)).not.toBe(variant(first));
     expect(tavern(second)).toBe(tavern(first));
+  });
+
+  it("draws night variants from backgrounds already installed, night first, and keys them by the installed file", () => {
+    const plain = story({ clock: {}, checkpoints: [
+      { id: "a", name: "A", objective: "o", effects: { background: { name: "inn" } } },
+      { id: "b", name: "B", objective: "o", effects: { background: { name: "Old Road.png" } } },
+      { id: "c", name: "C", objective: "o", effects: { background: { name: "missing.png" } } },
+    ] } as unknown as Partial<Story>);
+    const items = buildDemand(plain, MODELS, installedIndex(["Inn.jpg", "old road.png", "old road__night.png"]));
+    expect(items.map((item) => [item.file, item.baseFile])).toEqual([
+      ["inn__night.png", "Inn.jpg"], ["Old Road__night.png", "old road.png"], ["inn__dusk.png", "Inn.jpg"], ["Old Road__dusk.png", "old road.png"]]);
+    expect(buildDemand(plain, MODELS, installedIndex(["Inn.png", "old road.png"]))[0].key).not.toBe(items[0].key);
   });
 
   it("lists a focus shot for each codex fact with an image", () => {

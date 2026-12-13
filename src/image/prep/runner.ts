@@ -62,7 +62,7 @@ type Outcome = { status: "done"; url: string } | { status: "rejected" | "failed"
 
 async function prepareOne(deps: PrepRunnerDeps, item: PrepItem, ready: Map<string, string>, signal: AbortSignal, now: () => number): Promise<Outcome> {
   const started = now();
-  const baseUrl = item.base ? ready.get(item.base) ?? null : null;
+  const baseUrl = item.baseFile ? `/backgrounds/${encodeURIComponent(item.baseFile)}` : item.base ? ready.get(item.base) ?? null : null;
   if (item.base && !baseUrl) {
     await deps.writeRow(item.id, { key: item.key, status: "failed", attempts: 0, reason: "Its place picture is not ready." });
     return { status: "failed" };
