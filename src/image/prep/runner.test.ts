@@ -92,7 +92,7 @@ describe("prep runner", () => {
 
   it("draws everything first and checks in batches; a refused picture is drawn again in the next round", async () => {
     const items = Array.from({ length: 6 }, (_, index) => ({ id: `installed:p${index}:night`, flow: "variant" as const, file: `p${index}__night.png`, prompt: "night",
-      key: `${index}`.padStart(16, "a"), baseFile: `p${index}.jpg`, variant: "night", label: `p${index}` }));
+      key: `${index}`.padStart(16, "a"), baseFile: `p${index}.jpg`, variant: "night" as const, label: `p${index}` }));
     const batches: number[] = [];
     const events: string[] = [];
     let refusedOnce = false;
@@ -116,8 +116,8 @@ describe("prep runner", () => {
   });
 
   it("colour-grades the original when a night or dusk edit is still refused after the second round, and checks it no more", async () => {
-    const items = [{ id: "installed:p:night", flow: "variant" as const, file: "p__night.png", prompt: "night", key: "b".repeat(16), baseFile: "p.jpg", variant: "night", label: "p" },
-      { id: "installed:p:rain", flow: "variant" as const, file: "p__rain.png", prompt: "rain", key: "c".repeat(16), baseFile: "p.jpg", variant: "rain", label: "p" }];
+    const items = [{ id: "installed:p:night", flow: "variant" as const, file: "p__night.png", prompt: "night", key: "b".repeat(16), baseFile: "p.jpg", variant: "night" as const, label: "p" },
+      { id: "installed:p:rain", flow: "variant" as const, file: "p__rain.png", prompt: "rain", key: "c".repeat(16), baseFile: "p.jpg", variant: "rain" as const, label: "p" }];
     const graphs: string[] = [];
     let checks = 0;
     const run = harness({
