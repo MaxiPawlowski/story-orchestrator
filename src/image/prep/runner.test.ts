@@ -21,7 +21,7 @@ const harness = (overrides: Partial<PrepRunnerDeps> = {}) => {
     writeRow: async (id, row) => { (rows[id] ??= []).push(row); return true; },
     render: async (key, graph, dest) => { renders.push(`${key}:${JSON.stringify(graph).includes("LoadImage") ? "edit" : "t2i"}`); return wrote({ url: `/c/${dest.file}`, file: dest.file, sha256: "s" }); },
     promote: async (_from, dest) => { promoted.push(dest.file); return wrote({ url: `/f/${dest.file}`, file: dest.file, sha256: "s" }); },
-    reference: async (url) => `ref:${url}`,
+    reference: async (url) => ({ name: `ref:${url}`, width: 1920, height: 1080 }),
     critic: async () => UNRATED,
     stillOwned: () => true,
     ...overrides,
@@ -68,6 +68,26 @@ describe("prep runner", () => {
     const result = await runPrep(run.deps, new AbortController().signal);
     expect(result).toMatchObject({ failed: 2, rendered: 1 });
     expect(run.last("place:forest:rain")).toMatchObject({ status: "failed", reason: "Its place picture is not ready." });
+  });
+
+  it("keeps an edit at its base picture's own size", async () => {
+    const sizes: string[] = [];
+    const run = harness({
+      render: async (_key, graph, dest) => {
+        const scale = (graph as Record<string, { inputs: { width?: number; height?: number } }>)["11"];
+        if (scale) sizes.push(`${scale.inputs.width}x${scale.inputs.height}`);
+        return wrote({ url: `/c/${dest.file}`, file: dest.file, sha256: "s" });
+      },
+    });
+    await runPrep(run.deps, new AbortController().signal);
+    expect(sizes).toEqual(["1920x1080"]);
+  });
+
+  it("records a throwing item failed and continues", async () => {
+    const run = harness({ reference: async () => { throw new Error("The reference upload refused a JPEG."); } });
+    const result = await runPrep(run.deps, new AbortController().signal);
+    expect(result).toMatchObject({ done: 3, failed: 1, rendered: 2 });
+    expect(run.last("place:forest:rain")).toMatchObject({ status: "failed", reason: "The reference upload refused a JPEG." });
   });
 
   it("stops writing as soon as the run is no longer owned or is aborted", async () => {

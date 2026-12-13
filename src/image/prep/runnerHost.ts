@@ -28,18 +28,24 @@ export async function planPrep(story: DemandStory, signal?: AbortSignal): Promis
   return { models, items, done };
 }
 
-const toBase64 = async (url: string, signal: AbortSignal): Promise<string> => {
-  const bytes = new Uint8Array(await (await fetch(url, { signal })).arrayBuffer());
-  let binary = "";
-  for (let index = 0; index < bytes.length; index += 0x8000) binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
-  return btoa(binary);
+const asPng = async (url: string, signal: AbortSignal): Promise<{ data: string; width: number; height: number }> => {
+  const blob = await (await fetch(url, { signal })).blob();
+  const bitmap = await createImageBitmap(blob);
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width; canvas.height = bitmap.height;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("This browser cannot read the background picture.");
+    context.drawImage(bitmap, 0, 0);
+    return { data: canvas.toDataURL("image/png").split(",")[1] ?? "", width: bitmap.width, height: bitmap.height };
+  } finally { bitmap.close(); }
 };
 
 const critic = async (item: PrepItem, candidateUrl: string, baseUrl: string | null, signal: AbortSignal): Promise<CriticVerdict> => {
   const resolved = resolveRoute(getGlobalSettings().extraction, "authoring", profileExists, harnessListed);
   const route = resolved.ok ? resolved.route : null;
   if (!route || route.kind !== "harness") return UNRATED;
-  const images = await compactHarnessImages(await Promise.all([...(baseUrl ? [baseUrl] : []), candidateUrl].map(async (url) => ({ data: await toBase64(url, signal), mime: "image/png" }))));
+  const images = await compactHarnessImages(await Promise.all([...(baseUrl ? [baseUrl] : []), candidateUrl].map(async (url) => ({ data: (await asPng(url, signal)).data, mime: "image/png" }))));
   const reply = await sendHarnessRequest({ harness: route.harness, model: route.model, role: "authoring", prompt: criticPrompt(item), images, maxOutputChars: 2000, timeoutMs: 180_000, signal });
   if (!reply.ok) { log.warn("Prepare story: the picture critic did not answer", reply.message); return UNRATED; }
   return readVerdict(reply.text) ?? UNRATED;
@@ -73,7 +79,10 @@ export async function startPrep(story: DemandStory, plan: PrepPlan, ownership: R
         finally { if (lease.lease) await releaseGpu(lease.lease); }
       },
       promote: promotePrepared,
-      reference: async (url, refSignal) => comfyReference(await toBase64(url, refSignal), refSignal),
+      reference: async (url, refSignal) => {
+        const png = await asPng(url, refSignal);
+        return { name: await comfyReference(png.data, refSignal), width: png.width, height: png.height };
+      },
       critic, stillOwned: () => ownership.check(token).ok, onProgress,
     }, signal);
   } finally {

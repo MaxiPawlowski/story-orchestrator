@@ -48,8 +48,8 @@ export default function PrepareStory({ services = host }: { services?: PrepareSe
   const [running, setRunning] = useState(false);
   const stopper = useRef<AbortController | null>(null);
 
-  const refresh = useCallback(async (signal: AbortSignal) => {
-    try { setView(await services.plan(draft, signal)); setError(null); }
+  const refresh = useCallback(async (signal: AbortSignal, keepError = false) => {
+    try { setView(await services.plan(draft, signal)); if (!keepError) setError(null); }
     catch (cause) { if (!signal.aborted) setError(cause instanceof Error ? cause.message : String(cause)); }
   }, [draft, services]);
 
@@ -66,7 +66,7 @@ export default function PrepareStory({ services = host }: { services?: PrepareSe
     setError(null);
     try { setProgress(await services.run(draft, controller.signal, setProgress)); }
     catch (cause) { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : String(cause)); }
-    finally { setRunning(false); stopper.current = null; await refresh(new AbortController().signal); }
+    finally { setRunning(false); stopper.current = null; await refresh(new AbortController().signal, true); }
   };
 
   const missing = view ? view.items.filter((item) => statusOf(item, view) !== "done") : [];

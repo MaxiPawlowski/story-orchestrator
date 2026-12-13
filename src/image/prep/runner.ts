@@ -16,7 +16,7 @@ export interface PrepRunnerDeps {
   writeRow: (id: string, row: PrepLedgerRow) => Promise<boolean>;
   render: (key: string, graph: Record<string, unknown>, dest: PrepDestination, signal: AbortSignal) => Promise<WriteResult<PreparedFile>>;
   promote: (from: PrepDestination, dest: PrepDestination) => Promise<WriteResult<PreparedFile>>;
-  reference: (url: string, signal: AbortSignal) => Promise<string>;
+  reference: (url: string, signal: AbortSignal) => Promise<{ name: string; width: number; height: number }>;
   critic: (item: PrepItem, candidateUrl: string, baseUrl: string | null, signal: AbortSignal) => Promise<CriticVerdict>;
   stillOwned: () => boolean;
   onProgress?: (progress: PrepProgress) => void;
@@ -46,7 +46,11 @@ export async function runPrep(deps: PrepRunnerDeps, signal: AbortSignal): Promis
       progress.done += 1;
       continue;
     }
-    const outcome = await prepareOne(deps, item, ready, signal, now);
+    const outcome = await prepareOne(deps, item, ready, signal, now).catch(async (error: unknown): Promise<Outcome> => {
+      if (signal.aborted || !deps.stillOwned()) return { status: "stopped" };
+      await deps.writeRow(item.id, { key: item.key, status: "failed", attempts: 1, reason: (error instanceof Error ? error.message : String(error)).slice(0, 300) });
+      return { status: "failed" };
+    });
     if (!deps.stillOwned()) break;
     if (outcome.status === "done") { ready.set(item.id, outcome.url); progress.rendered += 1; }
     if (outcome.status === "rejected") progress.rejected += 1;
@@ -58,6 +62,13 @@ export async function runPrep(deps: PrepRunnerDeps, signal: AbortSignal): Promis
   return progress;
 }
 
+const MAX_EDGE = 2048;
+
+export const keepSize = (size: { width: number; height: number }): { width: number; height: number } => {
+  const scale = Math.min(1, MAX_EDGE / Math.max(size.width, size.height));
+  return { width: Math.max(64, Math.round((size.width * scale) / 8) * 8), height: Math.max(64, Math.round((size.height * scale) / 8) * 8) };
+};
+
 type Outcome = { status: "done"; url: string } | { status: "rejected" | "failed" | "stopped" };
 
 async function prepareOne(deps: PrepRunnerDeps, item: PrepItem, ready: Map<string, string>, signal: AbortSignal, now: () => number): Promise<Outcome> {
@@ -68,14 +79,15 @@ async function prepareOne(deps: PrepRunnerDeps, item: PrepItem, ready: Map<strin
     return { status: "failed" };
   }
   const candidate: PrepDestination = { kind: "candidate", file: `${item.key}.png` };
-  let reference: string | null = null;
+  let reference: { name: string; width: number; height: number } | null = null;
   let problems: string[] = [];
   for (let attempt = 0; attempt < PREP_MAX_ATTEMPTS; attempt += 1) {
     if (signal.aborted || !deps.stillOwned()) return { status: "stopped" };
     if (!(await deps.writeRow(item.id, { key: item.key, status: "running", attempts: attempt + 1 }))) return { status: "stopped" };
     if (baseUrl && !reference) reference = await deps.reference(baseUrl, signal);
     const size = item.flow === "focus" ? FOCUS_SIZE : PLACE_SIZE;
-    const graph = reference ? editImageGraph(deps.models, reference, item.prompt, item.key, size, attempt) : textToImageGraph(deps.models, item.prompt, item.key, size, attempt);
+    const graph = reference ? editImageGraph(deps.models, reference.name, item.prompt, item.key, keepSize(reference), attempt)
+      : textToImageGraph(deps.models, item.prompt, item.key, size, attempt);
     const rendered = await deps.render(item.key, graph, candidate, signal);
     if (signal.aborted || !deps.stillOwned()) return { status: "stopped" };
     if (!rendered.ok) {
