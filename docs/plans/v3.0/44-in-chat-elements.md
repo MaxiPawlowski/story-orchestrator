@@ -132,7 +132,7 @@ Open questions for the owner:
 ## Owner decisions 2026-12-13 (picker page `docs/onboarding/inchat.html`)
 
 Build after the playtest (the playtest build is frozen):
-- Promise highlights: yes. Note (Claude): promises are off by default since plan 70 D1, so this needs `memory.promises` back on
+- Promise highlights: yes, then put on hold the same day (owner: quest acceptance already marks a commitment, so promises look redundant). Free-standing promises go to the memory review (keep or drop; quest-linked promises `promise: true` stay). Note (Claude): promises are off by default since plan 70 D1, so this needs `memory.promises` back on
   (owner's call when it is built). Owner asked whether promises complement quests: they are separate (a promise is the player's
   exact words to one character, tracked open/kept/broken; quests are authored objectives).
 - Feeling ticks beside the name: yes. Inner-voice bubble: yes (player version through the held-secret filter).

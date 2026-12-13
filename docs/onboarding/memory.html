@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memoria: cómo funciona, qué se probó, qué falta</title>
+<meta name="claude:search" content="Revisión de la memoria de Story Orchestrator para la semana que viene: el flujo paso a paso desde una respuesta hasta el próximo prompt, dónde se guarda cada cosa, qué se probó (spike 66, ondas 1 y 2, suite en vivo, agujas, ratings ciegos), cómo se midió, qué resultados dio, qué problemas aparecieron en juego real y qué queda por probar, con recomendaciones y un selector para elegir qué probar primero.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.flow{counter-reset:s;display:grid;gap:12px}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;background:var(--panel);border-radius:12px;padding:16px 18px;border-left:8px solid var(--c,var(--blue))}
+.step::before{counter-increment:s;content:counter(s);width:40px;height:40px;border-radius:50%;background:var(--c,var(--blue));color:#fff;font-weight:800;display:grid;place-items:center;font-size:18px}
+.step h3{margin:0 0 4px;font-size:19px}
+.step p{margin:4px 0}
+.step ul{margin:6px 0 0;padding-left:20px}
+.pipe{background:light-dark(#20242c,#0b0d11);color:#dfe3ea;border-radius:12px;padding:16px;overflow-x:auto;font:13px/1.45 ui-monospace,Consolas,monospace;white-space:pre}
+.verd{font-weight:800;font-size:13px;border-radius:999px;padding:2px 9px;border:1.5px solid currentColor;white-space:nowrap}
+.v-ok{color:var(--green-ink)}.v-fail{color:var(--red-ink)}.v-mid{color:var(--amber-ink)}.v-off{color:var(--mute)}
+.pick{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pick label{display:flex;gap:6px;align-items:center;border:2px solid var(--rule);border-radius:999px;padding:6px 12px;cursor:pointer;min-height:40px;background:var(--bg)}
+.pick label:has(input:checked){border-color:var(--ink);font-weight:700}
+.pick input{accent-color:var(--blue);width:18px;height:18px}
+.test{background:var(--panel);border-radius:12px;padding:16px 18px;margin-bottom:14px;border-left:8px solid var(--c)}
+.test h3{margin:0 0 6px}
+.test dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0;font-size:15.5px}
+.test dt{font-weight:700;color:var(--mute)}.test dd{margin:0}
+textarea{width:100%;font:15px Figtree,system-ui,sans-serif;padding:8px 10px;border:2px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;margin-top:8px}
+details{background:var(--panel);border-radius:10px;padding:10px 14px;margin:10px 0}
+summary{font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><b><a href="index.html">Story Orchestrator</a></b><nav class="scroll">
+<a href="index.html">Start</a><a href="product.html">The product</a><a href="features.html">Features</a><a href="machinery.html">Machinery</a><a href="memory.html" aria-current="page">Memoria</a><a href="status.html">Status</a><a href="roadmap.html">Roadmap</a><a href="playtest.html">Playtest</a><a href="decisions.html">Decisiones</a><a href="inchat.html">Chat UI</a><a href="review.html">Honest review</a><a href="glossary.html">Glossary</a>
+</nav></div></header>
+
+<section class="band hero"><div class="wrap">
+<p class="kicker">Revisión de memoria · para la semana del 14 de diciembre</p>
+<h1>La memoria guarda bastante. Nadie midió todavía si eso mejora las respuestas.</h1>
+<p class="lead">Esta página explica cómo viaja un recuerdo desde que un personaje dice algo hasta que vuelve a aparecer en un prompt, qué se probó para mejorarlo, cómo se midió, qué salió, y qué queda. Al final hay tarjetas para elegir qué probar primero.</p>
+<div class="grid">
+<div class="card"><h3>Lo más probado</h3><p>La privacidad: los secretos no llegan a quien no debe (128 casos generados, 0 filtraciones; 0 filtraciones vistas en tus partidas) y deshacer un mensaje deja todo igual que si nunca hubiera pasado.</p></div>
+<div class="card"><h3>El hallazgo más sólido</h3><p>Pasadas enfocadas (K4a): recuerdan bastante más (+0,16 a +0,28), pero también guardan más afirmaciones sin respaldo y más secretos en lugares compartidos. Por eso no se adoptó.</p></div>
+<div class="card"><h3>El agujero</h3><p>Todo lo medido es "qué se guardó". Nunca se midió si las respuestas son mejores con memoria que sin ella. En la prueba de agujas, la memoria trajo de vuelta 5 de 12 datos plantados.</p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2 style="margin-top:0">1. El flujo, paso a paso</h2>
+<p>Un ejemplo para seguirlo: en el chat, un personaje le cuenta en privado a tu personaje que debe dinero, y pide que nadie más se entere.</p>
+<div class="flow">
+<div class="step" style="--c:var(--blue)"><div><h3>Llega una respuesta y el motor cierra un "turno"</h3><p>Cada respuesta que se muestra es un <b>boundary</b>: el motor anota el estado y corre su lista fija de tareas (rumores, voz interior, lectura de la historia, escenas, resúmenes, consolidación…). La memoria no se escribe mientras el modelo responde: siempre después.</p></div></div>
+<div class="step" style="--c:var(--blue)"><div><h3>¿Toca leer la historia?</h3><p>La <b>lectura</b> es una llamada al modelo de memoria que mira los últimos mensajes y anota lo que pasó. Corre:</p><ul><li>cada 3 turnos (si en ese turno no cambió el checkpoint);</li><li>antes de turno si: cambió el lugar o el elenco (corte de escena), un disparador del autor coincide, la historia está trabada, o hiciste swipe/edición (relee lo deshecho).</li></ul><p>Lee la ventana desde donde terminó la anterior: 8 mensajes de mínimo, nunca más de 24.</p></div></div>
+<div class="step" style="--c:var(--blue)"><div><h3>Qué lleva el prompt de lectura</h3><ul><li>Reglas de formato, título, elenco (id = nombre), checkpoint actual y su objetivo, tu personaje.</li><li>Un resumen corto de lo ya ocurrido (anclas visitadas, transiciones, hechos), los hilos abiertos y las entidades conocidas.</li><li>Opcional: recuerdos ya guardados sobre quienes aparecen (para que actualice en vez de duplicar).</li><li>Las preguntas de estado de la historia que importan ahora (las cualidades de las salidas del checkpoint).</li><li>La transcripción numerada <code>[índice] Personaje: texto</code>, recortada a lo que entra en el contexto (se quitan los más viejos, nunca se corta un mensaje).</li></ul></div></div>
+<div class="step" style="--c:var(--amber)"><div><h3>El modelo contesta con líneas tipadas</h3><ul><li><code>DELTA</code>: cambia una cualidad de la historia (no es memoria; va al motor).</li><li><code>FACT</code> y <code>MEMORY type=…</code>: recuerdos, con importancia, duración (escena, sesión, permanente) y una cita textual como prueba. Un <code>character=</code> lo hace privado de ese personaje.</li><li>Conocimiento: <code>[knows]</code>, <code>[unaware]</code>, <code>[suspects]</code>, <code>[believes]</code>, <code>[hiding] A de B | qué</code>, <code>[intends]</code>.</li><li>Libro de estado: <code>[state:Entidad:tipo] campo=valor</code> y relaciones.</li><li>Hilos: <code>[arc]</code>, <code>[resolved]</code>, <code>[deferred]</code>. Corte de escena: <code>SCENE_BREAK</code>.</li></ul><p>En el ejemplo: un <code>MEMORY type=revelation</code> sobre la deuda y un <code>[hiding] personaje de los demás | la deuda</code>.</p></div></div>
+<div class="step" style="--c:var(--amber)"><div><h3>Filtro antes de guardar</h3><ul><li>Una respuesta cortada, enorme o degenerada se descarta entera.</li><li>Cada cita tiene que existir en la ventana; si no, esa línea se rechaza.</li><li>Un cambio de mundo que solo cita tu propio mensaje se rechaza y se re-pregunta (vos no podés decretar el mundo).</li><li>Cada fila queda atada al mensaje de donde salió su cita (para poder deshacerla).</li><li>Plan 88: se anota quién originó el dato (vos, un personaje, el narrador). Un nombre propio inventado que ninguna fuente del autor conoce queda <b>provisorio</b>: se recuerda, pero no entra al canon ni al director hasta que vos lo uses.</li></ul></div></div>
+<div class="step" style="--c:var(--green)"><div><h3>Dónde se guarda cada cosa</h3><p>Todo vive en los metadatos del chat. Ver la tabla abajo: hechos, detalles de sesión, resumen corto, escenas, conocimiento (privado), libro de estado, hilos, canon y capítulos. En el ejemplo, la deuda pasa a ser un <b>secreto retenido</b>: se sabe quién lo sabe y a quién se le oculta.</p></div></div>
+<div class="step" style="--c:var(--green)"><div><h3>Con el tiempo se compacta</h3><ul><li>Cada 12 mensajes nuevos: se reescribe el resumen corto (con un guardián que rechaza un resumen que pierde nombres).</li><li>En cada corte de escena: resumen de la escena, y dos pasadas más (conocimiento y estado) sobre toda la escena. Se borran los recuerdos que duraban "una escena".</li><li>Cada 10 turnos: consolidación (junta grupos parecidos, marca lo reemplazado, detecta conflictos) y se regenera el canon con citas.</li><li>Al fin de capítulo o cada 300 mensajes: se sella un registro de capítulo y esos mensajes pueden salir del prompt.</li><li>Si un nivel se llena, sale la fila más débil (a un archivo, recuperable si el chat la nombra).</li></ul></div></div>
+<div class="step" style="--c:var(--red)"><div><h3>Antes de cada respuesta: elegir qué recordar</h3><ul><li>La elección es <b>léxica, sin modelo ni embeddings</b>: importancia, recencia, entidades en común y parecido con una consulta hecha de los últimos 4 mensajes + quien habla + quienes están en escena. Lo establecido por el autor gana siempre. Un recuerdo usado en esta escena queda adelante 8 turnos.</li><li>Se filtran: lo reemplazado, lo en conflicto, lo que todavía está en la ventana visible, lo de lugares que dejaste, y los secretos.</li><li>Cada nivel entra en su presupuesto de tokens y su profundidad en el prompt.</li><li><b>Por personaje</b>: cuando SillyTavern elige quién habla, se cambia al set de ese personaje: lo que él escuchó, sin lo que se le oculta, más su bloque privado "Lo que sabe quien habla". En el ejemplo, la deuda llega solo a quien la sabe.</li></ul></div></div>
+<div class="step" style="--c:var(--mute)"><div><h3>Swipe, edición o borrado</h3><p>Se deshace todo lo que salió de ese mensaje en adelante (filas, conocimiento, canon, capítulos, lo derivado) y se relee. Una prueba de propiedades garantiza que deshacer da exactamente lo mismo que si nunca hubiera pasado.</p></div></div>
+</div>
+
+<h3 style="margin-top:26px">El mismo flujo en un diagrama</h3>
+<div class="pipe">respuesta ──► TURNO (boundary)
+                 │  ¿leer?  cada 3 · corte de escena · disparador · trabado · swipe
+                 ▼
+     LECTURA (modelo de memoria)
+     reglas + elenco + checkpoint + resumen corto + hilos + preguntas + ≤24 mensajes
+                 ▼
+     DELTA | FACT | MEMORY | [knows/hiding/…] | [state]/[rel] | [arc] | SCENE_BREAK
+                 ▼
+     FILTRO  cita en ventana · nada decretado solo por vos · origen · nombres provisorios
+                 ▼
+   ┌────────┬──────────────┬─────────────┬─────────┬───────┬────────────────┐
+   motor   hechos/sesión  conocimiento  estado   hilos   corte de escena →
+   (DELTA)                (privado)                      resumen + 2 pasadas
+                 ▼  con el tiempo
+     resumen corto (12 msj) · consolidación + canon (10 turnos) · capítulos (300 msj)
+                 ▼  antes de cada respuesta
+     PUNTAJE léxico → presupuestos por nivel
+     set "en reposo" (sin secretos)  +  set del personaje que habla
+                 ▼
+     prompt: hechos d4 · sesión d3 · resumen d2 · escenas d4 · estado d4
+             · "lo que sabe" d4 (solo quien habla) · la historia hasta ahora d4</div>
+
+<h3 style="margin-top:26px">Dónde se guarda cada cosa</h3>
+<div class="tbl"><table class="stack"><thead><tr><th>Nivel</th><th>Guarda</th><th>Tope</th><th>Quién lo ve</th></tr></thead><tbody>
+<tr><td>Hechos</td><td>verdades durables, vínculos, preferencias, eventos</td><td>50 filas / 800 tokens</td><td>compartido; filas con dueño solo a ese personaje</td></tr>
+<tr><td>Detalles de sesión</td><td>detalles de escena, revelaciones, desarrollos</td><td>40 filas / 600 tokens, 12 entran</td><td>compartido o privado</td></tr>
+<tr><td>Resumen corto</td><td>un resumen que rueda sobre lo reciente</td><td>300 tokens</td><td>versión sin secretos</td></tr>
+<tr><td>Escenas</td><td>resúmenes de escenas</td><td>30 / 500 tokens</td><td>versión sin secretos</td></tr>
+<tr><td>Conocimiento</td><td>quién sabe, ignora, sospecha, oculta, planea</td><td>80, 12 por personaje</td><td><b>solo el que habla</b>; nunca al lorebook</td></tr>
+<tr><td>Libro de estado</td><td>estado de entidades y relaciones</td><td>60</td><td>sin secretos de cada uno</td></tr>
+<tr><td>Hilos</td><td>abiertos, resueltos, postergados</td><td>40 + 30, 8 entran</td><td>dentro de "la historia hasta ahora"</td></tr>
+<tr><td>Canon y capítulos</td><td>"lo que pasó", registros de capítulo, crónica</td><td>8–16 frases citadas; 700 tokens</td><td>versión sin secretos</td></tr>
+<tr><td>Lorebook espejo</td><td>solo relaciones</td><td>un libro por chat</td><td>versión sin secretos</td></tr>
+</tbody></table></div>
+
+<h3>Las llamadas al modelo que hace la memoria</h3>
+<div class="tbl"><table class="stack"><thead><tr><th>Llamada</th><th>Cuándo</th><th>Respuesta máx.</th></tr></thead><tbody>
+<tr><td>Lectura de la historia</td><td>cada 3 turnos + cortes, disparadores, swipes</td><td>2048 tokens</td></tr>
+<tr><td>Re-pregunta "solo lo dijiste vos"</td><td>cuando hace falta</td><td>igual</td></tr>
+<tr><td>Pasadas de conocimiento y estado (2)</td><td>cada corte de escena</td><td>~1.500 / ~1.000</td></tr>
+<tr><td>Resumen de escena</td><td>cada corte de escena</td><td>hasta 1.024</td></tr>
+<tr><td>Resumen corto</td><td>cada 12 mensajes</td><td>hasta 1.024</td></tr>
+<tr><td>Canon</td><td>tras consolidar (cada 10) si cambió algo</td><td>hasta 3.072</td></tr>
+<tr><td>Sello de capítulo</td><td>fin de capítulo / 300 mensajes</td><td>hasta 4.096</td></tr>
+<tr><td>Veredictos viejo/nuevo</td><td>solo con la GPU libre</td><td>cortos</td></tr>
+<tr><td>Juez (verificar memoria)</td><td>tras cada lectura</td><td>TypeSafe, sin GPU</td></tr>
+</tbody></table></div>
+<p class="note">Todo esto corre en Artemis, la misma GPU que responde. Por eso cada pasada extra de memoria compite con la respuesta, y por eso "recordar mejor" casi siempre cuesta segundos.</p>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2 style="margin-top:0">2. Cómo se mide la memoria (y qué no puede decir cada regla)</h2>
+<div class="grid">
+<div class="card"><h3>Suite en vivo</h3><p>43 casos fijos (20 de hechos) con respuestas esperadas. Mide si el formato y los niveles salen bien.</p><p><b>Piso de hechos 0,68:</b> se fijó en v2.4 sobre 22 casos donde los 16 que pasaban no afirmaban nada; Artemis nunca pasó un caso positivo con el puntaje viejo. Con el puntaje v3 (cuenta MEMORY de tipo hecho) sube de 8/20 a 14/20 = 0,70.</p><p><b>No sirve para:</b> diferencias menores a ~0,3 (un caso vale 0,05), chats largos, ni calidad de respuesta. Es un detector de regresiones.</p></div>
+<div class="card"><h3>Set privado + reproducción</h3><p>313 hechos etiquetados (248 durables), 162 negativos, 55 secretos, en 58 ventanas de 40 sesiones reales. Se reproduce la lectura del producto byte a byte y se cuenta qué hechos durables llegaron al nivel de hechos.</p><p><b>Flojo en:</b> el comparador pierde 30–35% de aciertos reales (subestima mejoras); la paridad está probada en una sola sesión; las etiquetas son de un solo modelo (Sol); ventanas de 8 mensajes subestiman el producto (0,28 por lectura contra 0,56 sumando todas).</p></div>
+<div class="card"><h3>Agujas (NF1–NF4)</h3><p>12 datos plantados en 60 turnos. Se oculta todo menos los últimos 16 mensajes, así que el dato solo puede volver por la memoria.</p><p>Una corrida: ventana 1,0 ✓ · <b>memoria 5/12 = 0,42 (piso 0,67) ✗</b> · respuesta con memoria 6/12 (justo en el piso). El nivel de hechos tenía 0 de las 12.</p><p><b>Flojo en:</b> una sola corrida, N=12.</p></div>
+<div class="card"><h3>Ratings ciegos A/B (W-G2)</h3><p>Pares con y sin la función desde el mismo punto del chat, Sol y Opus a ciegas, con pares idénticos plantados como control. Regla: ≥48 pares, kappa ≥0,2, prueba de signo p ≤0,05.</p><p><b>Flojo en:</b> la función se cambia justo antes de la respuesta (las que actúan en el turno necesitan turnos previos); la versión vieja (plan 73) era un evaluador, N=20.</p></div>
+<div class="card"><h3>Conteos de ablación</h3><p>Repasa lecturas grabadas y cuenta cuántas veces una función actuaría. Hace falta ≥24 puntos en un chat para poder puntuarla.</p></div>
+<div class="card"><h3>Pruebas de propiedades</h3><p>Deshacer = reproducir; 13 suites de secretos; 128 casos generados de audiencia. Prueban privacidad e invariantes. No dicen nada de calidad.</p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2 style="margin-top:0">3. Qué se probó y qué salió</h2>
+<p>Filtrá por veredicto. "Prendido sin medir" significa que la regla de "todo prendido" lo dejó encendido aunque no llegó a su piso o no se midió.</p>
+<div class="pick" id="vf"><label><input type="radio" name="vf" value="" checked>Todo</label><label><input type="radio" name="vf" value="ok">Pasó</label><label><input type="radio" name="vf" value="fail">Falló</label><label><input type="radio" name="vf" value="mid">Mixto / pendiente</label><label><input type="radio" name="vf" value="off">Sin valor medido</label></div>
+<div class="tbl" style="margin-top:12px"><table class="stack"><thead><tr><th>Prueba</th><th>Plan</th><th>Pregunta</th><th>Resultado</th><th>Veredicto</th></tr></thead><tbody id="exp"></tbody></table></div>
+
+<h3 style="margin-top:28px">El spike de memoria (plan 66), en detalle</h3>
+<details open><summary>Etapa 0 · diagnóstico (CPU, 27/11)</summary><p>En chats reales, 0,41 de los hechos llegan al nivel de hechos y 0,64 a algún nivel. De los perdidos: 28 se escribieron y se perdieron, 34 nunca se escribieron, 19 no estaban en ninguna ventana leída. 46 de 55 secretos coincidían con una fila compartida; revisando 10 a mano, 5 eran filtraciones reales. Se definió la métrica principal: recall de hechos durables en el nivel de hechos.</p></details>
+<details><summary>Etapa 1 · 3,7 h de GPU rentada</summary><p>Control estable (~0,13–0,16). Todo brazo que suma recall suma también afirmaciones sin respaldo y secretos. K3 (extraer + verificar) dio el mayor salto (+0,22) pero triplicó afirmaciones y solo 73% de lo nuevo era correcto. K4 (tres pasadas enfocadas) cumplió todo lo medible. K1 y K2 fallaron. Se descubrió que A1 (reordenar el prompt) causaba la caída de intenciones.</p></details>
+<details><summary>Etapa 2 · 5,2 h</summary><p>K4a (K4 + regla de atribución) pasó recall, formato, tiempo y las intenciones en vivo, pero falló secretos (+6 contra un tope de +2) y por una etiqueta la promoción de sesión. R-perm (regla de parseo, gratis) suma +3 afirmaciones en una GPU. No apareció ningún filtro que saque afirmaciones: el verificador del juez dropeó 0 de 8 hechos falsos. Privacidad de resúmenes: K2c bajó filtraciones de 16/20 a 4/20; K2s fue peor.</p></details>
+<details><summary>Por qué no se adoptó nada</summary><p>Los topes negativos declarados antes (afirmaciones y secretos ≤ control +2) bloquean toda ganancia de recall, y ningún filtro de afirmaciones pasa. Con el instrumento corregido (29/11) se repitió: K4a +0,173 (Sol ve +0,275), afirmaciones +5, secretos +4.</p></details>
+<details><summary>Etapa 3 · 6,1 h (7–8/12), en una rama sin mergear</summary><ul><li><b>S3-1 piloto ✓</b>: con ventanas del largo real del producto, K4a 26/49 contra 15/49, +0,224 (IC 95% +0,107 a +0,386), 11 a 0, p 0,001. Pero K4a llegó al tope de largo en 19 de 104 lecturas (bucles). Es un piloto de 10 ventanas, no un veredicto.</li><li><b>S3-6 ✗</b>: promover filas de sesión al cierre de escena: +0,016 (piso +0,08), y 8 de 30 promovidas eran afirmaciones.</li><li><b>S3-8 ✓</b>: las pasadas enfocadas no demoran la respuesta en un servidor de un solo slot (p95 0,97x, tope 1,25x). Ojo: 2 de los 3 pares usaron un slot emulado.</li><li><b>S3-2 ✓</b> (filas con dueño solo a su dueño, 0 filtraciones) y <b>K5 ✓</b> (lo expulsado se archiva y se recupera) ya están prendidos.</li><li><b>Falta</b>: S3-1 completo (58 ventanas, 470 lecturas, ~6,4 h de GPU), mirar los bucles de K4a antes, y S3-7 (si mejora las respuestas, ~3 h). Ni un S3-1 completo arregla afirmaciones y secretos: hace falta una regla nueva en las pasadas.</li></ul></details>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2 style="margin-top:0">4. Lo que apareció jugando de verdad</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Problema</th><th>Arreglo</th><th>Estado</th></tr></thead><tbody>
+<tr><td>Resumen congelado: 173 de 329 prompts llevaban un resumen de ~130 mensajes atrás (230 mensajes)</td><td>76.1; 85 A2 regla de resumen completo</td><td><span class="verd v-ok">arreglado</span> (chat de 180 filas sin congelarse; chequeo con GPU de 85 A2 pendiente)</td></tr>
+<tr><td>Estado de otra partida en 329 de 329 prompts</td><td>plan 77, capa por chat</td><td><span class="verd v-ok">migrado 6/12</span></td></tr>
+<tr><td>La cola de conflictos silenciaba filas verdaderas (22–23 de 40 pares no eran la misma entidad)</td><td>76.2</td><td><span class="verd v-ok">0 pares cruzados</span>; casi-duplicados todavía entran como conflicto</td></tr>
+<tr><td>Líneas de "mientras tanto" duplicadas</td><td>76.3</td><td><span class="verd v-ok">arreglado</span></td></tr>
+<tr><td>"Fuera de escena" para quien estaba en escena</td><td>76.5</td><td><span class="verd v-off">apagado</span>, sin valor medido</td></tr>
+<tr><td>Detalle de escena viejo</td><td>76.6</td><td><span class="verd v-mid">prendido</span>, probado solo con filas sembradas</td></tr>
+<tr><td>Hecho permanente viejo (436 prompts)</td><td>—</td><td><span class="verd v-fail">abierto</span></td></tr>
+<tr><td>Secreto ya contado que seguía oculto; presentes marcados "no sabe"</td><td>76.7 (apagado), 85 A1</td><td><span class="verd v-mid">parcial</span>: la versión por presencia necesita el registro de testigos</td></tr>
+<tr><td>Orden de marcha, quién lleva a quién</td><td>—</td><td><span class="verd v-fail">abierto</span> (pospuesto)</td></tr>
+<tr><td>Los resúmenes de escena se cortaban en ~msj 82</td><td>76.4</td><td><span class="verd v-ok">arreglado</span> (9 resúmenes)</td></tr>
+<tr><td>Un antagonista inventado guardado como hecho, repetido por el canon y con 4 ramas del director encima (6/12)</td><td>85 D-3 + plan 88 A</td><td><span class="verd v-mid">construido</span>: 27 filas / 7 nombres atrapados en reproducción; falta chequeo con modelo real y el juez de lore (A4b)</td></tr>
+</tbody></table></div>
+<p class="note green">En ninguna de las partidas revisadas se filtró un secreto por un nivel compartido.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2 style="margin-top:0">5. Qué queda por probar: elegí</h2>
+<p>Ordenadas por cuánto deciden por peso de costo. Marcá "ahora", "después" o "no", y copiá el resultado. Los costos de GPU suponen la 3090 local o un box rentado nuevo.</p>
+<div class="bar2" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:14px 0"><div class="bar" style="flex:1 1 200px"><i id="pb" style="width:0;background:var(--green)"></i></div><b id="pt"></b><button id="cp">Copiar elecciones</button><span id="cpd" style="color:var(--mute)"></span></div>
+<div id="tests"></div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2 style="margin-top:0">6. Mi lectura honesta</h2>
+<ul>
+<li><b>Funciona y está probado:</b> la privacidad, el deshacer, el archivo de lo expulsado, y los arreglos de bugs que se veían a simple vista (resumen congelado, conflictos cruzados, escenas cortadas).</li>
+<li><b>Lo más prometedor:</b> K4a. La ganancia de recall aparece con dos puntajes, con el instrumento viejo y el corregido, y en ventanas reales; no demora la respuesta. Lo que lo frena es que guarda más cosas sin respaldo y más secretos.</li>
+<li><b>Ruido:</b> todo "falló por 0,02" en la suite en vivo (es un caso), los ratings de N=20, las tandas con p entre 0,07 y 0,4, el rating de compactación con un solo evaluador, el canon citado con n=4, el piloto de 10 ventanas, las agujas con n=12. Y ~80% del corpus del 8/12 corrió con el juez en fallback.</li>
+<li><b>Instrumento débil:</b> un solo etiquetador (Sol) decide qué es verdad, el comparador pierde un tercio de los aciertos, ningún puntaje semántico pasó su validación.</li>
+<li><b>Prendido sin probar:</b> varias funciones de las ondas 1 y 2 quedaron encendidas tras no llegar a su piso (detector de uso, lectura de vecinos, relaciones, actos sociales, recuerdo "pegajoso"). Con la decisión de pilares de hoy, entran en el grupo "Verdad" y se podrían apagar juntas para una prueba de base.</li>
+<li><b>Mi orden:</b> primero la prueba de valor (memoria sí/no sobre respuestas reales). Si la memoria no le gana a no tener memoria, afinar el recall no tiene sentido. Después, arreglar K4a y el S3-1 completo.</li>
+</ul>
+<p class="next"><a href="machinery.html">← Machinery</a><a href="status.html">Status →</a></p>
+</div></section>
+
+<script>
+{
+const E=[
+['Causa del nivel de hechos bajo','25','¿Por qué los hechos no llegan al piso?','31 de 31 faltantes se escribieron como detalle de sesión: es ubicación, no olvido','ok','Hallado'],
+['Variante A del prompt','25','Obligar a escribir FACT','hechos 18/20, pero formato −0,27 y precisión de intenciones 0,73/0,77','fail','No adoptada'],
+['Puntaje v3','25','Contar MEMORY de tipo hecho','8/20 → 14/20 (offline); faltan 2 corridas en vivo','mid','Adoptado'],
+['A1 prompt estable primero','66','Reordenar para caché','intenciones −0,18','fail','Apagado'],
+['Tokens reales al recortar','41','Recortes entre cortes','0/134 vs 0/126 (sin ganancia)','off','Prendido'],
+['Guardián del resumen','41','Evitar resúmenes que colapsan','retención 0,33 → 1,0; rechaza 13% en grabaciones','ok','Prendido'],
+['Veredictos viejo/nuevo','41','Precisión ≥0,8','nunca se corrió con GPU','mid','Prendido sin medir'],
+['Lugares con la grafía del autor','41','Unificar nombres de lugares','claves 12 → 6','ok','Prendido'],
+['Detector de uso','41','Precisión ≥0,9','0,65','fail','Prendido sin medir'],
+['Registro de menciones','41','Menos repeticiones','0/47 vs 5/70, diferencia 0,071 (piso 0,10)','fail','Prendido'],
+['Retención por fuerza','41','Disponibilidad a 150 turnos','a 60: 0,375 → 0,458; a 150 igual; corrida GPU incompleta','mid','Prendido'],
+['Consulta de recuperación','41','hit@4 ≥0,788','0,702 vs 0,750','fail','Prendido'],
+['Lectura de vecinos','43','Líneas same=/update=','0 líneas en todas las corridas','fail','Prendido'],
+['Claves de recuperación','43','Claves al escribir','claves 0,98, niveles dentro de 0,02','ok','Prendido'],
+['Filas de relación','43','Recall ≥0,6','0,33','fail','Prendido'],
+['Actos sociales','43','Recall ≥0,5','0/2','fail','Prendido'],
+['K1 campo durable','66','Marcar durable cada línea','+0,05 (piso +0,10)','fail','Apagado'],
+['K2 filtro de resúmenes','66','Que no se filtren secretos','16/20 → 7/20 con filtro','fail','Descartado'],
+['K3 extraer + verificar','66','Re-clasificar','+0,22, pero afirmaciones 13–16 vs 4–5; 73% correcto','fail','Descartado'],
+['K4 tres pasadas enfocadas','66','Pasadas enfocadas','+0,137; tiempo 1,65x','mid','Siguió como K4a'],
+['K4a (K4 + atribución)','66','Versión producto','+0,16 a +0,28; formato +0,50; pero secretos +6 y afirmaciones +5','fail','Apagado'],
+['R-perm hechos permanentes','66','Regla de parseo gratis','+0,05 a +0,07, afirmaciones +2/+3','mid','Apagado'],
+['Verificador como filtro','66','¿Puede sacar afirmaciones?','dropeó 0 de 8 hechos falsos','fail','Descartado'],
+['K2c chequeo de lo contado','66','Privacidad de resúmenes','filtraciones 4/20 (piso 0)','fail','Apagado'],
+['Audiencia de filas (S3-2)','66','Filas con dueño solo a su dueño','128 casos, 0 filtraciones; vivo x2 verde','ok','Prendido'],
+['Filtro de afirmaciones (S3-3)','66','Degradar afirmaciones','recall en datos nuevos 2/26','fail','Descartado'],
+['Archivo de expulsados (K5)','66','¿Se archiva y se recupera?','121/121 y 264/264; recupera 7/7 y 40/41','ok','Prendido'],
+['S3-1 piloto ventanas reales','66','K4a con largo de producto','+0,224, 11 a 0, p 0,001; bucles en 19/104','mid','Piloto cumplido'],
+['S3-6 promoción al cerrar escena','66','Subir filas de sesión','+0,016 (piso +0,08); 16/30 correctas','fail','Descartado'],
+['S3-8 demora con un slot','66','¿Demora la respuesta?','p95 0,97x (tope 1,25x)','ok','Pasó'],
+['Precisión de tipo de afirmación','69','Sol, 30 filas','0,70 (piso 0,8)','fail','—'],
+['Compactación vs recorte','40','Rating, 30 pares','preferida o empate 0,50; continuidad +0,30','ok','Prendido 11/12'],
+['Recorte por bloques','84','Rating ciego','19/10, p 0,068','off','Sin valor medido'],
+['Mientras tanto ausente','84','Rating ciego','9/11, p 0,41','off','Apagado'],
+['Canon citado','61','Filtraciones y descartes','0 filtraciones en 22 textos; n=4','mid','Prendido'],
+['Retención, chequeo, secreto contado, lugares','84','¿Actúan lo suficiente?','por chat 17 / 15 / 9 / 4 (necesita 24)','mid','Rating pendiente'],
+['Testigos derivados','12','¿Quién escuchó qué?','0,65 (piso 0,9)','fail','Prendido, nadie lo usa'],
+['Promesas','v2.8 47','Promesas textuales','repetición pasó','mid','Apagado (costo)'],
+['Autoridad de la verdad','88','Nombres inventados','27 filas / 7 nombres atrapados, 0 falsos','mid','Prendido; juez de lore pendiente'],
+['Agujas NF2','73','¿La memoria trae el dato?','5/12 (piso 8/12)','fail','Una corrida']];
+const V={ok:['Pasó','v-ok'],fail:['Falló','v-fail'],mid:['Mixto','v-mid'],off:['Sin valor','v-off']};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const drawE=f=>{document.getElementById('exp').innerHTML=E.filter(e=>!f||e[4]===f).map(e=>`<tr><td><b>${esc(e[0])}</b></td><td>${esc(e[1])}</td><td>${esc(e[2])}</td><td>${esc(e[3])}</td><td><span class="verd ${V[e[4]][1]}">${V[e[4]][0]}</span><br><span style="font-size:13.5px;color:var(--mute)">${esc(e[5])}</span></td></tr>`).join('')};
+drawE('');
+document.getElementById('vf').addEventListener('change',e=>drawE(e.target.value));
+const T=[
+['value','Prueba de valor: ¿la memoria mejora las respuestas?','var(--red)','Nadie comparó respuestas con y sin memoria. Si no gana, todo lo demás es secundario.','En un chat largo, ocultar el historial más allá de 16 mensajes; brazos memoria sí / no (después K4a sí / no). Rúbrica ciega de continuidad (coherente con lo anterior, no inventa, nada viejo). 48 pares, Sol + Opus, regla W-G2. Más una segunda corrida de agujas.','~3–5 h de GPU + cuota de Sol/Opus','La lectura más decisiva por costo.',1],
+['k4a','Arreglar K4a y correr el S3-1 completo','var(--red)','Es el único camino a +0,16–0,28 de recall. Lo bloquean afirmaciones (+5) y secretos (+4).','CPU: una regla de dueño y de afirmación en las pasadas, probada sobre las respuestas grabadas de la etapa 2. Después re-medir (3 control, 3 brazo, 80 etiquetas de Sol). Después S3-1 completo (470 lecturas) mirando los bucles. Topes sin tocar (≤ +2).','CPU + ~3 h + ~6,4 h de GPU + Sol','Tu decisión de hoy: correr la etapa 3.',1],
+['truth','Chequeo real de nombres inventados + juez de lore','var(--amber)','La autoridad de la verdad está a medias: el lore nunca gana un conflicto hoy.','Una sesión de 30 turnos forzando un hueco de lore. Pasa si 0 nombres provisorios llegan al canon o al director y 0 nombres del autor se marcan. Calibrar el juez de lore (precisión ≥0,9), con TypeSafe o el juez local de la semana que viene.','~1–2 h de GPU + juez','Engancha con el plan 92.',0],
+['instr','Ensanchar el instrumento','var(--amber)','Un solo modelo decide qué es verdad y la paridad está probada en una sesión.','Probar paridad en 3+ sesiones nuevas con el build de hoy y sumar un segundo etiquetador (Opus junto a Sol) en los sets de afirmaciones y durables.','CPU + cuota','Hace creíbles todas las demás.',0],
+['multichat','Ratings entre chats de retención y privacidad de resúmenes','var(--blue)','Dos funciones apagadas que actúan muy poco por chat (17 y 15 veces, hacen falta 24).','Construir el planificador de puntos entre chats (85 D3), 24 puntos × 2 semillas, con el juez sano. Recontar actos.','CPU + ~2–3 h de GPU + evaluadores','Necesita el juez funcionando.',0],
+['baseline','Base de pilares: apagar el grupo "Verdad" sin medir','var(--blue)','Varias funciones quedaron prendidas sin llegar a su piso. Hoy decidiste agruparlas en pilares.','Un brazo con las funciones de memoria no probadas apagadas contra el default, con la misma rúbrica de la prueba de valor.','se suma a la prueba de valor','Barato si se hace junto con la primera.',0],
+['wave3','Memoria tanda 3','var(--green)','Ideas no construidas: "desde la última vez que hablaron", recap con perspectiva al cerrar capítulo, recuerdos del jugador.','Construir cada una detrás de su switch y medirla con un rating ciego.','CPU + rating por función','Mejor después de saber si la memoria suma.',0],
+['promises','Volver a prender las promesas','var(--green)','Apagadas por costo. Las querés para el subrayado del chat (plan 44).','Prenderlas en una sesión y medir costo por turno y si el recordatorio se usa.','~1 h de GPU','Depende de que quieras el subrayado.',0]];
+let st={};try{st=JSON.parse(localStorage.getItem('so-memory-tests')||'{}')}catch(e){}
+const O=[['now','Ahora'],['later','Después'],['no','No']];
+document.getElementById('tests').innerHTML=T.map(t=>`<div class="test" style="--c:${t[2]}"><h3>${esc(t[1])}${t[7]?' <span class="verd v-ok">recomendada</span>':''}</h3><dl><dt>Por qué</dt><dd>${esc(t[3])}</dd><dt>Cómo</dt><dd>${esc(t[4])}</dd><dt>Costo</dt><dd>${esc(t[5])}</dd><dt>Nota</dt><dd>${esc(t[6])}</dd></dl><div class="pick">${O.map(o=>`<label><input type="radio" name="t-${t[0]}" value="${o[0]}" ${st[t[0]]===o[0]?'checked':''}>${o[1]}</label>`).join('')}</div><textarea id="n-${t[0]}" placeholder="Nota (opcional)">${esc(st['n-'+t[0]]||'')}</textarea></div>`).join('');
+const save=()=>{try{localStorage.setItem('so-memory-tests',JSON.stringify(st))}catch(e){}};
+const upd=()=>{const n=T.filter(t=>st[t[0]]).length;document.getElementById('pb').style.width=n/T.length*100+'%';document.getElementById('pt').textContent=`${n} de ${T.length} elegidas`};
+document.getElementById('tests').addEventListener('change',e=>{if(e.target.type==='radio'){st[e.target.name.slice(2)]=e.target.value;save();upd()}});
+document.getElementById('tests').addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA'){st[e.target.id]=e.target.value;save()}});
+document.getElementById('cp').onclick=async()=>{const lines=T.map(t=>{const o=O.find(x=>x[0]===st[t[0]]);const n=(st['n-'+t[0]]||'').trim();return `- ${t[1]}: ${o?o[1]:'sin elegir'}${n?` (${n})`:''}`});try{await navigator.clipboard.writeText(`Memoria, qué probar\n${lines.join('\n')}`);document.getElementById('cpd').textContent='Copiado. Pegámelo en el chat.'}catch(e){document.getElementById('cpd').textContent='No se pudo copiar.'}};
+upd();
+}
+</script>
+</body>
+</html>
