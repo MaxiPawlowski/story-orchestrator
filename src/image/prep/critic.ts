@@ -4,7 +4,8 @@ export interface CriticVerdict { ok: boolean; problems: string[]; rated: boolean
 
 const CHECKS: Record<PrepItem["flow"], string[]> = {
   place: ["it is a background with no people or characters", "nothing is broken, garbled or melted", "no text, letters or watermark", "it matches the description"],
-  variant: ["image 2 shows the same place as image 1 (same layout, landmarks and camera angle)", "no new buildings, people, creatures or large objects were added (small new lights such as candles, lanterns or lit windows are fine)",
+  variant: ["image 2 shows the same place as image 1 (same layout, landmarks and camera angle)",
+    "no new buildings, people, creatures or large objects were added (small new lights such as candles, lanterns or lit windows are fine)",
     "the change asked for is clearly visible", "weather does not fall indoors", "no text or watermark"],
   focus: ["it shows the described object or detail as the clear subject", "no people", "no text, letters or watermark unless the description asks for writing", "nothing garbled or melted"],
 };
