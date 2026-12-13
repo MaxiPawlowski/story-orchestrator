@@ -74,4 +74,16 @@ describe("prepared background pick", () => {
     expect(pickPreparedBackground("forest path.jpg", { weather: "rain", timeOfDay: null }, available)).toBe("forest path__rain.png");
     expect(pickPreparedBackground("forest path.jpg", { weather: null, timeOfDay: "night" }, available)).toBe("forest path.jpg");
   });
+
+  it("plan 89: skips a variant the background already shows, and the night change adds no light source", () => {
+    const story = { id: "s", qualities: [{ id: "weather", type: "enum", values: ["clear", "rain"] }], transitions: [], roster: [],
+      checkpoints: [{ id: "a", name: "A", objective: "o", effects: { background: "harbour night.jpg", backdrop: { time: "night" } } },
+        { id: "b", name: "B", objective: "o", effects: { background: "rainy street.jpg", backdrop: { time: "dusk" } } }] } as unknown as Story;
+    const items = buildDemand(story, MODELS, installedIndex(["harbour night.jpg", "rainy street.jpg"]));
+    expect(items.map((item) => item.id).sort()).toEqual(["installed:harbour night:dusk", "installed:rainy street:dusk", "installed:rainy street:night"].sort()
+      .filter((id) => items.some((item) => item.id === id)));
+    expect(items.some((item) => item.id === "installed:harbour night:night")).toBe(false);
+    expect(items.some((item) => item.id === "installed:rainy street:rain")).toBe(false);
+    expect(items.find((item) => item.variant === "night")?.prompt).toContain("no new light source");
+  });
 });

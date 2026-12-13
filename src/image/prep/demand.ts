@@ -3,7 +3,7 @@ import type { BackgroundEffect, Story } from "@engine/schema";
 import { CODEX_PAGES } from "@engine/codexSchema";
 import { indoorFrom, weatherFrom } from "@backdrop/select";
 import { fnv1a } from "@utils/fnv";
-import { PREP_STYLE_REV, PREP_VARIANTS, focusPrompt, placePrompt, variantInstruction, type PrepVariant } from "./style";
+import { PREP_STYLE_REV, PREP_VARIANTS, alreadyShows, focusPrompt, placePrompt, variantInstruction, type PrepVariant } from "./style";
 import { allowedIndoors, backgroundStem, focusFileName, preparedFileName, timeVariant, variantFileName, weatherVariant } from "./variant";
 
 export { focusFileName };
@@ -95,7 +95,7 @@ export const buildDemand = (story: DemandStory, models: PrepModels, installed: R
     const baseId = `place:${backgroundStem(place.name).toLowerCase()}`;
     items.push({ id: baseId, flow: "place", file: preparedFileName(place.name), prompt, key: baseKey, label: backgroundStem(place.name) });
     for (const variant of PREP_VARIANTS) {
-      if (!variants.has(variant) || (place.indoor === true && !allowedIndoors(variant))) continue;
+      if (!variants.has(variant) || (place.indoor === true && !allowedIndoors(variant)) || alreadyShows(place.name, variant)) continue;
       const instruction = variantInstruction(variant);
       items.push({ id: `${baseId}:${variant}`, flow: "variant", file: variantFileName(place.name, variant), prompt: instruction, base: baseId, variant,
         key: keyOf({ rev: PREP_STYLE_REV, flow: "variant", instruction, base: baseKey, models }), label: `${backgroundStem(place.name)} (${variant})` });
@@ -105,7 +105,7 @@ export const buildDemand = (story: DemandStory, models: PrepModels, installed: R
   for (const variant of PREP_VARIANTS) {
     if (!variants.has(variant)) continue;
     for (const place of existing) {
-      if (place.indoor === true && !allowedIndoors(variant)) continue;
+      if ((place.indoor === true && !allowedIndoors(variant)) || alreadyShows(place.name, variant)) continue;
       const instruction = variantInstruction(variant);
       const stem = backgroundStem(place.name);
       items.push({ id: `installed:${stem.toLowerCase()}:${variant}`, flow: "variant", file: variantFileName(place.name, variant), prompt: instruction,
