@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
-import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { harnessFs } from '../../lib/laneSafety.mjs';
 
 const HELP = `judge-dataset.mjs: collect logged judge calls and TypeSafe answers (plan v3.0 92 A/B/C). Read only.
 
@@ -223,7 +224,7 @@ function insideAny(target, roots) {
 }
 
 async function main() {
-  mkdirSync(OUT, { recursive: true });
+  await harnessFs.mkdir(OUT, { recursive: true });
   const ownerData = ST_ROOT ? join(ST_ROOT, 'data', 'default-user') : null;
   const userDirs = [];
   if (ownerData && isDir(ownerData)) userDirs.push({ dir: ownerData, kind: 'owner-st' });
@@ -261,8 +262,8 @@ async function main() {
   }
   const ringList = [...rings.values()];
   const requestList = [...requests.values()];
-  writeFileSync(join(OUT, 'rings.jsonl'), ringList.map((r) => JSON.stringify(r)).join('\n') + (ringList.length ? '\n' : ''));
-  writeFileSync(join(OUT, 'requests.jsonl'), requestList.map((r) => JSON.stringify(r)).join('\n') + (requestList.length ? '\n' : ''));
+  await harnessFs.writeFile(join(OUT, 'rings.jsonl'), ringList.map((r) => JSON.stringify(r)).join('\n') + (ringList.length ? '\n' : ''));
+  await harnessFs.writeFile(join(OUT, 'requests.jsonl'), requestList.map((r) => JSON.stringify(r)).join('\n') + (requestList.length ? '\n' : ''));
 
   const perUse = {};
   const use = (name) => perUse[name] ?? (perUse[name] = { ringCalls: 0, ringAnswered: 0, ringUsable: 0, ringFallbacks: {}, ringCached: 0, ringFirst: null, ringLast: null,
@@ -299,7 +300,7 @@ async function main() {
     },
     totals, perUse, stats, lanesRoots: roots.length, ownerStRead: Boolean(ownerData && isDir(ownerData)),
   };
-  writeFileSync(join(OUT, 'summary.json'), `${JSON.stringify(summary, null, 1)}\n`);
+  await harnessFs.writeFile(join(OUT, 'summary.json'), `${JSON.stringify(summary, null, 1)}\n`);
   console.log(JSON.stringify({ out: relative(REPO, OUT), totals, filesScanned: stats.filesScanned, filesWithCalls: stats.filesWithCalls, skippedLarge: stats.skippedLarge, unparsable: stats.unparsable }, null, 1));
 }
 
