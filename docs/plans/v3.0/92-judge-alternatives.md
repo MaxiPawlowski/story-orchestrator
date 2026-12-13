@@ -116,3 +116,13 @@ Then the calibration rows (above) for whichever local mode fits.
   judge during play as configured. Left: L3 (q8 KV, MTP drafter off, shorter context: unmeasured VRAM, rating-gated / speed
   cost), the 0.6B reranker for `loreSelect` only (~0.7 GB, may fit in the reserve: measure), judging only while Artemis is
   idle/unloaded (calibration and authoring passes), or a second GPU. Owner decision needed.
+- L3 (2026-12-12 ~22:00, owner request relayed by the plan 93 session; stopped at the owner's "pausemos el trabajo fuerte de
+  gpu"): the controller's real args (`nativeArgs`, profile `fast`) already set `--cache-type-k/v q8_0`, so a "q8 KV" arm
+  frees nothing. `bench-controller text` arms (corpus `bench-controller/corpus.json`; temporary `kvq8`/`nomtp` modifiers in
+  the v3.0-92-local worktree only) were all cut after 2-3 requests by the harness' RAM floor (other sessions' gates + a CPU
+  calibration): decode with MTP 29.8-32.1 tok/s, without MTP 19.5-22.1 (about -33 %). Drafter off is not acceptable.
+  So d1-2B cannot be resident beside Artemis on this card.
+- Reranker 0.6B Q8 on GPU beside Artemis (owner config, 23,666 MiB used): loads, VRAM 23,870 -> peak 24,048 of 24,576 MiB
+  (inside the controller's 1 GiB reserve); 64-entry rerank 733 ms cold / 587 ms warm (inside the 1.5 s `loreSelect` budget).
+  Artemis speed probe in that state invalid (decode read 0.0; prefill 563 -> 81 tok/s suggests a shared-memory spill), so not
+  proven safe. Morning measure (if quick, after the plan 93 smoke) or CPU reranker (worker measuring tonight).
