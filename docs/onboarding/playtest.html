@@ -74,6 +74,7 @@ textarea{width:100%;font:16px Figtree,system-ui,sans-serif;padding:10px;border:2
 {
 const P=[
 ['Free the GPU','Make sure HyperQwen and Qwen4 (the opencode servers) are unloaded and heavy apps are closed. Artemis needs about 21 GB.',''],
+['Quiet GPU profile','Tray → GPU (3090) → Perfil silencioso, accept the Windows prompt. 270 W and a 1695 MHz core cap; resets on reboot. The dot turns green when it is on.',''],
 ['Install the latest build','From the repo on master. Restart ST if plugins:install reports restartNeeded.','npm run build && npm run stage && npm run plugins:install'],
 ['Start everything','Tray → Story Orchestrator → Start everything, or:','node scripts/local/cli.mjs start\nnode scripts/local/cli.mjs start-st'],
 ['Check the controller','Look for memberCache store ram, speculative draft-mtp2, no textOrphans. The model loads on the first message (25–70 s). Unknown: whether a local load has worked since the pagefile change on 29 Nov.','node scripts/local/cli.mjs status'],

@@ -34,7 +34,7 @@ arms compare against exactly this build), and an overnight 88 build would land u
   - Test: `scripts/debug/*.test.mts` on a recorded 11-29 chat export.
 - A4 Rename profile "Artemis RunPod RP" to "Artemis Local RP" in the owner's ST (it points at 18888). Owner OK needed (install-wide).
 
-### B. Tonight, GPU (owner's 3090: needs the owner's OK)
+### B. GPU (owner's 3090). Owner 2026-12-12 late: heavy GPU work paused tonight, runs tomorrow before the playtest
 - B1 Smoke on a lane (never lane 0): controller start, Artemis load, one real turn. Proves the local load after the pagefile change.
 - B2 Round time, 10 turns each on an adolion-fresh lane: defaults vs the lean profile (C2). Feeds C2 with a number, not a guess.
 
@@ -68,8 +68,54 @@ arms compare against exactly this build), and an overnight 88 build would land u
   lands tonight, the session runs on fallbacks and the scoreboard says so.
 - B: GPU tonight OK (3090). Shared with the images session tonight: coordinate before loading Artemis.
 - D1: message both other sessions (done 2026-12-12).
+- C1 outcome (plan 92 session, 2026-12-12): no local judge for tomorrow. d1-2B is uncalibrated (every use refused) and moving even 4
+  Artemis layers to RAM to make room drops decode 36.5 -> 10.8 tok/s (prefill 1230 -> 718). The playtest runs on judge fallbacks.
+- Owner 2026-12-12 (late): "si podés prepará esas cosas para el playtest de mañana" = try the local judge anyway, resident beside
+  Artemis with minimal swapping. Delegated to the plan 92 session: L3 measure (q8 KV, MTP drafter off, both: VRAM freed, tok/s),
+  0.6B reranker fit, calibration rows for loreSelect (rerank-local) and any d1-2B use that fits; merge `v3.0-92-local` into the
+  playtest build only if resident with no worrying slowdown AND rows pass, gated, by 02:00 -03. Otherwise fallbacks. Artemis KV/drafter
+  changes are proposed to the owner, not applied (controller regression list).
+- L3 results (plan 92 session, 2026-12-12 night): the owner's config already runs q8_0 KV (frees nothing); MTP drafter off costs ~33 %
+  decode (30-32 -> 20-22 tok/s): rejected, so d1-2B cannot be resident. 0.6B reranker beside Artemis: loreSelect rerank 587-733 ms but
+  VRAM peaks 24.05 of 24.58 GB (into the reserve) and the Artemis speed probe read like a spill: not proven safe. CPU-only reranker
+  calibration (preregistered, floors unchanged) failed every row: lore tuning recall 0.40 / precision 0.36 (floors 0.8/0.7),
+  held-out recall 0.08, lore-relevance precision@4 0.24 (floor 0.85), AUROC 0.68-0.79; CPU latency 12-27 s p95 per 64-entry request.
+  **Decision: no local judge tomorrow, playtest on fallbacks**; `v3.0-92-local` stays unmerged until after the playtest. No morning GPU
+  slot for plan 92.
+- Images: the plan 89 build is not ready; play on master's image path (Qwen 2.1 int8 / WAI / JANKU, configured checkpoints present).
+
+- Tomorrow's order before play: owner applies the quiet profile, B1 smoke + B2 round time (images on), then plan 92's L3 measure if quick;
+  the local judge enters the build only if measured, calibrated and gated before the owner starts.
+
+## GPU quiet profile (owner 2026-12-12)
+- `C:\dev\tools\gpu-profile\gpu-profile.ps1` + tray `items\gpu.json`: silencioso = `nvidia-smi -pl 270` + `-lgc 0,1695` (memory clock untouched),
+  normal = `-rgc` + `-pl 350`; not persistent. Needs admin (UAC); Claude's shell is not elevated, so the owner applies it before playing.
+- Card: Gigabyte RTX 3090 Turbo (blower, 1 fan, VBIOS auto curve, minimum 30 %, no zero-RPM). Under 180-345 W load 2026-12-12: 83-89 %,
+  ~4,800 RPM at 68-82 C. Fan curve not changed: GDDR6X junction temperature is not readable on Windows.
 
 ## Unresolved questions (owner)
 - A4 rename OK (not answered; not done).
 
 ## Gate record
+
+### 2026-12-12/13 night, Claude (CPU only)
+- A1: `69346917e` (onboarding, plans 87/88, plan 93, CLAUDE.md row); AGENTS.md line landed in another session's `7e7135710`.
+- A2: worktree `C:\dev\so-93-int`, branch `v3.0-93-int`: merged `v3.0-91-3`, `v3.0-91-6` (guide/codex/INVENTORY/plan 91 conflicts
+  with 91-3: union; codex compact topic trimmed under 800 chars and the line budget, `1697bc579`), `v3.0-86-g1`, `v3.0-80-backoff`
+  (import + trialsKit export conflicts; architecture budgets pass).
+  - `npm run gates -- --full` run 1: red, codex topic too long + S5 line budget (mine, fixed), plus timing (innerCoordinator wait, childTree kill).
+  - run 2 (`--full`): red only on timeouts (10 Storybook files at 15 s, loreSelect F21 re-ask) while another session ran a CPU reranker
+    calibration; the failing jest files pass in isolation.
+  - run 3 (`--resume`): red only at test:debug childTree "wrapper shell is killed" (timing; green in run 2).
+  - run 4 (`--full`, PC quiet): all green except `startupWiring.review.test.ts` E5 (3/3 green in isolation, file untouched by the merges).
+  - run 5 (`--resume`, affected): **all green** in 892 s.
+  - Deviation: no single `--full` run was green end to end; every step was green in a full run, the last red was one timing test.
+  - Merged to master `afb355607` (plus plan 92 docs from origin), pushed; `npm run build` (bundle 56bab8f16d5d), `npm run stage`,
+    `npm run plugins:install` (all unchanged, no restart). ST is down; it loads the new bundle on start.
+- A3: `f7d6301d2` `scripts/debug/so-playtest-score.mts` + `playtestScore.test.mts` (5/5); laneWriters guard green. Baselines (first
+  take of a swiped reply): 11-29 chat 149 turns, round p50 306 s / p90 799 s, first reply p50 88 s, wait before each reply p50 16 s;
+  11-30 chat 136 turns, round p50 194 s / p90 343 s, first reply p50 81 s, wait p50 11 s. `--label sol` caught both planted findings on a
+  synthetic chat; `claude -p` is signed out (OAuth expired), so Claude labels run from this session.
+- Images: configured checkpoints (WAI, JANKU) present after the 12-12 model cleanup; Artemis Q4_K_M and its MTP drafter present.
+- B: not run (owner paused heavy GPU work for tonight).
+
