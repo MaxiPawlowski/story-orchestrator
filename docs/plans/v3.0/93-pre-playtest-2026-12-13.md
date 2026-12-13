@@ -153,3 +153,23 @@ arms compare against exactly this build), and an overnight 88 build would land u
 - Timeline: campaign 08:15, image prep until 09:15, then the live smoke (shortened to ~5 real turns with images, real judge) as the live
   gate for 88 + 89, then the owner plays.
 
+## Owner decisions 2026-12-13 (decisions page, `docs/onboarding/decisions.html`)
+- Loops install switch: decide after seeing them today (off, or keep "lite" and give other stories `loop: false`).
+- Judge: C2 (distil an Apache-2.0 decision model on a rented box); B (Artemis as judge) for every use even if pre-reply misses 1.5 s;
+  keep paying TypeSafe while the local judge is built; install bitsandbytes (pinned) in the judge venv. Local judge revisited next week.
+- Feature defaults: group into 4 pillars (Truth, Pressure, Agency, Presence) with one switch each; the status page must show per
+  feature: on/off, measured or not, data missing.
+- Round budget 60 s; review what can be optimized. Next build: speed ("everything is interesting").
+- Chrome around the chat: as is. Style E in play: wait for the prep runner. Campaign sprites/poses: reopen through the prep runner.
+- 80.4 cast focus: measure, switch on if it passes. Push cost (60 C2): the plan's value. Max-memory controller profile (10): adopt.
+- Memory: spike stage 3 approved to run, but memory work pauses until next week (deep review then). 25 Q2: keep the current format.
+- Repo/process: remove campaign names from the public repo going forward; cap agent instructions at ~40 KB; freeze and prune the
+  harness using usage logs since October (not a 30-day window); keep plans, but merge and close them when more than X are open;
+  clean worktrees without changes.
+- Vast: the owner destroyed the box; a new one is created for the next long run. Undervolt: after the playtest. Second GPU: not now
+  (likely in a few months).
+- Open: the 12 in-chat element candidates (plan 44).
+- Correction (Claude): the decisions page said 25's candidate A scored 0.65 vs 0.68; wrong. Facts tier was 8/20 = 0.40 on Artemis;
+  candidate A reached 18/20 but lost on format (-0.267, blind Sol) and pushed intents precision under its 0.8 floor (0.73/0.77), so it
+  was not adopted; the v3 scorer (Q1, owner 2026-10-28) counts facts-type MEMORY rows and the base passes at 14/20 = 0.70.
+
