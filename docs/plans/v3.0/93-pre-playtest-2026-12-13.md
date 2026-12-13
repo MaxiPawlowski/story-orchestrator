@@ -135,3 +135,21 @@ arms compare against exactly this build), and an overnight 88 build would land u
   Totals and high-severity counts are close; the category boundary is not (Sol files lore breaks as invented names or continuity).
   Report totals + high per 100 replies, and invented + lore together; tomorrow label with Sol and with Claude (this session).
 
+### 2026-12-13 morning: owner adds 88, campaign D/E, 89 prep, prune + cleanup; TypeSafe topped up (real judge)
+- Owner (06:40 -03): plan 88 code, plan 88 campaign authoring (D decisive act, E clue lists, B4 approach lore + arrival quality),
+  plan 89 image prep, branch prune + parent CLAUDE.md cleanup all go in today; TypeSafe topped up, so the judge is real again.
+- Stopped the second `suite:nomodel` run (it was validating the previous build); rerun after the last stage.
+- Merged `v3.0-post-playtest-int` (master + 88 A/B/C0/D/E + 92 local judge code, inert: default provider stays typesafe; full gates
+  green without --resume at f5b4de8ba per plan 91) into master `2dc7b3ebc`, clean; build 129b22dd8001, staged, plugins:install (judge
+  plugin updated, restart on ST start), pushed. Delta over the gated tree: harness scripts (so-playtest-score, nomodel prepare) + docs.
+- Campaign authoring: plan 88 session (campaign content never to the owner), deadline 08:15 -03, then pin bump + owner ST reinstall.
+- Plan 89 prep: plan 89 session. The played story has 0 prompted backgrounds and 0 codex facts with images, so it adds a "variants of
+  an installed background" path (night first, dusk if time), full gates before merge, GPU after the campaign install, hard stop 09:15.
+- Prune: 191 merged local branches deleted with `git branch -d` (0 refused), 63 left (unmerged or held by worktrees); list with SHAs in
+  `C:\dev\backups\story-orchestrator\branches-before-prune-2026-12-13.txt`. Worktrees untouched.
+- Parent `C:\dev\CLAUDE.md` 64.8 KB -> 1.6 KB: tray section + an index; tenazas notes -> `C:\dev\machine-notes\tenazas.md`
+  (49.6 KB), PC/model notes -> `C:\dev\machine-notes\pc-ai.md` (14.8 KB), unchanged text; backup
+  `C:\dev\backups\machine-notes\CLAUDE.md.bak-2026-12-13`.
+- Timeline: campaign 08:15, image prep until 09:15, then the live smoke (shortened to ~5 real turns with images, real judge) as the live
+  gate for 88 + 89, then the owner plays.
+
