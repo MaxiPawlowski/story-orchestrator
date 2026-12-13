@@ -126,3 +126,252 @@ Then the calibration rows (above) for whichever local mode fits.
   (inside the controller's 1 GiB reserve); 64-entry rerank 733 ms cold / 587 ms warm (inside the 1.5 s `loreSelect` budget).
   Artemis speed probe in that state invalid (decode read 0.0; prefill 563 -> 81 tok/s suggests a shared-memory spill), so not
   proven safe. Morning measure (if quick, after the plan 93 smoke) or CPU reranker (worker measuring tonight).
+
+### Local build (B2-B4), branch `v3.0-92-local`, 2026-12-12 (Claude)
+
+Owner 2026-12-12: the judge runs locally; hosted arms not wanted for now, so **B1 (`openrouter-decisions`) is not built**.
+No model was run (GPU lent to another session; CPU d1 already measured above and ruled out, so no CPU smoke load).
+
+Decisions (Claude, from the code):
+- **B2 d1-2B is a model under `systemone-local`, not a new provider.** The plugin's `systemone-local` is model-agnostic (served
+  id from `/health`), readiness rows already bind provider × served model × use, and only one local slot fits beside
+  Artemis anyway, so d1 and decider-4b share port 8095 / `SO_JUDGE_LOCAL_URL` (one at a time; `judge.mjs start` refuses when
+  another model holds the port). Served id `d1-2B-b5e57368-<dtype>` (model.safetensors sha256 prefix + dtype, so a bf16 row
+  never clears fp32). The decider memory-pairs row therefore never clears d1 (`uncalibrated` before sending,
+  `model-mismatch` after an answer); every use stays refused until a d1 row passes. Follow-up when a d1 row passes:
+  `ROUTED_READINESS` is keyed by provider, so two models under `systemone-local` need per-model rows then.
+- **B3 the reranker is its own provider `rerank-local`** (plugin 1.11.0, `SO_JUDGE_RERANK_URL`, loopback only), offered in
+  the UI and kept by `sanitizeJudgeSettings` for `loreSelect` only (`JudgeProviderInfo.routes`); the plugin refuses any
+  `x-so-judge-use` but `lore` and any non-noul question before sending. Same System One contract, so `loreSelect` needed
+  no runtime change. Server: `judgeServer.py --backend rerank` in front of a stock llama-server
+  (`llama-b11889-cuda12.4`, `--embedding --pooling rank --reranking`, ctx/batch/ubatch 8192, `-ngl` from
+  `SO_JUDGE_LOCAL_GPU_LAYERS`) on 8097/8098; each question's instructions is a document, the rendered state the query.
+  Score -> P(needed) through an isotonic (PAV) map fitted on the tuning split only (`scripts/local/rerankMap.mjs`,
+  `scripts/spike/typesafe/rerank-fit.mts`: refuses a held-out fixture, a mapped run, < 20 scores or one class); no map =
+  the raw score (the fixed GGUF already answers 0-1). The served id names the map (`...+raw`, `...+iso-<hash>`), so a
+  calibration row binds to the map too; answers carry the raw `scores`.
+- **B4 lore held-out twin: 22 rows** (4 recorded LH* + 18 neutral LN*, invented world pool `holdout-neutral`, 28 entries,
+  34 needed labels). Labelled by the existing rule before any model saw them: needed = the next reply needs the entry's
+  specific facts; world overview never needed; no window uses a word of a needed entry's title (asserted in
+  `src/judge/lore.test.ts`). The TypeSafe golden replay now covers the LH* rows only; the LN* rows are owed a run.
+  Note: `promote.mts lore-holdout` would rewrite the file from the spike data and drop the LN* rows.
+- Matrix: arm `rerank-local` (lore, lore-exclusive only; sends `x-so-judge-use: lore`; calls.jsonl keeps `scores`); d1 runs
+  as arm `systemone-local` (told apart by served id).
+- `judgeModels.mjs`: entries `d1-2b` (venv `C:/dev/tools/judge-local/venv`, folder `C:/dev/models/judge/d1-2B`, offline env,
+  `SO_JUDGE_D1_DEVICE`/`SO_JUDGE_D1_DTYPE`, drops to CPU while the controller runs unless `SO_JUDGE_LOCAL_GPU_FORCE=1`) and
+  `qwen3-reranker-0.6b` (`SO_JUDGE_RERANK_PORT/LLAMA/MAP`); both `manual` (setup never installs or upgrades the pinned
+  transformers 5.19.0 / kernels 0.19.1).
+- Tray: two entries added to `C:/dev/tray/items/story-orchestrator.json` (status OK, backup
+  `C:/dev/backups/story-orchestrator/tray-story-orchestrator-2026-12-12-plan92.json`); they call scripts that exist on master
+  only after this branch merges. Reserved ports 8097/8098 in `laneRange.mts`. Guide `setup/judge.md` + plugin README updated.
+
+Checks: `python scripts/local/judgeServer.py --self-test` ok; node:test scripts/local judge + plugin 80/80, laneRange 6/6;
+jest judge/lore/rerank/local-provider green; matrix `--dry` for rerank-local ok and refuses `--use director`; rerank-fit run
+on synthetic scores wrote a 6-point map the Python server loads. `npm run gates:quick` first run RED (3 lines over 200
+chars: lint + codeHealth S5), fixed and re-checked (eslint, codeHealth + architecture green). Full `npm run gates` (affected, no
+`--resume`) on 99b6cb3cb: all green in 716 s (build, test:debug, test-storybook:ci, test:replay, typecheck, lint,
+typecheck:test, debug:typecheck, test:release, test:plugin, test 5118 passed / 2 skipped).
+
+Owed:
+- S1-S3 GPU spike (owner not playing): free VRAM beside Artemis at 32K; d1-2B GPU bf16 footprint/latency per use; reranker
+  latency on GPU and CPU for a 64-entry lore request against the 1.5 s budget; Artemis layers off GPU.
+- Calibration rows (GPU, preregistration notes first): d1-2B tier 1-3 (`--arm systemone-local`, served `d1-2B-b5e57368-bfloat16`);
+  reranker: raw run on `lore` -> `rerank-fit.mts` -> restart with the map -> `lore` holdout (22 rows) + `lore-relevance`
+  (the matrix has no lore-relevance use yet; run through the judge harness) + play-load check.
+
+### Reranker calibration on CPU (loreSelect / lore), 2026-12-12 evening (Claude, coordinator request for the playtest)
+
+GPU unavailable; everything on CPU (`-ngl 0`, llama-server b11889, 8 threads, PC shared with other agents). Notes committed
+before each run: `test/measurements/v3.0/92-local-judge/prereg-rerank-tuning.json` (33dca8410),
+`prereg-rerank-holdout.json` + map (cb323bd97). Floors and budget unchanged from the fixtures / matrix.
+
+Latency (loreSelect budget 1500 ms per turn):
+- Screen straight to llama-server, one real 64-entry lore request (20,758 tokens, about 324 per entry): 1 doc 0.6 s, 8 docs
+  4.3 s, 64 docs 35.4 s (busy PC). In the matrix runs one 64-entry request took 11.6-14.8 s (p50 11.8-14.1 s, p95 12.1-26.6 s).
+  CPU is ~10-20x over the budget: **MISS** whatever the accuracy. Prefill-bound (~1.5-1.8 ms/token); a GPU slot is the only
+  way the budget could hold.
+
+Accuracy (all runs: 2 runs + 1 rotated pass, identical answers every pass, 0 fallbacks, 0 flips):
+- Raw (`+raw`) on `lore` (tuning): recall 12/30 (0.40, floor 0.80), precision 12/33 (0.36, floor 0.70), decision AUROC 0.79.
+  **MISS.**
+- Map `iso-7ed1fa8b` fitted on the raw tuning scores (465 scores, 30 needed, 9 points; only raw > 0.99 reaches p >= 0.6).
+- Mapped on `lore` (in-sample, not counted): recall 8/30, precision 8/9.
+- Mapped on `lore-holdout` (22 rows, first time asked): recall 4/48 (0.08, floor 0.80), precision 4/4 (1.00, floor 0.70),
+  AUROC 0.68. **MISS** (recall).
+- `lore-relevance` (17 rows, noul arm only, ordering only, `scripts/spike/typesafe/rerank-relevance.mts`): precision@4
+  0.2353 both runs (floor 0.85), tie rate 0 (floor 0.05), nDCG@4 0.56, turn p50 11.7 s / p95 13.3-15.5 s. **MISS.** A first
+  attempt asked nothing (the runner ignored the fixture's `poolsFrom`, every case had 0 candidates); fixed with a guard
+  that refuses an empty pool, rerun; the empty attempt is not a result.
+
+Verdict: no row passes, so no calibration row was added; `rerank-local` stays refused (`uncalibrated`) for loreSelect.
+The ranking itself is weak (AUROC 0.68-0.79, precision@4 0.24), not just the threshold: a better map cannot fix it.
+Arm shape not tried (would need a new note, not a retune of this one): document = the entry text alone (not the whole
+noul instruction), query = the transcript as text with a task instruction in Qwen3-Reranker's format. Worth one GPU try
+only if the GPU spike shows a slot; otherwise the reranker is dropped for loreSelect.
+
+Defects found and fixed on the way: `judge.mjs start` reported the reranker up before llama-server had loaded (the judge
+server's `/health` now reads the upstream's, test added); local providers had a fixed 10 s plugin timeout and a 30 s
+judge-server timeout (now `SO_JUDGE_LOCAL_TIMEOUT_MS` in the plugin, `SO_JUDGE_RERANK_TIMEOUT_S` → `--upstream-timeout`;
+defaults unchanged); the isotonic map clamped ties past its last point, which would have tied top entries (now
+(1-1e-6)·map + 1e-6·raw, fixed in f92b48086 before any tuning result was read).
+
+Summaries: `test/measurements/v3.0/92-local-judge/cpu-2026-12-12-*.json`.
+
+## Owner-approved measurements A/B/C (after the playtest; plan written 2026-12-13, Claude)
+
+Owner 2026-12-12 (relayed by the plan 93 session): three judge measurements, run only **after** the owner playtest. Tonight:
+docs + one CPU script only (no GPU, no model, no lanes, no ST). Facts these rows build on (master, commits d5e9585cf,
+c80535f43, 05fb91b94): S1 Artemis `fast` 32K + MTP fills the card to the 1 GiB reserve (23,377 of 24,576 MiB), so no
+resident slot; S2 d1-2B bf16 on GPU 83 / 146-165 / 336-357 ms per request at 500 / 2,000 / 4,000 state tokens, peak
+3.8 / 4.3-4.4 / 5.7-6.0 GB; S3 4 layers in RAM = decode -70 %; L3 KV already q8, drafter off = decode -33 %; plan 26 C1
+light sleep frees 2,794 MiB (contexts freed 36-44 ms, wake 195-215 ms standalone, 484 ms p50 through the controller).
+
+### Dataset (CPU, run 2026-12-13)
+
+`scripts/spike/typesafe/judge-dataset.mjs` (public, holds no data; read only; refuses an `--out` outside the so-sessions
+tree). Output only in so-sessions `test/sessions/evidence/plan92/judge-dataset/` (`rings.jsonl`, `requests.jsonl`,
+`summary.json`). Sources: chat-metadata rings `extras.judge.calls` in the owner's ST data (read only: chats, group chats,
+backups; first line of each `.jsonl`), every lane copy under `C:/dev/so-*lanes*/<n>/data`, JSON/JSONL evidence under
+`test/sessions` and lane debug dirs, the spike cache (`<lanes>/<n>/debug/typesafe-spike/cache`), matrix `calls.jsonl`
+(`test/measurements`, lane debug) and `test/goldens/judge`.
+
+Dedup: ring rows by sha256 of `[use, at, boundary, messageId, latencyMs, stateChars, questionCount, fallback, p]` (a row
+copied into a lane seed, a backup or an export counts once); full requests by sha256 of `[state, questions]` + served
+model. Usable TypeSafe answer: ring = provider `typesafe` (or absent), model `jev*`, no fallback, not discarded, not a cache
+hit, `p` present; request = answers present, model `jev*`. Overlap = a request whose `[state, questions]` hash equals a
+golden call (the calibration fixtures' recorded TypeSafe calls).
+
+Result (run 2026-12-13, 31 min wall, IO-bound; 181,615 files read, 3,638 holding calls, 4 skipped over 64 MB, 0 unparsable):
+- Ring rows (play and lane calls, 2026-09-20 to 2026-12-08): 33,040 unique; 27,466 answered by TypeSafe (`jev-1.13.0`, no
+  fallback, not a cache hit); 24,314 of those with per-question `p` logged; 4,813 answered rows were seen in the owner's own
+  ST data (chats + backups), the rest only in lane copies / session evidence. Non-answers: error 2,050, busy 1,269,
+  timeout 887, invalid 119, no-roles 68, too-large 11, uncalibrated 6, unavailable 3 (+ cache hits); 122 rows on
+  `llama-logprob`, 3 on `systemone-local`. No `quota`/`auth` fallback rows: the 402 period (since 2026-12-08) left no ring rows in the stored chats.
+- Per use, unique ring rows / answered / answered with p / seen in owner data:
+  lore 6,262 / 5,603 / 5,603 / 812; memoryPairs 4,837 / 3,362 / 3,362 / 402; warden 3,426 / 2,993 / 2,993 / 707;
+  typed 3,342 / 2,668 / 0 / 0; scene 2,681 / 2,077 / 2,077 / 490; memoryVerify 2,524 / 2,281 / 2,281 / 433;
+  director 2,447 / 2,134 / 2,134 / 582; wardenLore 1,605 / 1,433 / 1,433 / 232; idleCheck 1,377 / 1,160 / 1,160 / 264;
+  toneCheck 1,375 / 1,159 / 1,159 / 266; adversityTrend 1,370 / 1,147 / 1,147 / 263; divergence 468 / 343 / 343 / 153;
+  stall 371 / 303 / 303 / 95; expressions 346 / 323 / 0; curatorFilter 269 / 186 / 186 / 49; critic 140 / 133 / 133 / 65;
+  canonVerify 99 / 77 / 0; directorCritic 49 / 43 / 0; beatSame 43 / 33 / 0; pictureCue 9 / 8 / 0. (typed, expressions,
+  canonVerify, directorCritic, beatSame, pictureCue rings record no `p`.) No `wardenVoice` or `houseRules` ring rows.
+- Full requests (state + questions + TypeSafe answer; re-askable), 2026-09-19 to 2026-11-29: 3,297 unique, all answered
+  (`jev-1.13.0`): 963 from the judge goldens (36 files) + 2,334 from the spike cache. 975 overlap a golden call (= the
+  calibration fixtures' recorded TypeSafe calls; 12 spike-cache rows repeat a golden input); 2,322 are spike/experiment
+  inputs not mapped to a use. Golden per fixture: beat-same 80, scene 66, divergence 64, typed 54, director-critic 49,
+  stall 47, agency 41, expressions 40, warden-voice 40, critic 34, lore-exclusive 32, memory-pairs 29 (+ 11 holdout),
+  adolion-house-rules 25, continuity 23 (+ combined 23, holdout 5), house-rules 20, scene-holdout 20, backgrounds 19,
+  memory-verify 9, lore-holdout 8, curator-filter 3, plus 233 from the idea spikes; director 25 fixture rows (answers
+  without the request).
+- Overlap of ring rows with the fixtures: not determinable (rings store no input); by construction they are play/lane
+  states, not fixture rows.
+
+What the dataset can and cannot do (Claude, from the record shapes):
+- **Play rings carry no state and no question text** (`JudgeCallRecord`: use, p per question id, stateChars,
+  questionCount, latency, fallback). They give the real play shape per use (calls per turn, `stateChars` and
+  `questionCount` distributions, TypeSafe's answer distribution, answered/fallback rates) for A and B's load floors; they
+  cannot be re-asked, so they cannot calibrate anything.
+- **Full requests** (spike cache, goldens, matrix) can be re-asked against Artemis / a burst judge. Only rows with a gold
+  label (the calibration fixtures) can fit a threshold or pass a floor (MCA §2.3, unchanged rule: gold labels only).
+  TypeSafe's answers on the same rows are a comparison column (agreement rate, p-scale correlation), never a fitting label.
+
+### A — L5 burst mode (Artemis KV out, judge in, one batch per round)
+
+Shape: after a round's last reply (the controller sees the chat lane drain), light-sleep Artemis at level `context` (KV,
+compute buffers, MTP context out; weights stay; member states already saved to the RAM cache), copy a judge from pinned
+host RAM to the freed VRAM, answer every queued background judge call of the round as one batch, unload the judge, wake
+Artemis (contexts recreated; the next reply restores its member state from RAM, token-checked). Controller order:
+reply (Artemis) > judge burst > ComfyUI lease; an image lease arriving during a burst waits for the burst's end or its
+deadline (never preempts a running batch); a reply arriving during a burst aborts the burst at once (the remaining
+calls take their fallback) and wakes Artemis.
+
+Candidates: d1-2B 8-bit (weights ~2 GB; bf16 3.66 GB + activations 4.3-6.0 GB does not fit in ~2.8 + 1 GiB) and the 0.6B
+reranker Q8 (639 MB; loreSelect only, already failed its accuracy rows on CPU, so it enters A only if a new arm is
+preregistered).
+
+Pre-reply uses (`JUDGE_PATH_USES`: director, lore/loreSelect/loreExclusive, warden + agency, wardenLore, pictureCue) cannot
+use A: they would pay a sleep + copy + wake inside their 1.5 s budget every turn. A serves the background uses only (typed,
+stall, beatSame, divergence, directorCritic, memory pairs/verify, scene, curatorFilter, houseRules when split from the
+warden). Judged separately; no A row may route a path use.
+
+Floors (predeclared; existing per-use floors unchanged, new ones justified):
+- A1 VRAM (new): light sleep at the owner config (32K, q8 KV, MTP) frees ≥ judge peak + the controller's 1,024 MiB reserve,
+  measured by nvidia-smi + the controller's per-process reading at the judge's largest play state (dataset p95
+  `stateChars`). Why: the reserve is what plan 09 showed is needed against foreign VRAM; crossing it spills Artemis.
+- A2 round trip (new): sleep + copy-in + batch + unload + wake, p95 ≤ 4,000 ms for the round's whole batch, measured from
+  the last reply's end. Why: the shortest background-use timeout that a burst serves is 2,500 ms (scene, critic) from issue,
+  and the median gap between a reply's end and the player's next send is unmeasured; 4 s keeps the burst inside a typical
+  reading pause and inside the longest background budgets (4-5 s). Record the reply→send gap from the playtest evidence
+  first; if its p25 is under 4 s, A2 tightens to that p25 (declared now, so not a retune).
+- A3 next reply (new): first-reply TTFT after a burst ≤ the same corpus's TTFT after a plain light sleep + 10 %; decode
+  ≥ 97 % of the pre-burst reply. Why: plan 26 C1 floors 2/5 and the play-load rule "ST reply latency moves ≤ 10 %".
+- A4 restore exactness: greedy output after a burst identical to the no-burst control at the first-divergence measure of
+  plan 26 C1 floor 7. Why: the burst must not change replies.
+- A5 accuracy: each use's fixture floors (`test/fixtures/judge/*.json`, ×2 + rotate + held-out twin, thresholds fitted on
+  tuning only), unchanged, for the judge model served in the burst.
+- A6 answered under play load (new): ≥ 95 % of routed background calls answered (not fallback) over ≥ 12 real turns with
+  images on, and ComfyUI leases delayed by bursts p95 ≤ 5 s. Why: the 95 % rule is the existing play-load check; 5 s is
+  under the image journey's own noise (render p50 17.9-21.3 s, plan 26).
+Stop rules: A1 miss for both judges -> A stops (record, no further runs). A2 or A3 miss -> A stops for play; the burst stays a
+calibration-only tool. A5 per use: a use that misses stays on its fallback.
+Cost: GPU ~1.5-2 h local 3090 (owner not playing; S1-style measure 20 min, A2/A3 bench 40 min, A5 tier 1-2 ×2 ~40 min,
+A6 lane 30 min). Downloads: none (d1-2B, reranker on disk); an 8-bit d1 needs `bitsandbytes` in the judge venv (pin and
+read first; owner OK). Build first (CPU): controller burst state (`judge-burst` decision, pinned-RAM judge process, abort on
+chat arrival), `judgeServer.py` load/unload on demand, unit tests with fakes.
+
+### B — Artemis as judge (`llama-logprob` revived, no LoRA)
+
+Shape and controller lane: `92-judge-lane-spec.md` (one request per judge call, prefix shared across questions with a
+checkpoint, new `judge` arbiter lane after chat and before side, deadline-dropped, never wakes the model, never preempts a
+reply or an inner beat).
+
+Floors:
+- B1 accuracy: each use's fixture floors, unchanged, ×2 + rotate + held-out twin, on the served Artemis id (`measuredOn` =
+  the so5 binary + GGUF), thresholds fitted on tuning only. The October rows are void for the new request shape and binary
+  (`feature-impact` risk 7: logits drift on a new binary), so every use is re-measured; October's numbers are the
+  expectation, not a pass.
+- B2 agreement (informational, never a gate): per use, Artemis vs logged TypeSafe answers on the same full requests:
+  agreement of the argmax and Spearman of p. Why informational: TypeSafe answers are not gold, and MCA §2.3 forbids using
+  them as labels.
+- B3 budget: p95 per call within the use's timeout (`judge/policy.ts`) measured **through the controller under play
+  load**, not idle. Path uses 1,500 ms; background 2,500-5,000 ms.
+- B4 answered under play load (new): ≥ 95 % answered per routed use over ≥ 12 real turns, thinking + inner voice + reads on,
+  images on. Why: the existing play-load rule; October was 0/96, so this is the row that decides B.
+- B5 chat cost (new): reply TTFT p50 moves ≤ 10 %, decode ≥ 97 %, inner-beat p95 ≤ +10 % vs the same corpus without the
+  judge routed. Why: existing play-load rule + plan 26 floor 5 + plan 09 side-pass limit (side p95 110.5 % accepted).
+- B6 regression: feature-impact base set 1-8 + MTP/binary rows, green.
+Stop rules: B4 or B5 miss on the background uses -> B stops for play (the lane is not merged). B1 per use: a use that misses
+keeps its fallback; C is considered only for uses that miss B1 and pass B4/B5.
+Cost: CPU build (lane + plugin batch route + page transport, unit tests, the M2 multi-prompt probe needs the GPU) then GPU
+~2-3 h local (tier 1-3 ×2 on Artemis: the October column took 36 min on a pod for 11 fixtures with per-question calls; one
+request per call is cheaper), plus a 12-turn lane run per arm (~40 min each). No download, no rented box.
+
+### C — LoRA distilled from the logged TypeSafe answers: blocked as written
+
+TypeSafe Master Customer Agreement (last updated 2026-09-23, read 2026-12-13, https://typesafe.ai/legal/mca), §2.3(b): the
+customer may not "use the Services or any Output ... to perform model distillation" (same clause the v2.6 J4 row recorded).
+A LoRA trained on Jev answers is that. Output is assigned to the customer (§4.2), which does not lift §2.3. So C as approved
+cannot run. Alternatives for the owner (none run without a decision):
+- C1 LoRA from **gold labels only** (fixture rows + new labelled play states, labelled by Sol under the no-spoiler rule):
+  few hundred rows today; needs a labelling pass first.
+- C2 LoRA distilled from an **Apache-2.0 open decision model** as teacher (Clef-flash or Torchcast Decision 4B on a rented
+  box over the full-request dataset and play states), checked against gold. Clean licence; teacher quality is
+  vendor-claimed only.
+Either way C loses the chat KV reuse (a per-request `lora` changes the computation, so no shared prefix with the chat
+slot) and is post-reply only. Floors if run: B1/B3/B4/B5 unchanged on the adapter's served id. Cost: rented box (one 24 GB
+card, QLoRA ~1-3 h, ~1-2 USD at Vast rates seen in plan 84) + download of the teacher (~10-18 GB) on the box only.
+
+### Run order
+
+1. CPU builds: B lane + transport (spec), A burst state + judge load/unload. `gates:quick` per change, `gates` per merge.
+2. GPU, owner not playing: B M2 probe (multi-prompt prefix sharing, 10 min) -> B1 tier 1-2 ×2 -> B4/B5 lane run.
+3. A1 VRAM measure -> A2/A3 bench -> A5 for the background uses B missed -> A6 lane run.
+4. C only if the owner picks C1 or C2, only for uses that miss B1 and A5 but where the lane passes B4/B5.
+
+### Owed decisions (owner)
+
+- C: drop, or C1 (gold labels, needs a labelling pass) / C2 (Apache-2.0 teacher on a rented box)?
+- B fits background uses only if path-use p95 misses 1.5 s: accept B for background uses with path uses on their
+  fallback (as today under the 402)?
+- A needs `bitsandbytes` (8-bit d1) in the judge venv: OK to install (pinned, read first)?
+- Top up TypeSafe for the playtest meanwhile, or keep every use on its fallback until A/B land?

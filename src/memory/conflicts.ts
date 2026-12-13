@@ -14,7 +14,7 @@ import { relationConflicts, relationLabel } from "./relations";
 export const CONFLICT_LIMIT = 40;
 
 export interface ConflictSide {
-  store: "memory" | "ledger" | "scene";
+  store: "memory" | "ledger" | "scene" | "lore";
   id: string;
   label: string;
   /** The message the claim was read from, so the queue can ask the read to look at it again. */

@@ -11,6 +11,8 @@ import { Button } from "@components/ui/Button";
 // Author-only — a player never sees the machinery, let alone a claim the story has not settled.
 
 // Newest first, so the pair this pass just found is the one at the top of the queue.
+const SIDE_LABEL: Record<ConflictPair["sides"][number]["store"], string> = { memory: "Fact", scene: "Scene", ledger: "Ledger", lore: "Lore" };
+
 const byNewest = (left: ConflictPair, right: ConflictPair) => right.detectedAt.localeCompare(left.detectedAt);
 
 // Where a side came from, in the same words the Memory tab uses (`originLabel`); a side with no
@@ -59,7 +61,7 @@ const ConflictQueue = ({ snapshot, manager }: { snapshot: RuntimeSnapshot; manag
           {pair.sides.map((side) => (
             <div key={side.id} className="flex items-start gap-2">
               <div className="flex-1">
-                <div>{side.store === "memory" ? "Fact" : side.store === "scene" ? "Scene" : "Ledger"}: {side.label}</div>
+                <div>{SIDE_LABEL[side.store]}: {side.label}</div>
                 {side.standing && <div data-so="conflict-standing" className="opacity-70">Established: still steers replies while you decide.</div>}
                 <div
                   data-so="conflict-origin"

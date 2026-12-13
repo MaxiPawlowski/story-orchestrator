@@ -1,5 +1,5 @@
-import type { BoundaryLogEntry, EngineState, NormalizedStory } from "@engine/index";
-import { gateKeys } from "@engine/index";
+import type { ApplyQueueEntry, BoundaryLogEntry, EngineState, NormalizedStory } from "@engine/index";
+import { evaluateGate, gateKeys } from "@engine/index";
 import { lastChanges, type KeyChange } from "./boundaryDigest";
 import { railroadView, type RailroadView } from "./railroadView";
 import { outgoingGateRows, qualityLabel, type GateRow } from "./gateReadout";
@@ -10,6 +10,7 @@ import { storyRecordOn } from "./recordSwitch";
 import { transitionAuditView, type TransitionAuditView } from "./transitionAuditView";
 import type { TraceProjection } from "./turnTrace";
 import { traceLog } from "./traceLog";
+import { lookaheadOf, lookaheadView, type LookaheadView } from "./lookaheadView";
 
 export const AUTHOR_SECTIONS = ["health", "state", "memory", "prompt", "proposals", "activity", "record", "pipeline"] as const;
 export type AuthorSectionId = (typeof AUTHOR_SECTIONS)[number];
@@ -66,13 +67,15 @@ export interface ConsoleAuthorView {
   record: RecordView | null;
   transitions: TransitionAuditView | null;
   trace: TraceProjection | null;
+  lookahead: LookaheadView | null;
 }
 
 export interface ConsoleSources {
   boundaryLog: readonly BoundaryLogEntry[];
-  extras: { ui: { authorView: boolean } } & Partial<Pick<RuntimeExtras, "recap" | "effects" | "echoes" | "rumors" | "overrides" | "extraction">>;
+  extras: { ui: { authorView: boolean } } & Partial<Pick<RuntimeExtras, "recap" | "effects" | "echoes" | "rumors" | "overrides" | "extraction" | "judge">>;
   secretGrid?: SecretGridInputs | null;
   chatId?: string | null;
+  pendingWrites?: readonly ApplyQueueEntry[];
 }
 
 const recordOf = (story: NormalizedStory, sources: ConsoleSources): RecordView | null => {
@@ -82,6 +85,14 @@ const recordOf = (story: NormalizedStory, sources: ConsoleSources): RecordView |
     echoes: sources.extras.echoes ?? null, rumors: sources.extras.rumors ?? null, roster: (story.roster ?? []).map((member) => member.id),
   });
   return { rows: rows.map((row) => ({ ...row, label: recordLabel(story, row) })), open: openItems(rows) };
+};
+
+const pendingTarget = (story: NormalizedStory, state: EngineState, pending: readonly ApplyQueueEntry[] | undefined): string | null => {
+  if (!pending?.length) return null;
+  const merged: Record<string, unknown> = { ...state.blackboard.values };
+  pending.forEach((entry) => entry.deltas.forEach((delta) => { merged[delta.q] = delta.v; }));
+  const reader = { get: (key: string) => merged[key] as never };
+  return (story.outgoingByCheckpoint[state.activeCheckpointId] ?? []).find((transition) => evaluateGate(transition.gate, reader))?.to ?? null;
 };
 
 const grid = (inputs: SecretGridInputs | null | undefined): SecretGridView | null =>
@@ -100,6 +111,7 @@ export function consoleAuthorSlice(story: NormalizedStory | null, state: EngineS
   return {
     gates: outgoingGateRows(story, active, values), keys, secrets: grid(sources.secretGrid), railroad: railroad.living || railroad.quietRuns ? railroad : null,
     record: recordOf(story, sources), transitions: transitionAuditView(story, sources.boundaryLog, sources.extras.extraction?.audits ?? []), trace: traceLog.project(sources.chatId ?? null),
+    lookahead: lookaheadView(lookaheadOf({ story, state, pendingTo: pendingTarget(story, state, sources.pendingWrites), scene: sources.extras.judge?.scene ?? null })),
   };
 }
 

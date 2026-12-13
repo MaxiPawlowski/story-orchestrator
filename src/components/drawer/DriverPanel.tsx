@@ -4,6 +4,7 @@ import type { AgencyPolicy } from "@engine/index";
 import type { GateRow } from "@runtime/gateReadout";
 import { gateLeafText } from "@runtime/gateReadout";
 import type { PipelineStatus } from "@runtime/pipeline";
+import type { LookaheadView } from "@runtime/lookaheadView";
 import { Button } from "@components/ui/Button";
 import { Badge } from "@components/ui/Badge";
 import { Select, TextInput } from "@components/ui/Field";
@@ -37,6 +38,7 @@ export interface DriverPanelProps {
   boundary?: number;
   pipeline?: Pick<PipelineStatus, "state" | "text"> | null;
   gates?: GateRow[] | null;
+  lookahead?: LookaheadView | null;
   copilot?: boolean;
   alerts?: ReactNode;
   footer?: ReactNode;
@@ -85,8 +87,25 @@ const UnmetGates = ({ gates, fallback }: { gates: GateRow[] | null | undefined; 
   );
 };
 
+const NEAR_REASONS: Record<string, string> = { leaves: "one step away", stretch: "arrival", heading: "heading there", pending: "queued to fire" };
+
+const NearExits = ({ lookahead }: { lookahead: LookaheadView | null | undefined }) => (lookahead?.exits.length ? (
+  <div className="so-steer-block" data-so="steer-near">
+    <h4>Near exits</h4>
+    <ul className="so-steer-gates">
+      {lookahead.exits.map((exit) => (
+        <li key={exit.to} data-so="steer-near-exit" data-party={exit.party ? "true" : undefined}>
+          <span>{exit.toName}</span>
+          <span className="so-muted"> · {exit.reasons.map((reason) => NEAR_REASONS[reason] ?? reason).join(", ")}{exit.urgent ? " · urgent" : ""}</span>
+          {exit.unmet.length ? <span className="so-muted so-mono"> · waits on {exit.unmet.join(", ")}</span> : null}
+        </li>
+      ))}
+    </ul>
+  </div>
+) : null);
+
 const DriverPanel = ({
-  context, checkpoints, activeNudge, controller, authorView = true, agency = null, recovery = null, boundary, pipeline = null, gates = null, copilot = true, alerts, footer,
+  context, checkpoints, activeNudge, controller, authorView = true, agency = null, recovery = null, boundary, pipeline = null, gates = null, lookahead = null, copilot = true, alerts, footer,
 }: DriverPanelProps) => {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [report, setReport] = useState<string>("");
@@ -169,6 +188,7 @@ const DriverPanel = ({
         </div>
       )}
       {authorView && <UnmetGates gates={gates} fallback={context.unmetGates} />}
+      {authorView && <NearExits lookahead={lookahead} />}
       {authorView && recovery ? <RecoveryControls recovery={recovery} stepBack={controller.stepBack} onStatus={setStatus} /> : null}
       {activeNudge ? (
         <div className="so-steer-block so-steer-row" aria-label="Active nudge">

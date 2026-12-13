@@ -42,6 +42,8 @@ const MODIFIERS = {
     nocis: (a) => [...a, '--no-cache-idle-slots'],
     cram8192: (a) => setFlag(a, '--cache-ram', 8192),
     kvq4v: (a) => setFlag(a, '--cache-type-v', 'q4_0'),
+    kvq8: (a) => setFlag(setFlag(a, '--cache-type-k', 'q8_0'), '--cache-type-v', 'q8_0'),
+    nomtp: (a) => { const out = []; for (let i = 0; i < a.length; i += 1) { if (['--model-draft', '--spec-type', '--spec-draft-n-max', '--spec-draft-sampling'].includes(a[i])) { i += 1; continue; } out.push(a[i]); } return out; },
     ckpt3: (a) => [...a, '--ctx-checkpoints', '3'],
     ckpt4: (a) => [...a, '--ctx-checkpoints', '4'],
     reuse: (a) => a,

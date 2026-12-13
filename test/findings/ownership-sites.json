@@ -1332,6 +1332,10 @@
     "src/runtime/talkDirector.ts#runDirectorDecision": {
       "status": "local",
       "note": "v3.0 38 R2 (2026-11-28): the only write after the await is removing its own abort listener from the cancel signal in finally; nothing outlives the call. The decision is returned to the talk controller, which checks its run (talkControl.ts ensureDecision/decideChainSpeaker)."
+    },
+    "src/runtime/sourcedNamesHost.ts#readNameIndex": {
+      "status": "local",
+      "note": "plan 88 A2 (2026-12-13, post-playtest integration): after the awaited lore read it writes only the in-memory truth index cache (`truthCache.ts`), keyed by the chat id the caller captured before the await plus the story id; the director reads it only for the current chat and story, so a chat switch mid-read leaves an entry nobody else can read. Never persisted."
     }
   }
 }

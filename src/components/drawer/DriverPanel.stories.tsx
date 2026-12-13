@@ -144,6 +144,18 @@ export const ReadableUnmetGates: Story = {
   },
 };
 
+export const NearExitsLookahead: Story = {
+  args: {
+    controller: makeController(),
+    lookahead: { exits: [{ to: "vault", toName: "The Vault Door", reasons: ["leaves"], urgent: false, unmet: ["location"], party: true }] },
+  },
+  play: async ({ canvasElement }) => {
+    const rows = [...canvasElement.querySelectorAll('[data-so="steer-near-exit"]')];
+    await expect(rows.map((node) => node.textContent)).toEqual(["The Vault Door · one step away · waits on location"]);
+    await expect(rows[0].getAttribute("data-party")).toBe("true");
+  },
+};
+
 export const WithoutTheWizard: Story = {
   args: { controller: makeController(), copilot: false },
   play: async ({ canvasElement }) => {

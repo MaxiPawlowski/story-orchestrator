@@ -15,6 +15,7 @@ import GuidanceEditor from "./GuidanceEditor";
 import StretchEditor from "./StretchEditor";
 import { stretchExits } from "../stretchDraft";
 import OffersEditor from "./OffersEditor";
+import DiscoveriesEditor from "./DiscoveriesEditor";
 import { rosterMemberIsPlayer } from "../playerRole";
 import { CHECKPOINT_SECTIONS, type CheckpointSection } from "../diagnosticTarget";
 import "../mobile.css";
@@ -290,6 +291,10 @@ const CheckpointBehaviour = ({ selected, draft, backgroundNames, patch }: { sele
 
     <Sec id="offers" title="Offers">
       <OffersEditor checkpoint={selected} qualities={draft.qualities} />
+    </Sec>
+
+    <Sec id="discoveries" title="Discoveries" hint="Codex facts the player earns one at a time by effort (a question or an investigation), in this order.">
+      <DiscoveriesEditor checkpoint={selected} codex={draft.codex} />
     </Sec>
 
     <Sec id="agency" title="Agency">

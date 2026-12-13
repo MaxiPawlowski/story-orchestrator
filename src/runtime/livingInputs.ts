@@ -12,6 +12,7 @@ export interface LivingInputs {
   restatesSecret: (text: string) => boolean;
   scrub: (text: string) => string;
   enabled?: string[];
+  namesUnknown?: (texts: readonly string[]) => string[];
 }
 
 export interface LivingInputSources {
@@ -26,6 +27,7 @@ export interface LivingInputSources {
   playerName: () => string;
   promiseHooks?: () => string[];
   enabledIds?: () => string[];
+  namesUnknown?: () => ((texts: readonly string[]) => string[]) | null;
 }
 
 const RESOLVED_SHOWN = 10;
@@ -35,6 +37,7 @@ export function livingInputs(sources: LivingInputSources): LivingInputs {
   const shown = (texts: readonly string[]) => texts.map((text) => resting(text).trim()).filter(Boolean);
   const tension = sources.state()?.blackboard.values[TENSION_CURRENT_KEY];
   const player = sources.playerName().trim();
+  const unknown = sources.namesUnknown?.() ?? null;
   return {
     canon: sources.memory.canon.getCanon(),
     openThreads: shown([...sources.memory.getOpenArcs(), ...(sources.promiseHooks?.() ?? [])]),
@@ -46,5 +49,6 @@ export function livingInputs(sources: LivingInputSources): LivingInputs {
     restatesSecret: (text) => resting(text).trim() !== text.trim(),
     scrub: resting,
     ...(sources.enabledIds ? { enabled: sources.enabledIds() } : {}),
+    ...(unknown ? { namesUnknown: unknown } : {}),
   };
 }

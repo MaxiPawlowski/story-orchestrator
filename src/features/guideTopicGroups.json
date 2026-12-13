@@ -58,6 +58,8 @@
    "open-stretches",
    "tension",
    "stuck-leads",
+   "approach-lore",
+   "discoveries",
    "opening-scene"
   ]
  },
@@ -98,9 +100,9 @@
   "title": "Lore and memory",
   "topics": [
    "stagecraft",
-    "lore-select",
-    "lore-entries",
-    "lore-content",
+   "lore-select",
+   "lore-entries",
+   "lore-content",
    "scene-read",
    "house-rules",
    "chapters",

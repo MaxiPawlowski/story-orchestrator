@@ -25,6 +25,7 @@ import {
 } from "../../studio/gameMutations";
 import type { OpDescription } from "../index";
 import { CUE_AGENT_KINDS, applyCueOp, cueOpProblem, describeCueOp, readCueCall, type CueAgentOp } from "./cueOps";
+import { DISCOVERY_AGENT_KINDS, applyDiscoveryOp, describeDiscoveryOp, discoveryOpProblem, readDiscoveryCall, type DiscoveryAgentOp } from "./discoveryOps";
 import { SITUATION_AGENT_KINDS, applySituationOp, describeSituationOp, readSituationCall, situationOpProblem, type SituationAgentOp } from "./situationOps";
 
 export type GameAgentOp =
@@ -47,11 +48,13 @@ export type GameAgentOp =
   | { kind: "setPatterns"; patterns: StoryPattern[] }
   | { kind: "setEchoes"; echoes: StoryEcho[] }
   | CueAgentOp
-  | SituationAgentOp;
+  | SituationAgentOp
+  | DiscoveryAgentOp;
 
 export const GAME_AGENT_KINDS: ReadonlySet<string> = new Set<GameAgentOp["kind"]>([
   "setQuests", "setMilestones", "setWidgets", "setQualityDisplay", "setCheckpointChecks", "setTransitionCheck", "setCharacterLife", "setClock", "setCodexEntry", "removeCodexEntry",
   "setFactions", "setCalendar", "setRumors", "setObservation", "removeObservation", "setPatterns", "setEchoes", "setCheckpointOffers", ...CUE_AGENT_KINDS, ...SITUATION_AGENT_KINDS,
+  ...DISCOVERY_AGENT_KINDS,
 ]);
 
 const refused = (tool: string, errors: ValidationError[]) => ({ ok: false as const, message: errors.map((error) => `${tool}.${error.path}: ${error.message}`).join("; ") });
@@ -83,6 +86,8 @@ const readBeatCall = (tool: "setCheckpointChecks" | "setCheckpointOffers", args:
 const isCueOp = (op: GameAgentOp): op is CueAgentOp => (CUE_AGENT_KINDS as readonly string[]).includes(op.kind);
 
 const isSituationOp = (op: GameAgentOp): op is SituationAgentOp => (SITUATION_AGENT_KINDS as readonly string[]).includes(op.kind);
+
+const isDiscoveryOp = (op: GameAgentOp): op is DiscoveryAgentOp => op.kind === "setDiscoveries";
 
 const readCoreGameCall = (tool: string, args: Record<string, unknown>): GameCallCheck => {
   const errors: ValidationError[] = [];
@@ -141,12 +146,14 @@ const readEchoCall = (args: Record<string, unknown>): GameCallCheck => {
 export const readGameCall = (tool: string, args: Record<string, unknown>): GameCallCheck => {
   if ((CUE_AGENT_KINDS as readonly string[]).includes(tool)) return readCueCall(tool, args);
   if ((SITUATION_AGENT_KINDS as readonly string[]).includes(tool)) return readSituationCall(args);
+  if (tool === "setDiscoveries") return readDiscoveryCall(args);
   return tool === "setEchoes" ? readEchoCall(args) : readCoreGameCall(tool, args);
 };
 
 export const applyGameOp = (draft: Story, op: GameAgentOp): Story => {
   if (isCueOp(op)) return applyCueOp(draft, op);
   if (isSituationOp(op)) return applySituationOp(draft, op);
+  if (isDiscoveryOp(op)) return applyDiscoveryOp(draft, op);
   switch (op.kind) {
     case "setQuests": return setQuests(draft, op.quests);
     case "setMilestones": return setMilestones(draft, op.milestones);
@@ -172,6 +179,7 @@ export const applyGameOp = (draft: Story, op: GameAgentOp): Story => {
 export const describeGameOp = (op: GameAgentOp): OpDescription => {
   if (isCueOp(op)) return describeCueOp(op);
   if (isSituationOp(op)) return describeSituationOp(op);
+  if (isDiscoveryOp(op)) return describeDiscoveryOp(op);
   switch (op.kind) {
     case "setQuests": return { action: "update", entity: "story.quests", label: op.quests.length ? `Quests: ${op.quests.map((quest) => quest.title).join(" / ")}` : "Remove every quest" };
     case "setMilestones": return { action: "update", entity: "story.milestones", label: op.milestones.length ? `${op.milestones.length} milestone(s)` : "Remove every milestone" };
@@ -224,6 +232,7 @@ const factionProblems = (draft: Story, errors: ValidationError[]) => {
 export const gameOpProblem = (draft: Story, op: GameAgentOp): string | null => {
   if (isCueOp(op)) return cueOpProblem(draft, op);
   if (isSituationOp(op)) return situationOpProblem(draft, op);
+  if (isDiscoveryOp(op)) return discoveryOpProblem(draft, op);
   const errors: ValidationError[] = [];
   const byKey = Object.fromEntries(draft.qualities.map((quality) => [quality.key, quality]));
   if (op.kind === "setWidgets") readWidgets(op.widgets, {

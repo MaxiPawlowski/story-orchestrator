@@ -14,6 +14,7 @@ export * from "./checkpointGuidance";
 export * from "./castNames";
 export * from "./briefing";
 export * from "./stretch";
+export * from "./lookahead";
 export * from "./ooc";
 export * from "./player";
 export * from "./quests";

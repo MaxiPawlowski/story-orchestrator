@@ -6,6 +6,6 @@ export async function readLoreTokens(lorebook: string): Promise<LoreTokenRow[]> 
   const book = await loadScanLorebook(lorebook);
   return (book?.entries ?? []).map((entry) => ({
     comment: typeof entry.comment === "string" ? entry.comment : "", tokens: estimateTokens(entry.content), disabled: entry.disable === true,
-    ...(entry.constant === true ? { constant: true } : {}),
+    ...(entry.constant === true ? { constant: true } : {}), content: String(entry.content ?? ""),
   }));
 }

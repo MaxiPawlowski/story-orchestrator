@@ -209,6 +209,7 @@ export const JUDGE_READINESS_BY_PROVIDER: Record<JudgeProviderId, ReadinessFacts
   typesafe: withFixtureRevisions(JUDGE_READINESS, MEASURED_FIXTURE_REVISION),
   "llama-logprob": ROUTED_READINESS["llama-logprob"] ?? {},
   "systemone-local": ROUTED_READINESS["systemone-local"] ?? {},
+  "rerank-local": ROUTED_READINESS["rerank-local"] ?? {},
 };
 
 const readinessFact = (provider: JudgeProviderId, key: JudgeReadinessKey): JudgeReadinessFact =>

@@ -9,6 +9,8 @@ Each section is one guide topic. The Studio's "How to write this" and the wizard
 - [Open stretches](#open-stretches)
 - [Tension targets](#tension)
 - [Leads for a stuck player](#stuck-leads)
+- [Approaching the next scene](#approach-lore)
+- [Discoveries](#discoveries)
 - [The opening scene](#opening-scene)
 
 <a id="checkpoints"></a>
@@ -30,11 +32,12 @@ Fields: `checkpoints[].id`, `name`, `objective`, `type` (all required), `start`,
 
 Topic `objective-agency`.
 
-Fields: `checkpoints[].agency` (`protect_player_choice`, `never_narrate_player_action`, `objective_kind`, `alternate`, `player_attempts_only`, `skip`) and the story's `objective_block` (`schema.ts` `AgencyPolicy`, `engine/agency.ts`, `validate/checkpoints.ts` `readAgency`).
+Fields: `checkpoints[].agency` (`protect_player_choice`, `never_narrate_player_action`, `objective_kind`, `alternate`, `player_attempts_only`, `skip`, `decisive_act`) and the story's `objective_block` (`schema.ts` `AgencyPolicy`, `engine/agency.ts`, `validate/checkpoints.ts` `readAgency`).
 
 - **What it does.** The defaults are the policy, even when `agency` is absent (`DEFAULT_AGENCY`): narration never writes the player accepting what they refused or going where they declined, never writes the player's own words and decisions, never decides how the player feels, what they believe or what they conclude (characters and the inner voice may guess at it, never settle it), and the objective is world pressure. `objective_kind: "world_pressure"` lets the world press, answer and escalate without the player's compliance. `objective_kind: "player_action"` makes the world present the situation and the choice, then stop. `alternate` names a beat to recover to when the player refuses the prepared route. `player_attempts_only` makes the world decide whether the player's stated attempt works. `skip: false` takes **Skip ahead** (the story card, `/story skip`) away at this beat; absent, the player may skip ahead wherever the install switch `talk.skipAhead` is on (off until its blind rating passes). A skip is one reply from the story's narrator (the `view: "omniscient"` member), else the beat's `talk_control.lead`: it tells the time passing up to the next part of the day at most (the story read then moves the clock one part, as for any reply), and stops early when an echo, rumor, commitment, quest or agenda step falls due. `objective_block: "off"` stops the objective line being injected story-wide.
 - **Good.** `"agency": { "objective_kind": "player_action", "player_attempts_only": true, "alternate": "the-keepers-camp" }` at a beat where the player must choose a side. The `alternate` is an intermediate that rejoins the story.
 - **Bad.** `alternate` naming the beat itself; `player_action` on a beat that should advance whether or not the player engages; `skip: false` everywhere, which leaves travel and waiting to be played out turn by turn.
+- **Decisive act.** `decisive_act: "player" | "any"` says who may land the act that settles the beat. Absent, it is derived: `player` on a beat whose `tension_target` is `critical` or `peak`, or that carries a check (its own `checks` or a `check` on one of its exits); `any` elsewhere. With `player` and Settings › Authoring › Prompt trials › "Leave the decisive act to the player" (`pacing.decisiveAct`, on by default) the guidance block carries one line saying companions may set the act up but the act is the player's, and each companion's inner-beat task adds the same (`engine/agency.ts` `decisiveActFor`). Studio's `climax-without-check` (info) names a critical or peak anchor with no check and a `world_pressure` objective: a fight or a risk at a climax is a check, so the outcome is the dice's and the player's, not a companion's.
 - **If wrong.** An unknown `alternate` leaves a refusal nowhere to go (`agency-alternate-unknown`); one naming the beat sends the player back into it (`agency-alternate-is-self`). A story with no `alternate` anywhere is a rail. Guidance that scripts a schedule ("the keepers lead the party…") produces a time skip the player never chose.
 
 <a id="open-stretches"></a>
@@ -80,6 +83,33 @@ Fields: `checkpoints[].leads` (1 to 4 short texts, at most 240 characters each),
 - **Good.** Three leads that differ in kind, for "find who moved the ledger": `"a dockhand grumbles that the night clerk left early"`, `"the ledger's empty shelf has fresh scratches toward the back door"`, `"a creditor arrives asking for the ledger by name"`.
 - **Bad.** A lead that solves the beat (`"the clerk confesses"`), or one that writes the player (`"{{user}} decides to search the office"`).
 - **If wrong.** The warning `one-clue-exit` names a beat whose every exit needs one extractor value to change, with fewer than two leads, no turn-count fallback on an exit and no `agency.alternate`: "Every way out of this beat hangs on one clue: if the player misses it, the scene stalls with nothing to fall back on." This is the three-clue rule: give every conclusion the player must reach at least three ways to reach it.
+
+<a id="approach-lore"></a>
+
+## Approaching the next scene
+
+Topic `approach-lore`.
+
+Fields: `checkpoints[].approach_lore` (a list of `{ "lorebook", "comments" }` refs) and the install switch `pacing.holdThreshold` (`engine/lookahead.ts`, `validate/approachLore.ts`, `pacing/guidance.ts`, `studio/approachDiagnostics.ts`).
+
+- **What it does.** Each boundary the story works out, from its values alone (no model call), which exits of the current beat are **near**: one of the exit gate's read (extractor) leaves already holds and at most one read leaf is still open (turn counters and code keys are left out of the count), or the scene judge already reads play heading to that beat (when the scene read is on), or a write waiting in the queue would fire it. The Author console's Steer column lists near exits and what each still waits on. With Settings › Authoring › Prompt trials › "Hold the next scene's threshold" (`pacing.holdThreshold`, on by default, not rated yet) the narrator's private direction gets one line while an exit is near: the next beat's public name (its `player_name`, else its name; never its id or objective), bring {{user}} up to it, and leave what happens there to play out in that beat. Not on `urgent` exits, not for an open stretch's arrival (its pull already names the place), and skipped when the name is someone or something the player has not met or restates a held secret. `approach_lore` lists entries the beat's own `effects.world_info` enables; while the beat is a near target they are switched on one step early, as earned switches, so the arrival reply is written with the place's setting. It works in the default scan mode; file mode switches them on when the beat is entered, as before.
+- **Good.** `"approach_lore": [{ "lorebook": "Lowmarsh", "comments": ["Lowmarsh - The Sluice Gate"] }]` on the gate beat, where that entry describes what the gate looks like and who guards it.
+- **Bad.** Listing the entry that holds the beat's secret, or one meant only for one character: approach lore reaches every reply while the beat is near, before the player has earned anything there.
+- **If wrong.** A ref the beat does not enable is a load error (the code cannot tell a setting entry from a secret one, so only the beat's own lore may be listed). An entry with a character filter stays off until the beat is entered. The info diagnostic `arrival-without-approach-lore` names an anchor entered on a `location` read that switches lore on and lists none: "The place's lore reaches the narrator only after the arrival exit fires, so the reply that walks the party in is written without it."
+
+<a id="discoveries"></a>
+
+## Discoveries
+
+Topic `discoveries`.
+
+Fields: `checkpoints[].discoveries` (1 to 6 codex fact refs, `"people:<entry>.<fact>"` or `"places:<entry>.<fact>"`, in order) and the install switch `pacing.discoveries` (`validate/discoveries.ts`, `pacing/discovery.ts`, `studio/discoveryDiagnostics.ts`).
+
+- **What it does.** The beat hands out its facts one at a time, earned by the player's effort. The next fact is the first in the list the player does not know yet (its own `known_when` latch has not landed; there is no new latch kind). It is offered once the player's in-character turns in this beat hold more efforts than facts already found; an effort is a question (`?`) or an investigation verb (search, examine, ask, follow, read and so on; English only). While a fact is on offer, the narrator's private direction carries one line: if the player's effort earns it, let them find this, and nothing beyond it. At most one fact is on offer at a time, and it stays on offer until its latch lands. A fact whose text names someone or somewhere the player has not met, or restates a held secret, is never offered. While one is on offer the stuck ladder's first lead waits (they would compete). Settings › Authoring › Prompt trials › "Hand out discoveries by effort" (`pacing.discoveries`, on by default) switches the line off. Derived from the chat and the values each turn, so a rollback replays it.
+- **Withholding.** A later fact's lore must not already be in the prompt: gate its entry with `lore_while` on the earlier fact's latch (`{ "q": "codex_p_<entry>_<fact>", "op": ">=", "v": 0 }`; an unset latch reads as false for every comparison, so the entry stays off until the fact is known). Studio's `discovery-in-open-lore` (warning) names a discovery whose text is mostly written in an entry the beat switches on without a `lore_while`.
+- **Good.** `"discoveries": ["people:keeper.debt", "people:keeper.false-lamp"]` on the harbour beat, each fact with a `known_when` the reading model can see happen ("the keeper admits the debt").
+- **Bad.** A fact whose `known_when` is `start` (it is known already, so the next one is offered at once); the whole answer in the first fact; the later fact's entry switched on by the beat with no `lore_while`.
+- **If wrong.** An unknown ref is a load error (`'…' is not a fact in the codex`); a ref listed twice or more than six refs is refused. No new player surface: the journal and clue walls show what was learned.
 
 <a id="opening-scene"></a>
 

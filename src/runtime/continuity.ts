@@ -2,7 +2,7 @@ import { agencyForCheckpoint, type EngineState, type NormalizedStory } from "@en
 import type { HouseRuleScene, WardenInput, WardenLore } from "@judge/index";
 import { CONTINUITY_MAX_FACTS } from "@judge/policy";
 import type { WardenCheckFinding } from "@stagecraft/index";
-import { isLive, type ConflictPair, type LedgerView, type MemoryEntry } from "@memory/index";
+import { heldUnsourced, isLive, type ConflictPair, type LedgerView, type MemoryEntry } from "@memory/index";
 import type { Provenance } from "@memory/provenance";
 import { CLAIM_TYPE } from "@memory/cleanContract";
 import type { JudgeRuntime } from "./judge";
@@ -35,7 +35,7 @@ export function establishedFacts(
   // The warden reads live rows only. A quarantined or conflicted fact must never
   // be the thing a character is corrected toward.
   const live = entries
-    .filter((entry) => isLive(entry))
+    .filter((entry) => isLive(entry) && !heldUnsourced(entry))
     .filter((entry) => (entry.tier === "facts" || entry.pinned) && entry.type !== CLAIM_TYPE && !entry.supersededBy && !entry.foldedInto && !entry.contradicted)
     .sort((left, right) => Number(Boolean(right.pinned)) - Number(Boolean(left.pinned)) || right.importance - left.importance || right.createdAt - left.createdAt)
     .map((entry) => ({ id: entry.id, text: entry.text, ...(entry.provenance ? { provenance: entry.provenance } : {}) }));

@@ -212,7 +212,7 @@ export interface AgencyPolicy {
   objective_kind: ObjectiveKind;
   /** Optional: the checkpoint to fall back to when the player refuses the prepared route. */
   alternate?: string;
-  player_attempts_only?: boolean; skip?: boolean;
+  player_attempts_only?: boolean; skip?: boolean; decisive_act?: "player" | "any";
 }
 
 export interface Checkpoint {
@@ -229,6 +229,7 @@ export interface Checkpoint {
   min_turns?: number;
   leads?: string[];
   stuck_after?: number;
+  approach_lore?: Array<{ lorebook: string; comments: string[] }>; discoveries?: string[];
   effects?: CheckpointEffects;
   talk_control?: TalkControl;
   agency?: Partial<AgencyPolicy>;

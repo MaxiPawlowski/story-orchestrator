@@ -1015,7 +1015,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 47/D2 sticky recall in a scene: BUILT-ON — v3.0 91 b2 `6b08e4c24` (`memory.stickyRecall`, default on: order only, no extra tokens; GPU memory arm owed)
   - 47/D3 memorize-backlog coverage record: BUILT — v3.0 91 b2 `188dc6824` (`extraction/backlogCoverage.ts`, `backfill.covered`, preflight "K of N already covered"; report only, no window skipped)
   - 47/D4 author "reread just this value": BUILT — v3.0 91 b2 `a60bd740c` (`deriveKeyScope`, `onlyKeys`, State table Reread row action, `Drawer/StateTable` story)
-  - 47/D5 evidence source by claim kind: NOT BUILT — never checked
+  - 47/D5 evidence source by claim kind: BUILT with 88 A5/A3 on `v3.0-88-ade` (09899bcc5): names in director drafts only from story sources/settled memory/canon, provisional rows never a warden fact — 88 §Gate record
   - 47/D6 peer dry-run WI scan interop test: BUILT — v3.0 91 b2 `312cfcf3b` (`runtime/loreForced.test.ts`; finding: ST clears forced entries at the end of ANY scan, dry included, world-info.js:5275 — ours survive only because we force in the interceptor after the peer's dry scan)
   - 47/E1 wound line, E2 nudge pinned across swipes, E3 physical tells: NOT BUILT — grep empty; re-cited by 11-15/11-27 harvests, not re-planned
   - 47/F small (empty macro `(none)`, lore-budget number, dim strength, Nemo cite): BUILT — Nemo cite `content.js:116` at 6.0.27 (cc54c5e) v3.0 91 batch 1 (6b5e71d57); lore-budget number built (91 scoping); empty macros answer `''` v3.0 91 batch 6 (703a29f37, owner 2026-12-12); dim routed to 45
@@ -1614,11 +1614,11 @@ Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (
 
 - 87 product review (immersion, mission, fun, exploration): RESEARCH — findings B1-B6 + direction 1-8; items 1-5 planned in 88; 6-8 NOT BUILT (round budget, immersion scoreboard, quiet chrome / VN stage)
 - 88 immersion by structure: NOT BUILT (owner 2026-12-11 "plan 1-5"; absorbs 85 D-1/D-2/D-3 build rows)
-  - 88 A1-A6 truth authority (origin per row, truth index, provisional names, lore conflict side + judge calibration A4b, director names, 12-06 replay): NOT BUILT
-  - 88 B1-B6 lookahead (near exits, hold-threshold line, approach_lore field, read on the player's line, replay): NOT BUILT
-  - 88 C0-C2 voice remainder (recount on 12-06 chat, narrator holdings, covered-member skip): NOT BUILT; most of C built earlier (fa73edebd, dd1eb8718)
-  - 88 D1-D3 decisive act (agency field, inner-beat repair, climax-without-check diagnostic): NOT BUILT
-  - 88 E1-E4 discoveries (ordered codex facts, effort dispenser, withholding test + diagnostic, Studio/wizard): NOT BUILT
+  - 88 A1-A6 truth authority: BUILT on branch `v3.0-88-ade` (09899bcc5): A1 origin per row, A2 truth index (+ curator overlay, cached), A3 provisional rows (`memory.truthAuthority`, on) out of chapters/warden/mirror + promotion by a later player line, A4a lore side + pre-filter (nothing held without a judge), A5 `director-names-unknown`, A6 replay counts; A4b judge calibration NOT BUILT (waits for TypeSafe credit, owner 2026-12-12); owed: A3/A5 live real-model check — 88 §Gate record "Parts A, D, E"
+  - 88 B1-B6 lookahead: BUILT on branch `v3.0-88-b` (plan 91 batch 4, 2026-12-12): B1 `engine/lookahead.ts`, B2 Steer "Near exits", B3 `pacing.holdThreshold` (on), B4 `approach_lore` + `arrival-without-approach-lore`, B5 arrival read re-timed to the answering reply (player-only party evidence is refused by design), B6 replay counts (0 replies saved on the recorded data); owed: B5 live arrival (GPU), B3 W-G2 `holdThreshold` arm, lane payload golden — 88 §Gate record
+  - 88 C0 measured 2026-12-12: 0 of 54 narrator replies quote a member, 1 acts for one (0.37 per 20, under 1 in 20); C1-C2 DROPPED by C0's own gate (Claude); most of C built earlier (fa73edebd, dd1eb8718) — 88 §Gate record
+  - 88 D1, D3 decisive act: BUILT on `v3.0-88-ade` (09899bcc5): `agency.decisive_act` + `pacing.decisiveAct` (on) guidance and companion inner-beat line, Studio `climax-without-check`; D2 NOT BUILT (gated on D1's W-G2 arm); owed: W-G2 `decisiveAct` arm — 88 §Gate record
+  - 88 E1-E4 discoveries: BUILT on `v3.0-88-ade` (06e0492e9): `checkpoints[].discoveries`, effort dispenser `pacing.discoveries` (on), lore_while unset-latch test + `discovery-in-open-lore`, Studio section + agent tool `setDiscoveries`; owed: W-G2 `discoveries` arm — 88 §Gate record
   - owed: A4b calibration (judge), W-G2 arms holdThreshold/decisiveAct/discoveries (GPU+SOL), live checks A/B (GPU)
 - 89 visual pipeline rethink (prep vs play, Qwen backbone, style anchor, F1-F11, in-chat uses, motion critic): PROPOSED 2026-12-12, NOT BUILT; spikes S1-S5 owed, 5 owner questions open — 89
 
@@ -1634,3 +1634,14 @@ Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (
 
 - 92 judge alternatives to TypeSafe: PLANNED (research + test plan; build B1-B4 CPU, calibration rows owed on hosted keys / GPU; 5 owner questions) — 92
 - 93 pre-playtest 2026-12-13: A1 docs DONE, A2 MERGED afb355607 (91-3, 91-6, 86 G1 save shrink, 80.3), A3 so-playtest-score BUILT; B smoke + round time and the owner playtest owed 2026-12-13 — 93
+  - 92/B1 hosted `openrouter-decisions` provider: NOT BUILT, deferred (owner 2026-12-12: local only) — 92
+  - 92/B2 d1-2B local backend (`judgeServer.py --backend d1`, model `d1-2b` under `systemone-local`): BUILT on branch v3.0-92-local, unmerged — 92 gate record
+  - 92/B3 local reranker provider `rerank-local` (loreSelect only, llama-server --reranking, isotonic score map): BUILT on branch v3.0-92-local, unmerged — 92 gate record
+  - 92/B4 lore held-out twin >= 20 rows (22: 4 recorded + 18 neutral): BUILT on branch v3.0-92-local, unmerged — 92 gate record
+  - 92/S1-S3 GPU spike (free VRAM beside Artemis, d1-2B GPU footprint/latency, Artemis layers off GPU): OWED (GPU) — 92
+  - 92/calibration rows d1-2B (tier 1-3): OWED (GPU) — 92
+  - 92/reranker loreSelect rows (CPU, 2026-12-12): RUN, MISS (latency 12-27 s vs 1.5 s; holdout recall 4/48; lore-relevance p@4 0.24); no row added; one GPU try of an entry-only arm only if S1 shows a slot — 92 gate record
+  - 92/A L5 burst mode (light-sleep Artemis KV, judge copied in from pinned RAM, one batch per round, unload, wake): PLANNED, floors predeclared 2026-12-13; OWED (GPU, after the owner playtest) — 92 §A
+  - 92/B Artemis as judge (`llama-logprob` revived, controller `judge` lane, one request per call): PLANNED, floors + lane spec 2026-12-13 (`92-judge-lane-spec.md`); build OWED (CPU), runs OWED (GPU, after the playtest) — 92 §B
+  - 92/C LoRA distilled from logged TypeSafe answers: BLOCKED (TypeSafe MCA §2.3(b) forbids distillation, read 2026-12-13); a C' from gold labels / an Apache-2.0 teacher is an owner decision — 92 §C
+  - 92/dataset extraction (`scripts/spike/typesafe/judge-dataset.mjs`, output in so-sessions `evidence/plan92/`): RUN 2026-12-13, counts in 92 §Dataset — 92

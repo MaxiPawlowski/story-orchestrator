@@ -352,6 +352,25 @@ export const SETTING_COPY_TOOLS = {
   "pacing.holdStepDown": copy("Ease the pacing note after a long hold (trial)",
     "When the tension has sat near a beat's target for six readings in a row at the same checkpoint, the pacing note stops restating the level "
       + "(\"keep the tension near peak\") and asks for one concrete development instead. No model call. Off until it is rated."),
+  "pacing.holdThreshold": copy("Hold the next scene's threshold (trial)",
+    "While an exit of the current scene is one step away, the narrator's private direction names the next scene by its public name: bring you up to it, "
+      + "and leave what happens there to that scene instead of resolving it early. Not on urgent exits; skipped when the name is someone or somewhere you have not met. "
+      + "No model call. Not rated yet."),
+  "memory.truthAuthority": copy(
+    "Keep names a reply made up out of the story's record",
+    "A memory read from a narrator's or a character's line that names someone or something no story source knows (the story, its lorebooks, the cast's cards, "
+      + "or your own words) stays in the next replies' memory but is kept out of the canon, chapter records, the continuity check's facts and the World Info mirror. "
+      + "It joins them once you name it yourself, or when you lock or edit it in Review. The living director may not build a new turning point on such a name. "
+      + "No model call.",
+  ),
+  "pacing.decisiveAct": copy("Leave the decisive act to the player (trial)",
+    "At a climax (a beat whose tension target is critical or peak, or one with a check) the narrator's private direction and each companion's private aim say "
+      + "that companions may help set the decisive act up but the act that settles the scene is yours. A beat's agency.decisive_act overrides it. "
+      + "No model call. Not rated yet."),
+  "pacing.discoveries": copy("Hand out discoveries by effort (trial)",
+    "A beat can list codex facts to be found in order. Once your turns in the beat show more effort (a question or an investigation) than facts already found, "
+      + "the narrator's private direction offers the next one: let you find it if your effort earns it, and nothing beyond it. One fact at a time, kept on offer "
+      + "until it is found; never one that names someone you have not met or restates a secret. No model call. Not rated yet."),
   "pacing.engagement": copy("Tell a stalled scene from an engaged one (trial)",
     "Before pushing a quiet scene on, pacing looks at why it is quiet: a relationship scene or an aftermath is left alone, a question gets information instead of "
       + "pressure, and only a scene repeating itself gets the usual nudge. The strongest pull names a real pressure or the stretch's turn limit, never invented urging. "

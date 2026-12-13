@@ -10,7 +10,7 @@ import type { RuntimeSnapshot } from "./types";
 
 const SHOW_ME_ALWAYS = [
   "#so-player-overview", "#so-open-activity",
-  "#so-diagnostics", "#so-capabilities", "#so-epistemic-capable", "#so-copier-filter", "#so-row-audience", "#so-extraction-profile", "#so-image-settings", "#so-judge-enabled",
+  "#so-diagnostics", "#so-capabilities", "#so-epistemic-capable", "#so-copier-filter", "#so-row-audience", "#so-truth-authority", "#so-extraction-profile", "#so-image-settings", "#so-judge-enabled",
   "#so-live-head-enabled", "#so-lorebooks-header", "#so-model-sources", "#so-role-profiles", "#so-self-test",
   "#so-sprite-mouth", "#so-wi-gating-mode", "#so-copilot-ask", "#so-copilot-ask-starters", "#so-copilot-try-line", "#so-copilot-regex-lint",
   "#so-copilot-situation-recipes", "#so-help-open-guide", "#so-help-open-panel", "#so-help-tour",
@@ -106,6 +106,9 @@ const ARMS: Record<string, { renders: ShowMeContext; hidden: ShowMeContext }> = 
   "#so-authoring-living-candidates": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-authoring-engagement": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-authoring-hold-step-down": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-authoring-hold-threshold": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-authoring-decisive-act": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-authoring-discoveries": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-swipe-contrast": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-chunk-trim": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-gpu-broker": { renders: context(null, { host: host({ gpuBroker: true }) }), hidden: context(null, { host: host({ gpuBroker: null }) }) },

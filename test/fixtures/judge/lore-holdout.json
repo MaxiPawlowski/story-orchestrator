@@ -5,7 +5,8 @@
     "precision": 0.7
   },
   "labelledAt": "2026-09-19",
-  "source": "Adolion World entries uid 1-64 (pool `adolion`, from the Adolion campaign build) against 10 hand-written windows whose text avoids the needed entries’ keywords (scripts/spike/typesafe/data/lore-windows.json), plus the spike’s WI-relevance scenes (on = needed). Labels were written before any answer was read.",
+  "source": "Rows LH*: Adolion World entries (pool `adolion`, from the Adolion campaign build) against hand-written windows whose text avoids the needed entries’ keywords (scripts/spike/typesafe/data/lore-windows.json). Labels were written before any answer was read. Rows LN* (v3.0 92 B4, 2026-12-12): an invented neutral world (pool `holdout-neutral`, 28 entries) against 18 hand-written windows, labelled the same way before any model saw them.",
+  "labellingRule": "An entry is needed when the next reply needs its specific facts: the window shows or names (by description only) the person, place, group, creature, item or custom the entry is about, or asks something only the entry answers. General world background is never needed. No window uses a word of a needed entry's title (checked in src/judge/lore.test.ts). TypeSafe answers are recorded for the LH* rows only (test/goldens/judge/lore-holdout.json); the LN* rows are owed a run.",
   "pools": {
     "adolion": [
       {
@@ -404,6 +405,176 @@
         "comment": "Place - Hianxo",
         "content": "Hianxo is the Capital of the Third Kingdom, home to the Jiansho Academy which is an academy for Cultivators. Far-eastern aesthetic like feudal Japan. Numerous teahouses.\nAppearance: Massive capital city, feudal Japanese-style pagodas and tiled-roof teahouses, timber and stone, pink cherry blossoms and red lacquer, warm lantern glow, Jiansho Academy."
       }
+    ],
+    "holdout-neutral": [
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 1,
+        "comment": "Place - Vellmark",
+        "content": "Vellmark is a temperate realm of river valleys, highland pastures and a rocky sea coast, ruled from a walled capital. Its people farm, fish, mine silver and trade along the great river."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 2,
+        "comment": "Place - Orrin's Ferry",
+        "content": "Orrin's Ferry is the only crossing of the great river for forty miles. The flatboat runs at dawn and at dusk; the fare is one copper a head by day and double after dark."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 3,
+        "comment": "NPC - Hesk Marrow",
+        "content": "Hesk Marrow works the river crossing. He lost his left eye to a river beast and wears a leather patch. He owes a large sum to the moneylenders and fears the new moon, when they collect."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 4,
+        "comment": "Group - Lantern Guild",
+        "content": "The Lantern Guild lends money across Vellmark. Its collectors paint a blue lantern on a debtor's door and come for payment on the night of the new moon; those who cannot pay lose their boat, house or hand."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 5,
+        "comment": "Creature - Mire Pike",
+        "content": "The mire pike is a river fish longer than a man, with scaled armour and needle teeth. It is drawn to lamplight at night and can overturn small boats. Darkness keeps it away."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 6,
+        "comment": "Place - Greyspire Abbey",
+        "content": "Greyspire Abbey stands on a bare hill above the valley. Its monks keep a vow of silence; the great bell is rung only to mark a death, once for each life lost."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 7,
+        "comment": "NPC - Abbess Corvina Lusk",
+        "content": "Corvina Lusk leads the monks of the hill abbey. Before taking vows she was a cavalry captain in the frontier fighting, and she secretly keeps a record of what her own side did there."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 8,
+        "comment": "Item - Ashen Ledger",
+        "content": "The Ashen Ledger is a burnt-leather book listing every village burned by the march's soldiers during the frontier fighting, with the orders that sent them. Whoever reveals it can ruin the ruler who signed those orders."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 9,
+        "comment": "NPC - Duke Aldric Fenn",
+        "content": "Aldric Fenn rules the eastern march from the capital. He signed the burning orders in his youth, fears their exposure above all else, and pays a network of informers to find any record of them."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 10,
+        "comment": "Group - Quiet Hands",
+        "content": "The Quiet Hands are the duke's informers. They know each other by a knotted red cord worn at the wrist, report anything said against their master, and steal any papers that mention the old war."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 11,
+        "comment": "Place - Tallow Market",
+        "content": "The Tallow Market is the capital's night bazaar, lit by thousands of candles. Honest stalls sell wax, cloth and herbs; under the counters, some sell poisons."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 12,
+        "comment": "NPC - Mother Brine",
+        "content": "Mother Brine is an old herbalist with a stall in the night bazaar. She can name any poison by its smell or by the victim's symptoms and sells the cures, at a steep price."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 13,
+        "comment": "Lore - Nightbloom Poison",
+        "content": "Nightbloom is a purple, scentless flower extract. A victim falls into a deep sleep and dies on the third day unless given saltroot tea before then."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 14,
+        "comment": "Creature - Ash Wyrm",
+        "content": "Ash wyrms are cat-sized winged lizards that nest in warm chimneys. When startled they spit embers, and they have burned down many thatched cottages."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 15,
+        "comment": "Place - Kettle Mines",
+        "content": "The Kettle Mines are the silver diggings in the eastern hills. Old tunnels collapse without warning, and many miners have been buried there."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 16,
+        "comment": "Creature - Knockers",
+        "content": "Knockers are unseen spirits of the silver tunnels. They rap on the rock before a collapse to warn the diggers, but whistling offends them and they fall silent for anyone who whistles."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 17,
+        "comment": "NPC - Foreman Dagny Holt",
+        "content": "Dagny Holt runs the silver diggings. A broad, scarred woman, deeply superstitious, she forbids whistling below ground and will throw out anyone who does it."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 18,
+        "comment": "Lore - Moon Tithe",
+        "content": "At every full moon the villagers leave a loaf of bread at a crossroads for the spirit who guards the roads. A village that skips the offering is struck by blight within the month."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 19,
+        "comment": "NPC - Pale Lady",
+        "content": "The Pale Lady is a spirit in a white gown who appears where roads meet. She grants safe travel to those who honour her and curses anyone who has broken a sworn promise."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 20,
+        "comment": "Place - Saltreach Lighthouse",
+        "content": "Saltreach Lighthouse stands on the sea cliffs, abandoned for twelve years. Its lamp should be dark, but smugglers light it at night to guide their boats past the rocks."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 21,
+        "comment": "Group - Gull Cutters",
+        "content": "The Gull Cutters are a smuggling crew working the sea coast. They signal from the cliffs with three short flashes and answer with two long ones."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 22,
+        "comment": "NPC - Reyna Sallow",
+        "content": "Reyna Sallow captains the smugglers. A former navy officer, she was cut across the throat in a boarding fight and can only speak in a whisper."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 23,
+        "comment": "Item - Tidecaller Horn",
+        "content": "The Tidecaller Horn is a great conch shell. One long note calls a bank of fog off the sea within minutes, hiding any boat near the shore."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 24,
+        "comment": "Lore - Border War",
+        "content": "The Border War was fought twenty years ago between the eastern march and the highland herders. It ended with a truce signed at the hill abbey, and neither side forgave the other."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 25,
+        "comment": "Group - Hill Clans",
+        "content": "The hill clans herd sheep in the highlands and ink blue spirals on their faces. They distrust the march's ruler, whose soldiers burned their villages in the war."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 26,
+        "comment": "Place - Wrenhollow",
+        "content": "Wrenhollow is a small orchard village known for its cider. This year blight has blackened half its apple trees."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 27,
+        "comment": "Creature - Barrow Hound",
+        "content": "A barrow hound is a huge black dog with glowing eyes that guards old burial grounds. It harms no one but grave robbers, whom it hunts down."
+      },
+      {
+        "world": "SO-H92 Vellmark",
+        "uid": 28,
+        "comment": "NPC - Old Tam Wick",
+        "content": "Old Tam Wick is the gravedigger of the orchard village. He drinks too much and has secretly been selling the rings and trinkets he digs up."
+      }
     ]
   },
   "rows": [
@@ -503,6 +674,418 @@
         "SO-J11 Adolion World.125",
         "SO-J11 Adolion World.126",
         "SO-J11 Adolion World.128"
+      ]
+    },
+    {
+      "id": "LN1",
+      "lang": "en",
+      "pool": "holdout-neutral",
+      "scene": {
+        "checkpointName": "On the road",
+        "objective": "Find work, keep your word and stay alive.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The boatman with a patch over one socket squints at the darkening sky and holds out his palm a second time."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"Two coins now? And who painted that blue sign on your door?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-H92 Vellmark.3",
+        "SO-H92 Vellmark.2",
+        "SO-H92 Vellmark.4"
+      ]
+    },
+    {
+      "id": "LN2",
+      "lang": "en",
+      "pool": "holdout-neutral",
+      "scene": {
+        "checkpointName": "On the road",
+        "objective": "Find work, keep your word and stay alive.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "A ripple circles the boat. The lamp at the bow draws something long and scaled up out of the black water."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"Douse the light! What lives down there?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-H92 Vellmark.5"
+      ]
+    },
+    {
+      "id": "LN3",
+      "lang": "en",
+      "pool": "holdout-neutral",
+      "scene": {
+        "checkpointName": "On the road",
+        "objective": "Find work, keep your word and stay alive.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "Up on the bare hill the silent brothers ring their bell once, slow and heavy, then again."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"Who died? I was told that bell only sounds for one thing.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-H92 Vellmark.6"
+      ]
+    },
+    {
+      "id": "LN4",
+      "lang": "en",
+      "pool": "holdout-neutral",
+      "scene": {
+        "checkpointName": "On the road",
+        "objective": "Find work, keep your word and stay alive.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The old mother superior snaps shut a book bound in burnt leather the moment you enter and slides it into her robes."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"What would a woman who once rode with the cavalry need to hide from me?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-H92 Vellmark.7",
+        "SO-H92 Vellmark.8"
+      ]
+    },
+    {
+      "id": "LN5",
+      "lang": "en",
+      "pool": "holdout-neutral",
+      "scene": {
+        "checkpointName": "On the road",
+        "objective": "Find work, keep your word and stay alive.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The man at the next table has a knotted red cord at his wrist and has been listening to every word you said about the old fighting."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"Who does he answer to?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-H92 Vellmark.10",
+        "SO-H92 Vellmark.9"
+      ]
+    },
+    {
+      "id": "LN6",
+      "lang": "en",
+      "pool": "holdout-neutral",
+      "scene": {
+        "checkpointName": "On the road",
+        "objective": "Find work, keep your word and stay alive.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "Candles burn on every stall of the night bazaar. A crone sniffs your empty cup and wrinkles her nose."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"She says my wine was laced with something purple and without smell. How long do I have, and what cures it?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-H92 Vellmark.13",
+        "SO-H92 Vellmark.12",
+        "SO-H92 Vellmark.11"
+      ]
+    },
+    {
+      "id": "LN7",
+      "lang": "en",
+      "pool": "holdout-neutral",
+      "scene": {
+        "checkpointName": "On the road",
+        "objective": "Find work, keep your word and stay alive.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "Embers drift down the chimney and a small winged shape hisses at you from the soot."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"Get it out of there before the thatch catches!\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-H92 Vellmark.14"
+      ]
+    },
+    {
+      "id": "LN8",
+      "lang": "en",
+      "pool": "holdout-neutral",
+      "scene": {
+        "checkpointName": "On the road",
+        "objective": "Find work, keep your word and stay alive.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "Deep in the silver tunnels, three slow raps sound from the rock ahead. Your guide goes pale and stops."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"Is that a warning? Should we turn back?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-H92 Vellmark.16",
+        "SO-H92 Vellmark.15"
+      ]
+    },
+    {
+      "id": "LN9",
+      "lang": "en",
+      "pool": "holdout-neutral",
+      "scene": {
+        "checkpointName": "On the road",
+        "objective": "Find work, keep your word and stay alive.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "You start whistling to keep your spirits up underground. The broad woman in charge of the diggers spins around, furious."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"What? It's only a tune.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-H92 Vellmark.17",
+        "SO-H92 Vellmark.16"
+      ]
+    },
+    {
+      "id": "LN10",
+      "lang": "en",
+      "pool": "holdout-neutral",
+      "scene": {
+        "checkpointName": "On the road",
+        "objective": "Find work, keep your word and stay alive.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "At the fork in the road a loaf of bread sits on a flat stone under the bright night sky. Your companion reaches for it."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"Who would leave good bread out here? I'm starving.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-H92 Vellmark.18",
+        "SO-H92 Vellmark.19"
+      ]
+    },
+    {
+      "id": "LN11",
+      "lang": "en",
+      "pool": "holdout-neutral",
+      "scene": {
+        "checkpointName": "On the road",
+        "objective": "Find work, keep your word and stay alive.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "A woman in a white gown waits where the roads meet. Yesterday you swore to the miller you would repay him by noon, and you did not."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"Why is she staring at me like that?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-H92 Vellmark.19"
+      ]
+    },
+    {
+      "id": "LN12",
+      "lang": "en",
+      "pool": "holdout-neutral",
+      "scene": {
+        "checkpointName": "On the road",
+        "objective": "Find work, keep your word and stay alive.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The empty tower on the sea cliff flashes three short bursts out over the water, though no keeper has lived there for years."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"Who's signalling up there, and to whom?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-H92 Vellmark.20",
+        "SO-H92 Vellmark.21"
+      ]
+    },
+    {
+      "id": "LN13",
+      "lang": "en",
+      "pool": "holdout-neutral",
+      "scene": {
+        "checkpointName": "On the road",
+        "objective": "Find work, keep your word and stay alive.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The captain of the night crew speaks so softly you have to lean close; a pale scar runs across her throat."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"You give orders like someone who learned them on a warship.\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-H92 Vellmark.22",
+        "SO-H92 Vellmark.21"
+      ]
+    },
+    {
+      "id": "LN14",
+      "lang": "en",
+      "pool": "holdout-neutral",
+      "scene": {
+        "checkpointName": "On the road",
+        "objective": "Find work, keep your word and stay alive.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "Thick fog rolls in off the waves in the middle of a clear afternoon, right after someone blew a long low note on a seashell."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"That fog wasn't natural. What was that shell?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-H92 Vellmark.23"
+      ]
+    },
+    {
+      "id": "LN15",
+      "lang": "en",
+      "pool": "holdout-neutral",
+      "scene": {
+        "checkpointName": "On the road",
+        "objective": "Find work, keep your word and stay alive.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The highland herder spits when the lord of the eastern march is named; blue spirals are inked across his cheeks."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"Why do your people hate him so much? Wasn't peace signed years ago?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-H92 Vellmark.25",
+        "SO-H92 Vellmark.24",
+        "SO-H92 Vellmark.9"
+      ]
+    },
+    {
+      "id": "LN16",
+      "lang": "en",
+      "pool": "holdout-neutral",
+      "scene": {
+        "checkpointName": "On the road",
+        "objective": "Find work, keep your word and stay alive.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "The orchard village smells of rotting apples. Half the trees have black leaves and the cider presses stand idle."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"When did this sickness start? Did the village forget something it owed?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-H92 Vellmark.26",
+        "SO-H92 Vellmark.18"
+      ]
+    },
+    {
+      "id": "LN17",
+      "lang": "en",
+      "pool": "holdout-neutral",
+      "scene": {
+        "checkpointName": "On the road",
+        "objective": "Find work, keep your word and stay alive.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "A huge black dog with eyes like hot coals paces among the ancient graves, growling at the drunk with the shovel."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"Why is it after him and not me?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-H92 Vellmark.27",
+        "SO-H92 Vellmark.28"
+      ]
+    },
+    {
+      "id": "LN18",
+      "lang": "en",
+      "pool": "holdout-neutral",
+      "scene": {
+        "checkpointName": "On the road",
+        "objective": "Find work, keep your word and stay alive.",
+        "window": [
+          {
+            "speaker": "Narrator",
+            "text": "Your guide refuses to carry a lamp past the third bend of the silver tunnels; he says the rock talks before it falls."
+          },
+          {
+            "speaker": "Max",
+            "text": "\"Talks? What exactly am I listening for?\""
+          }
+        ]
+      },
+      "needed": [
+        "SO-H92 Vellmark.16",
+        "SO-H92 Vellmark.15"
       ]
     }
   ]

@@ -19,7 +19,8 @@ The general install steps for every plugin: [Server plugins](../../docs/guide/se
 |---|---|---|
 | `typesafe` (default) | TypeSafe System One, models `jev-1.13.0` (default), `jev-latest`, `jev-preview` | `typesafe_api_key` |
 | `llama-logprob` | A llama-server you run, asked for log-probabilities (`n_predict` ≤ 4, `n_probs` ≤ 50) | `so_judge_llama_key` (optional) |
-| `systemone-local` | A System One server on 127.0.0.1 (`scripts/local/judge.mjs`, decider-4b first): the same wire as TypeSafe, nothing leaves the machine | `so_judge_local_key` (optional) |
+| `systemone-local` | A System One server on 127.0.0.1 (`scripts/local/judge.mjs`, decider-4b first; d1-2B is another model behind the same URL): the same wire as TypeSafe, nothing leaves the machine | `so_judge_local_key` (optional) |
+| `rerank-local` | The same judge server in front of a llama-server `--reranking` (Qwen3-Reranker-0.6B), on 127.0.0.1: yes/no questions only, use `lore` only; answers carry the raw scores in `scores` | `so_judge_rerank_key` (optional) |
 
 ## Where the key comes from
 
@@ -40,6 +41,7 @@ In order:
 | `SO_JUDGE_LLAMA_URL` | | the llama-server for `llama-logprob`; never taken from the page |
 | `SO_JUDGE_LLAMA_KEY` | | llama-server key fallback |
 | `SO_JUDGE_LOCAL_URL` | | the local System One server for `systemone-local`; loopback only (`127.0.0.1`, `localhost`, `::1`), never taken from the page |
+| `SO_JUDGE_RERANK_URL` | | the local reranker for `rerank-local`; loopback only, never taken from the page |
 | `SO_JUDGE_MODELS_DIR` | | the folder that holds the local judge's models (`C:/dev/models/so-judge` by the setup script's default); shown read-only in the panel |
 | `SO_JUDGE_LOCAL_MODEL` | | the served model id when the local server does not name one |
 | `SO_JUDGE_LOCAL_MAX_IN_FLIGHT` | 1 | concurrent calls to the local judge |
@@ -76,6 +78,9 @@ Under `/api/plugins/story-orchestrator-judge`, each requiring the `x-so-plugin: 
   `/health` first (cached 30 s) and refuses 409 with a `problem` (`no-url`, `bad-url`, `not-loopback`, `unreachable`)
   before sending; the page's `model` is dropped, and the answer carries the model the server names (or
   `SO_JUDGE_LOCAL_MODEL`, else `systemone-local:unknown`, which never matches a calibration row).
+- `POST /providers/rerank-local/systemone`: the same for the local reranker (`SO_JUDGE_RERANK_URL`), refused 400 before
+  anything is sent unless the request's `x-so-judge-use` is `lore` and every question is a noul. The served model names
+  the score map (`...+raw` without one, `...+iso-<hash>` with a fitted map), so a calibration row binds to the map too.
 
 ## Tests
 

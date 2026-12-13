@@ -1,6 +1,6 @@
 import {
   CONFLICT_LIMIT, detectConflicts, establishedBands, heldConflictPair, heldContradictions, heldGroup, isEstablished, markConflicted, markContradicted, provenance,
-  standsEstablished,
+  promoteNamed, standsEstablished, type PlayerLine,
   type ConflictPair, type ConflictWindow, type HeldContradiction, type LedgerBinding, type MatchSets, type MemoryEntry, type SceneConflictValue, type UncertainPair,
 } from "@memory/index";
 import type { Provenance } from "@memory/provenance";
@@ -171,4 +171,8 @@ export class MemoryQueue {
   findHeld(candidates: MemoryEntry[]): Promise<HeldContradiction[]> { return findHeldContradictions(this.deps, candidates); }
   hold(held: HeldContradiction[]): ConflictPair[] { return holdMemoryContradictions(this.deps, held); }
   settle(uncertain: UncertainPair[]): void { settleUncertain(this.deps, uncertain); }
+  promoteNamed(lines: readonly PlayerLine[]): void {
+    const entries = promoteNamed(this.deps.getMemory().entries, lines, this.deps.boundaryStamp());
+    if (entries !== this.deps.getMemory().entries) this.deps.patch({ entries });
+  }
 }

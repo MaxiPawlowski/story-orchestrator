@@ -31,7 +31,10 @@
       "pathArc": true,
       "stuckLadder": true,
       "engagement": true,
-      "holdStepDown": false
+      "holdStepDown": false,
+      "holdThreshold": true,
+      "decisiveAct": true,
+      "discoveries": true
     },
     "display": {
       "announceTransitions": false,
@@ -100,6 +103,7 @@
       "historyNotes": true,
       "copierFilter": true,
       "rowAudience": true,
+      "truthAuthority": true,
       "outwardNarration": true,
       "memberWorldLine": false,
       "placeSceneBreak": false,

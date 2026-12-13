@@ -205,6 +205,16 @@ describe("runDiagnostics", () => {
           moves: [{ id: "idle", when: { not: { q: "trust", op: ">=", v: 1 } }, add: -1, heard_by: "present" }] }],
       }),
       ...runDiagnostics(codexSeeded),
+      ...runDiagnostics({
+        ...clean, codex: { people: [{ id: "keeper", facts: [{ id: "lamp", text: "The keeper lit the false lamp.", known_when: "start" }] }] },
+        checkpoints: [{ ...clean.checkpoints[0], discoveries: ["people:keeper.lamp"], effects: { world_info: { enable: [{ lorebook: "Lore", comments: ["Lamp"] }] } } },
+          clean.checkpoints[1]],
+      }, { loreEntries: () => [{ comment: "Lamp", tokens: 10, disabled: false, content: "The keeper lit the false lamp." }] }),
+      ...runDiagnostics({
+        ...clean, qualities: [...clean.qualities, { key: "location", type: "enum", values: ["road", "cache"], source: "extractor", rubric: "r", evidence_from: "world" }],
+        checkpoints: [clean.checkpoints[0], { ...clean.checkpoints[1], effects: { world_info: { enable: [{ lorebook: "Lore", comments: ["Cache"] }] } } }],
+        transitions: [{ ...clean.transitions[0], gate: { all: [{ q: "trust", op: ">=", v: 1 }, { q: "location", op: "==", v: "cache" }] } }],
+      }),
       ...runDiagnostics({ ...clean, observations: [
         { id: "a", text: "You sense the door was forced.", when: { reached: "cache" } },
         { id: "b", text: "Check the boat before dawn.", when: { q: "trust", op: ">=", v: 2 } },
@@ -550,5 +560,21 @@ describe("compiled keys count as declared (v3.0 ui-review B7)", () => {
   it("a key nothing declares or compiles is still blocking", () => {
     const typo = { ...lifeStory, transitions: [{ ...lifeStory.transitions[0], gate: { all: [{ q: "rel_arin_player_trusst", op: ">=", v: 2 }] } }] } as Story;
     expect(undeclared(typo)).toEqual(["gate references undeclared quality 'rel_arin_player_trusst'"]);
+  });
+});
+
+describe("v3.0 88 D3: climax-without-check", () => {
+  const hits = (patch: Partial<Story["checkpoints"][number]>, transition: Partial<Story["transitions"][number]> = {}): string[] =>
+    runDiagnostics({ ...clean, checkpoints: [clean.checkpoints[0], { ...clean.checkpoints[1], ...patch }], transitions: [{ ...clean.transitions[0], ...transition }] })
+      .filter((entry) => entry.code === "climax-without-check").map((entry) => entry.path);
+  it("names a critical or peak anchor with no check and a world_pressure objective; quiet with a check, an exit check, player_action or a lower target", () => {
+    expect(hits({ tension_target: "peak" })).toEqual(["checkpoints.1.checks"]);
+    expect(hits({ tension_target: "critical" })).toEqual(["checkpoints.1.checks"]);
+    expect(hits({ tension_target: "tense" })).toEqual([]);
+    expect(hits({ tension_target: "peak", agency: { objective_kind: "player_action" } } as never)).toEqual([]);
+    expect(hits({ tension_target: "peak", checks: [{ id: "c" }] } as never)).toEqual([]);
+    expect(runDiagnostics({ ...clean, checkpoints: [clean.checkpoints[0], { ...clean.checkpoints[1], tension_target: "peak" }],
+      transitions: [...clean.transitions, { from: "cache", to: "start", priority: 0, gate: { q: "trust", op: ">=", v: 2 }, check: { id: "c" } as never }] })
+      .filter((entry) => entry.code === "climax-without-check")).toEqual([]);
   });
 });

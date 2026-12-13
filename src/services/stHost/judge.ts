@@ -103,6 +103,8 @@ export const judgeTransport: JudgeTransport = pluginSystemOne("/systemone");
 
 export const judgeLocalTransport: JudgeTransport = pluginSystemOne("/providers/systemone-local/systemone");
 
+export const judgeRerankTransport: JudgeTransport = pluginSystemOne("/providers/rerank-local/systemone");
+
 export const judgeLlamaComplete: LlamaComplete = (body, options) => postToPlugin("/providers/llama-logprob/completion", body, options.signal, options.use, options.lane);
 
 export async function writeJudgeSecret(value: string): Promise<WriteResult> {

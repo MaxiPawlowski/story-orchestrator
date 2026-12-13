@@ -158,6 +158,36 @@ export const MECHANICS_FEATURES: readonly Feature[] = [
     settings: ["pacing.holdStepDown"], guideTopic: "tension", doc: authorGuideDoc("tension"), status: "off-by-default", needs: ["story"],
   },
   {
+    id: "hold-threshold", name: "Hold the next scene's threshold", area: "authoring", audience: "author",
+    oneLine: "While an exit is one step away, the narrator brings the player to the next scene and leaves that scene to play out on screen.",
+    what: "Derived each boundary from the story's values (no model call): an exit of the current scene is near when one of its read leaves already holds and at most "
+      + "one read leaf is still open, when the scene judge already reads play heading there, or when a queued write would fire it. While one is near, the narrator's "
+      + "private direction names the target scene by its public name and asks to stop at its threshold. Not on urgent exits, nor for an open stretch's arrival "
+      + "(its pull says that); skipped when the name is an unknown entity or restates a held secret. On by default (owner 2026-12-12); not rated yet.",
+    where: settingsAt("#so-authoring-hold-threshold", "Authoring › Prompt trials"),
+    settings: ["pacing.holdThreshold"], guideTopic: "approach-lore", doc: authorGuideDoc("approach-lore"), status: "shipped", needs: ["story"],
+  },
+  {
+    id: "decisive-act", name: "Leave the decisive act to the player", area: "authoring", audience: "author",
+    oneLine: "At a climax companions help set the decisive act up, and the act that settles the scene stays the player's.",
+    what: "Each beat has agency.decisive_act: player or any. Absent, it is derived: player on a beat whose tension target is critical or peak, or one with a check "
+      + "(its own checks or a check on one of its exits), any elsewhere. While it is player, the guidance block carries one line saying the act that settles the "
+      + "scene is the player's, and each companion's inner-beat task adds that they help set it up and leave the act to the player. No model call. "
+      + "On by default (owner 2026-12-12); not rated yet.",
+    where: settingsAt("#so-authoring-decisive-act", "Authoring › Prompt trials"),
+    settings: ["pacing.decisiveAct"], guideTopic: "objective-agency", doc: authorGuideDoc("objective-agency"), status: "shipped", needs: ["story"],
+  },
+  {
+    id: "discoveries", name: "Hand out discoveries by effort", area: "authoring", audience: "author",
+    oneLine: "A beat's codex facts are found one at a time, each earned by the player's question or investigation.",
+    what: "checkpoints[].discoveries lists 1-6 codex facts in order. Derived each turn (no model call): the next fact is the first not yet known; it is on offer "
+      + "once the player's in-character turns in the beat hold more efforts (a question, or an investigation verb from a small English list) than facts found, "
+      + "and stays on offer until its own known_when latches. While on offer the guidance block carries one line: let the player find it if their effort earns "
+      + "it, nothing beyond it. Unknown-entity and held-secret text is never offered; the stuck ladder's first lead waits. On by default (owner 2026-12-12); not rated yet.",
+    where: settingsAt("#so-authoring-discoveries", "Authoring › Prompt trials"),
+    settings: ["pacing.discoveries"], guideTopic: "discoveries", doc: authorGuideDoc("discoveries"), status: "shipped", needs: ["story"],
+  },
+  {
     id: "pacing-engagement", name: "Tell a stalled scene from an engaged one", area: "authoring", audience: "author",
     oneLine: "Before pacing pushes a quiet scene on, it reads why the scene is quiet and answers that instead.",
     what: "A scene where no exit has moved is classed from what the story already records, first match wins: an aftermath (a climax just eased or a "

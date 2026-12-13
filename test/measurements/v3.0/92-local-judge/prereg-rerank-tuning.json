@@ -1,0 +1,15 @@
+{
+  "arm": "rerank-local",
+  "model": "qwen3-reranker-0.6b-fixed-q8_0+raw (cicaba Qwen3-Reranker-0.6B-fixed-Q8_0.gguf, sha256 99bcc225..., stock llama-server b11889 --reranking -ngl 0, CPU, behind scripts/local/judgeServer.py --backend rerank, no score map)",
+  "uses": ["lore"],
+  "runs": 2,
+  "rotated": "one extra pass (--rotate); noul questions have no options, so it is a third identical pass; flips reported, not scored",
+  "holdouts": "none in this run: test/fixtures/judge/lore.json is the tuning split; lore-holdout.json (22 rows) is read only after the map below is fitted and frozen, under its own note",
+  "purpose": "raw scores for the score-map fit (scripts/spike/typesafe/rerank-fit.mts --fixture lore, run 1, non-rotated) and the raw arm's own floor result",
+  "thresholds": "production lore policy unchanged (src/judge/policy.ts LORE_MIN_P 0.6, LORE_TOP_K); the raw score is used as P(needed) as is",
+  "floors": "test/fixtures/judge/lore.json floors unchanged: recall 0.8, precision 0.7 (both runs)",
+  "budget": "loreSelect 1500 ms p95 (matrix BUDGET_MS lore), read as measured, never retuned. Screen before this note: one 64-entry request took 35.4 s on this CPU (20,758 tokens), so the CPU arm is expected to miss the budget; accuracy is still measured for the GPU decision",
+  "hardware": "CPU only (GPU busy with another session), 16 logical cores, llama-server n_threads 8, PC shared with other agents",
+  "labels": "gold labels only (the fixture's needed lists); no model answer becomes a label",
+  "committed": "v3.0-92-local, the commit that adds this note, before the run"
+}

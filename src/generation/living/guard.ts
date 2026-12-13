@@ -48,7 +48,10 @@ export const speechActRubric = (rubric: string, playerNames: readonly string[] =
 export interface DraftGuardDeps {
   playerNames: readonly string[];
   restatesSecret: (text: string) => boolean;
+  namesUnknown?: (texts: readonly string[]) => string[];
 }
+
+export const DIRECTOR_NAMES_UNKNOWN = "director-names-unknown";
 
 export function guardDraft(draft: DirectorDraft, deps: DraftGuardDeps): string[] {
   const issues: string[] = [];
@@ -64,5 +67,9 @@ export function guardDraft(draft: DirectorDraft, deps: DraftGuardDeps): string[]
   });
   if (narratesPlayer(draft.anchor.objective, deps.playerNames)) issues.push("the objective narrates the player's own act");
   if (narratesPlayer(draft.anchor.name, deps.playerNames)) issues.push("the name narrates the player's own act");
+  const prose = fields.filter(([label]) => label !== "name" && label !== "chapter title").map(([, value]) => value);
+  const unknown = deps.namesUnknown?.(prose) ?? [];
+  if (unknown.length) issues.push(`${DIRECTOR_NAMES_UNKNOWN}: the draft names ${unknown.map((name) => `'${name}'`).join(", ")}, which neither the story, its lore `
+    + "nor the established memory knows (a name only a reply made up is not a source); use a name the story already has, or describe it without a new name");
   return issues;
 }
