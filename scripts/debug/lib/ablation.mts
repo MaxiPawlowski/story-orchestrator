@@ -80,6 +80,10 @@ export const FEATURES: Record<string, AblationFeature> = {
     id: 'decisiveAct', label: "decisive act left to the player", off: { 'pacing.decisiveAct': false }, perReply: true,
     note: "on by default (owner 2026-12-12): the off arm drops the guidance line and the companions' inner-beat line at a beat whose decisive act is the player's (critical/peak tension target, a check, or agency.decisive_act player); pick chat points inside such a climax beat",
   },
+  discoveries: {
+    id: 'discoveries', label: "discoveries handed out by effort", off: { 'pacing.discoveries': false }, perReply: true,
+    note: "on by default (owner 2026-12-12): the off arm drops the guidance line offering the next codex fact of a beat's discoveries; needs a test story whose beat lists discoveries, and chat points right after a player question or investigation there",
+  },
   toldRetires: {
     id: 'toldRetires', label: "told secrets retired", off: { 'memory.toldRetires': false }, perReply: false,
     note: "default off: the lane must set memory.toldRetires true before plan/run; the on arm retires a hiding/unaware row once a read says its target knows the content, so its value lands at later boundaries: pick chat points after a secret is told aloud",

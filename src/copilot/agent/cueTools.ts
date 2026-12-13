@@ -1,4 +1,5 @@
 export { SITUATION_EDIT_TOOLS, SITUATION_READ_TOOLS } from "./situationOps";
+export { DISCOVERY_EDIT_TOOLS } from "./discoveryOps";
 
 const GATE = "{q, op: ==|!=|>=|<=|>|<|in, v} | {all: gate[]} | {any: gate[]} | {not: gate}";
 

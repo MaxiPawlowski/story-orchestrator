@@ -9,7 +9,7 @@ import { CHARACTER_TOPICS, FACTION_DIAGNOSTIC_TOPICS } from "./guideTopicsCharac
 import { CARRY_TOPICS } from "./guideTopicsCarry";
 import { TIME_TOPICS } from "./guideTopicsTime";
 import { MEMORY_TOPICS } from "./guideTopicsMemory";
-import { AGENCY_DIAGNOSTIC_TOPICS, AGENCY_TOPICS } from "./guideTopicsAgency";
+import { AGENCY_DIAGNOSTIC_TOPICS, AGENCY_TOPICS, DISCOVERY_TOPICS } from "./guideTopicsAgency";
 import { LIVING_TOPICS } from "./guideTopicsLiving";
 import { OFFER_DIAGNOSTIC_TOPICS, OFFER_TOPICS } from "./guideTopicsOffers";
 import { CHECK_TOPICS } from "./guideTopicsChecks";
@@ -161,6 +161,7 @@ export const GUIDE_TOPICS = {
       + "approach_lore: [{lorebook, comments}] = entries the beat's own effects.world_info enables, switched on while the beat is a near target (scan mode). "
       + "Setting entries only, never a secret; an entry with a character filter stays off. arrival-without-approach-lore: an anchor entered on a location read, enabling lore, listing none.",
   },
+  ...DISCOVERY_TOPICS,
   guidance: {
     title: "Narrator guidance",
     fields: "checkpoints[].guidance",

@@ -25,6 +25,7 @@ import { computeExpectedTension } from "../snapshot";
 import { appendTensionHistory, defaultTension } from "../tensionState";
 import type { ChatHost, PromptHost } from "../hostPorts";
 import { playerTurnIds } from "../agencyRecovery";
+import { discoveryLine, discoveryOffer } from "@pacing/discovery";
 import { playerTurnsInCheckpoint } from "../stretchTurns";
 import type { PacingSettings, TensionRuntimeState } from "../types";
 
@@ -52,6 +53,7 @@ export interface PacingCoordinatorDeps {
   leadSafe?: (text: string) => boolean;
   holdThreshold?: () => boolean;
   decisiveAct?: () => boolean;
+  discoveries?: () => boolean;
   nearExits?: () => readonly NearExit[];
   engagement?: () => boolean;
   engagementSignals?: () => EngagementSignals | null;
@@ -65,6 +67,7 @@ export class PacingCoordinator {
   private sampled: { to: number; before: number | null } | null = null;
   private drafted: string | null = null;
   private withheld = false;
+  private discovering = false;
   private direction: OneShotDirection | null = null;
   private asking: OneShotDirection | null = null;
   private answered: OneShotDirection | null = null;
@@ -194,9 +197,10 @@ export class PacingCoordinator {
     const oneShot = this.oneShotLine();
     const direction = this.direction;
     if (oneShot && direction && direction !== this.answered && asksPlayerDirection(oneShot.text)) this.asking = direction;
+    const discovery = this.discoveryLine(story, active, rows);
     const stretch = this.stretchLine(story, active, rows, turns);
     const guidance = composeGuidanceBlock(active, policy, objectiveLineApplies(story, active, turns), this.memberLine(story, active), stretch,
-      oneShot, this.lengthLine(), this.deps.placeAway?.() ?? null, this.holdLine(), this.decisiveLine(story, active));
+      oneShot, this.lengthLine(), this.deps.placeAway?.() ?? null, this.holdLine(), this.decisiveLine(story, active), discovery);
     if (this.deps.getPacing().hintEnabled && hint) prompt.setStoryExtensionPrompt(PACING_HINT_EXTENSION_KEY, withoutCarriedClauses(hint.text, guidance), PACING_HINT_DEPTH);
     else prompt.clearStoryExtensionPrompt(PACING_HINT_EXTENSION_KEY);
     if (guidance) prompt.setStoryExtensionPrompt(GUIDANCE.key, guidance, GUIDANCE.depth);
@@ -216,6 +220,14 @@ export class PacingCoordinator {
     const shown = held ? null : stage;
     const answer = stage ? this.answerLine(reading) : null;
     return [pullLine(shown, stretchDestination(story, active.id), pressure, reading !== null), answer, offer].filter(Boolean).join("\n");
+  }
+
+  private discoveryLine(story: NormalizedStory, active: Checkpoint | null, rows: readonly unknown[]): string | null {
+    const state = this.deps.getState();
+    const turns = playerTurnIds(rows).filter((id) => id > (state?.checkpointStartedMessageId ?? -1)).map((id) => ({ id, text: String((rows[id] as { mes?: unknown })?.mes ?? "") }));
+    const offer = this.deps.discoveries?.() ? discoveryOffer(story, active, state?.blackboard.values ?? {}, turns) : null;
+    this.discovering = Boolean(offer && (this.deps.leadSafe ?? (() => true))(offer.text));
+    return offer && this.discovering ? discoveryLine(offer.text) : null;
   }
 
   decisiveOn(): boolean { return this.deps.decisiveAct?.() === true; }
@@ -242,7 +254,7 @@ export class PacingCoordinator {
     const read = stuckRead({ story, state: this.deps.getState(), log: this.deps.getStateLog(), playerTurnIds: playerTurnIds(rows) });
     const safe = this.deps.leadSafe ?? (() => true);
     const leads = (active.leads ?? []).filter(safe);
-    if (!read) return null;
+    if (!read || (this.discovering && read.rung <= 1)) return null;
     if (read.rung < 1 || !reading || reading.kind === "repeating" || reading.kind === null) return stuckLine(read.rung, leads);
     if (reading.kind === "exploring-relationship") return null;
     if (reading.kind === "uncertain") return stuckInfoLine(leads[Math.min(read.rung, leads.length) - 1] ?? null);

@@ -206,6 +206,11 @@ describe("runDiagnostics", () => {
       }),
       ...runDiagnostics(codexSeeded),
       ...runDiagnostics({
+        ...clean, codex: { people: [{ id: "keeper", facts: [{ id: "lamp", text: "The keeper lit the false lamp.", known_when: "start" }] }] },
+        checkpoints: [{ ...clean.checkpoints[0], discoveries: ["people:keeper.lamp"], effects: { world_info: { enable: [{ lorebook: "Lore", comments: ["Lamp"] }] } } },
+          clean.checkpoints[1]],
+      }, { loreEntries: () => [{ comment: "Lamp", tokens: 10, disabled: false, content: "The keeper lit the false lamp." }] }),
+      ...runDiagnostics({
         ...clean, qualities: [...clean.qualities, { key: "location", type: "enum", values: ["road", "cache"], source: "extractor", rubric: "r", evidence_from: "world" }],
         checkpoints: [clean.checkpoints[0], { ...clean.checkpoints[1], effects: { world_info: { enable: [{ lorebook: "Lore", comments: ["Cache"] }] } } }],
         transitions: [{ ...clean.transitions[0], gate: { all: [{ q: "trust", op: ">=", v: 1 }, { q: "location", op: "==", v: "cache" }] } }],

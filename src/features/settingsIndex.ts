@@ -131,6 +131,7 @@ export const SETTING_CONTROLS: Record<string, string> = {
   "pacing.holdStepDown": "so-authoring-hold-step-down",
   "pacing.holdThreshold": "so-authoring-hold-threshold",
   "pacing.decisiveAct": "so-authoring-decisive-act",
+  "pacing.discoveries": "so-authoring-discoveries",
   "pacing.engagement": "so-authoring-engagement",
   "stagecraft.livingLeads": "so-authoring-living-leads",
   "stagecraft.livingCandidates": "so-authoring-living-candidates",
@@ -147,7 +148,7 @@ const AUTHOR_SETTINGS: ReadonlySet<string> = new Set(["worldInfo.lorePins", "wor
   "worldInfo.loreLifetime", "worldInfo.loreWhile", "worldInfo.loreState", "worldInfo.loreAliases", "memory.historyNotes", "memory.outwardNarration", "talk.swipeContrast", "talk.chunkTrim",
   "memory.memberWorldLine", "memory.toldRetires", "memory.removalHold", "memory.tellingCheck", "memory.placeExpiry", "memory.meanwhileAway", "memory.placeSceneBreak",
   "memory.mentionLedger", "memory.strengthRetention", "memory.retrievalQuery", "memory.recapOutsideWindow", "pacing.pathArc",
-  "pacing.stuckLadder", "pacing.engagement", "pacing.holdStepDown", "pacing.holdThreshold", "pacing.decisiveAct", "stagecraft.livingLeads", "stagecraft.livingCandidates",
+  "pacing.stuckLadder", "pacing.engagement", "pacing.holdStepDown", "pacing.holdThreshold", "pacing.decisiveAct", "pacing.discoveries", "stagecraft.livingLeads", "stagecraft.livingCandidates",
   "memory.neighbourRead", "memory.readKeys", "memory.relationRows", "memory.socialActs", "memory.durableField", "memory.focusedPasses", "memory.permanentFacts",
   "memory.constraintRecall", "sidePass.loreBudget", "sidePass.directorSkip", "sidePass.innerWait", "sidePass.sideSlot", "sidePass.cadence", "sidePass.judgeLanes", "memory.cleanContract",
   "judge.driftSample", "diagnostics.feedback"]);

@@ -1,7 +1,7 @@
 import type { Story } from "@engine/index";
 import type { StudioTab } from "./studioNav";
 
-export type CheckpointSection = "basics" | "player" | "pacing" | "state" | "effects" | "cast" | "stretch" | "offers" | "agency" | "scope";
+export type CheckpointSection = "basics" | "player" | "pacing" | "state" | "effects" | "cast" | "stretch" | "offers" | "discoveries" | "agency" | "scope";
 
 export const CHECKPOINT_SECTIONS: ReadonlyArray<{ id: CheckpointSection; label: string }> = [
   { id: "basics", label: "Basics" },
@@ -12,6 +12,7 @@ export const CHECKPOINT_SECTIONS: ReadonlyArray<{ id: CheckpointSection; label: 
   { id: "cast", label: "Cast" },
   { id: "stretch", label: "Stretch" },
   { id: "offers", label: "Offers" },
+  { id: "discoveries", label: "Discoveries" },
   { id: "agency", label: "Agency" },
   { id: "scope", label: "Scope" },
 ];
@@ -28,7 +29,7 @@ export interface DiagnosticTarget {
 const CHECKPOINT_FIELD_SECTION: Record<string, CheckpointSection> = {
   player_name: "player", player_text: "player", illustrate: "player", tension_target: "pacing", target_turn_length: "pacing", convergence_threshold: "pacing",
   guidance: "pacing", state_snapshot: "state", effects: "effects",
-  talk_control: "cast", motives: "cast", stretch: "stretch", offers: "offers", agency: "agency",
+  talk_control: "cast", motives: "cast", stretch: "stretch", offers: "offers", discoveries: "discoveries", agency: "agency", checks: "agency",
 };
 
 const STORY_TAB: Record<string, StudioTab> = {

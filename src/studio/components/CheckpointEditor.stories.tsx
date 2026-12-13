@@ -233,8 +233,8 @@ export const SectionIndexNamesEverySection: Story = {
     const canvas = within(canvasElement);
     const index = await canvas.findByRole("navigation", { name: /Sections of/ });
     await expect([...index.querySelectorAll("button")].map((button) => button.textContent))
-      .toEqual(["Basics", "Player sees", "Pacing", "State", "Effects", "Cast", "Stretch", "Offers", "Agency", "Scope"]);
-    await expect(canvasElement.querySelectorAll("[data-so-section]").length).toBe(10);
+      .toEqual(["Basics", "Player sees", "Pacing", "State", "Effects", "Cast", "Stretch", "Offers", "Discoveries", "Agency", "Scope"]);
+    await expect(canvasElement.querySelectorAll("[data-so-section]").length).toBe(11);
   },
 };
 

@@ -68,6 +68,9 @@ export const setStartCheckpoint = (draft: StoryDraft, id: string): StoryDraft =>
 export const clearStartCheckpoint = (draft: StoryDraft, id: string): StoryDraft =>
   updateCheckpoint(draft, id, { start: undefined });
 
+export const setDiscoveries = (draft: StoryDraft, id: string, discoveries: string[]): StoryDraft =>
+  updateCheckpoint(draft, id, { discoveries: discoveries.length ? [...discoveries] : undefined });
+
 export const setCheckpointSnapshot = (draft: StoryDraft, id: string, snapshot: Record<string, PrimitiveValue>): StoryDraft =>
   updateCheckpoint(draft, id, { state_snapshot: snapshot });
 

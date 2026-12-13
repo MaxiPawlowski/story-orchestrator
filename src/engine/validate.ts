@@ -8,6 +8,7 @@ import { addError, asString } from "./validate/common";
 import { PLAYER_TURNS_KEY } from "./stretch";
 import { buildReachability, readTransition, validateGate, validateLiteral } from "./validate/gates";
 import { readCheckpoint, readRoster } from "./validate/checkpoints";
+import { checkDiscoveries } from "./validate/discoveries";
 import { resolveGuidanceMembers } from "./checkpointGuidance";
 import { addBuiltinTensionQuality, addProgressQualities, readQuality } from "./validate/qualities";
 import { readArcBridges, readStoryOptions } from "./validate/storyOptions";
@@ -187,6 +188,7 @@ export const parseStory = (json: unknown): NormalizedStory | ValidationError[] =
   layer?.rumors.checkRumors(rumorNet, { roster, qualityByKey, hasClock: Boolean(life?.clock), life }, errors);
   const widgets = layer?.readWidgets(json.widgets, { qualityByKey, qualities, checkpointIds: new Set(Object.keys(checkpointById)), checkpoints, transitions, roster, factions, quests: game }, errors);
   layer?.codex.checkCodex(codex, { checkpointById, qualityByKey, roster }, errors);
+  checkDiscoveries(codex, checkpoints, errors);
   checkLoreBindings(options.requirements, { qualityByKey, codex }, errors);
   const placeBackgrounds = checkPlaceBackgrounds(options.place_backgrounds, qualityByKey, errors);
   const loreWhile = layer?.loreWhile.checkLoreWhile(layer.loreWhile.readLoreWhile(json.lore_while, errors), qualityByKey, errors);

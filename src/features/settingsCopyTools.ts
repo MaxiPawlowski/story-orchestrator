@@ -360,6 +360,10 @@ export const SETTING_COPY_TOOLS = {
     "At a climax (a beat whose tension target is critical or peak, or one with a check) the narrator's private direction and each companion's private aim say "
       + "that companions may help set the decisive act up but the act that settles the scene is yours. A beat's agency.decisive_act overrides it. "
       + "No model call. Not rated yet."),
+  "pacing.discoveries": copy("Hand out discoveries by effort (trial)",
+    "A beat can list codex facts to be found in order. Once your turns in the beat show more effort (a question or an investigation) than facts already found, "
+      + "the narrator's private direction offers the next one: let you find it if your effort earns it, and nothing beyond it. One fact at a time, kept on offer "
+      + "until it is found; never one that names someone you have not met or restates a secret. No model call. Not rated yet."),
   "pacing.engagement": copy("Tell a stalled scene from an engaged one (trial)",
     "Before pushing a quiet scene on, pacing looks at why it is quiet: a relationship scene or an aftermath is left alone, a question gets information instead of "
       + "pressure, and only a scene repeating itself gets the usual nudge. The strongest pull names a real pressure or the stretch's turn limit, never invented urging. "

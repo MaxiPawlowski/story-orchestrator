@@ -12,8 +12,21 @@ export const AGENCY_TOPICS = {
   },
 } as const satisfies Record<string, GuideTopic>;
 
+export const DISCOVERY_TOPICS = {
+  discoveries: {
+    title: "Discoveries",
+    fields: "checkpoints[].discoveries",
+    text: "discoveries: [\"people:<entry>.<fact>\" | \"places:<entry>.<fact>\"], 1-6, in order. The next fact is the first not yet known; it is offered "
+      + "(one line in the narrator's direction: let the player find this if their effort earns it, nothing beyond it) once the player's turns in the beat hold "
+      + "more efforts (a question or an investigation verb) than facts already found, and stays on offer until its own known_when latches. Unknown-entity "
+      + "and held-secret text is never offered; the stuck ladder's first lead waits while one is on offer. Keep later facts' lore out with lore_while on "
+      + "the earlier fact's latch (discovery-in-open-lore). Setting pacing.discoveries.",
+  },
+} as const satisfies Record<string, GuideTopic>;
+
 export const AGENCY_DIAGNOSTIC_TOPICS = {
   "agency-alternate-unknown": "objective-agency",
   "agency-alternate-is-self": "objective-agency",
   "climax-without-check": "objective-agency",
+  "discovery-in-open-lore": "discoveries",
 } as const;

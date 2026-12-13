@@ -14,6 +14,7 @@ import { checkReplyIds } from "./replyIds";
 import { readMinTurns } from "./dwell";
 import { readLeads } from "./leads";
 import { readApproachLore } from "./approachLore";
+import { readDiscoveries } from "./discoveries";
 
 type Member = Story["roster"][number];
 
@@ -356,7 +357,8 @@ export const readCheckpoint = (value: unknown, path: string, errors: ValidationE
   if (isRecord(value.state_snapshot)) checkpoint.state_snapshot = value.state_snapshot as Record<string, PrimitiveValue>;
   if (isOneOf(value.tension_target, TENSION_LEVELS)) checkpoint.tension_target = value.tension_target;
   if (typeof value.target_turn_length === "number" && Number.isFinite(value.target_turn_length)) checkpoint.target_turn_length = value.target_turn_length;
-  Object.assign(checkpoint, readMinTurns(value.min_turns, `${path}.min_turns`, errors), readLeads(value, path, errors), readApproachLore(value, path, errors));
+  Object.assign(checkpoint, readMinTurns(value.min_turns, `${path}.min_turns`, errors), readLeads(value, path, errors), readApproachLore(value, path, errors),
+    readDiscoveries(value, path, errors));
   if (isRecord(value.effects)) checkpoint.effects = readCheckpointEffects(value.effects, `${path}.effects`, errors) ?? undefined;
   if (value.talk_control !== undefined) checkpoint.talk_control = readTalkControl(value.talk_control, `${path}.talk_control`, errors) ?? undefined;
   if (value.agency !== undefined) {

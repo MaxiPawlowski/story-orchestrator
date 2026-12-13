@@ -33,7 +33,8 @@
       "engagement": true,
       "holdStepDown": false,
       "holdThreshold": true,
-      "decisiveAct": true
+      "decisiveAct": true,
+      "discoveries": true
     },
     "display": {
       "announceTransitions": false,

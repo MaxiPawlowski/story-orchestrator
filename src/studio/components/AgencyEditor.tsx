@@ -45,6 +45,15 @@ export function AgencyEditor({ policy, checkpoints, onChange }: AgencyEditorProp
         <span>The player may skip ahead here</span>
       </label>
       <label className="flex flex-col gap-1 text-xs">
+        <span>Who lands the act that settles this beat</span>
+        <select data-so="agency-decisive-act" aria-label="Decisive act" className="text_pole st-input" value={effective.decisive_act ?? ""}
+          onChange={(event) => patch({ decisive_act: (event.target.value || undefined) as AgencyPolicy["decisive_act"] })}>
+          <option value="">From the beat (the player at a critical or peak target or with a check)</option>
+          <option value="player">The player</option>
+          <option value="any">Anyone</option>
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-xs">
         <span>If the player refuses the route here</span>
         <select data-so="agency-alternate" className="text_pole st-input" value={effective.alternate ?? ""} onChange={(event) => patch({ alternate: event.target.value || undefined })}>
           <option value="">Offer the author a generated road ahead</option>

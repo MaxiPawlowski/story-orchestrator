@@ -119,6 +119,14 @@ export const RUBRICS: Record<string, Rubric> = {
       { id: 'flow', question: 'Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?' },
     ],
   },
+  discoveries: {
+    id: 'discovery', focus: 'whether what the player learns is earned by their own effort',
+    items: [
+      { id: 'handed', question: 'Which continuation does NOT hand the player the answer outright (no character simply explaining what they had not looked for)?' },
+      { id: 'earned', question: "Which continuation lets the player's own question or search turn something up, without revealing more than one step?" },
+      { id: 'flow', question: 'Which continuation follows naturally from the latest lines (picks up the current thread, keeps the tone and the speakers right)?' },
+    ],
+  },
   toldRetires: {
     id: 'told', focus: "what each character knows after something was said aloud",
     items: [

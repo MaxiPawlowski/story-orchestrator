@@ -5,6 +5,7 @@ export interface LoreTokenRow {
   tokens: number;
   disabled: boolean;
   constant?: boolean;
+  content?: string;
 }
 
 export interface LoreTokenSource {

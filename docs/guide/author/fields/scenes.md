@@ -10,6 +10,7 @@ Each section is one guide topic. The Studio's "How to write this" and the wizard
 - [Tension targets](#tension)
 - [Leads for a stuck player](#stuck-leads)
 - [Approaching the next scene](#approach-lore)
+- [Discoveries](#discoveries)
 - [The opening scene](#opening-scene)
 
 <a id="checkpoints"></a>
@@ -95,6 +96,20 @@ Fields: `checkpoints[].approach_lore` (a list of `{ "lorebook", "comments" }` re
 - **Good.** `"approach_lore": [{ "lorebook": "Lowmarsh", "comments": ["Lowmarsh - The Sluice Gate"] }]` on the gate beat, where that entry describes what the gate looks like and who guards it.
 - **Bad.** Listing the entry that holds the beat's secret, or one meant only for one character: approach lore reaches every reply while the beat is near, before the player has earned anything there.
 - **If wrong.** A ref the beat does not enable is a load error (the code cannot tell a setting entry from a secret one, so only the beat's own lore may be listed). An entry with a character filter stays off until the beat is entered. The info diagnostic `arrival-without-approach-lore` names an anchor entered on a `location` read that switches lore on and lists none: "The place's lore reaches the narrator only after the arrival exit fires, so the reply that walks the party in is written without it."
+
+<a id="discoveries"></a>
+
+## Discoveries
+
+Topic `discoveries`.
+
+Fields: `checkpoints[].discoveries` (1 to 6 codex fact refs, `"people:<entry>.<fact>"` or `"places:<entry>.<fact>"`, in order) and the install switch `pacing.discoveries` (`validate/discoveries.ts`, `pacing/discovery.ts`, `studio/discoveryDiagnostics.ts`).
+
+- **What it does.** The beat hands out its facts one at a time, earned by the player's effort. The next fact is the first in the list the player does not know yet (its own `known_when` latch has not landed; there is no new latch kind). It is offered once the player's in-character turns in this beat hold more efforts than facts already found; an effort is a question (`?`) or an investigation verb (search, examine, ask, follow, read and so on; English only). While a fact is on offer, the narrator's private direction carries one line: if the player's effort earns it, let them find this, and nothing beyond it. At most one fact is on offer at a time, and it stays on offer until its latch lands. A fact whose text names someone or somewhere the player has not met, or restates a held secret, is never offered. While one is on offer the stuck ladder's first lead waits (they would compete). Settings › Authoring › Prompt trials › "Hand out discoveries by effort" (`pacing.discoveries`, on by default) switches the line off. Derived from the chat and the values each turn, so a rollback replays it.
+- **Withholding.** A later fact's lore must not already be in the prompt: gate its entry with `lore_while` on the earlier fact's latch (`{ "q": "codex_p_<entry>_<fact>", "op": ">=", "v": 0 }`; an unset latch reads as false for every comparison, so the entry stays off until the fact is known). Studio's `discovery-in-open-lore` (warning) names a discovery whose text is mostly written in an entry the beat switches on without a `lore_while`.
+- **Good.** `"discoveries": ["people:keeper.debt", "people:keeper.false-lamp"]` on the harbour beat, each fact with a `known_when` the reading model can see happen ("the keeper admits the debt").
+- **Bad.** A fact whose `known_when` is `start` (it is known already, so the next one is offered at once); the whole answer in the first fact; the later fact's entry switched on by the beat with no `lore_while`.
+- **If wrong.** An unknown ref is a load error (`'…' is not a fact in the codex`); a ref listed twice or more than six refs is refused. No new player surface: the journal and clue walls show what was learned.
 
 <a id="opening-scene"></a>
 

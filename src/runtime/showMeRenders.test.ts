@@ -107,6 +107,7 @@ const ARMS: Record<string, { renders: ShowMeContext; hidden: ShowMeContext }> = 
   "#so-authoring-hold-step-down": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-authoring-hold-threshold": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-authoring-decisive-act": { renders: context(null, { authorView: true }), hidden: context(null) },
+  "#so-authoring-discoveries": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-swipe-contrast": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-chunk-trim": { renders: context(null, { authorView: true }), hidden: context(null) },
   "#so-gpu-broker": { renders: context(null, { host: host({ gpuBroker: true }) }), hidden: context(null, { host: host({ gpuBroker: null }) }) },

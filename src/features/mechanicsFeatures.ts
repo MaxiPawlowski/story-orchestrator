@@ -177,6 +177,16 @@ export const MECHANICS_FEATURES: readonly Feature[] = [
     settings: ["pacing.decisiveAct"], guideTopic: "objective-agency", doc: authorGuideDoc("objective-agency"), status: "shipped", needs: ["story"],
   },
   {
+    id: "discoveries", name: "Hand out discoveries by effort", area: "authoring", audience: "author",
+    oneLine: "A beat's codex facts are found one at a time, each earned by the player's question or investigation.",
+    what: "checkpoints[].discoveries lists 1-6 codex facts in order. Derived each turn (no model call): the next fact is the first not yet known; it is on offer "
+      + "once the player's in-character turns in the beat hold more efforts (a question, or an investigation verb from a small English list) than facts found, "
+      + "and stays on offer until its own known_when latches. While on offer the guidance block carries one line: let the player find it if their effort earns "
+      + "it, nothing beyond it. Unknown-entity and held-secret text is never offered; the stuck ladder's first lead waits. On by default (owner 2026-12-12); not rated yet.",
+    where: settingsAt("#so-authoring-discoveries", "Authoring › Prompt trials"),
+    settings: ["pacing.discoveries"], guideTopic: "discoveries", doc: authorGuideDoc("discoveries"), status: "shipped", needs: ["story"],
+  },
+  {
     id: "pacing-engagement", name: "Tell a stalled scene from an engaged one", area: "authoring", audience: "author",
     oneLine: "Before pacing pushes a quiet scene on, it reads why the scene is quiet and answers that instead.",
     what: "A scene where no exit has moved is classed from what the story already records, first match wins: an aftermath (a climax just eased or a "
