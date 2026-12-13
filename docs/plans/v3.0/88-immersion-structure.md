@@ -247,6 +247,12 @@ Tests: `engine/lookahead.test.ts` (7), `runtime/coordinators/holdThreshold.revie
 (4: validator, near-target switch + scan + character filter, path wins, diagnostic), `runtime/arrivalRead.test.ts` (3, fake
 scheduler), `studio/diagnostics.test.ts` seeded row, `showMeRenders.test.ts`, `settingsAreas.test.ts`, guide coverage.
 
+Commands: targeted jest on every touched suite green; `npm run gates:quick` run 1 RED (lint max-len in `studio/guideTabs.ts`;
+jest: turnBridge mocks without the new manager getters, session baseline missing `pacing.holdThreshold`) -> fixed (optional calls,
+`test/sessions/baseline-settings.json`, W-G2 arm `holdThreshold` in `ablation.mts`/`ablationV2.mts`). `npm run gates` (affected,
+lock held) run 1 RED only at test:release (`suiteCoverage`: no plan 24 matrix row for `hold-threshold`) -> row added; run 2
+(`--resume`, but the tree changed so every step reran) **all green (affected) in 1838.8 s** on 3fe79f95f (11/11 steps, Storybook included).
+
 Owed (GPU / rating): B5 live arrival on a no-campaign test story (arrival beat with `location` exit, onEnter + check) on a model
 lane; B3 W-G2 arm `holdThreshold` (rubric pacing + "resolved the next scene early" count); lane payload golden with the declared
 hold line; real-model check that approach lore reaches the arrival reply. Nothing here is called done on mocks for model proof.
