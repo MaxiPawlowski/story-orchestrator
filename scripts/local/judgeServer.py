@@ -282,12 +282,13 @@ class RerankBackend:
         self.url = args.upstream.rstrip("/") + "/v1/rerank"
         self.score_map = load_score_map(args.score_map)
         self.device = "upstream"
+        self.timeout = getattr(args, "upstream_timeout", 30.0)
         self.post = post or self.post_json
 
     def post_json(self, body):
         data = json.dumps(body).encode("utf-8")
         request = urllib.request.Request(self.url, data=data, headers={"Content-Type": "application/json"}, method="POST")
-        with urllib.request.urlopen(request, timeout=30) as response:
+        with urllib.request.urlopen(request, timeout=self.timeout) as response:
             return json.loads(response.read().decode("utf-8"))
 
     def ask(self, state, questions):
@@ -521,6 +522,7 @@ def main(argv=None):
     parser.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
     parser.add_argument("--dtype", choices=["bfloat16", "float16", "float32"], default="bfloat16")
     parser.add_argument("--score-map", default="")
+    parser.add_argument("--upstream-timeout", type=float, default=30.0)
     parser.add_argument("--model-path", default="")
     parser.add_argument("--model-id", default="")
     parser.add_argument("--upstream", default="")

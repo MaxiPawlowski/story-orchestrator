@@ -13,6 +13,7 @@ export const ENV_D1_DTYPE = 'SO_JUDGE_D1_DTYPE';
 export const ENV_RERANK_PORT = 'SO_JUDGE_RERANK_PORT';
 export const ENV_RERANK_LLAMA = 'SO_JUDGE_RERANK_LLAMA';
 export const ENV_RERANK_MAP = 'SO_JUDGE_RERANK_MAP';
+export const ENV_RERANK_TIMEOUT = 'SO_JUDGE_RERANK_TIMEOUT_S';
 export const DEFAULT_RERANK_PORT = 8097;
 export const DEFAULT_RERANK_LLAMA = 'C:/dev/tools/llama-b11889-cuda12.4/llama-server.exe';
 export const RERANK_CONTEXT = 8192;
@@ -122,6 +123,7 @@ export function judgeConfig(env = process.env, { model = DEFAULT_JUDGE_MODEL, pl
         servedId: entry.backend === 'd1' ? `${entry.id}-${dtype}` : entry.id,
         llamaServer: env[ENV_RERANK_LLAMA]?.trim() || DEFAULT_RERANK_LLAMA,
         scoreMap: env[ENV_RERANK_MAP]?.trim() || null,
+        rerankTimeoutS: integer(env[ENV_RERANK_TIMEOUT], 30, 1),
         root,
         port,
         upstreamPort: port + 1,
@@ -184,7 +186,7 @@ export function serverCommands(config, serverScript) {
         const context = String(RERANK_CONTEXT);
         return [
             { name: 'upstream', command: [config.llamaServer, '-m', config.modelPath, '--embedding', '--pooling', 'rank', '--reranking', '--host', '127.0.0.1', '--port', String(config.upstreamPort), '-c', context, '-b', context, '-ub', context, '-np', '1', '-ngl', String(config.gpuLayers)] },
-            { name: 'judge', command: [config.python, serverScript, '--backend', 'rerank', '--upstream', `http://127.0.0.1:${config.upstreamPort}`, '--model-path', config.modelPath, '--model-id', entry.id, '--port', String(config.port), ...(config.scoreMap ? ['--score-map', config.scoreMap] : [])] },
+            { name: 'judge', command: [config.python, serverScript, '--backend', 'rerank', '--upstream', `http://127.0.0.1:${config.upstreamPort}`, '--model-path', config.modelPath, '--model-id', entry.id, '--port', String(config.port), '--upstream-timeout', String(config.rerankTimeoutS), ...(config.scoreMap ? ['--score-map', config.scoreMap] : [])] },
         ];
     }
     return [

@@ -37,6 +37,7 @@ export const MAX_ESTIMATED_TOTAL_TOKENS = Math.floor(TOTAL_TOKEN_LIMIT * (1 - TO
 export const CHARS_PER_TOKEN = 3.488;
 export const MAX_REQUEST_CHARS = Math.floor(MAX_ESTIMATED_TOTAL_TOKENS * CHARS_PER_TOKEN);
 export const UPSTREAM_TIMEOUT_MS = 10_000;
+export const LOCAL_TIMEOUT_ENV = 'SO_JUDGE_LOCAL_TIMEOUT_MS';
 export const PERMITTED_MODELS = Object.freeze(['jev-1.13.0', 'jev-latest', 'jev-preview']);
 export const MAX_BODY_BYTES = MAX_REQUEST_CHARS * 4;
 export const MAX_IN_FLIGHT_PER_USER = 2;
@@ -358,12 +359,12 @@ export function clientGone(response) {
     return { signal: controller.signal, dispose: () => response?.off?.('close', onClose) };
 }
 
-async function callUpstream(key, payload, fetchImpl, url = apiUrl(), { onBusy = () => undefined, now = Date.now, signal } = {}) {
+async function callUpstream(key, payload, fetchImpl, url = apiUrl(), { onBusy = () => undefined, now = Date.now, signal, timeoutMs = UPSTREAM_TIMEOUT_MS } = {}) {
     let last = null;
     for (let attempt = 0; attempt < 2; attempt += 1) {
         if (signal?.aborted) return CANCELLED;
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
         const cancel = () => controller.abort();
         signal?.addEventListener('abort', cancel, { once: true });
         try {
@@ -713,7 +714,8 @@ export function createHandlers({ fetchImpl = globalThis.fetch, now = Date.now, a
         if (text === null) return response.status(502).json({ error: 'the local judge answered something that is not a System One answer' });
         answer(response, { ...upstream, text });
     };
-    const upstreamOptions = (provider, signal) => ({ now, onBusy: (waitMs) => adaptive[provider].busy(waitMs), ...(signal ? { signal } : {}) });
+    const localTimeoutMs = positiveInteger(env?.[LOCAL_TIMEOUT_ENV], UPSTREAM_TIMEOUT_MS);
+    const upstreamOptions = (provider, signal) => ({ now, onBusy: (waitMs) => adaptive[provider].busy(waitMs), ...(signal ? { signal } : {}), ...(LOCAL_PROVIDER_IDS.includes(provider) ? { timeoutMs: localTimeoutMs } : {}) });
     const logFailure = createFailureLog({ now, log });
     const countUpstream = (provider, upstream) => {
         logFailure(provider, upstream);
