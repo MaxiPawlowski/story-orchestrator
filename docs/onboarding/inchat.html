@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elementos en el chat</title>
+<meta name="claude:search" content="Selector de los 12 elementos de interfaz candidatos para mostrar dentro del chat de Story Orchestrator. Cada candidato tiene una maqueta de cómo se vería bajo un mensaje, quién lo ve, de dónde salen los datos, tamaño y riesgos; el dueño marca sí, no o más tarde y copia el resultado.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.cand{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;background:var(--panel);border-radius:12px;padding:18px 20px;margin-bottom:16px;border-left:8px solid var(--c)}
+@media(max-width:760px){.cand{grid-template-columns:minmax(0,1fr)}}
+.cand h3{margin:0 0 6px;font-size:20px}
+.cand dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;margin:8px 0;font-size:15px}
+.cand dt{font-weight:700;color:var(--mute)}
+.cand dd{margin:0}
+.mock{background:light-dark(#20242c,#0b0d11);color:#e7eaf0;border-radius:10px;padding:12px 14px;font-size:14.5px;line-height:1.5;align-self:start}
+.msg{margin:0 0 10px}
+.msg .nm{font-weight:800;color:#f2c879;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.msg.user .nm{color:#8fb8ff}
+.msg .tx{color:#d8dbe2}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;border-radius:999px;padding:1px 8px;border:1px solid #5a6170;color:#cfd4dd}
+.chip.g{border-color:#3fa36b;color:#7ad4a0}.chip.a{border-color:#c79a2a;color:#f0c45b}.chip.r{border-color:#c0504a;color:#f08a84}
+.line{font-size:13px;color:#9aa3b2;margin-top:4px}
+.div{display:flex;align-items:center;gap:10px;color:#9aa3b2;font-size:12.5px;font-weight:700;margin:6px 0 10px}
+.div::before,.div::after{content:"";flex:1;height:1px;background:#3b414d}
+.stamp{display:inline-block;margin-top:6px;font-size:13px;font-weight:700;padding:3px 10px;border-radius:6px;background:#1d3b2b;color:#9be3b8;border:1px solid #2f6b4a}
+.u{text-decoration:underline dotted 2px #f0c45b;text-underline-offset:3px}
+.thumb{float:right;width:56px;height:56px;border-radius:6px;background:linear-gradient(135deg,#3a4a6b,#7b5a8a);margin:0 0 6px 10px}
+.pick{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pick label{display:flex;gap:6px;align-items:center;border:2px solid var(--rule);border-radius:999px;padding:6px 12px;cursor:pointer;min-height:40px;background:var(--bg)}
+.pick label:has(input:checked){border-color:var(--ink);font-weight:700}
+.pick input{accent-color:var(--blue);width:18px;height:18px}
+textarea{width:100%;font:15px Figtree,system-ui,sans-serif;padding:8px 10px;border:2px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;margin-top:8px}
+.bar2{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.bar2 .bar{flex:1 1 200px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><b><a href="index.html">Story Orchestrator</a></b><nav class="scroll">
+<a href="index.html">Start</a><a href="product.html">The product</a><a href="features.html">Features</a><a href="machinery.html">Machinery</a><a href="status.html">Status</a><a href="roadmap.html">Roadmap</a><a href="playtest.html">Playtest</a><a href="decisions.html">Decisiones</a><a href="inchat.html" aria-current="page">Chat UI</a><a href="review.html">Honest review</a><a href="glossary.html">Glossary</a>
+</nav></div></header>
+
+<section class="band hero"><div class="wrap">
+<p class="kicker">Plan 44 · elementos en el chat</p>
+<h1>Doce piezas para el chat: ¿cuáles querés?</h1>
+<p class="lead">Hay cinco construidas y prendidas: divisores de escena y hora, la línea "Porque vos…", los chips de "tu turno" al final, las tarjetas del diario y el medidor de salidas (solo en vista de autor). Estas doce quedaron para que las revises. Cada una tiene una maqueta de cómo se vería. Nada se escribe dentro del texto del mensaje: van en espacios alrededor, y cada una tendría su switch.</p>
+<p>Tené en cuenta que en el plan 87 se marcó que demasiadas cosas alrededor del chat te recuerdan la máquina. Ayer elegiste dejar la interfaz como está, así que un "no" acá también es una buena respuesta. Lo que marques queda guardado en este navegador.</p>
+<div class="bar2"><div class="bar"><i id="pb" style="width:0;background:var(--green)"></i></div><b id="pt"></b><button id="cp">Copiar resultado</button><span id="cpd" style="color:var(--mute)"></span></div>
+</div></section>
+
+<section class="band"><div class="wrap" id="out"></div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2 style="margin-top:0">Dos preguntas abiertas del mismo plan</h2>
+<div id="qs"></div>
+<p class="next"><a href="decisions.html">← Decisiones</a><a href="review.html">Honest review →</a></p>
+</div></section>
+
+<script>
+{
+const N='Arin', U='Vos';
+const M={
+promise:`<div class="msg user"><div class="nm">${U}</div><div class="tx">Tomo el mapa. <span class="u">Te juro que lo traigo de vuelta</span> antes del amanecer.</div><div class="line">Pasando el mouse: "Promesa a ${N}, abierta"</div></div>`,
+feel:`<div class="msg"><div class="nm">${N} <span class="chip g">confianza ↑</span></div><div class="tx">Está bien. Esta vez te creo.</div></div>`,
+inner:`<div class="msg"><div class="nm">${N} <span class="chip">💭</span></div><div class="tx">Claro, vamos por el puente.</div><div class="line">Al hacer clic: "Quiere evitar el mercado; no dice por qué."</div></div>`,
+quest:`<div class="msg"><div class="nm">Narrador</div><div class="tx">La guardia nocturna termina sin incidentes.</div><div class="stamp">✓ La guardia nocturna — completada · +1 confianza con el guardia</div></div>`,
+illus:`<div class="msg"><div class="nm">Narrador</div><div class="thumb"></div><div class="tx">El patio está vacío salvo por una carreta volcada y faroles que se apagan con el viento.</div><div class="line">Miniatura a la derecha, con botón para regenerar</div></div>`,
+kept:`<div class="msg"><div class="nm">${N} <span class="chip r">⊘ no sabe de la deuda</span></div><div class="tx">¿Y por qué tanto apuro con el prestamista?</div><div class="line">Solo en vista de autor</div></div>`,
+warden:`<div class="msg"><div class="nm">${N} <span class="chip a">⚑ nota de continuidad</span> <span class="chip">juez: en personaje 0.82</span></div><div class="tx">Mi espada quedó en la posada, ¿te acordás?</div><div class="line">Solo en vista de autor</div></div>`,
+place:`<div class="div">DÍA 3, ATARDECER · EL MERCADO</div><div class="msg"><div class="nm">Narrador</div><div class="tx">Los puestos empiezan a cerrar…</div></div>`,
+banner:`<div class="div">AHORA: EL PATIO</div><div class="msg"><div class="nm">Narrador</div><div class="tx">Cruzan el portón y el ruido de la ciudad queda atrás.</div></div>`,
+why:`<div class="msg"><div class="nm">${N} <span class="chip">elegido: guía de esta escena</span></div><div class="tx">Por acá. Sigan cerca.</div><div class="line">Solo en vista de autor</div></div>`,
+rewind:`<div class="msg"><div class="nm">Narrador</div><div class="tx">La puerta sigue cerrada.</div><div class="line">↺ La historia volvió hasta acá</div></div>`,
+pin:`<div class="msg"><div class="nm">${N}</div><div class="tx">Nunca le conté esto a nadie: mi hermano sigue vivo.</div><div class="line">📌 Recordar este momento</div></div>`};
+const C=[
+['promise','Promesas subrayadas','Jugador','M','Tus palabras exactas de una promesa, subrayadas en tu mensaje; color según abierta, cumplida o rota; al pasar el mouse, a quién.','Las promesas registradas (con posición exacta en tu mensaje).','Las promesas están apagadas por defecto desde el 28/11 (plan 70 D1): esto solo tiene sentido si se prenden. Usa una función del navegador que los muy viejos no tienen.','var(--blue)'],
+['feel','Marcas de sentimiento junto al nombre','Jugador, solo gente que conocés','S','Un chip chico "confianza ↑" junto al nombre en la respuesta donde cambió una relación.','Los cambios de relación y ánimo del motor.','Nunca puede mostrar un sentimiento que la historia mantiene en secreto. Puede ser ruidoso: máximo uno por respuesta.','var(--blue)'],
+['inner','Burbuja de voz interior','Jugador opcional, autor siempre','M','Un ícono de pensamiento junto al nombre: al hacer clic, lo que el personaje pensó antes de responder.','La voz interior de esa respuesta.','Los pensamientos pueden adelantar cosas que no deberías saber; la versión de jugador necesita el filtro de secretos. Puede duplicar la píldora de razonamiento de SillyTavern.','var(--blue)'],
+['quest','Sellos de misión','Jugador','S','Un sello "Misión completada: …" con la recompensa bajo la respuesta.','Cambios de misiones del motor.','La línea de notas ya lo dice en palabras, y la línea "Porque vos…" también: habría que elegir un solo lugar.','var(--green)'],
+['illus','Miniatura de ilustración o pose','Jugador','L','La imagen de la escena o la pose de quien habla como miniatura junto a la respuesta, con regenerar ahí mismo.','Imágenes y sprites.','Usa GPU y ComfyUI. El módulo de imágenes escribe sus propios espacios: primero habría que moverlo a este sistema. Encaja con el preparador del plan 89.','var(--amber)'],
+['kept','Marca de "no sabe"','Autor','M','Un ojo tachado junto a un personaje que habla mientras se le oculta un secreto; un ícono de susurro si acaba de oír un rumor.','"Quién sabe qué" y los rumores.','Solo para autor; el chequeo de jugador lo atrapa si se filtra.','var(--mute)'],
+['warden','Banderas del guardián y del juez','Autor','S','Una bandera en la respuesta sobre la que el guardián escribió una nota, y el veredicto del juez.','Notas del guardián y llamadas al juez.','Poco riesgo; el inspector ya lo tiene, esto es un atajo.','var(--mute)'],
+['place','Lugar en el divisor','Jugador','M','Los divisores dicen dónde pasó la escena: "Día 3, atardecer · el mercado".','Un registro nuevo por escena (con rollback por mensaje).','Hay que guardar dónde fue cada escena; hoy solo se guarda el lugar actual.','var(--green)'],
+['banner','Cartel de lugar nuevo','Jugador','S','Al entrar a una escena nueva con nombre para el jugador, un divisor "Ahora: el patio".','Ya está en el registro del motor.','Se superpone con "La historia avanzó" de la línea de notas.','var(--green)'],
+['why','Por qué habló este personaje','Autor','S','Un chip junto al nombre: "elegido: guía de esta escena" o "salió 12 de 100".','Las decisiones de quién habla.','Ninguno; usa el espacio libre junto al nombre.','var(--mute)'],
+['rewind','Marca de rebobinado','Jugador','S','Después de un swipe o edición que deshace algo, una línea "La historia volvió hasta acá" por unos turnos.','El último aviso de rollback.','Poco; ayuda a entender por qué algo desapareció.','var(--green)'],
+['pin','Recordar este momento','Jugador','M','Un pin en una respuesta para pedir que la historia guarde ese momento como recuerdo fijado.','Las acciones de memoria que ya existen.','Necesita texto para jugador y una protección para no fijar secretos.','var(--green)']];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let st={};try{st=JSON.parse(localStorage.getItem('so-inchat')||'{}')}catch(e){}
+const opts=[['si','Sí, construirlo'],['tarde','Más tarde'],['no','No']];
+document.getElementById('out').innerHTML=C.map(c=>`<div class="cand" style="--c:${c[7]}"><div><h3>${esc(c[1])}</h3><dl><dt>Lo ve</dt><dd>${esc(c[2])}</dd><dt>Tamaño</dt><dd>${c[3]==='S'?'chico':c[3]==='M'?'mediano':'grande'}</dd><dt>Muestra</dt><dd>${esc(c[4])}</dd><dt>Datos</dt><dd>${esc(c[5])}</dd><dt>Riesgo</dt><dd>${esc(c[6])}</dd></dl><div class="pick">${opts.map(o=>`<label><input type="radio" name="${c[0]}" value="${o[0]}" ${st[c[0]]===o[0]?'checked':''}>${o[1]}</label>`).join('')}</div><textarea id="n-${c[0]}" placeholder="Nota (opcional)">${esc(st['n-'+c[0]]||'')}</textarea></div><div class="mock" aria-label="Maqueta">${M[c[0]]}</div></div>`).join('');
+const Q=[['q1','Los chips del final del chat, ¿muestran también las ideas del modelo directo?','Hoy "Ideas" está a un clic. Mostrarlas directo cuesta una llamada al modelo por turno.',[['click','Dejar Ideas a un clic'],['direct','Mostrarlas directo']]],['q2','Divisores: ¿arriba del nombre o una línea de ancho completo entre mensajes?','Arriba del nombre es lo seguro y lo que hay hoy; ancho completo necesita un espacio fuera del mensaje que el código de SillyTavern recorre.',[['above','Arriba del nombre (como hoy)'],['full','Ancho completo']]]];
+document.getElementById('qs').innerHTML=Q.map(q=>`<div class="card" style="margin-bottom:12px"><h3>${esc(q[1])}</h3><p>${esc(q[2])}</p><div class="pick">${q[3].map(o=>`<label><input type="radio" name="${q[0]}" value="${o[0]}" ${st[q[0]]===o[0]?'checked':''}>${esc(o[1])}</label>`).join('')}</div></div>`).join('');
+const save=()=>{try{localStorage.setItem('so-inchat',JSON.stringify(st))}catch(e){}};
+const keys=[...C.map(c=>c[0]),...Q.map(q=>q[0])];
+const upd=()=>{const n=keys.filter(k=>st[k]).length;document.getElementById('pb').style.width=n/keys.length*100+'%';document.getElementById('pt').textContent=`${n} de ${keys.length} respondidas`};
+document.addEventListener('change',e=>{if(e.target.type==='radio'){st[e.target.name]=e.target.value;save();upd()}});
+document.addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA'){st[e.target.id]=e.target.value;save()}});
+document.getElementById('cp').onclick=async()=>{const lab=v=>(opts.find(o=>o[0]===v)||[,v])[1];const lines=C.map(c=>{const n=(st['n-'+c[0]]||'').trim();return `- ${c[1]}: ${st[c[0]]?lab(st[c[0]]):'sin responder'}${n?` (${n})`:''}`});const qs=Q.map(q=>{const o=q[3].find(x=>x[0]===st[q[0]]);return `- ${q[1]} ${o?o[1]:'sin responder'}`});const t=`Plan 44, elementos en el chat\n${lines.join('\n')}\n\nPreguntas\n${qs.join('\n')}`;try{await navigator.clipboard.writeText(t);document.getElementById('cpd').textContent='Copiado. Pegámelo en el chat.'}catch(e){document.getElementById('cpd').textContent='No se pudo copiar; seleccioná a mano.'}};
+upd();
+}
+</script>
+</body>
+</html>

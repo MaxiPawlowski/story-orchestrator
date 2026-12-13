@@ -26,7 +26,7 @@ textarea{width:100%;font:15px Figtree,system-ui,sans-serif;padding:8px 10px;bord
 </head>
 <body>
 <header class="top"><div class="wrap"><b><a href="index.html">Story Orchestrator</a></b><nav class="scroll">
-<a href="index.html">Start</a><a href="product.html">The product</a><a href="features.html">Features</a><a href="machinery.html">Machinery</a><a href="status.html">Status</a><a href="roadmap.html">Roadmap</a><a href="playtest.html">Playtest</a><a href="decisions.html" aria-current="page">Decisiones</a><a href="review.html">Honest review</a><a href="glossary.html">Glossary</a>
+<a href="index.html">Start</a><a href="product.html">The product</a><a href="features.html">Features</a><a href="machinery.html">Machinery</a><a href="status.html">Status</a><a href="roadmap.html">Roadmap</a><a href="playtest.html">Playtest</a><a href="decisions.html" aria-current="page">Decisiones</a><a href="inchat.html">Chat UI</a><a href="review.html">Honest review</a><a href="glossary.html">Glossary</a>
 </nav></div></header>
 
 <section class="band hero"><div class="wrap">
@@ -70,8 +70,8 @@ const G=[
   [['rate','Puntuarlo y aplicarlo','Unas imágenes de prueba, tu voto, y si gana se aplica.',1],['now','Aplicarlo sin puntuar','Más rápido, con riesgo de caras distintas a las de los sprites.'],['wait','Esperar al preparador','Que llegue con el arte nuevo de personajes.']]],
  ['sprites','Sprites y poses de la campaña (en pausa desde octubre)','Los sprites, poses y animaciones de la campaña están en pausa. El preparador nuevo podría generarlos con el estilo E, unos 5–7 min por personaje.','Plan 89 Q4',
   [['reopen','Reabrir con el preparador','Generarlos con el estilo nuevo y revisión del crítico.',1],['keep','Mantener la pausa','Solo fondos e imágenes de escena.']]],
- ['inchat','12 candidatos de elementos en el chat','Hay 5 elementos en el chat construidos (divisores, chips, tarjetas). Otros 12 candidatos nunca los revisaste.','Plan 44',
-  [['review','Revisarlos después del playtest','Con lo que aprendas de la interfaz hoy.',1],['drop','Descartarlos','Si querés menos cosas alrededor del chat.']]]]],
+ ['inchat','12 candidatos de elementos en el chat','Hay 5 elementos en el chat construidos (divisores, chips, tarjetas). Otros 12 candidatos nunca los revisaste: elegilos uno por uno, con maquetas, en la página Chat UI (inchat.html).','Plan 44',
+  [['page','Elegir en la página Chat UI','Una maqueta por pieza, sí / más tarde / no.',1],['drop','Descartarlos todos','Si querés menos cosas alrededor del chat.']]]]],
 ['Memoria y motor','var(--blue)',[
  ['cast','80.4 foco de cast','Recorta ~30% el prompt de cada lectura de la historia. Está construido pero apagado: falta una medición con modelo (30–45 min de GPU).','Plan 80',
   [['measure','Medirlo y prenderlo si pasa','Una corrida de la suite en vivo.',1],['skip','Dejarlo apagado','']]],
@@ -109,7 +109,7 @@ const save=()=>{try{localStorage.setItem('so-decisions',JSON.stringify(st))}catc
 const upd=()=>{const n=all.filter(d=>st[d[0]]).length;document.getElementById('pb').style.width=n/all.length*100+'%';document.getElementById('pt').textContent=`${n} de ${all.length} decididas`};
 document.addEventListener('change',e=>{if(e.target.type==='radio'){st[e.target.name]=e.target.value;save();upd()}});
 document.addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA'){st[e.target.id]=e.target.value;save()}});
-document.getElementById('cp').onclick=async()=>{const lines=all.filter(d=>st[d[0]]).map(d=>{const o=d[4].find(x=>x[0]===st[d[0]]);const n=(st['n-'+d[0]]||'').trim();return `- ${d[1]}: ${o?o[1]:st[d[0]]}${n?` (${n})`:''}`});const pend=all.filter(d=>!st[d[0]]).map(d=>d[1]);const t=`Decisiones del owner\n${lines.join('\n')}${pend.length?`\n\nSin decidir: ${pend.join('; ')}`:''}`;try{await navigator.clipboard.writeText(t);document.getElementById('cpd').textContent='Copiado. Pegámelo en el chat.'}catch(e){document.getElementById('cpd').textContent='No se pudo copiar; seleccioná a mano.'}};
+document.getElementById('cp').onclick=async()=>{const lines=all.filter(d=>st[d[0]]).map(d=>{const o=d[4].find(x=>x[0]===st[d[0]]);const n=(st['n-'+d[0]]||'').trim();return `- ${d[1]}: ${o?o[1]:st[d[0]]}${n?` (${n})`:''}`});const pend=all.filter(d=>!st[d[0]]).map(d=>{const n=(st['n-'+d[0]]||'').trim();return d[1]+(n?` (nota: ${n})`:'')});const t=`Decisiones del owner\n${lines.join('\n')}${pend.length?`\n\nSin decidir: ${pend.join('; ')}`:''}`;try{await navigator.clipboard.writeText(t);document.getElementById('cpd').textContent='Copiado. Pegámelo en el chat.'}catch(e){document.getElementById('cpd').textContent='No se pudo copiar; seleccioná a mano.'}};
 document.getElementById('clr').onclick=()=>{st={};save();document.querySelectorAll('input[type=radio]').forEach(r=>r.checked=false);document.querySelectorAll('textarea').forEach(t=>t.value='');upd()};
 upd();
 }
