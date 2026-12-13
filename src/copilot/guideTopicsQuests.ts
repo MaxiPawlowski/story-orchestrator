@@ -39,6 +39,6 @@ export const QUEST_GUIDE_TOPICS = {
     fields: "quests[], resolutions[], consequences[], author_note",
     text: "Six starting points for a side quest: competing claimants, a contested truth, a costly rescue, a negotiation, a promise under pressure, an expiring opportunity. "
       + "Each has stakeholder slots, the pressure if ignored, and 2-4 endings with a cost and an aftermath feature. readSituation shows one; applySituation adds its quest and keys "
-      + "(prefixed by the quest id) with invented content to rename. giver becomes the quest giver, other slots and the pressure go to author_note. A starting point, never a quota.",
+      + "(prefixed by the quest id) with invented content to rename. giver becomes the quest giver, other slots go to author_note, the pressure to pressures.ignored. A starting point, never a quota.",
   },
 } as const;

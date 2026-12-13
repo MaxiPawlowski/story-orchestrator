@@ -1,4 +1,4 @@
-import { renderGateText, type GateNode, type PrimitiveValue, type Quality, type Quest, type Story } from "@engine/index";
+import { renderGateText, type GateNode, type PrimitiveValue, type Quality, type Quest, type QuestPressure, type Story } from "@engine/index";
 import { nearestKey } from "@utils/levenshtein";
 import { SITUATION_RECIPES, type SituationQuality, type SituationRecipe } from "./situationRecipes";
 
@@ -50,8 +50,22 @@ const toQuality = (quality: SituationQuality, key: string): Quality => ({
 
 const authorNote = (recipe: SituationRecipe, cast: Record<string, string>): string => {
   const slots = recipe.slots.map((slot) => `${slot.role}: ${cast[slot.id] ?? "(not cast yet)"}`);
-  return `From the ${recipe.title.toLowerCase()} recipe. Stakeholders: ${slots.join("; ")}. Pressure if ignored: ${recipe.pressure}`;
+  return `From the ${recipe.title.toLowerCase()} recipe. Stakeholders: ${slots.join("; ")}.`;
 };
+
+export const SITUATION_PRESSURE_ID = "ignored";
+
+const worsenedKey = (questId: string) => `${keyPrefix(questId)}_worsened`;
+
+const worsenedQuality = (recipe: SituationRecipe, questId: string): Quality => ({
+  key: worsenedKey(questId), type: "bool", source: "extractor", monotonic: true,
+  rubric: `Whether the situation visibly got worse while nobody settled it: ${recipe.pressure}`,
+});
+
+const situationPressure = (recipe: SituationRecipe, questId: string): QuestPressure => ({
+  id: SITUATION_PRESSURE_ID, label: "Left unsettled", max: 1,
+  advance: [{ when: { q: worsenedKey(questId), op: "==", v: true } }], at: [{ value: 1, label: recipe.pressure }],
+});
 
 const castOf = (recipe: SituationRecipe, cast: Record<string, string> = {}): Record<string, string> =>
   Object.fromEntries(recipe.slots.filter((slot) => typeof cast[slot.id] === "string" && cast[slot.id].trim()).map((slot) => [slot.id, cast[slot.id].trim()]));
@@ -67,7 +81,7 @@ export const buildSituation = (id: SituationId, options: SituationOptions = {}):
     id: questId, title: recipe.questTitle, kind: "side", offered_when: gate(recipe.offered), visible_when: gate(recipe.accepted),
     steps: recipe.steps.map((step) => ({ text: step.text, done_when: gate(step.done_when) })),
     ...(giver ? { giver } : {}), ...(giver && recipe.promise ? { promise: true } : {}),
-    author_note: authorNote(recipe, cast),
+    author_note: authorNote(recipe, cast), pressures: [situationPressure(recipe, questId)],
     resolutions: recipe.resolutions.map((resolution) => ({
       id: resolution.id, label: resolution.label, when: gate(resolution.when), ...(resolution.from ? { from: [...resolution.from] } : {}),
       consequences: resolution.consequences.map((consequence) => ({ id: consequence.id, label: consequence.label, ...(consequence.when ? { when: gate(consequence.when) } : {}) })),
@@ -79,7 +93,7 @@ export const buildSituation = (id: SituationId, options: SituationOptions = {}):
     resolution: resolution.id,
     values: { ...offered, ...Object.fromEntries(Object.entries(resolution.values).map(([local, value]) => [key(local), value])) },
   }));
-  return { recipe: id, qualities: recipe.qualities.map((quality) => toQuality(quality, key(quality.key))), quest, walks };
+  return { recipe: id, qualities: [...recipe.qualities.map((quality) => toQuality(quality, key(quality.key))), worsenedQuality(recipe, questId)], quest, walks };
 };
 
 const FIXTURE_BASE: Story = {
@@ -104,7 +118,7 @@ export const renderSituation = (id: SituationId): string => {
   return [
     `Situation ${id}: ${recipe.title}. Use when ${recipe.when}.`,
     `Stakeholders: ${recipe.slots.map((slot) => `${slot.id} (${slot.role})`).join(", ")}.`,
-    `Pressure if ignored: ${recipe.pressure}`,
+    `Pressure if ignored (pressures.${SITUATION_PRESSURE_ID}): ${recipe.pressure}`,
     "Endings:", ...endings,
     `applySituation adds the quest "${seed.quest.id}" and keys ${keys}; rename the invented content to the story's own.`,
   ].join("\n");

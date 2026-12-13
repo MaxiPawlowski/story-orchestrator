@@ -114,6 +114,7 @@ export interface NarrativeInput {
   quests?: string[];
   milestones?: string[];
   consequences?: { label: string; lines: string[] } | null;
+  storyTime?: string | null;
 }
 
 export interface NarrativeStatus {
@@ -121,7 +122,10 @@ export interface NarrativeStatus {
   headline: string;
   sections: NarrativeSection[];
   text: string;
+  storyTime?: string;
 }
+
+export const storyTimeLine = (span: string): string => `Story time: ${span}.`;
 
 export const CANON_EXCERPT_CHARS = 600;
 
@@ -204,7 +208,7 @@ export function buildNarrativeStatus(input: NarrativeInput): NarrativeStatus {
 
   const title = input.storyTitle ?? "Your story";
   const text = sections.map((section) => `${section.label}\n${section.lines.map((line) => `  ${line}`).join("\n")}`).join("\n\n");
-  return { title, headline: input.checkpointName ?? sceneHeadline({ storyTitle: input.storyTitle }), sections, text };
+  return { title, headline: input.checkpointName ?? sceneHeadline({ storyTitle: input.storyTitle }), sections, text, ...(input.storyTime ? { storyTime: input.storyTime } : {}) };
 }
 
 export function renderNarrativeNode(status: NarrativeStatus, doc: Document, heading = status.title): HTMLElement {

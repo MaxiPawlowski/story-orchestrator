@@ -129,6 +129,7 @@ const sanitizeChapterRecord = (value: unknown): ChapterRecord | null => {
     status: CHAPTER_RECORD_STATUSES.includes(value.status as ChapterRecord["status"]) ? value.status as ChapterRecord["status"] : "sealed",
     provenance: provenance as ChapterRecord["provenance"], tokens,
     sealedAt: { boundary: sealedAt.boundary as number, messageId: sealedAt.messageId as number, at: isFiniteNumber(sealedAt.at) ? sealedAt.at : 0, pathLength: sealedAt.pathLength as number },
+    ...(isSpan(value.storyTime) ? { storyTime: { from: value.storyTime.from, to: value.storyTime.to } } : {}),
     ...(value.final === true ? { final: true } : {}),
     ...(typeof value.epilogue === "string" ? { epilogue: value.epilogue } : {}),
     ...(bridge ? { bridge } : {}),

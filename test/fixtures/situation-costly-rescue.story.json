@@ -30,6 +30,13 @@
       "type": "bool",
       "source": "extractor",
       "rubric": "Whether anyone was hurt during the rescue."
+    },
+    {
+      "key": "rescue_worsened",
+      "type": "bool",
+      "source": "extractor",
+      "monotonic": true,
+      "rubric": "Whether the situation visibly got worse while nobody settled it: The longer it waits, the worse the captive's state and the higher the price."
     }
   ],
   "checkpoints": [
@@ -80,7 +87,29 @@
           }
         }
       ],
-      "author_note": "From the rescue with a cost recipe. Stakeholders: who brings the situation to the player: (not cast yet); the one who needs rescuing: (not cast yet); whoever holds them, if anyone: (not cast yet). Pressure if ignored: The longer it waits, the worse the captive's state and the higher the price.",
+      "author_note": "From the rescue with a cost recipe. Stakeholders: who brings the situation to the player: (not cast yet); the one who needs rescuing: (not cast yet); whoever holds them, if anyone: (not cast yet).",
+      "pressures": [
+        {
+          "id": "ignored",
+          "label": "Left unsettled",
+          "max": 1,
+          "advance": [
+            {
+              "when": {
+                "q": "rescue_worsened",
+                "op": "==",
+                "v": true
+              }
+            }
+          ],
+          "at": [
+            {
+              "value": 1,
+              "label": "The longer it waits, the worse the captive's state and the higher the price."
+            }
+          ]
+        }
+      ],
       "resolutions": [
         {
           "id": "freed",

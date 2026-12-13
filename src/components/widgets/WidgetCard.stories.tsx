@@ -51,6 +51,13 @@ export const Board: Story = {
   },
 };
 
+export const DayClock: Story = {
+  args: { widget: { ...clockWidget, id: "day", title: "The day", body: { kind: "clock", label: "Day 3, evening", filled: 3, segments: 4, full: false } } },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole("img", { name: "Day 3, evening: 3 of 4" })).toBeVisible();
+  },
+};
+
 export const Meters: Story = { args: { widget: sampleGame().statSheet ?? clockWidget } };
 
 export const Clues: Story = {

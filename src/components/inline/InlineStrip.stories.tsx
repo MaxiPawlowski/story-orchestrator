@@ -45,6 +45,20 @@ type Story = StoryObj<typeof Harness>;
 const line = (canvasElement: HTMLElement) => canvasElement.querySelector('[data-so="inline-line"]') as HTMLElement;
 const parts = (canvasElement: HTMLElement) => [...canvasElement.querySelectorAll('[data-so="inline-part"]')].map((part) => part.getAttribute("data-category"));
 
+const TimeHarness = () => {
+  const [expanded, setExpanded] = useState(true);
+  const items = [item({ id: "progress:time:5", category: "progress", level: 1, text: "evening → night" })];
+  return <InlineStrip messageId={9} items={items} level={1} expanded={expanded} onToggle={() => setExpanded((current) => !current)} />;
+};
+
+export const TimeChip: Story = {
+  render: () => <TimeHarness />,
+  play: async ({ canvasElement }) => {
+    await expect(parts(canvasElement)).toEqual(["progress"]);
+    await expect(within(canvasElement).getByText("evening → night")).toBeInTheDocument();
+  },
+};
+
 export const PlayerStoryLevel: Story = {
   args: { level: 1, actions: { run: fn(), inspect: fn() } },
   play: async ({ canvasElement }) => {

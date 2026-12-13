@@ -1,5 +1,6 @@
 import {
-  WIDGET_ACCENTS, WIDGET_AUDIENCES, WIDGET_DRAWER_TABS, WIDGET_ICONS, WIDGET_KINDS, pressureKey, type Checkpoint, type GateNode, type Quality, type Quest, type RosterMember, type StoryCheck,
+  WIDGET_ACCENTS, WIDGET_AUDIENCES, WIDGET_DRAWER_TABS, WIDGET_ICONS, WIDGET_KINDS, CLOCK_PART_KEY, CLOCK_STORY_TIME_KEY, CLOCK_TIME_KEY, pressureKey,
+  type Checkpoint, type GateNode, type Quality, type Quest, type RosterMember, type StoryCheck,
   type StoryWidget, type Transition, type ValidationError, type WidgetBind, type WidgetClue, type WidgetClueLink, type WidgetIntent, type WidgetKind, type WidgetPin,
   type WidgetRosterRow,
 } from "../schema";
@@ -79,6 +80,13 @@ const pressureBindProblem = (widget: Pick<StoryWidget, "kind">, max: number): st
   return max >= CLOCK_SEGMENTS.min ? null : `a clock shows a pressure whose max is at least ${CLOCK_SEGMENTS.min}`;
 };
 
+const dayClockProblem = (widget: Pick<StoryWidget, "audience">, qualityByKey: Record<string, Quality>): string | null => {
+  const parts = qualityByKey[CLOCK_TIME_KEY]?.values?.length ?? 0;
+  if (parts < CLOCK_SEGMENTS.min || parts > CLOCK_SEGMENTS.max) return `a clock on ${CLOCK_PART_KEY} needs ${CLOCK_SEGMENTS.min} to ${CLOCK_SEGMENTS.max} times of day`;
+  return widget.audience === "player" && !qualityByKey[CLOCK_STORY_TIME_KEY]?.display?.public
+    ? `a player clock on ${CLOCK_PART_KEY} needs clock.display, so the story shows its time` : null;
+};
+
 const bindProblem = (widget: Pick<StoryWidget, "kind" | "audience">, bind: WidgetBind, qualityByKey: Record<string, Quality>, qualities: Quality[], quests?: WidgetRefs["quests"]): string | null => {
   const pressure = "quality" in bind ? pressureMax(quests, bind.quality) : null;
   if (pressure !== null) return pressureBindProblem(widget, pressure);
@@ -87,6 +95,7 @@ const bindProblem = (widget: Pick<StoryWidget, "kind" | "audience">, bind: Widge
   if (("group" in bind || "qualities" in bind) && !keys.length) return "the bind names no quality";
   const unknown = keys.find((key) => !qualityByKey[key]);
   if (unknown) return `unknown quality '${unknown}'`;
+  if (widget.kind === "clock" && keys[0] === CLOCK_PART_KEY) return dayClockProblem(widget, qualityByKey);
   const hidden = widget.audience === "player" ? keys.find((key) => !qualityByKey[key].display?.public) : undefined;
   if (hidden) return `'${hidden}' is not public, so a player widget cannot show it`;
   if (widget.kind !== "clock") return null;

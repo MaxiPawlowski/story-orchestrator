@@ -5,6 +5,7 @@ import { HudStrip } from "./HudStrip";
 import { emptyGame } from "../widgets/gameViewFixtures";
 import { fitsAt, VIEWPORTS } from "../../../.storybook/fit";
 import { Button } from "@components/ui/Button";
+import { WAITING_ON_COPY } from "@runtime/pipeline";
 
 const baseSnapshot = (overrides: Record<string, unknown> = {}): RuntimeSnapshot =>
   ({
@@ -432,6 +433,46 @@ export const WaitingOnAChip: Story = {
     const card = await within(canvasElement).findByRole("dialog");
     await expect(within(card).getByText(/Waiting for a character to finish thinking/)).toBeInTheDocument();
     await expect(within(card).queryByRole("button", { name: "Try again" })).toBeNull();
+  },
+};
+
+const waitingOn = (kind: "image" | "judge" | "gpu-queue", authorView = false) => baseSnapshot({ ...playing, ui: { authorView, announceTransitions: true, hudEnabled: true, inline: { level: 1 } },
+  pipeline: { state: "working", text: WAITING_ON_COPY[kind].text, detail: `${WAITING_ON_COPY[kind].detail}; 1 more GPU job from this page queued`,
+    needsSetup: false, nextAction: "wait", waitingOn: kind } });
+
+export const WaitingOnAPicture: Story = {
+  args: { snapshot: waitingOn("image"), card: cardArgs() },
+  play: async ({ canvasElement }) => {
+    const chip = canvasElement.querySelector("#so-hud-pipeline") as HTMLElement;
+    await expect(chip).toHaveTextContent(WAITING_ON_COPY.image.chip);
+    await expect(chip).toHaveAttribute("data-waiting-on", "image");
+    await expect(chip).toHaveAttribute("title", WAITING_ON_COPY.image.text);
+  },
+};
+
+export const WaitingOnACheck: Story = {
+  args: { snapshot: waitingOn("judge"), card: cardArgs() },
+  play: async ({ canvasElement }) => {
+    const chip = canvasElement.querySelector("#so-hud-pipeline") as HTMLElement;
+    await expect(chip).toHaveTextContent(WAITING_ON_COPY.judge.chip);
+    await expect(chip).toHaveAttribute("data-waiting-on", "judge");
+  },
+};
+
+export const WaitingOnTheGpuPlayer: Story = {
+  args: { snapshot: waitingOn("gpu-queue"), card: cardArgs() },
+  play: async ({ canvasElement }) => {
+    const chip = canvasElement.querySelector("#so-hud-pipeline") as HTMLElement;
+    await expect(chip).toHaveTextContent(WAITING_ON_COPY["gpu-queue"].chip);
+    await expect(chip.getAttribute("title")).not.toContain("queued");
+  },
+};
+
+export const WaitingOnTheGpuAuthor: Story = {
+  args: { snapshot: waitingOn("gpu-queue", true), card: cardArgs() },
+  play: async ({ canvasElement }) => {
+    const chip = canvasElement.querySelector("#so-hud-pipeline") as HTMLElement;
+    await expect(chip.getAttribute("title")).toContain("1 more GPU job from this page queued");
   },
 };
 

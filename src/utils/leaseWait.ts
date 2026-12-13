@@ -4,9 +4,17 @@ export const LEASE_TEXT_BUSY = /waits for the text model to go idle/;
 export const LEASE_PATIENCE_MS = 15 * 60_000;
 export const RAM_SHORT_STEP_MS = 20_000;
 
-export interface BusyWait { signal?: AbortSignal; now(): number; sleep(ms: number, signal?: AbortSignal): Promise<void>; patienceMs?: number; stepMs?: number; held?: () => boolean }
+export interface BusyWait {
+  signal?: AbortSignal; now(): number; sleep(ms: number, signal?: AbortSignal): Promise<void>; patienceMs?: number; stepMs?: number; held?: () => boolean;
+  queued?: () => () => void;
+}
 
 export async function waitWhileBusy<T>(attempt: () => Promise<T>, wait: BusyWait): Promise<T> {
+  const queue: { leave?: () => void } = {};
+  try { return await busyLoop(attempt, wait, () => { queue.leave ??= wait.queued?.(); }); } finally { queue.leave?.(); }
+}
+
+async function busyLoop<T>(attempt: () => Promise<T>, wait: BusyWait, queued: () => void): Promise<T> {
   let deadline = wait.now() + (wait.patienceMs ?? LEASE_PATIENCE_MS);
   for (;;) {
     if (wait.held?.()) {
@@ -20,6 +28,7 @@ export async function waitWhileBusy<T>(attempt: () => Promise<T>, wait: BusyWait
     catch (error) {
       const ramShort = error instanceof Error && (LEASE_RAM_SHORT.test(error.message) || LEASE_TEXT_BUSY.test(error.message));
       if (!(error instanceof Error) || !(ramShort || LEASE_BUSY.test(error.message)) || wait.now() >= deadline) throw error;
+      queued();
       wait.signal?.throwIfAborted();
       await wait.sleep(ramShort ? RAM_SHORT_STEP_MS : wait.stepMs ?? 1500, wait.signal);
       wait.signal?.throwIfAborted();

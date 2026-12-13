@@ -61,6 +61,20 @@ export const timeLabel = (clock: StoryClock, calendar: StoryCalendar | undefined
   return `${ordinal(date.day)} of ${calendar.months[date.month].name}, ${part}`;
 };
 
+export const timeChangeText = (clock: StoryClock, calendar: StoryCalendar | undefined, from: number, to: number): string => {
+  const days = dayOf(clock, to) - dayOf(clock, from);
+  const part = clock.times[partOf(clock, to)];
+  if (days === 0) return `${clock.times[partOf(clock, from)]} → ${part}`;
+  return days === 1 ? `→ next ${part}` : `→ ${timeLabel(clock, calendar, to)}`;
+};
+
+export const timeSpanLabel = (clock: StoryClock, calendar: StoryCalendar | undefined, from: number, to: number): string => {
+  const end = timeLabel(clock, calendar, to);
+  if (from === to) return end;
+  const start = timeLabel(clock, calendar, from);
+  return dayOf(clock, from) === dayOf(clock, to) ? `${start} to ${clock.times[partOf(clock, to)]}` : `${start} to ${end}`;
+};
+
 const changed = (values: Values, next: Record<string, PrimitiveValue>): Write[] =>
   Object.entries(next).filter(([key, value]) => values[key] !== value).map(([q, v]) => ({ q, v }));
 

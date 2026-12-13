@@ -621,7 +621,7 @@ v2.8/v2.9 CLOSING; the v2.9 13 freeze (C11) never happened.
   - 49/folds G04 weighted outcomes (G19), N15 recovery: NOT BUILT — 49 §Folds 2026-10-25
 - 50-story-calendar: PARTIAL — B1a/B1b/B1c core on master (`engine/life/clock.ts`, `calendar.ts`) — canonical story_time
   - 50/B1a + B1b + B1c core: BUILT — clock.ts, `life_time_read`, `story-time` rollback detector; T8 4/4 (v2.9 13 C4)
-  - 50/B1c rest (clock widget on time_part, player time display, H5b time chips): NOT BUILT — 50 §Gate record "owed"
+  - 50/B1c rest (clock widget on time_part, player time display, H5b time chips): BUILT — branch `v3.0-91-3` 8b33269d9, plan 91 batch 3 (`clock.display`, `time_part` clock, `progress:time` chips); deadline-clock author default still not built
   - 50/B2 skip read + director `time` op + `per_days` agendas (T9/T10/T12): NOT BUILT — decided (decision 6), no code; v3.0 57 B4 cites it as a harvest row
   - 50/B3 scene-break advancement: DROPPED — deferred by decision 2/6 until B2 stable
   - 50/R15 realization status for meanwhile notes: NOT BUILT — "deferred note, not planned"
@@ -636,7 +636,7 @@ v2.8/v2.9 CLOSING; the v2.9 13 freeze (C11) never happened.
   - 52/E return visits (M52e): BUILT — `places[].returns` (merge 6dfc1ee1f)
   - 52/B learn_from_memory facts: DROPPED — decision 2 "B later" (52 Gate record "not built, as decided")
   - 52/C generated pages, D clues-only: DROPPED — rejected in 52 §Options
-  - 52/H14b wording (settled past events allowed): NOT BUILT — "wording change owed" (52 addendum); unverified since
+  - 52/H14b wording (settled past events allowed): BUILT — branch `v3.0-91-3` 8b33269d9, plan 91 batch 3 (guide, compact topic, setCodexEntry doc); C7 recipe row owed (cloud)
   - 52/folds G15 people met (option B), N20/A13 codex supersede: NOT BUILT — 52 §Folds 2026-10-25
 - 53-reputation-factions: BUILT — `engine/validate/factions.ts`, `rep_*` detector `factions`; disabled-member rule 2026-10-25 — standing + bands
   - 53/A authored factions + moves: BUILT — v28-53-disabled-hears-no-present green x2 (v2.9 13 C6)
@@ -835,7 +835,7 @@ Context: v3.0 is IN BUILD, never frozen. 27/28 merged to master 2026-11-28 (d89f
 - 15-end-test-batch: BUILT — run 2026-10-27/28 + end batch 2 (00 §End batch) — end batch design
 - 16-twine-twee-spike: DROPPED — SPIKE-LATER, Astra triage 2026-10-26 (reopen only on a concrete workflow) — Twine import/export
 - 17-reply-polish-integration-review: DROPPED (parked) — automatic polish out of plan for now, not dropped (owner 2026-11-28, v3.0/68, a70688d8b); steps 1-6 never run; polish on in shadow mode (settingsModel polish true/shadow); S3 branch v2.9-03-s3-merge parked — polish re-admission review
-- 18-image-e2e-review: RESEARCH — recs 1-4,6 -> v3.0/20 + 21; rec 7 -> C-H5; rec 5 TTFT metric/quiet window not built — image e2e review
+- 18-image-e2e-review: RESEARCH — recs 1-4,6 -> v3.0/20 + 21; rec 7 -> C-H5; rec 5 part 1 TTFT metric BUILT (branch `v3.0-91-3` 8b33269d9, plan 91 batch 3, `imageReplyTtft` in the trace export), quiet window not built (image track on hold) — image e2e review
 - 19-talk-pacing: BUILT — stages 1-3 + round 3 merged (talk-r3, adopted 2026-11-02 F1 tie/F2 pass); campaign stage 2 via talk-r3 — talk pacing
   - 19/zero-cost idle nudge: NOT BUILT — "still open" list, no code — UI offer when idle
   - 19/closing-question clause by speaker: NOT BUILT — needs blind A/B first — narrower question clause
@@ -869,7 +869,7 @@ Context: v3.0 is IN BUILD, never frozen. 27/28 merged to master 2026-11-28 (d89f
   - 28/C6 faster restore: DROPPED — "do not build" (restore p50 193 ms, Vast 11-28) — restore speed
   - 28/C9 backend sampling: DROPPED — no trial (2.4 %) — decode-step profile
 - 29-ui-rework: BUILT — phases 0-3 merged (29-ui-p0/p2/p3 branches), studio fields be14d830a — UI rework
-  - 29/leftovers (wand greyed with images off, Review nav badge, phone identity wrap, mobile resume page, waits not named): NOT BUILT — "Not done" lines in phase 2 records — small UI gaps
+  - 29/leftovers: Review nav badge BUILT (branch `v3.0-91-3` 8b33269d9, plan 91 batch 3); wand greyed BUILT (29 P-5); mobile resume BUILT (29 owner answers Q2); phone identity wrap DROPPED (owner Q1 2026-10-31 "accepted as is"); waits = 37 S1 BUILT
 - branch-triage-2026-10-29: RESEARCH — read-only triage, 3 owner decisions open — unmerged branch triage
 - cpu-harness-2026-10-30: BUILT — v3.0-harness-cpu merged (C-H2..H5); C-H1 diagnosis only — harness CPU items
   - cpu-harness/C-H1 D-EB3 Promise collected: PARTIAL — diagnosis + SO_EVAL_JOBS switch; repro recipe owed — CDP flake
@@ -923,7 +923,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 34/S3 place description rule: BUILT — guide line + PLACE_DESCRIPTION_RULE
 - 35-here-now-and-last-seen: PARTIAL — Here now tab built by 29 (5f1b0b9cb); spans not built
   - 35/S1 Here now tab: FOLDED — -> v3.0/29 IC5 (`sheet` tab `here`, 5f1b0b9cb)
-  - 35/S2 story-time spans on chapter records + away recap line: NOT BUILT — no story_time stamp in chapter/awayRecap code
+  - 35/S2 story-time spans on chapter records + away recap line: BUILT — branch `v3.0-91-3` 8b33269d9, plan 91 batch 3 (`ChapterRecord.storyTime`, `sealTimeSpan`)
   - 35/last seen: DROPPED — parked by Sol review (30 §Parked), reopen with sighting design
 - 36-author-secret-grid-and-read-health: PARTIAL — grid + alert by 29 (7f9f8b3f6); read health not built
   - 36/S1 secret grid: FOLDED — -> 29 WP-A2 `runtime/whoKnows.ts`, `SecretGridPanel.tsx` (7f9f8b3f6)
@@ -932,7 +932,7 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 36/learned-at story time: DROPPED — parked (30 §Parked)
 - 37-honest-pipeline-and-feature-rows: PARTIAL — owned by 29 (02cc9dbc5); built there except named waits beyond inner beat
   - 37/S0 wait inventory: FOLDED — -> 29 §Phase 2 inchat ("only the inner beat is observable today")
-  - 37/S1 waitingOn: PARTIAL — `pipeline.ts` names `inner-beat` only; image/judge/gpu-queue not named (5f1b0b9cb)
+  - 37/S1 waitingOn: BUILT — branch `v3.0-91-3` 8b33269d9, plan 91 batch 3 (`utils/waitHolds.ts`: image = page's picture lease while a reply waits, gpu-queue = page's other GPU lease, judge = vector step waiting on the judge); broker-internal text queue not observable; model-lane row owed (GPU)
   - 37/S2 bounded scheduler-safe Retry: BUILT — READ_WAIT_BOUND_MS, `retryExtraction` joins in-flight (5f1b0b9cb)
   - 37/S3 feature rows name model + writes: BUILT — FeatureList `FEATURE_WRITES` (29 S3-S9)
   - 37/S4 rollback chip own end: PARTIAL — cleared at next boundary (`runtimeManager.ts:250`); no dismiss
@@ -1029,8 +1029,8 @@ Evidence base: master 642edaebb (v3.0-57b4-64d merged there). "merged" = ancesto
   - 49/Studio fields: BUILT — v3.0-studio-fields merged (be14d830a)
   - 49/optional/alternative steps, top-level situations[]: DROPPED — 65 §Review scope
   - 49/56 C7 time moves from talk: DROPPED — 65 §3 2026-11-27
-  - 49/story-record row for a reached threshold: NOT BUILT — 49 §Gate record "Not built"
-  - 49/55 recipes write `pressures` instead of author_note: NOT BUILT — same
+  - 49/story-record row for a reached threshold: BUILT — branch `v3.0-91-3` 8b33269d9, plan 91 batch 3 (kind `pressure`)
+  - 49/55 recipes write `pressures` instead of author_note: BUILT — branch `v3.0-91-3` 8b33269d9, plan 91 batch 3 (`pressures.ignored` + `<prefix>_worsened`)
   - 49/campaign adoption: NOT BUILT — content decision for another model (pin 4ea31e1 adopted "quest situations" on master e7a59d264: may be done)
 - 50-adaptive-agendas: BUILT — v3.0-50-agendas merged (1906f6a8a) — methods, ends, priorities, NPC-to-NPC commitments
   - 50/all design rows: BUILT — `engine/life/agendaPlan.ts`, `characters.agendas` on; Studio fields merged
@@ -1217,15 +1217,13 @@ Ranked by apparent value, then size (judgment). Duplicates across versions merge
 - v2.8 22/owner Q1, Q5, Q6 (bundle, thresholds, critic): size S, value med — divergence never calibrated
 - v2.8 22/N05 re-establish interrupted conversation: size S, value med — guidance experiment
 - v2.8 09/V10 reference-not-instructions on extraction prompts: size S, value med — prompt-injection framing
-- v2.8 50/B1c rest (clock widget, player time display, H5b chips): size S, value med — players cannot see story time outside Here now
 - v2.8 69/folds G13 image upload read-back: size S, value med — cheap guard (G03 built, v3.0 91 batch 1)
 - v2.9 08/Studio false positive on observation qualities: size S, value med — authors see a wrong warning
 - v2.9 13/NG+ `degraded` record question: size S, value med — finished runs with a degraded record may vanish from the picker
 - v3.0 19/zero-cost idle nudge: size S, value med — pulls an idle player back in without a generation
-- v3.0 18/rec 5 image->next-reply TTFT metric + quiet window: size S, value med — each auto picture costs next reply 25-35 s
+- v3.0 18/rec 5 part 2 quiet window (metric built, plan 91 batch 3): size S, value med — each auto picture costs next reply 25-35 s; image track on hold
 - v3.0 00/R5 48K profile (CTX-BENCH arms): size S, value med — owner decision 9 never executed
 - v3.0 38/H2 bounded retry feedback: size S, value med — unbounded model text echoed into the next director prompt
-- v3.0 49/threshold story-record row + recipes writing pressures: size S, value med — reached thresholds invisible in the record
 - v3.0 51/source 2 npc-goal: size S, value med — director ignores agenda goals
 - v3.0 57/SourceRevision swipeId: size S, value med — audience span may mis-key across swipes
 - v3.0 61/E4 post-summary promise check: size S, value med — summary can drop a promise
@@ -1257,7 +1255,7 @@ Ranked by apparent value, then size (judgment). Duplicates across versions merge
 
 ### Low to medium value
 - v2.1 08/copilot chat-search tool: size S, value low-med — wizard/Ask cannot search the chat
-- v2.8 52/folds G15 people met, N20/A13 codex supersede; H14b wording: size S, value low-med
+- v2.8 52/folds G15 people met, N20/A13 codex supersede (H14b wording built, plan 91 batch 3): size S, value low-med
 - v2.2 04/memory re-rank: size M, value low-med — needs larger labelled set; recall@budget gain unproven
 
 ### Low value
@@ -1295,11 +1293,8 @@ Ranked by apparent value, then size (judgment). Duplicates across versions merge
 - v2.8 69/K1b: size S, value low — CL check of compaction, checklist needs another model
 - v2.9 02/fold A07 distinctness score: size S, value low — measurement split never made
 - v3.0 19/closing-question clause by speaker: size S, value low — fewer stacked questions; needs blind A/B
-- v3.0 29/UI leftovers: size S, value low — wand greyed, Review badge, phone identity wrap, mobile resume, wait reasons
 - v3.0 38/H7 nested vector thresholds: size S, value low — consolidation re-embeds each row 3x
 - v3.0 38/H1 JSON repair elsewhere + count: size S, value low — wizard/expansion retries on trailing commas
-- v3.0 35/S2 story-time spans on chapters: size S, value low — chapter cards and away recap show no story time
-- v3.0 37/S1 named waits (image, judge, gpu-queue): size S, value low — player sees a generic wait
 - v3.0 32/quest target: size S, value low — needs places on quests first
 - v3.0 47/B5 ST cancel interrupts media job: size S, value low — check only
 - v3.0 47/F `(none)` vs empty story macros: size S, value low — owner question (Nemo cite fixed, v3.0 91 batch 1)

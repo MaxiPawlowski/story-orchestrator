@@ -1,4 +1,4 @@
-import { awayRecapTitle, renderNarrativeNode, type NarrativeStatus } from "./narrative";
+import { awayRecapTitle, renderNarrativeNode, storyTimeLine, type NarrativeSection, type NarrativeStatus } from "./narrative";
 
 export const AWAY_RECAP_MIN_MS = 8 * 60 * 60 * 1000;
 export const RECAP_PREPARE_MS = 20_000;
@@ -26,9 +26,16 @@ export function shouldShowAwayRecap(lastSessionAt: string | null, now: number, m
 // popup: same sections, same wording — only the heading knows you were away.
 const RECAP_SKIPS = new Set(["about", "pending"]);
 
+const withStoryTime = (sections: NarrativeSection[], time: string | undefined): NarrativeSection[] => {
+  if (!time) return sections;
+  const line = storyTimeLine(time);
+  const now = sections.find((section) => section.id === "now");
+  return now ? sections.map((section) => (section === now ? { ...section, lines: [...section.lines, line] } : section)) : [{ id: "now", label: "Where you are", lines: [line] }, ...sections];
+};
+
 export function buildAwayRecap(narrative: NarrativeStatus, gapMs: number): AwayRecap {
   const title = awayRecapTitle(narrative.title, formatGap(gapMs));
-  const recap = { ...narrative, sections: narrative.sections.filter((section) => !RECAP_SKIPS.has(section.id)) };
+  const recap = { ...narrative, sections: withStoryTime(narrative.sections.filter((section) => !RECAP_SKIPS.has(section.id)), narrative.storyTime) };
   const lines = recap.sections.map((section) => `${section.label}\n${section.lines.join("\n")}`);
   return { title, lines, render: (doc) => renderNarrativeNode(recap, doc, title) };
 }

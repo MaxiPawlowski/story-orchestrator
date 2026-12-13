@@ -30,6 +30,13 @@
       "type": "bool",
       "source": "extractor",
       "rubric": "Whether the player told the one they promised what happened."
+    },
+    {
+      "key": "vow_worsened",
+      "type": "bool",
+      "source": "extractor",
+      "monotonic": true,
+      "rubric": "Whether the situation visibly got worse while nobody settled it: The pressure grows until the player must choose; waiting is itself a choice."
     }
   ],
   "checkpoints": [
@@ -69,7 +76,29 @@
           }
         }
       ],
-      "author_note": "From the a promise under pressure recipe. Stakeholders: the one the player promised: (not cast yet); who or what makes the promise hard to keep: (not cast yet). Pressure if ignored: The pressure grows until the player must choose; waiting is itself a choice.",
+      "author_note": "From the a promise under pressure recipe. Stakeholders: the one the player promised: (not cast yet); who or what makes the promise hard to keep: (not cast yet).",
+      "pressures": [
+        {
+          "id": "ignored",
+          "label": "Left unsettled",
+          "max": 1,
+          "advance": [
+            {
+              "when": {
+                "q": "vow_worsened",
+                "op": "==",
+                "v": true
+              }
+            }
+          ],
+          "at": [
+            {
+              "value": 1,
+              "label": "The pressure grows until the player must choose; waiting is itself a choice."
+            }
+          ]
+        }
+      ],
       "resolutions": [
         {
           "id": "done",

@@ -37,6 +37,7 @@ import { hostMessageId } from "../turnBridge";
 import { isPlayerSend } from "../playerSend";
 import type { LoreWiring } from "./lore";
 import type { Disposers, LiveParts } from "./types";
+import { waitHolds } from "@utils/waitHolds";
 
 const notice = (line: () => string | null, spec: { key: string; depth: number; carry: InjectionCarry } = INJECTION_REGISTRY.awayNotice) =>
   createAwayNotice({ line, set: setStoryExtensionPrompt, clear: clearStoryExtensionPrompt }, spec);
@@ -98,6 +99,7 @@ const dispatch = (handlers: ReturnType<typeof intentHandlers>, intent: Generatio
 
 export const attachGenerationObservers = (live: LiveParts, disposers: Disposers, generation: GenerationLifecycle) => {
   disposers.push(busyWork.subscribe(() => runtimeManager.notify()));
+  disposers.push(waitHolds.subscribe(() => runtimeManager.notify()));
   disposers.push(busyWork.attach(() => getContext().chatId ?? null));
   disposers.push(generationWatch.attach(() => generation.snapshot().openedCount));
   setRoleDefault((role) => roleDefaultFrom(listConnectionProfiles(), harnessOffersAgent)(role));

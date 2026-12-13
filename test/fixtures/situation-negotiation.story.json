@@ -30,6 +30,13 @@
       "type": "bool",
       "source": "extractor",
       "rubric": "Whether the player put their own name behind the terms."
+    },
+    {
+      "key": "talks_worsened",
+      "type": "bool",
+      "source": "extractor",
+      "monotonic": true,
+      "rubric": "Whether the situation visibly got worse while nobody settled it: Without a deal the sides drift toward open conflict; each delay makes the terms harder."
     }
   ],
   "checkpoints": [
@@ -80,7 +87,29 @@
           }
         }
       ],
-      "author_note": "From the negotiation recipe. Stakeholders: who brings the situation to the player: (not cast yet); one side of the table: (not cast yet); the other side: (not cast yet). Pressure if ignored: Without a deal the sides drift toward open conflict; each delay makes the terms harder.",
+      "author_note": "From the negotiation recipe. Stakeholders: who brings the situation to the player: (not cast yet); one side of the table: (not cast yet); the other side: (not cast yet).",
+      "pressures": [
+        {
+          "id": "ignored",
+          "label": "Left unsettled",
+          "max": 1,
+          "advance": [
+            {
+              "when": {
+                "q": "talks_worsened",
+                "op": "==",
+                "v": true
+              }
+            }
+          ],
+          "at": [
+            {
+              "value": 1,
+              "label": "Without a deal the sides drift toward open conflict; each delay makes the terms harder."
+            }
+          ]
+        }
+      ],
       "resolutions": [
         {
           "id": "agreed",

@@ -42,6 +42,20 @@ export const AuthorViewAddsReviewAndAuthor: Story = {
   },
 };
 
+export const ReviewNavShowsPendingCount: Story = {
+  args: { authorView: true, storyBadges: { review: { text: "3", tone: "info" } }, badges: { features: { text: "29 on" } } },
+  play: async ({ canvasElement }) => {
+    const body = canvasElement.ownerDocument.body;
+    await within(body).findByRole("dialog", { name: "Test story" });
+    await expect(navLabels(body)).toEqual(["Play", "Story settings", "Review3", "Author"]);
+  },
+};
+
+export const ReviewBadgeOnAPhone: Story = {
+  ...ReviewNavShowsPendingCount,
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+};
+
 export const SettingsHasOneLeftNav: Story = {
   args: { intent: { context: "orchestrator", page: "library" }, badges: { features: { text: "29 on" }, judge: { text: "off" } } },
   play: async ({ canvasElement }) => {

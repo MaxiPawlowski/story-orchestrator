@@ -122,3 +122,46 @@ describe("v3.0 54: the story record", () => {
     expect(times[Math.floor(times.length * 0.95) - 1]).toBeLessThanOrEqual(5);
   });
 });
+
+describe("v3.0 49: a reached pressure threshold is a story record row (Author view)", () => {
+  const pressured = parseStoryOrThrow({
+    title: "Pressure lab", description: "Synthetic.", roster: [{ id: "miller", name: "Miller" }],
+    qualities: [bool("asked"), bool("taken"), bool("raid"), bool("done")],
+    checkpoints: [{ id: "start", name: "Start", type: "anchor", start: true, objective: "Begin." }],
+    transitions: [],
+    quests: [{
+      id: "feud", title: "The feud", kind: "side", offered_when: is("asked"), visible_when: is("taken"), steps: [],
+      resolutions: [{ id: "settled", label: "Settled", when: is("done") }],
+      pressures: [{ id: "raids", label: "Raids", max: 2, advance: [{ when: is("raid") }], at: [{ value: 1, label: "The first fence comes down." }, { value: 2 }] }],
+    }],
+  });
+  const playPressure = (turns: Array<Record<string, PrimitiveValue>>) => {
+    const engine = new StoryEngine({ now: () => 0 });
+    engine.loadStory(pressured);
+    turns.forEach((turn, index) => {
+      engine.enqueue({ source: "extractor", blackboardVersionSum: 0, deltas: Object.entries(turn).map(([q, v]) => ({ q, v, source: "extractor" as const })) });
+      engine.commitBoundary({ lastMessageId: (index + 1) * 2, chatLength: (index + 1) * 2 + 1 });
+    });
+    return engine;
+  };
+  const sources = (engine: StoryEngine, ledger: EffectLedgerRow[] = []): StoryRecordSources => ({
+    story: pressured, log: engine.stateLog, refs: engine.stateLog.flatMap((entry) => deriveRefs(pressured, entry)), ledger, roster: ["miller"],
+  });
+
+  test("one row per threshold, on the boundary it was first reached, never again", () => {
+    const engine = playPressure([{ asked: true }, { raid: true }, { raid: false }, { raid: true }, { raid: false }, { raid: true }]);
+    const rows = buildStoryRecord(sources(engine)).filter((row) => row.event.kind === "pressure");
+    expect(rows.map((row) => `${row.boundary}:${row.event.id}`)).toEqual(["2:feud:raids:1", "4:feud:raids:2"]);
+    expect(rows.map((row) => recordLabel(pressured, row))).toEqual(["Pressure Raids reached 1: The first fence comes down.", "Pressure Raids reached 2"]);
+  });
+
+  test("a threshold's effects ride its row through the ledger origin", () => {
+    const engine = playPressure([{ asked: true }, { raid: true }]);
+    const ledger: EffectLedgerRow = { ...ledgerRow("wi-p", "x", 2), origin: { kind: "pressure", id: "feud:raids:1", boundary: 2, messageId: 4 } };
+    expect(buildStoryRecord(sources(engine, [ledger])).find((row) => row.event.kind === "pressure")?.effects).toEqual(["wi-p"]);
+  });
+
+  test("no threshold reached, no row", () => {
+    expect(buildStoryRecord(sources(playPressure([{ asked: true }]))).some((row) => row.event.kind === "pressure")).toBe(false);
+  });
+});

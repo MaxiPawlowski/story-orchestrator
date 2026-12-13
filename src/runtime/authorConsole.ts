@@ -117,3 +117,8 @@ export function pendingProposals(snapshot: {
   const living = (snapshot.living?.author?.proposals ?? []).filter((proposal) => proposal.status === "proposed").length;
   return { curator, living, total: curator + living };
 }
+
+export const reviewBadgeText = (authorView: boolean, snapshot: Parameters<typeof pendingProposals>[0]): string | null => {
+  const total = authorView ? pendingProposals(snapshot).total : 0;
+  return total ? String(total) : null;
+};

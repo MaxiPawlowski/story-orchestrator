@@ -1,6 +1,6 @@
 import { parseStoryOrThrow, type BoundaryLogEntry, type EngineState, type PrimitiveValue } from "@engine/index";
 import { heldSecrets, type EpistemicEntry } from "@memory/index";
-import { consoleAuthorSlice, pendingProposals, stateGroupOf } from "./authorConsole";
+import { consoleAuthorSlice, pendingProposals, reviewBadgeText, stateGroupOf } from "./authorConsole";
 import { blackboardRows, stateTable } from "./blackboardView";
 import { boundaryDigest, lastChanges } from "./boundaryDigest";
 import { gateRowText, outgoingGateRows } from "./gateReadout";
@@ -138,5 +138,14 @@ describe("v3.0 29 who-knows-what grid (Author view only)", () => {
     expect(grid.rows[0].cells.bram).toBe("kept-out");
     expect(grid.rows[0].cells.kel).toBe("knows");
     expect(grid.alerts.map((alert) => alert.name)).toEqual(["Bram"]);
+  });
+});
+
+describe("v3.0 29 leftover: the Review nav item carries the pending proposal count", () => {
+  const snapshot = { stagecraft: { proposals: [{ ops: [{ status: "pending" }] }, { ops: [{ status: "applied" }] }] }, living: { author: { proposals: [{ status: "proposed" }] } } };
+  it("counts curator and director proposals in Author view, and shows nothing in player view or at zero", () => {
+    expect(reviewBadgeText(true, snapshot)).toBe("2");
+    expect(reviewBadgeText(false, snapshot)).toBeNull();
+    expect(reviewBadgeText(true, {})).toBeNull();
   });
 });
