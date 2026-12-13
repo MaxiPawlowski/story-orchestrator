@@ -105,3 +105,14 @@ Then the calibration rows (above) for whichever local mode fits.
   Answers identical in kind to the CPU run (same picks, P(yes) within 0.01). Verdict: fast enough for every use incl.
   `loreSelect` (1.5 s); needs ~4-4.5 GB of VRAM for states up to ~2K tokens. Next: S3 (Artemis tok/s with layers off GPU)
   to price ~4.5 GB of room (~15 layers at ~0.3 GB) vs the 8-bit/shorter-state alternatives.
+- S3 (2026-12-12, stock llama-bench b11888 cu12.4, no MTP drafter, flash attention on, pp2048 / tg128, 2 reps; Artemis
+  Q4_K_M = 60 layers, 18.7 GB file, ~0.31 GB per layer; PC also running another session's CPU gates, so absolute numbers
+  are pessimistic, the ratio is the point):
+  - all 61 on GPU: prefill 1,230 tok/s, decode 36.5 tok/s
+  - 4 layers in RAM: 718 / 10.8 (decode -70 %)
+  - 8: 541 / 6.4 · 12: 421 / 4.6 · 16: 345 / 3.5
+  Verdict: L2 (layers to RAM) is out — a dense 31B decode is bound by the slowest layer's memory bandwidth, and even 4 layers
+  (~1.2 GB) cost 70 % of the reply speed. With L1 (no free slot) and L4 (CPU, 8-37 s) also out, d1-2B cannot be a resident
+  judge during play as configured. Left: L3 (q8 KV, MTP drafter off, shorter context: unmeasured VRAM, rating-gated / speed
+  cost), the 0.6B reranker for `loreSelect` only (~0.7 GB, may fit in the reserve: measure), judging only while Artemis is
+  idle/unloaded (calibration and authoring passes), or a second GPU. Owner decision needed.
