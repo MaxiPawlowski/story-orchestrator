@@ -176,4 +176,7 @@ arms compare against exactly this build), and an overnight 88 build would land u
   unlinked first, main node_modules intact), 20 merged branches deleted. 17 left: 4 in use (89-prep, 91-t4, 92, ppint/pinfix), 2 kept
   for upcoming rows (66-s3, 80-roster), 9 with uncommitted changes listed for the owner (57-58, 57b4-64d, 61-e1, inv-1: 12 files each;
   59-d3: 2; memory-cpu, pt-empty, 79-verify: 1; .claude/worktrees/charming-bell: 5). 44 local branches left. C: 103 GB free.
+- Commit headroom (12:40Z): controller commitGuard refused Qwen for the night/dusk prep (commit 27 of 55.3 GB; pagefile 30/38.9 GB
+  configured, 23.9 allocated) and Artemis could not reload (~30.5 GB asked). Owner chose D: pagefile fixed at 48 GB (49152/49152, owner sets
+  it, admin + reboot) so the limit is ~79 GB with commitGuard kept on; owner also closed programs (B). Prep resumes after the reboot.
 
