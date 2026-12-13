@@ -1,3 +1,6 @@
+import { PREP_VARIANTS } from "../../image/prep/style";
+import { variantFileName } from "../../image/prep/variant";
+
 export type LoopMode = "pre" | "auto" | false;
 
 export interface LoopCheckpoint {
@@ -23,14 +26,22 @@ export const loopModeOf = (story: LoopStory | null | undefined, checkpoint: Loop
   return story?.backdrop_defaults?.loop ?? "auto";
 };
 
-export function preTargets(story: LoopStory | null | undefined): LoopTarget[] {
+export function preTargets(story: LoopStory | null | undefined, available: ReadonlySet<string> = new Set()): LoopTarget[] {
   const seen = new Set<string>();
   const targets: LoopTarget[] = [];
+  const add = (checkpoint: string, background: string) => {
+    if (seen.has(background.toLowerCase())) return;
+    seen.add(background.toLowerCase());
+    targets.push({ checkpoint, background, still: backgroundStill(background), mode: "pre" });
+  };
   for (const checkpoint of story?.checkpoints ?? []) {
     const background = checkpoint.effects?.background?.name?.trim();
-    if (!background || loopModeOf(story, checkpoint) !== "pre" || seen.has(background)) continue;
-    seen.add(background);
-    targets.push({ checkpoint: checkpoint.id, background, still: backgroundStill(background), mode: "pre" });
+    if (!background || loopModeOf(story, checkpoint) !== "pre") continue;
+    add(checkpoint.id, background);
+    for (const variant of PREP_VARIANTS) {
+      const file = variantFileName(background, variant);
+      if (available.has(file.toLowerCase())) add(checkpoint.id, file);
+    }
   }
   return targets;
 }
@@ -48,12 +59,14 @@ export function motionShare(rgba: ArrayLike<number>): number {
 
 export const autoLoopWanted = (motion: number | null | undefined): boolean => typeof motion === "number" && motion >= LOOP_MOTION_MIN_SHARE;
 
-export function currentTarget(story: LoopStory | null | undefined, checkpointId: string | null | undefined, still: string | null | undefined, motion: number | null = null): LoopTarget | null {
+export function currentTarget(story: LoopStory | null | undefined, checkpointId: string | null | undefined, still: string | null | undefined, motion: number | null = null,
+  available: ReadonlySet<string> = new Set()): LoopTarget | null {
   const url = still?.trim();
   if (!url) return null;
   const checkpoint = story?.checkpoints?.find((entry) => entry.id === checkpointId) ?? null;
   const mode = loopModeOf(story, checkpoint);
   if (mode === false || (mode === "auto" && !autoLoopWanted(motion))) return null;
+  if (mode === "pre" && !preTargets(story, available).some((target) => target.background.toLowerCase() === backgroundNameOf(url).toLowerCase())) return null;
   return { checkpoint: checkpoint?.id ?? "", background: backgroundNameOf(url), still: url, mode: mode === "pre" ? "pre" : "auto" };
 }
 

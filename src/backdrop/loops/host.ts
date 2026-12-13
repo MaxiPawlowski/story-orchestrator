@@ -2,6 +2,7 @@ import { lookupAssets, notifyAssetsChanged, onAssetsChanged, onBaseShown, regist
 import { registerLayer } from "../stage/registry";
 import type { BackdropBase } from "../types";
 import { cinemagraphAuto, cinemagraphLayer, CINEMAGRAPH_KIND } from "./cinemagraph";
+import { listBackgrounds } from "@services/stHost/backgrounds";
 import { cachedBackdropLoop, comfyLoopQueue, LOOP_INTERRUPTED, renderBackdropLoop } from "@services/stHost/backdropLoops";
 import { comfyDiscover, comfyReference, comfyReleaseReference, mediaStatus } from "@services/stHost/media";
 import { gpuBrokerStatus, releaseGpu, renewGpu, reserveGpu } from "@services/stHost/gpuBroker";
@@ -130,6 +131,8 @@ export function startBackdropLoops(input: LoopHostInput): () => void {
     }
   };
 
+  const installedStills = (): ReadonlySet<string> => new Set(listBackgrounds().map((name) => name.toLowerCase()));
+
   const scheduler = new LoopScheduler({
     enabled: () => videoTier() !== null,
     idle: async () => {
@@ -172,7 +175,7 @@ export function startBackdropLoops(input: LoopHostInput): () => void {
     return next;
   };
   const current = async (base: BackdropBase | null): Promise<LoopTarget | null> =>
-    base && base.kind === "image" ? currentTarget(input.story(), input.checkpointId(), base.url, await motionOf(base)) : null;
+    base && base.kind === "image" ? currentTarget(input.story(), input.checkpointId(), base.url, await motionOf(base), installedStills()) : null;
   const follow = (base: BackdropBase | null) => {
     void current(base).then((target) => { if (shownBase()?.url === base?.url) scheduler.setCurrent(target); });
   };
@@ -184,7 +187,7 @@ export function startBackdropLoops(input: LoopHostInput): () => void {
     story = input.story();
     chat = input.chatId();
     lastTier = tier();
-    scheduler.start(preTargets(story), null);
+    scheduler.start(preTargets(story, installedStills()), null);
     follow(shownBase());
     notifyAssetsChanged(shownBase()?.key ?? null);
   };

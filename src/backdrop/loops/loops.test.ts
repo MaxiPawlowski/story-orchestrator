@@ -161,6 +161,15 @@ describe("loop plan", () => {
     expect(preTargets(null)).toEqual([]);
   });
 
+  it("plan 89: pre targets add the prepared variants of a marked background, and pre loops only planned stills", () => {
+    const available = new Set(["tavern day__night.png", "tavern day__rain.png", "landscape beach day__dusk.png", "royal__night.png"]);
+    expect(preTargets(story, available).map((target) => target.background)).toEqual([
+      "tavern day.jpg", "tavern day__night.png", "tavern day__rain.png", "landscape beach day.png", "landscape beach day__dusk.png"]);
+    expect(currentTarget(story, "a", "/backgrounds/tavern%20day__night.png", null, available)).toMatchObject({ mode: "pre", background: "tavern day__night.png" });
+    expect(currentTarget(story, "a", "/backgrounds/tavern%20day__night.png", null, new Set())).toBeNull();
+    expect(currentTarget(story, "a", "/backgrounds/market%20square.png", 0.9, available)).toBeNull();
+  });
+
   it("animates an unmarked background only when its still has a clear motion region; pre always, false never", () => {
     expect(currentTarget(story, "d", "/backgrounds/royal.jpg", 0.5)).toBeNull();
     expect(currentTarget(story, "e", "/backgrounds/japan%20classroom.jpg?t=1")).toBeNull();
