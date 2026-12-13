@@ -94,7 +94,7 @@ export default function PrepareStory({ services = host }: { services?: PrepareSe
             {running && <Button id="so-prepare-stop" onClick={() => stopper.current?.abort()}>Stop</Button>}
           </div>
           {progress && <p id="so-prepare-progress" className="text-sm" aria-live="polite">
-            {running && progress.current ? `Drawing ${progress.current} (${progress.done + 1} of ${progress.total}). ` : ""}
+            {running && progress.current ? `Drawing ${progress.current}. ` : ""}{running && progress.checking ? `${progress.checking} waiting for the check. ` : ""}
             {`${progress.rendered} drawn, ${progress.skipped} already ready, ${progress.rejected} refused, ${progress.failed} failed.`}</p>}
           {groups.map((group) => (
             <section key={group.flow} className="flex flex-col gap-1">

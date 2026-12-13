@@ -17,14 +17,44 @@ export const criticPrompt = (item: PrepItem): string => [
   "Do not judge taste or style. Answer with JSON only: {\"ok\": true, \"problems\": []} or {\"ok\": false, \"problems\": [\"short reason\"]}.",
 ].join("\n");
 
+export interface CriticEntry { item: PrepItem; candidateUrl: string; baseUrl: string | null }
+
+export function criticBatchPrompt(entries: ReadonlyArray<Pick<CriticEntry, "item" | "baseUrl">>): string {
+  let image = 0;
+  const parts = entries.map(({ item, baseUrl }, index) => {
+    const images = baseUrl ? `images ${image + 1} (original place) and ${image + 2} (changed version)` : `image ${image + 1}`;
+    image += baseUrl ? 2 : 1;
+    return [`Picture ${index + 1}: ${images}. What was asked: ${item.prompt}`, ...CHECKS[item.flow].map((check, at) => `  ${at + 1}. ${check}`)].join("\n");
+  });
+  return [
+    `You check ${entries.length} pictures made for a visual novel before they are used. Judge each picture only against its own checks.`,
+    ...parts,
+    "Do not judge taste or style. Answer with a JSON array only, one entry per picture in order: [{\"ok\": true, \"problems\": []}, {\"ok\": false, \"problems\": [\"short reason\"]}].",
+  ].join("\n\n");
+}
+
+const verdictOf = (raw: { ok?: unknown; problems?: unknown }): CriticVerdict | null => {
+  if (typeof raw.ok !== "boolean") return null;
+  const problems = Array.isArray(raw.problems) ? raw.problems.filter((entry): entry is string => typeof entry === "string").map((entry) => entry.slice(0, 160)).slice(0, 5) : [];
+  return { ok: raw.ok && problems.length === 0, problems, rated: true };
+};
+
+export const readVerdicts = (text: string, count: number): CriticVerdict[] | null => {
+  const match = /\[[\s\S]*\]/.exec(text);
+  if (!match) return null;
+  try {
+    const raw: unknown = JSON.parse(match[0]);
+    if (!Array.isArray(raw) || raw.length !== count) return null;
+    const verdicts = raw.map((entry) => (entry && typeof entry === "object" ? verdictOf(entry as { ok?: unknown; problems?: unknown }) : null));
+    return verdicts.every((entry): entry is CriticVerdict => entry !== null) ? verdicts : null;
+  } catch { return null; }
+};
+
 export const readVerdict = (text: string): CriticVerdict | null => {
   const match = /\{[\s\S]*\}/.exec(text);
   if (!match) return null;
   try {
-    const raw = JSON.parse(match[0]) as { ok?: unknown; problems?: unknown };
-    if (typeof raw.ok !== "boolean") return null;
-    const problems = Array.isArray(raw.problems) ? raw.problems.filter((entry): entry is string => typeof entry === "string").map((entry) => entry.slice(0, 160)).slice(0, 5) : [];
-    return { ok: raw.ok && problems.length === 0, problems, rated: true };
+    return verdictOf(JSON.parse(match[0]) as { ok?: unknown; problems?: unknown });
   } catch { return null; }
 };
 

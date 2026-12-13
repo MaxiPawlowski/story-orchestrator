@@ -2,8 +2,8 @@ import { couldNot, wrote } from "@utils/writeResult";
 import type { PrepLedgerRow } from "@services/stHost/prepFiles";
 import type { Story } from "@engine/schema";
 import { buildDemand } from "./demand";
-import { readVerdict, UNRATED } from "./critic";
-import { runPrep, PREP_MAX_ATTEMPTS, type PrepRunnerDeps } from "./runner";
+import { criticBatchPrompt, readVerdict, readVerdicts, UNRATED } from "./critic";
+import { runPrep, PREP_MAX_ATTEMPTS, PREP_REVIEW_BATCH, type PrepRunnerDeps } from "./runner";
 
 const MODELS = { diffusion: "d", encoder: "e", vae: "v" };
 const STORY = {
@@ -22,7 +22,7 @@ const harness = (overrides: Partial<PrepRunnerDeps> = {}) => {
     render: async (key, graph, dest) => { renders.push(`${key}:${JSON.stringify(graph).includes("LoadImage") ? "edit" : "t2i"}`); return wrote({ url: `/c/${dest.file}`, file: dest.file, sha256: "s" }); },
     promote: async (_from, dest) => { promoted.push(dest.file); return wrote({ url: `/f/${dest.file}`, file: dest.file, sha256: "s" }); },
     reference: async (url) => ({ name: `ref:${url}`, width: 1920, height: 1080 }),
-    critic: async () => UNRATED,
+    critic: async (entries) => entries.map(() => UNRATED),
     stillOwned: () => true,
     ...overrides,
   };
@@ -54,7 +54,7 @@ describe("prep runner", () => {
     const run = harness({
       items: buildDemand(STORY, MODELS).slice(0, 1),
       render: async (_key, graph, dest) => { seeds.push((graph as Record<string, { inputs: { seed?: number } }>)["7"].inputs.seed!); return wrote({ url: `/c/${dest.file}`, file: dest.file, sha256: "s" }); },
-      critic: async () => ({ ok: false, problems: ["a person in the picture"], rated: true }),
+      critic: async (entries) => entries.map(() => ({ ok: false, problems: ["a person in the picture"], rated: true })),
     });
     const result = await runPrep(run.deps, new AbortController().signal);
     expect(result).toMatchObject({ rejected: 1, rendered: 0 });
@@ -90,6 +90,31 @@ describe("prep runner", () => {
     expect(run.last("place:forest:rain")).toMatchObject({ status: "failed", reason: "The reference upload refused a JPEG." });
   });
 
+  it("draws everything first and checks in batches; a refused picture is drawn again in the next round", async () => {
+    const items = Array.from({ length: 6 }, (_, index) => ({ id: `installed:p${index}:night`, flow: "variant" as const, file: `p${index}__night.png`, prompt: "night",
+      key: `${index}`.padStart(16, "a"), baseFile: `p${index}.jpg`, variant: "night", label: `p${index}` }));
+    const batches: number[] = [];
+    const events: string[] = [];
+    let refusedOnce = false;
+    const run = harness({
+      items,
+      render: async (key, _graph, dest) => { events.push(`draw:${key.slice(-1)}`); return wrote({ url: `/c/${dest.file}`, file: dest.file, sha256: "s" }); },
+      critic: async (entries) => {
+        batches.push(entries.length);
+        events.push(`check:${entries.length}`);
+        return entries.map((entry) => {
+          if (entry.item.id.includes("p1") && !refusedOnce) { refusedOnce = true; return { ok: false, problems: ["a new lamp"], rated: true }; }
+          return { ok: true, problems: [], rated: true };
+        });
+      },
+    });
+    const result = await runPrep(run.deps, new AbortController().signal);
+    expect(result).toMatchObject({ done: 6, rendered: 6, rejected: 0, checking: 0 });
+    expect(batches).toEqual([PREP_REVIEW_BATCH, 2, 1]);
+    expect(events.slice(0, 5)).toEqual(["draw:0", "draw:1", "draw:2", "draw:3", "check:4"]);
+    expect(run.last("installed:p1:night")).toMatchObject({ status: "done", attempts: 2 });
+  });
+
   it("stops writing as soon as the run is no longer owned or is aborted", async () => {
     let owned = true;
     const run = harness({ render: async (_key, _graph, dest) => { owned = false; return wrote({ url: `/c/${dest.file}`, file: dest.file, sha256: "s" }); }, stillOwned: () => owned });
@@ -97,6 +122,20 @@ describe("prep runner", () => {
     expect(result.done).toBe(0);
     expect(run.promoted).toEqual([]);
     expect(Object.values(run.rows).flat().map((row) => row.status)).toEqual(["running"]);
+  });
+});
+
+describe("prep critic batch", () => {
+  it("numbers the images of each picture and reads one verdict per picture, refusing a short or broken answer", () => {
+    const [place, variant] = buildDemand(STORY, MODELS);
+    const prompt = criticBatchPrompt([{ item: place, baseUrl: null }, { item: variant, baseUrl: "/b" }]);
+    expect(prompt).toContain("Picture 1: image 1.");
+    expect(prompt).toContain("Picture 2: images 2 (original place) and 3 (changed version).");
+    expect(readVerdicts('[{"ok": true, "problems": []}, {"ok": false, "problems": ["a new lamp"]}]', 2)).toEqual([
+      { ok: true, problems: [], rated: true }, { ok: false, problems: ["a new lamp"], rated: true }]);
+    expect(readVerdicts('[{"ok": true, "problems": []}]', 2)).toBeNull();
+    expect(readVerdicts('[{"ok": "yes"}, {"ok": true}]', 2)).toBeNull();
+    expect(readVerdicts("no", 1)).toBeNull();
   });
 });
 

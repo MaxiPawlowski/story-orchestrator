@@ -12,7 +12,7 @@ import { log } from "@utils/log";
 import { discoveredSceneRecipe } from "../castScene";
 import { hostGenerating, leaseOutsideTurns } from "../../sprites/builder/textPriority";
 import { buildDemand, installedIndex, type DemandStory, type PrepItem, type PrepModels } from "./demand";
-import { criticPrompt, readVerdict, UNRATED, type CriticVerdict } from "./critic";
+import { criticBatchPrompt, criticPrompt, readVerdict, readVerdicts, UNRATED, type CriticEntry, type CriticVerdict } from "./critic";
 import { destinationFor, runPrep, type PrepProgress } from "./runner";
 
 export interface PrepPlan { models: PrepModels; items: PrepItem[]; done: Set<string> }
@@ -41,14 +41,29 @@ const asPng = async (url: string, signal: AbortSignal): Promise<{ data: string; 
   } finally { bitmap.close(); }
 };
 
-const critic = async (item: PrepItem, candidateUrl: string, baseUrl: string | null, signal: AbortSignal): Promise<CriticVerdict> => {
+const pictures = async (entries: CriticEntry[], signal: AbortSignal) => compactHarnessImages(await Promise.all(entries
+  .flatMap(({ candidateUrl, baseUrl }) => [...(baseUrl ? [baseUrl] : []), candidateUrl])
+  .map(async (url) => ({ data: (await asPng(url, signal)).data, mime: "image/png" }))));
+
+const critic = async (entries: CriticEntry[], signal: AbortSignal): Promise<CriticVerdict[]> => {
   const resolved = resolveRoute(getGlobalSettings().extraction, "authoring", profileExists, harnessListed);
   const route = resolved.ok ? resolved.route : null;
-  if (!route || route.kind !== "harness") return UNRATED;
-  const images = await compactHarnessImages(await Promise.all([...(baseUrl ? [baseUrl] : []), candidateUrl].map(async (url) => ({ data: (await asPng(url, signal)).data, mime: "image/png" }))));
-  const reply = await sendHarnessRequest({ harness: route.harness, model: route.model, role: "authoring", prompt: criticPrompt(item), images, maxOutputChars: 2000, timeoutMs: 180_000, signal });
-  if (!reply.ok) { log.warn("Prepare story: the picture critic did not answer", reply.message); return UNRATED; }
-  return readVerdict(reply.text) ?? UNRATED;
+  if (!route || route.kind !== "harness") return entries.map(() => UNRATED);
+  const ask = async (batch: CriticEntry[], prompt: string) => sendHarnessRequest({ harness: route.harness, model: route.model, role: "authoring", prompt,
+    images: await pictures(batch, signal), maxOutputChars: 4000, timeoutMs: 300_000, signal });
+  if (entries.length > 1) {
+    const reply = await ask(entries, criticBatchPrompt(entries));
+    const verdicts = reply.ok ? readVerdicts(reply.text, entries.length) : null;
+    if (verdicts) return verdicts;
+    log.warn("Prepare story: the batch check was unreadable, checking one by one", reply.ok ? reply.text.slice(0, 200) : reply.message);
+  }
+  const single: CriticVerdict[] = [];
+  for (const entry of entries) {
+    const reply = await ask([entry], criticPrompt(entry.item));
+    if (!reply.ok) log.warn("Prepare story: the picture critic did not answer", reply.message);
+    single.push(reply.ok ? readVerdict(reply.text) ?? UNRATED : UNRATED);
+  }
+  return single;
 };
 
 export async function startPrep(story: DemandStory, plan: PrepPlan, ownership: RunOwnership, signal: AbortSignal, onProgress: (progress: PrepProgress) => void): Promise<PrepProgress> {
