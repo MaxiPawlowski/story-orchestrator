@@ -172,4 +172,8 @@ arms compare against exactly this build), and an overnight 88 build would land u
 - Correction (Claude): the decisions page said 25's candidate A scored 0.65 vs 0.68; wrong. Facts tier was 8/20 = 0.40 on Artemis;
   candidate A reached 18/20 but lost on format (-0.267, blind Sol) and pushed intents precision under its 0.8 floor (0.73/0.77), so it
   was not adopted; the v3 scorer (Q1, owner 2026-10-28) counts facts-type MEMORY rows and the base passes at 14/20 = 0.70.
+- Worktrees (owner: clean those without changes): 26 removed (merged or 5+ weeks old, no uncommitted changes; node_modules junction
+  unlinked first, main node_modules intact), 20 merged branches deleted. 17 left: 4 in use (89-prep, 91-t4, 92, ppint/pinfix), 2 kept
+  for upcoming rows (66-s3, 80-roster), 9 with uncommitted changes listed for the owner (57-58, 57b4-64d, 61-e1, inv-1: 12 files each;
+  59-d3: 2; memory-cpu, pt-empty, 79-verify: 1; .claude/worktrees/charming-bell: 5). 44 local branches left. C: 103 GB free.
 
