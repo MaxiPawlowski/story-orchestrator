@@ -99,9 +99,9 @@ type Screened = ReturnType<typeof screenDeltas>;
 const answeredLater = (screened: Screened, window: SharedReadWindow): Screened["playerOnly"] => screened.playerOnly.filter((entry) =>
   !screened.accepted.some((delta) => delta.delta.q === entry.key) && window.messages.some((message) => !message.isUser && message.messageId > entry.said));
 
-const attributed = <T extends { evidence: string; messageId?: number }>(line: T, window: SharedReadWindow): T => {
+const attributed = <T extends { evidence: string; messageId?: number; unanchored?: true }>(line: T, window: SharedReadWindow): T => {
   const [first] = evidenceSources(line.evidence, window.messages);
-  return first === undefined ? line : { ...line, messageId: first };
+  return first === undefined ? { ...line, unanchored: true } : { ...line, messageId: first };
 };
 
 export interface RunSharedReadOptions {

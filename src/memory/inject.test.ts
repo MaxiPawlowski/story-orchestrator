@@ -7,7 +7,7 @@ jest.mock("@services/STAPI", () => ({
   clearStoryExtensionPrompt: jest.fn(),
 }));
 
-import { buildMemoryInjection, buildMemoryInjectionBlocks, memoryExtensionKey, type InjectionOptions } from "./inject";
+import { buildMemoryInjection, buildMemoryInjectionBlocks, memoryExtensionKey, nearDuplicateIds, type InjectionOptions } from "./inject";
 import type { MemoryEntry, MemoryTier } from "./types";
 
 const entry = (overrides: Partial<MemoryEntry>) => ({
@@ -115,5 +115,31 @@ describe("memoryExtensionKey", () => {
   it("prefixes each tier with the shared injection key namespace", () => {
     expect(memoryExtensionKey("facts")).toBe("story_orchestrator_memory_facts");
     expect(memoryExtensionKey("scene_history")).toBe("story_orchestrator_memory_scene_history");
+  });
+});
+
+describe("v3.0 95 (c): near duplicates keep rows that say different things", () => {
+  const pair = (older: string, newer: string) => nearDuplicateIds([
+    entry({ id: "older", text: older, messageId: 1 }),
+    entry({ id: "newer", text: newer, messageId: 2 }),
+  ]);
+
+  it("keeps both when the roles are swapped", () => {
+    expect([...pair("Alex owes Sam ten coins.", "Sam owes Alex ten coins.")]).toEqual([]);
+  });
+
+  it("keeps both when the amounts differ", () => {
+    expect([...pair("Alex owes Sam ten coins.", "Alex owes Sam twenty coins.")]).toEqual([]);
+    expect([...pair("The toll is 5 silver.", "The toll is 7 silver.")]).toEqual([]);
+  });
+
+  it("keeps both when one is negated and the other is not", () => {
+    expect([...pair("Alex trusts the ferryman.", "Alex does not trust the ferryman.")]).toEqual([]);
+    expect([...pair("The north gate is open.", "The north gate isn't open.")]).toEqual([]);
+  });
+
+  it("control: a true duplicate is still merged, the older row dropped", () => {
+    expect([...pair("Alex owes Sam ten coins.", "Alex owes Sam ten coins now.")]).toEqual(["older"]);
+    expect([...pair("Alex owes Sam ten coins.", "Alex still owes Sam ten coins.")]).toEqual(["older"]);
   });
 });

@@ -213,6 +213,7 @@ export interface ParsedMemoryLine {
   keys?: string[];
   neighbour?: NeighbourTag;
   speaker?: string;
+  unanchored?: true;
 }
 
 export interface MemoryEntry {
@@ -256,6 +257,7 @@ export interface MemoryEntry {
    *  player's own first use): a reply made them up. Such a row stays out of synthesis inputs until the author settles it. */
   unsourced?: string[];
   promotedAt?: Array<{ name: string; messageId: number; boundary: number }>;
+  unanchored?: true;
   /** Where this claim came from and whether it is still valid. */
   provenance: Provenance;
   tokens?: number;

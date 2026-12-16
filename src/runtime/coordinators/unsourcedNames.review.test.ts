@@ -28,7 +28,7 @@ const stapi = {
 import { StoryEngine, parseStoryOrThrow, type NormalizedStory } from "@engine/index";
 import { runSharedRead } from "@extraction/sharedRead";
 import type { SharedReadWindow } from "@extraction/types";
-import { buildNameIndex, dropByMessageId, heldUnsourced } from "@memory/index";
+import { buildNameIndex, dropByMessageId, heldUnsourced, highImportanceFacts } from "@memory/index";
 import { mintToken, tokenMatches, type RunContext, type RunOwnership, type RunToken } from "../runToken";
 import type { MemoryRuntimeState } from "../types";
 import { ExtractionCoordinator } from "./extractionCoordinator";
@@ -93,10 +93,10 @@ function harness(nameSources?: (rows: readonly unknown[], to: number) => Promise
   return { memory: () => memory, memoryCoordinator, extractionCoordinator, current, truth };
 }
 
-const read = async () => {
+const read = async (reply = REPLY) => {
   const engine = new StoryEngine();
   engine.loadStory(story);
-  return runSharedRead({ story, state: engine.serialize(), priority: 0, reason: "d3", window: WINDOW, ...readWith("p1", { debugResponse: REPLY }) });
+  return runSharedRead({ story, state: engine.serialize(), priority: 0, reason: "d3", window: WINDOW, ...readWith("p1", { debugResponse: reply }) });
 };
 
 const sources = async (rows: readonly unknown[], to: number) => buildNameIndex([story.description ?? "", "Arin"],
@@ -155,5 +155,37 @@ describe("v3.0 88 A1/A3: origin, provisional rows, promotion", () => {
     expect(heldUnsourced(vosk())).toBe(false);
     expect(vosk().promotedAt).toEqual([{ name: "Elder Vosk", messageId: 5, boundary: 2 }]);
     expect(heldUnsourced(dropByMessageId({ ...env.memory() }, 5).entries.find((entry) => entry.text.startsWith("Elder Vosk"))!)).toBe(true);
+  });
+});
+
+describe("v3.0 95 (a): a row whose evidence is not in the window", () => {
+  const UNANCHORED = [
+    "FACT importance=3 text=\"The party crossed the river.\" evidence=\"We crossed the river.\"",
+    "MEMORY type=scene importance=2 expiration=session text=\"The party crossed the river at dusk.\" evidence=\"We crossed the river.\"",
+    "FACT importance=3 text=\"Mayor Tull Harrow runs Millford.\" evidence=\"We walk up to the Millford gate.\"",
+    "SCENE_NONE",
+  ].join("\n");
+
+  it("is kept unanchored: no origin from the window end, held out of the canon facts", async () => {
+    const env = harness(sources);
+    const result = await read(UNANCHORED);
+    await env.extractionCoordinator.applyAudit(result.audit, result.facts, result.memory);
+    const rows = env.memory().entries.map((entry) => [entry.text, entry.unanchored ?? false, entry.provenance.origin ?? null, heldUnsourced(entry)]);
+    expect(rows).toEqual([
+      ["The party crossed the river.", true, null, true],
+      ["Mayor Tull Harrow runs Millford.", false, "player", false],
+      ["The party crossed the river at dusk.", true, null, true],
+    ]);
+    expect(highImportanceFacts(env.memory().entries, 10).map((entry) => entry.text)).toEqual(["Mayor Tull Harrow runs Millford."]);
+  });
+
+  it("still rolls back with any edit inside its window, and an author lock settles it", async () => {
+    const env = harness(sources);
+    const result = await read(UNANCHORED);
+    await env.extractionCoordinator.applyAudit(result.audit, result.facts, result.memory);
+    const river = env.memory().entries.find((entry) => entry.text === "The party crossed the river.")!;
+    expect(river.messageId).toBe(WINDOW.to);
+    expect(dropByMessageId({ ...env.memory() }, WINDOW.to).entries.find((entry) => entry.id === river.id)?.provenance.validity).not.toBe("live");
+    expect(heldUnsourced({ ...river, locked: true })).toBe(false);
   });
 });

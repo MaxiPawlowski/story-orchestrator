@@ -29,7 +29,7 @@ export function truthWindow(rows: readonly unknown[], window: { from: number; to
 export function stampTruth(entries: MemoryEntry[], window: TruthWindow, roster: readonly RosterMember[], index: NameIndex | null | undefined): MemoryEntry[] {
   const narrators = narratorNames(roster);
   const origins = entries.map((entry) => {
-    const origin = typeof entry.messageId === "number" ? lineOrigin(window.messages, entry.messageId, narrators) : undefined;
+    const origin = typeof entry.messageId === "number" && !entry.unanchored ? lineOrigin(window.messages, entry.messageId, narrators) : undefined;
     return origin && entry.provenance ? { ...entry, provenance: { ...entry.provenance, origin } } : entry;
   });
   return index ? stampUnsourced(origins, index) : origins;

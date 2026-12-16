@@ -1,5 +1,6 @@
 import { isEstablished } from "./conflicts";
 import type { MemoryEntry } from "./types";
+import { NEGATION } from "./words";
 
 export interface NameSourceRow {
   text: string;
@@ -121,7 +122,7 @@ export const provisionalNames = (entry: Pick<MemoryEntry, "unsourced" | "promote
   return (entry.unsourced ?? []).filter((name) => !promoted.has(name));
 };
 
-export const heldUnsourced = (entry: MemoryEntry): boolean => provisionalNames(entry).length > 0 && !isEstablished(entry);
+export const heldUnsourced = (entry: MemoryEntry): boolean => (provisionalNames(entry).length > 0 || entry.unanchored === true) && !isEstablished(entry);
 
 export const isSourced = (entry: MemoryEntry): boolean => !heldUnsourced(entry);
 
@@ -129,6 +130,14 @@ export interface PlayerLine {
   messageId: number;
   text: string;
 }
+
+const QUESTION_START = /^(?:who|what|where|which)\b/;
+
+const takesUp = (text: string, name: string): boolean => (text.match(/[^.!?]+[.!?]*/g) ?? []).some((sentence) => {
+  const body = sentence.replace(/[*"“”_]+/g, " ").trim();
+  if (sentence.trimEnd().endsWith("?") || QUESTION_START.test(body)) return false;
+  return body.split(/[,;:—–]|\bbut\b/).some((clause) => containsTerm(clause, name) && !NEGATION.test(clause));
+});
 
 export function promoteNamed(entries: MemoryEntry[], lines: readonly PlayerLine[], boundary: number): MemoryEntry[] {
   if (!lines.length) return entries;
@@ -138,7 +147,7 @@ export function promoteNamed(entries: MemoryEntry[], lines: readonly PlayerLine[
     if (!open.length) return entry;
     const after = lines.filter((line) => line.messageId > (entry.messageId ?? -1)).map((line) => ({ ...line, text: line.text.toLowerCase() }));
     const promoted = open.flatMap((name) => {
-      const line = after.find((candidate) => containsTerm(candidate.text, name.toLowerCase()));
+      const line = after.find((candidate) => takesUp(candidate.text, name.toLowerCase()));
       return line ? [{ name, messageId: line.messageId, boundary }] : [];
     });
     if (!promoted.length) return entry;

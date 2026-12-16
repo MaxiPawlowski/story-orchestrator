@@ -132,6 +132,7 @@ export interface ParsedFact {
   messageId?: number;
   keys?: string[];
   neighbour?: NeighbourTag;
+  unanchored?: true;
 }
 
 export interface ParsedSharedRead {
