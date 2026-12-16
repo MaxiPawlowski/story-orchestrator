@@ -835,4 +835,5 @@ master. Records = each plan's Gate record unless named. 30-38: plan table above.
 
 ## Plan added 2026-12-13
 
-- [94 — Memory quality, model fit and Qwen 4 roleplay](94-memory-model-and-qwen4.md). Consolidated review and proposed evaluation. Status in the inventory.
+- [94 — Model fit and Qwen 4 roleplay](94-model-fit-qwen4.md). Proposed evaluation; Qwen 4 already installed locally. Status in the inventory.
+- [95 — Memory review](95-memory-review.md). Codex findings, three defect fixes, needle trace, value test. Status in the inventory.

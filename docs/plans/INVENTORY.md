@@ -1653,6 +1653,7 @@ Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (
   - 92/C3 FlexDM-LoRA-v2.1 as GGUF applied per request on Artemis: PLANNED 2026-12-13; download (~4 GB) needs the owner's OK; OWED (GPU) — 92 §B+ and C3
   - 92/dataset extraction (`scripts/spike/typesafe/judge-dataset.mjs`, output in so-sessions `evidence/plan92/`): RUN 2026-12-13, counts in 92 §Dataset — 92
 
-## v3.0 plan 94 (memory, model fit and Qwen 4, 2026-12-13)
+## v3.0 plans 94 (model fit and Qwen 4) and 95 (memory), 2026-12-13, split 2026-12-16
 
-- [94-memory-model-and-qwen4](v3.0/94-memory-model-and-qwen4.md): PROPOSED — A memory report corrections, engine findings and value tests; B Artemis and harness comparison; C Qwen 4 with per-request RP LoRA, fit, cache and blind evaluation. Review recorded; experiments and product changes pending.
+- [94-model-fit-qwen4](v3.0/94-model-fit-qwen4.md): PROPOSED — B Artemis and harness comparison; C Qwen 4 (installed locally) with per-request RP LoRA, fit, cache and blind evaluation; after the owner playtest.
+- [95-memory-review](v3.0/95-memory-review.md): IN PROGRESS — 1 three reproduced defects (unanchored FACT/MEMORY, denial promotes provisional name, reversed-role dedup); 2 trace the 7 NF2 misses; 3 memory on/off value test (GPU, after playtest); rest of codex review as backlog.
