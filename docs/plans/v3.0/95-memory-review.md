@@ -19,9 +19,10 @@
   player-character secret (58 of 132 rows in the run). 6 of 7 misses (model-1) and 7 of 7 (model-2, a second run of
   2026-11-30 that plan 73 does not record) end there; the 7th is the scene budget.
 - Re-running selection with that filter off: retrieval 5 -> 11 of 12 (model-1), 5 -> 10 of 12 (model-2); an upper bound.
-- Open owner decision: should the narrator (the story's `view: "omniscient"` member) count as a knower of what the player's
-  character hides from other characters? Changing it touches a privacy invariant (architecture §Memory and privacy) and needs
-  plan 66's leak floors re-run.
+- **Owner decision 2026-12-16: the narrator knows the secrets** (option A). The story's narrator (`view: "omniscient"` member)
+  counts as a knower of `[hiding]` secrets; the characters a secret is hidden from still never see it; the narrator gets a rule to
+  know without revealing it in front of characters who do not know. Option B (block only the named targets) and C (keep) declined.
+  Needs plan 66's leak checks re-run (CPU harness first; GPU leak floors with step 3).
 - Also found: selection does not follow the question (facts block byte-identical across 24 probes), half the session rows were
   archived, the first memory-arm probe reused the window-arm prompt (harness: one discarded dry generation after hiding).
 
