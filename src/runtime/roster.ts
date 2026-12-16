@@ -69,6 +69,10 @@ export function namesForRosterId(story: NormalizedStory | null, id: string): str
   return member ? [rosterMemberName(member), member.id] : [id];
 }
 
+export function omniscientNames(story: NormalizedStory): string[][] {
+  return story.roster.filter((member) => member.view === "omniscient").map((member) => namesForRosterId(story, member.id));
+}
+
 export function nameForRosterId(story: NormalizedStory | null, id: string): string {
   const member = story?.roster.find((candidate) => candidate.id === id);
   return member ? rosterMemberName(member) : id;

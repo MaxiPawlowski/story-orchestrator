@@ -5,7 +5,7 @@ import {
   renderLedgerBlock, renderPrivateEpistemicBlock, selectLedgerRows, type LedgerBinding, type LedgerView, type MemoryTier,
   type ScoreContext, castVoices, hasInnerVoice, innerRender, loadInnerRender, withoutLapsedIntents,
   type CastVoice, type EpistemicEntry, type MemoryEntry,
-  heldSecrets, keptFrom, ledgerWithoutSecrets, sharedTierView, withoutSecretLines, withoutSecrets, writeMemoryBlocks, type HeldSecret,
+  heldSecrets, keptFrom, ledgerWithoutSecrets, narratorKeepsLine, sharedTierView, withoutSecretLines, withoutSecrets, writeMemoryBlocks, type HeldSecret,
   audienceRows, buildMemoryInjection, heldForMember, raisedBy, recapInWindow, sceneRangeFrom, type InjectionOptions, type MentionsState, type OfferedItem,
 } from "@memory/index";
 import { promptWindow } from "./promptWindow";
@@ -17,7 +17,7 @@ import { gameLayer } from "@engine/validate/gameLayer";
 import { agendasOn } from "./agendaSwitch";
 
 import { buildScoreContext, forMember } from "./scoreContext";
-import { activeSpeakerId, enabledCharacterIds, nameForRosterId, namesForRosterId, rosterIdForName, rosterMemberName } from "./roster";
+import { activeSpeakerId, enabledCharacterIds, nameForRosterId, namesForRosterId, omniscientNames, rosterIdForName, rosterMemberName } from "./roster";
 import type { MemoryRuntimeState } from "./types";
 import type { InjectorHosts } from "./hostPorts";
 import { hasNarratedSheet } from "./narratorSheetPort";
@@ -200,7 +200,8 @@ export class MemoryInjector {
       ? render.narratorScope(story, this.deps.getState()?.activeCheckpointId ?? null, enabledCharacterIds(story, this.hosts.roster), this.hosts.chat.chatRows())
       : undefined;
     const block = render ? render.memberAimsBlock(voices, id, beat, known, privateBlock, scope, this.deps.memory().settings.outwardNarration === true) : privateBlock;
-    return [block, this.lifeLines(story, id), this.sourcedLines(story, id)].filter(Boolean).join("\n\n");
+    const keeps = story.roster.some((member) => member.id === id && member.view === "omniscient") ? narratorKeepsLine(this.secrets(story), namesForRosterId(story, id)) : "";
+    return [block, keeps, this.lifeLines(story, id), this.sourcedLines(story, id)].filter(Boolean).join("\n\n");
   }
 
   setMentions(source: () => MentionsState | null): void {
@@ -327,7 +328,7 @@ export class MemoryInjector {
     if (!this.deps.capable()) return NO_SECRETS;
     const disclosures = this.disclosureSources.flatMap((source) => source()).map((entry) => ({ entryId: entry.entryId, names: namesForRosterId(story, entry.member) }));
     const key = [story, this.state.epistemic, this.state.derived, this.deps.getState()?.boundary ?? 0, JSON.stringify(disclosures)];
-    return this.resting.secrets(key, () => heldSecrets(this.knowledge(), story.roster.flatMap((member) => namesForRosterId(story, member.id)), disclosures));
+    return this.resting.secrets(key, () => heldSecrets(this.knowledge(), story.roster.flatMap((member) => namesForRosterId(story, member.id)), disclosures, omniscientNames(story)));
   }
 
   private restingSecrets(): HeldSecret[] {

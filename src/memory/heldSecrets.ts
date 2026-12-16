@@ -7,6 +7,7 @@ export interface HeldSecret {
   phrasings: Set<string>[];
   knowers: Set<string>;
   onlyFrom: Set<string> | null;
+  hiddenFrom: string[];
 }
 
 const EVERYONE = /^(?:everyone|everybody|all|the others|others)$/i;
@@ -15,7 +16,9 @@ const normalize = (name: string): string => name.trim().toLowerCase();
 
 const stripNames = (text: string, names: ReadonlySet<string>): Set<string> => new Set([...contentWords(text)].filter((word) => !names.has(word)));
 
-const people = (names: string): string[] => names.split(/,|\band\b/i).map(normalize).filter((name) => name !== "" && !EVERYONE.test(name));
+const shownNames = (names: string): string[] => names.split(/,|\band\b/i).map((name) => name.trim()).filter((name) => name !== "" && !EVERYONE.test(name));
+
+const people = (names: string): string[] => shownNames(names).map(normalize);
 
 const targets = (entry: EpistemicEntry): string[] => people(entry.hiddenFrom ?? "");
 
@@ -24,7 +27,8 @@ export interface SecretDisclosure {
   names: readonly string[];
 }
 
-export function heldSecrets(epistemic: readonly EpistemicEntry[], names: readonly string[], disclosures: readonly SecretDisclosure[] = []): HeldSecret[] {
+export function heldSecrets(epistemic: readonly EpistemicEntry[], names: readonly string[], disclosures: readonly SecretDisclosure[] = [],
+  omniscient: readonly (readonly string[])[] = []): HeldSecret[] {
   const active = activeEpistemic([...epistemic]);
   const protecting = epistemic.filter(protectsSecret);
   const named = new Set([...names, ...active.map((entry) => entry.subject), ...protecting.map((entry) => entry.subject)].flatMap((name) => [...contentWords(name)]));
@@ -37,9 +41,12 @@ export function heldSecrets(epistemic: readonly EpistemicEntry[], names: readonl
       && restatesWords(words, stripNames(entry.content, named)));
     const knowers = new Set(echoes.map((entry) => normalize(entry.subject)));
     if (secret.tag === "hiding") [normalize(secret.subject), ...people(secret.subject), ...disclosed].forEach((name) => knowers.add(name));
+    if (secret.tag === "hiding") omniscient.map((member) => member.map(normalize)).filter((member) => !member.some((name) => barred.has(name)))
+      .forEach((member) => member.forEach((name) => knowers.add(name)));
     const phrasings = [words, ...echoes.map((entry) => stripNames(entry.content, named)).filter((echo) => echo.size >= RESTATE_MIN_SHARED_WORDS)];
     const onlyFrom = secret.tag === "unaware" ? new Set([...barred].filter((name) => !disclosed.includes(name))) : null;
-    return [{ entryId: secret.id, phrasings, knowers, onlyFrom }];
+    const hiddenFrom = secret.tag === "hiding" ? shownNames(secret.hiddenFrom ?? "") : [secret.subject.trim()];
+    return [{ entryId: secret.id, phrasings, knowers, onlyFrom, hiddenFrom }];
   });
 }
 
@@ -47,6 +54,17 @@ const allowed = (secret: HeldSecret, names: readonly string[]): boolean =>
   (secret.onlyFrom
     ? names.length > 0 && !names.some((name) => secret.onlyFrom?.has(name))
     : names.some((name) => secret.knowers.has(name)));
+
+export const NARRATOR_KEEPS = "Some of what you know is kept from";
+
+export const narratorKeepsLine = (secrets: readonly HeldSecret[], member: readonly string[]): string => {
+  const names = member.map(normalize);
+  const held = secrets.filter((secret) => allowed(secret, names) && !secret.hiddenFrom.some((name) => names.includes(normalize(name))));
+  if (!held.length) return "";
+  const kept = [...new Map(held.flatMap((secret) => secret.hiddenFrom).map((name) => [normalize(name), name] as const)).values()];
+  const listed = kept.length < 3 ? kept.join(" and ") : `${kept.slice(0, -1).join(", ")} and ${kept.at(-1)}`;
+  return `${NARRATOR_KEEPS} ${kept.length ? listed : "some of the cast"}: use it, but never reveal it in narration in front of them.`;
+};
 
 export type SecretAudience = "knows" | "kept-out" | "not-told";
 

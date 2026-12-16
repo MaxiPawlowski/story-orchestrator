@@ -199,7 +199,7 @@ describe("the inner beat at draft time (v2.6 plan 06 C)", () => {
     expect(block()).not.toContain("Stall Ponticius");
   });
 
-  it("T3-3: a beat that restates a secret held from the drafted member is dropped at draft, the concealer's own is kept", () => {
+  it("T3-3: a beat that restates a secret held from the drafted member is dropped at draft, the concealer's and the omniscient narrator's are kept (plan 95)", () => {
     const told: InnerBeat = { chatId: "chat-a", memberId: "ponticius", basedOnMessageId: 0, checkpointId: "cp1", beat: "Ask Arin outright whether she already has the vault key", at: "t" };
     const own: InnerBeat = { ...told, memberId: "arin", beat: "Keep the vault key out of sight until Ponticius signs" };
     const steer: InnerBeat = { ...told, memberId: "narrator", beat: "Let the guard notice that Arin already has the vault key" };
@@ -208,7 +208,8 @@ describe("the inner beat at draft time (v2.6 plan 06 C)", () => {
     coordinator.onMemberDrafted(1);
     expect(block()).not.toContain("vault key");
     coordinator.onMemberDrafted(2);
-    expect(block()).not.toContain("Let the guard notice");
+    expect(block()).toContain("- Your intent this turn: Let the guard notice that Arin already has the vault key");
+    expect(block()).toContain("Some of what you know is kept from Ponticius: use it, but never reveal it in narration in front of them.");
     coordinator.onMemberDrafted(0);
     expect(block()).toContain("- Your intent this turn: Keep the vault key out of sight until Ponticius signs");
   });

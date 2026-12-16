@@ -32,7 +32,7 @@ import { beginRun, type RunGuard, type RunOwnership } from "../runToken";
 import type { MemoryHosts } from "../hostPorts";
 import { computeEntryTokens, fitEntryToBlock, tokensFor } from "../entryTokens";
 import { lastPlayerName, lastPlayerRow } from "../playerTurn";
-import { enabledCharacterNames, rosterMemberName } from "../roster";
+import { enabledCharacterNames, omniscientNames, rosterMemberName } from "../roster";
 import { VERIFY_DROP_LIMIT, type MemoryBackfillState, type MemoryRuntimeState, type VerifyDrop } from "../types";
 import { required } from "@utils/guards";
 import { trialsKit } from "../trialsPort";
@@ -349,7 +349,7 @@ export class MemoryCoordinator {
       enabledCharacterNames(story, this.deps.hosts.roster), this.state.epistemic, this.state.settings.toldRetires,
       inner && window ? (common) => inner.admitIntents(common,
         inner.intentEvidence(chat.chatWindow(window.from, window.to).messages, story?.requirements?.personas ?? []))
-      : null);
+      : null, story ? omniscientNames(story).flat() : []);
     const toldAloud = this.state.settings.toldRetires ? trialsKit()?.toldBy(signals) : undefined;
     const applied = applyEpistemicSignals(this.state.epistemic, kept, { boundary: this.boundaryStamp(), messageId, toldAloud }, retireIds);
     if (toldAloud) trialsKit()?.journalTold(applied.retired, toldAloud, this.deps.journal);

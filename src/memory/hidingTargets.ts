@@ -34,7 +34,8 @@ export function settleHidingTargets(kept: readonly ParsedEpistemicSignal[], read
 }
 
 export function settledEpistemic(folded: ParsedEpistemicSignal[], player: string, present: string[], stored: EpistemicEntry[], toldRetires: boolean | undefined,
-  admitIntents: ((common: ParsedEpistemicSignal[]) => ParsedEpistemicSignal[]) | null): ParsedEpistemicSignal[] {
-  const common = settleHidingTargets(dropCommonKnowledge(folded, present, stored), folded, [...present, player], toldRetires === true);
+  admitIntents: ((common: ParsedEpistemicSignal[]) => ParsedEpistemicSignal[]) | null, omniscient: readonly string[] = []): ParsedEpistemicSignal[] {
+  const cast = [...present, player].filter((name) => !omniscient.some((narrator) => narrator.trim().toLowerCase() === name.trim().toLowerCase()));
+  const common = settleHidingTargets(dropCommonKnowledge(folded, present, stored), folded, cast, toldRetires === true);
   return admitIntents ? admitIntents(common) : common.filter((signal) => signal.tag !== "intends");
 }

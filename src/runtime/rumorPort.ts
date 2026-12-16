@@ -6,7 +6,7 @@ import type { SourceRevision } from "@memory/audience";
 import { createRumors } from "@memory/rumors/state";
 import type { RumorsState } from "@memory/rumors/types";
 import type { RumorAuthorRow } from "@memory/rumors/lines";
-import { nameForRosterId, namesForRosterId } from "./roster";
+import { nameForRosterId, namesForRosterId, omniscientNames } from "./roster";
 import type { RuntimeExtras } from "./types";
 
 declare module "./types" {
@@ -42,7 +42,7 @@ export function createRumorPort(deps: RumorPortDeps) {
   const nameOf = (id: string) => nameForRosterId(deps.getStory(), id);
   const secretFor = (story: NormalizedStory) => {
     const disclosures = state().disclosures.map((entry) => ({ entryId: entry.entryId, names: namesForRosterId(story, entry.member) }));
-    const secrets = heldSecrets(deps.epistemic(), story.roster.flatMap((member) => namesForRosterId(story, member.id)), disclosures);
+    const secrets = heldSecrets(deps.epistemic(), story.roster.flatMap((member) => namesForRosterId(story, member.id)), disclosures, omniscientNames(story));
     return (text: string, member: string) => {
       const barred = secrets.filter((secret) => keptFrom(text, [secret], namesForRosterId(story, member)));
       return { barred: barred.length > 0, entryIds: barred.flatMap((secret) => (secret.entryId ? [secret.entryId] : [])) };

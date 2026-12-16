@@ -1656,4 +1656,4 @@ Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (
 ## v3.0 plans 94 (model fit and Qwen 4) and 95 (memory), 2026-12-13, split 2026-12-16
 
 - [94-model-fit-qwen4](v3.0/94-model-fit-qwen4.md): PROPOSED — B Artemis and harness comparison; C Qwen 4 (installed locally) with per-request RP LoRA, fit, cache and blind evaluation; after the owner playtest.
-- [95-memory-review](v3.0/95-memory-review.md): IN PROGRESS — 1 three reproduced defects (unanchored FACT/MEMORY, denial promotes provisional name, reversed-role dedup): built 2026-12-16 on `v3.0-95-defects`, unmerged; 2 trace the 7 NF2 misses; 3 memory on/off value test (GPU, after playtest); rest of codex review as backlog.
+- [95-memory-review](v3.0/95-memory-review.md): IN PROGRESS — 1 three reproduced defects (unanchored FACT/MEMORY, denial promotes provisional name, reversed-role dedup): built 2026-12-16, merged 9ea3ce031; 2 traced (audience stage), owner 2026-12-16 the narrator knows the secrets: built 2026-12-16 on `v3.0-95-narrator`, unmerged; 3 memory on/off value test (GPU, after playtest); rest of codex review as backlog.
