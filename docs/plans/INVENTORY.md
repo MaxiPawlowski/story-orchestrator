@@ -1652,3 +1652,7 @@ Merged = full `npm run gates` green on the merged tree, run on the owner's CPU (
   - 92/C2 LoRA from an Apache-2.0 teacher: CHOSEN by the owner 2026-12-13 (relayed), runs only if C3 misses — 92 §C
   - 92/C3 FlexDM-LoRA-v2.1 as GGUF applied per request on Artemis: PLANNED 2026-12-13; download (~4 GB) needs the owner's OK; OWED (GPU) — 92 §B+ and C3
   - 92/dataset extraction (`scripts/spike/typesafe/judge-dataset.mjs`, output in so-sessions `evidence/plan92/`): RUN 2026-12-13, counts in 92 §Dataset — 92
+
+## v3.0 plan 94 (memory, model fit and Qwen 4, 2026-12-13)
+
+- [94-memory-model-and-qwen4](v3.0/94-memory-model-and-qwen4.md): PROPOSED — A memory report corrections, engine findings and value tests; B Artemis and harness comparison; C Qwen 4 with per-request RP LoRA, fit, cache and blind evaluation. Review recorded; experiments and product changes pending.

@@ -832,3 +832,7 @@ master. Records = each plan's Gate record unless named. 30-38: plan table above.
 - 67 `67-decision-models-audit.md`: audit + plan, docs only, merged `15c6bc55f`; no product code.
 - 68 `68-decisions-2026-11-28.md`: decisions record; open: 60 C2 push cost default, memory stage 3 spend, owner journal playtest.
 - 69: not written yet; named by 68 (memory read-prompt cleanup, for owner review before build).
+
+## Plan added 2026-12-13
+
+- [94 — Memory quality, model fit and Qwen 4 roleplay](94-memory-model-and-qwen4.md). Consolidated review and proposed evaluation. Status in the inventory.

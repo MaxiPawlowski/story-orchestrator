@@ -8,7 +8,7 @@
   "campaign": {
     "repo": "C:/dev/adolion-campaign",
     "pinFile": "scripts/debug/adolion-fresh.pin.json",
-    "commit": "348fa12bc8195d148245fb7ccfaee12c4a1eb65a",
+    "commit": "6ed325e22f16b7a91b8e4bc4909f12e794299574",
     "routes": {
       "tests/routes-adventurer.json": "017789eb018893c6623e9822db0e890fa7153310c064df27b3efd3f428a63a83",
       "tests/routes-academy.json": "aae5a8635f11afb8c693f850520f282ccdd74adda605559c38632f42222e5125",

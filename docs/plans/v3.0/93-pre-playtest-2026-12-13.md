@@ -180,3 +180,99 @@ arms compare against exactly this build), and an overnight 88 build would land u
   configured, 23.9 allocated) and Artemis could not reload (~30.5 GB asked). Owner chose D: pagefile fixed at 48 GB (49152/49152, owner sets
   it, admin + reboot) so the limit is ~79 GB with commitGuard kept on; owner also closed programs (B). Prep resumes after the reboot.
 
+## Status check 2026-12-13, 14:48 -03
+
+- Codex checked the main onboarding session and both coordinating Claude Code sessions at the owner's request.
+- Main session's last handoff at 13:31 reported Artemis loaded, loops set to Lite, and the CPU-only suite started. TypeSafe was topped up per the morning record. Final permission to begin playing was still pending.
+- Images session reported 134 finished variants, 90 approved edits, 44 color grades, 14 additional skips and zero failures. One location passed all three loop variants. The new handoff was to disable loops at the other 23 checkpoints before play.
+- The campaign session had confirmed the earlier three-location install at extension pin commit `c9e8dff66`. No later pin or verified install for the one-location handoff was found.
+- Local process inspection showed the CPU-only suite and a smoke scenario. No completion record for the suite or the five-turn real-model smoke with images and judge was found. Keep the final go-ahead pending until the campaign install and checks are confirmed.
+
+## Remaining sequence, Codex proposal 2026-12-13
+
+1. **Campaign session.** Confirm the final one-location loop allowlist and that the other 23 checkpoints cannot start a render. If the earlier three-location install is still current, finish the outstanding campaign edit, validate the built story with a cold cache, update the extension pin, back up and reinstall. Report only revisions, counts and install verification to the main session. The images session supplies the approved assets and its final allowlist.
+2. **Main session.** Recover the result and target revision of the existing CPU suite before deciding on a rerun. Check whether each running scenario is the planned final smoke or an earlier scenario. Reuse an existing result when the staged build, campaign pin, image settings, model and judge route match. If a change affects those results, rerun the affected check once current work has finished.
+3. **Main session.** Confirm about five real turns in the isolated lane with current campaign, Artemis thinking and inner voice, images and TypeSafe. Check that the real judge answers, saves persist, the UI and round timing are usable, and unapproved loops stay off. Record the observed judge route and any failure. A stalled suite or a failed smoke needs a diagnosis and a status update before assigning a new start time.
+4. **Owner playtest.** Main session gives one explicit handoff with the verified build and pin and flags any unresolved limitation. Before playing, check the quiet GPU preset after the reboot. Freeze staging, restarts and GPU experiments. Record 30–50 turns, a swipe, flags and the session card following [the playtest guide](../../onboarding/playtest.html).
+5. **After the owner finishes.** Export the journal to private evidence, run the scoreboard, label issues under the spoiler policy and triage them. Record the snapshot and round timings as the Artemis comparison. Check the owner-selected Lite setting disposition before the next experiment. [Plan 94](94-memory-model-and-qwen4.md) tracks the Qwen trial.
+
+### Preparation record, 2026-12-13, Codex
+
+- Owner narrowed this task to playtest preparation. Used the final Plan 89 private approve/drop records to reduce the campaign's
+  prepared loop allowlist to one checkpoint. A fresh `python scripts/build_all.py` exited 0. Built campaign inspection found
+  24 targeted checkpoints, one prepared loop, zero other enabled loop modes, and the default off. Built-story
+  `validate-stories.mjs` and `check-scope.mjs` each exited 0 across nine stories. Campaign pin and installation still pending.
+- Prepared a private five-generation scenario based on the existing campaign smoke, including its reload and swipe checks.
+  Verified that it has five `send_generate` steps and no planted model response. Run against the final campaign on a model
+  lane and verify real image and judge activity from evidence.
+- The running “smoke” process was a fixture inside `suite:nomodel`. At 15:09 the suite's raw scenario artifacts contained
+  176 passing and 42 non-passing records out of 220 selected scenarios and journeys. The aggregate verdict was pending.
+  Do not call the suite green from these interim counts.
+- Final `batch.json` records on lanes 30 and 31 total 184 GREEN, 34 RED and 2 NOT-RUNNABLE. After that suite exited,
+  the private campaign's `scripts/check_all.sh --no-cache --serial` exited 0. Committed the loop-only change locally
+  at private revision `a7b4afa` and started a lane 95 seed against that exact revision. The owner install still awaits verification.
+- Advanced the four pin references using the same scope as `c9e8dff66`. `npm run gates:quick` exited 0 with 74 Jest suites
+  and 968 tests passing, one suite and three tests skipped, and all 32 defect replay rows caught.
+- Lane 95 finished importing the exact current campaign revision with a trusted baseline. Its seed exited 1 solely because
+  the run started before the pin was updated. The page seed reported zero problems. Compared the installed revision in the
+  inventory to the current pin and found them equal.
+- Automatic approval review rejected the real smoke invocation because it would use the GPU and send private campaign
+  context through TypeSafe under a preparation-only request. The command did not run. The prepared lane remains isolated.
+
+### No-model failures and smoke follow-up, 2026-12-13
+
+- Owner authorized the real smoke on lane 95 with images and TypeSafe, and requested triage of the 34 red rows.
+- The first smoke stopped before turn one when the memory-profile probe failed. Controller status showed manual hold
+  with no text model resident. Codex restored automatic operation after checking that no image lease or text work
+  was active. A probe made during the resulting model load hit its 60-second timeout. Retried with text resident.
+- Suite evidence is the final `batch.json` for lanes 30 and 31, batch `2026-12-13T16-35-03-291Z`. The table groups
+  recorded symptoms. It does not assert that every red row represents a distinct product bug.
+
+| Rows | Recorded symptom | Follow-up |
+|---:|---|---|
+| 3 | Witness and promises explicitly rejected install defaults of off. The briefing fixture failed to land its stubbed draft with drafting disabled by the no-model lane. | The three fixtures now enable their own feature during setup. Briefing installs its stub first. The sandbox restores settings. Rerun with defaults off. |
+| 3 | Judge idle probe absent, context warning absent, media-service warning absent. | Reproduce with explicit fixture setup and backend assumptions. The no-model lane intentionally disables remote authoring work. |
+| 8 | Fixed-name opener, persona switch and unlock, make-group and Play page entry, wand navigation, thinking warning and mobile longpress. | Check setup and selectors on a clean lane. A restart of lane 30 independently refused due to a residual persona. Keep that evidence; use a clean lane for retries. |
+| 2 | Summarize and Vector Storage diagnostics missing. | Pin the host extensions and assert that the scenario actually seeded each copier. Confirm privacy behavior before changing thresholds. |
+| 5 | Three curator boundary writes, a lore-entry write and a stale-save negative control. | Check acceptance, queue and save traces. The stale-save control itself failed to reproduce the hazard. |
+| 6 | Epistemic belief retirement, fact injection, two quest rewards and two empty scene projections. | Rerun individually. Compare extracted state, boundary snapshot and UI before blaming assertion drift. |
+| 7 | Two journeys, transition note, director prefetch, scene test, flashback read coverage and backdrop layers. | Replay the smallest failing assertion on an isolated lane. Prioritize a current playtest path with a reproducible failure. |
+
+Red rows by group, fixture basenames and journey IDs:
+
+- Fixed setup. `v28-42-witness`, `v28-47-promises`, `v28-10-briefing-draft`.
+- Backend expectations. `v28-40-judge-consumers`, `v28-40-context-over-server`, `v28-40-workflow-findings`.
+- Setup and UI. `v27-34-fixed-name`, `v27-34-persona-switch`, `v27-34-lock-refused`, `v27-03-no-group-solo-blob`,
+  `v27-d-02-c11-f1a`, `v27-d-06-presence`, `v28-40-mobile-touch-longpress`, `v27-d-08-thinking-warning`.
+- Copier diagnostics. `v27-d-02-c2-k1`, `v27-d-04-health-center`.
+- Curator, lore and saves. `v27-d-02-c13-curator-tiers`, `v30-43k-curator-auto-all`, `v28-25-curator-constant-review`,
+  `live-v10b-uid-revert`, `v28-69-k12-stale-book`.
+- Memory, quests and scene state. `plan10-epistemic-ledger`, `plan07-memory`, `v27-36-quest-rewards`,
+  `v27-36-quest-lifecycle`, `v28-65-scene-card`, `v28-65-scene-lines`.
+- Remaining integrations. `J2`, `J11`, `effects-slash-quoting`, `v28-40-living-divergence-prefetch`,
+  `v28-48-scene-test`, `v30-57-b4-flashback`, `v30-45a-backdrop-stage`.
+
+- Keep the original suite result. Report reruns separately. Do not remove coverage, relax assertions or change production
+  defaults to make the suite green. The live smoke and the campaign install are separately tracked.
+- With Artemis resident, the lane 95 scenario exited 0 with all 17 steps passing. It generated five real turns in
+  61, 143, 57, 75 and 69 seconds, then passed its reload and swipe checks. The exported journal recorded 113 TypeSafe
+  events and zero fallbacks. Median wall time for the five generation steps was 69 seconds against the owner's 60-second
+  objective. The read-only media probe reported images disabled in the lane, loops set to Lite, and HTTP 400 because
+  ComfyUI was unreachable. The text, persistence and judge checks passed. Media and the owner install remain open.
+- Reset only the disposable lane 30 persona fields using the lane safety guard and verified the offline configuration.
+  Then ran the three corrected scenarios individually with `st-lanes.mts run 30 --evidence` and `so-scenario.mts run
+  <fixture> --sandbox --model none`. Witness exited 0 (13/13), promises exited 0 (23/23), and briefing draft exited 0
+  (8/8). The other 31 red rows and two not-runnable rows still need investigation. The original suite remains red.
+- `npm run gates:quick` after the fixture fixes exited 0 with 74 suites and 968 tests passing, one suite and three tests
+  skipped, and all 32 defect replay rows caught. Checked the list above against both final batch reports and found all
+  34 red rows represented.
+
+## 2026-12-16 (Claude): codex session folded in
+- The owner's codex session (2026-12-13 10:29-18:48Z) wrote plan 94 (memory review, Artemis vs a balanced model, Qwen 4 + LoRA
+  trial), review records 66-memory-review and 12-model-fit-review, the lane 95 smoke (17/17, round median 69 s, images not
+  validated) and the 34-red triage above; committed here with its three fixture fixes.
+- Campaign a7b4afa trimmed the loops in source but did not commit the rebuilt saga (HEAD build still had loop pre on 11
+  checkpoints). Rebuilt with `check_all --no-cache` (green) and committed as campaign 6ed325e (loop pre on 1 checkpoint); pin and
+  its follow-ups (charters, cards, runs.json commit field; route blobs unchanged) moved to 6ed325e.
+- Owner ST library still held the saga with loop pre on 11 checkpoints (10 checkpoints differ from the build); reinstall owed.
+
