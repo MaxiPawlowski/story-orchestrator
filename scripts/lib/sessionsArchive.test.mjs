@@ -81,3 +81,19 @@ test("nothing changed commits nothing", async () => {
   const result = await archiveSessions({ gitDir, workTree, push: false, log: quiet });
   assert.equal(result.committed, false);
 });
+
+test("in a sparse checkout, a new session outside the cone is archived and hidden old sessions are not deleted", async () => {
+  const { gitDir, workTree } = sandbox();
+  mkdirSync(join(workTree, "T1", "T1-1-1"), { recursive: true });
+  writeFileSync(join(workTree, "T1", "T1-1-1", "turns.jsonl"), "{}\n");
+  run(gitDir, workTree, ["add", "-A"]);
+  run(gitDir, workTree, ["commit", "-q", "-m", "old session"]);
+  run(gitDir, workTree, ["sparse-checkout", "set", "--cone"]);
+  assert.equal(existsSync(join(workTree, "T1", "T1-1-1", "turns.jsonl")), false);
+  mkdirSync(join(workTree, "T2", "T2-1-1"), { recursive: true });
+  writeFileSync(join(workTree, "T2", "T2-1-1", "turns.jsonl"), "{}\n");
+  const result = await archiveSessions({ gitDir, workTree, push: false, log: quiet });
+  assert.equal(result.committed, true);
+  const tracked = run(gitDir, workTree, ["ls-files"]).trim().split("\n").sort();
+  assert.deepEqual(tracked, ["T1/T1-1-1/turns.jsonl", "T2/T2-1-1/turns.jsonl", "seed.txt"]);
+});

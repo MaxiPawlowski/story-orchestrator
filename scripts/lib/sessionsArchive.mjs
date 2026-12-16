@@ -77,7 +77,7 @@ export async function archiveSessions({
     const names = tooBig.map((t) => `${t.file} (${t.bytes} B)`).join(", ");
     throw new Error(`refusing to archive: over ${refuseOver} B after gzip: ${names}`);
   }
-  git(gitDir, workTree, ["add", "-A"]);
+  git(gitDir, workTree, ["add", "-A", "--sparse"]);
   const staged = git(gitDir, workTree, ["diff", "--cached", "--name-only"]).trim();
   if (!staged) {
     log("nothing to archive");

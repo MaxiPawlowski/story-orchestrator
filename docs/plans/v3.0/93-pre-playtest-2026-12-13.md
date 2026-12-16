@@ -288,4 +288,8 @@ Red rows by group, fixture basenames and journey IDs:
   (incl. the 10-10 ST copy, the October evidence, the quarantined extension, a WAMP/MySQL data backup and a SiYuan zip, owner
   OK). C: free 48.0 -> 99.9 GB. Kept: ST's own chat backups, lanes 0/30/31/95/reviews, so-sessions, st-image-director,
   st-extensions-research, ST-Copilot, so-poc-showcase.
+- `test/sessions` made a sparse checkout of so-sessions (root files + `reviews/`): 31 GB on disk -> the 6.8 GB pack only; restore a
+  dir with `git --git-dir=C:/dev/so-sessions.git --work-tree=test/sessions sparse-checkout add <dir>`. `sessions:archive` now adds
+  with `--sparse` (test: a new session outside the cone is archived, hidden old sessions are not deleted). C: free 99.9 -> 131 GB.
+  gates: all green (affected) 283.9s.
 
