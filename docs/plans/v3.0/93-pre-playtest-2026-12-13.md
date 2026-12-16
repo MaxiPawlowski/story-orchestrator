@@ -276,3 +276,16 @@ Red rows by group, fixture basenames and journey IDs:
   its follow-ups (charters, cards, runs.json commit field; route blobs unchanged) moved to 6ed325e.
 - Owner ST library still held the saga with loop pre on 11 checkpoints (10 checkpoints differ from the build); reinstall owed.
 
+## 2026-12-16 (Claude): disk cleanup (owner approved)
+- Owner: the campaign repo is enough as a backup of authored content; old backups and stale copies go; test sessions are kept but light.
+- Kept first in private so-sessions (commit 4170a4fce, pushed): records-only evidence of lanes 33, 35-38, 64-66, 77, 78, 85
+  (`so-evidence archive --label cleanup-2026-12-16 --records-only`) and 22 `.tar.gz` packs of every chat (`*.jsonl`) and debug
+  record of the lanes and old lane roots / ST copies removed (about 760 MB raw, 125 MB packed), under
+  `evidence/phase-c/cleanup-2026-12-16/packed/`.
+- Removed: 177 leftover worktree folders (only a node_modules junction; junction unlinked, target untouched), 12 lanes
+  (33, 35-38, 64-66, 77, 78, 85, b0-live-local), 10 old lane roots, 30 ST copies `st-live*`/`st-*` of October, everything
+  under `C:\dev\backups` except `machine-notes`, the owner install backup `adolion-install-20261213-1007` and the branch list
+  (incl. the 10-10 ST copy, the October evidence, the quarantined extension, a WAMP/MySQL data backup and a SiYuan zip, owner
+  OK). C: free 48.0 -> 99.9 GB. Kept: ST's own chat backups, lanes 0/30/31/95/reviews, so-sessions, st-image-director,
+  st-extensions-research, ST-Copilot, so-poc-showcase.
+
