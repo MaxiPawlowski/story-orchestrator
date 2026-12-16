@@ -11,6 +11,20 @@
 - Correct the onboarding page per A1 (8 messages is the fallback, evidence checks differ per artifact) once step 1 lands.
 - Memory work beyond this is paused until step 2 and 3 report (owner 2026-12-13: memory gets a deep look this week).
 
+## Step 2 result (2026-12-16, Claude) — [needle trace](95-needle-trace-2026-12-16.md)
+
+- No needle is lost before storage: every needle was read 2-5 times, written, and still live at probe time.
+- The misses are lost at the audience stage: a `[hiding]` secret is kept from every non-knower (`memory/heldSecrets.ts`
+  `allowed`: default deny, knowers = the hider and echoes), so the narrator, never a knower, loses every row that restates a
+  player-character secret (58 of 132 rows in the run). 6 of 7 misses (model-1) and 7 of 7 (model-2, a second run of
+  2026-11-30 that plan 73 does not record) end there; the 7th is the scene budget.
+- Re-running selection with that filter off: retrieval 5 -> 11 of 12 (model-1), 5 -> 10 of 12 (model-2); an upper bound.
+- Open owner decision: should the narrator (the story's `view: "omniscient"` member) count as a knower of what the player's
+  character hides from other characters? Changing it touches a privacy invariant (architecture §Memory and privacy) and needs
+  plan 66's leak floors re-run.
+- Also found: selection does not follow the question (facts block byte-identical across 24 probes), half the session rows were
+  archived, the first memory-arm probe reused the window-arm prompt (harness: one discarded dry generation after hiding).
+
 ## Codex review (moved from 94 §A, 2026-12-13)
 
 ### A1. Revise the report
