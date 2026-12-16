@@ -5,7 +5,7 @@ import { isEstablished } from "./conflicts";
 import { isLive } from "./provenance";
 import { scoreAll, type ScoreContext } from "./score";
 import { MEMORY_TIERS, type MemoryEntry, type MemoryTier } from "./types";
-import { contentWords, wordOverlap, wordSimilarity } from "./words";
+import { contentWords, differentClaims, wordOverlap, wordSimilarity } from "./words";
 
 export const INJECTION_DIVERSITY_FLOOR = 1;
 
@@ -21,18 +21,24 @@ const newestFirst = (a: MemoryEntry, b: MemoryEntry): number => (b.messageId ?? 
 
 const kept = (entry: MemoryEntry): boolean => Boolean(entry.pinned) || isEstablished(entry);
 
-const sameSaying = (a: Set<string>, b: Set<string>): boolean => {
-  const similarity = wordSimilarity(a, b);
-  return similarity >= NEAR_DUPLICATE_SIMILARITY || (similarity >= PARAPHRASE_SIMILARITY && wordOverlap(a, b) >= PARAPHRASE_OVERLAP);
+interface Saying {
+  words: Set<string>;
+  text?: string;
+}
+
+const sameSaying = (a: Saying, b: Saying): boolean => {
+  const similarity = wordSimilarity(a.words, b.words);
+  const near = similarity >= NEAR_DUPLICATE_SIMILARITY || (similarity >= PARAPHRASE_SIMILARITY && wordOverlap(a.words, b.words) >= PARAPHRASE_OVERLAP);
+  return near && !(a.text !== undefined && b.text !== undefined && differentClaims(a.text, b.text));
 };
 
 export function nearDuplicateIds(entries: MemoryEntry[], said: readonly Set<string>[] = []): Set<string> {
-  const seen: Set<string>[] = [...said];
+  const seen: Saying[] = said.map((words) => ({ words }));
   const duplicates = new Set<string>();
   for (const entry of [...entries].sort((a, b) => Number(kept(b)) - Number(kept(a)) || newestFirst(a, b))) {
-    const words = contentWords(entry.text);
-    if (!kept(entry) && seen.some((other) => sameSaying(other, words))) duplicates.add(entry.id);
-    seen.push(words);
+    const saying = { words: contentWords(entry.text), text: entry.text };
+    if (!kept(entry) && seen.some((other) => sameSaying(other, saying))) duplicates.add(entry.id);
+    seen.push(saying);
   }
   return duplicates;
 }

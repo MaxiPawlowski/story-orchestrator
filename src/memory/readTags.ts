@@ -88,5 +88,7 @@ export function readTagsOf(tags: ReadonlyMap<string, string>, entities: readonly
   return { ...(neighbour ? { neighbour } : {}), ...(keys ? { keys } : {}), ...(act ? { act } : {}) };
 }
 
-export const rowTags = (line: { keys?: string[]; neighbour?: NeighbourTag }): { keys?: string[]; neighbour?: NeighbourTag } =>
-  ({ ...(line.keys?.length ? { keys: line.keys } : {}), ...(line.neighbour ? { neighbour: line.neighbour } : {}) });
+type RowTags = { keys?: string[]; neighbour?: NeighbourTag; unanchored?: true };
+
+export const rowTags = (line: RowTags): RowTags =>
+  ({ ...(line.keys?.length ? { keys: line.keys } : {}), ...(line.neighbour ? { neighbour: line.neighbour } : {}), ...(line.unanchored ? { unanchored: true } : {}) });

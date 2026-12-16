@@ -1,4 +1,4 @@
-import { buildNameIndex, heldUnsourced, highImportanceFacts, namesIn, provenance, selectCanonFacts, stampUnsourced, unsourcedNames, type MemoryEntry, type NameSourceRow } from "@memory/index";
+import { buildNameIndex, heldUnsourced, promoteNamed, highImportanceFacts, namesIn, provenance, selectCanonFacts, stampUnsourced, unsourcedNames, type MemoryEntry, type NameSourceRow } from "@memory/index";
 
 const LORE = [
   "Millford is a quarry village behind a stone wall, run by Mayor Tull Harrow, who denies the trouble.",
@@ -55,5 +55,32 @@ describe("plan 85 D-3: names a reply made up stay out of synthesis inputs", () =
   it("control: a row with nothing unknown is returned as the same object", () => {
     const row = entry("Arin scouts the north road.");
     expect(stampUnsourced([row], index())[0]).toBe(row);
+  });
+});
+
+describe("v3.0 95 (b): only a player line that takes the name up promotes it", () => {
+  const pending = () => entry("Veldor the smith forged the blade.", { messageId: 1, unsourced: ["Veldor"] });
+  const after = (text: string) => promoteNamed([pending()], [{ messageId: 2, text }], 3)[0];
+
+  it.each([
+    "Veldor does not exist.",
+    "There is no Veldor.",
+    "Veldor isn't real.",
+    "Veldor? Never heard of him.",
+    "Who is Veldor?",
+    "Who is Veldor, the smith?",
+    "*I frown.* It's not Veldor, it's Varn.",
+    "No, Veldor never forged anything.",
+  ])("%s does not promote", (text) => {
+    expect(after(text).promotedAt).toBeUndefined();
+    expect(heldUnsourced(after(text))).toBe(true);
+  });
+
+  it.each([
+    "I go find Veldor.",
+    "Let's ask Veldor about the blade. He should know.",
+    "It's not the blacksmith we want, it's Veldor.",
+  ])("%s promotes", (text) => {
+    expect(after(text).promotedAt).toEqual([{ name: "Veldor", messageId: 2, boundary: 3 }]);
   });
 });
