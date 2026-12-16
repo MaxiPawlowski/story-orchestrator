@@ -66,3 +66,12 @@ export const onPageVisibility = (listener: () => void): (() => void) => {
   document.addEventListener("visibilitychange", listener);
   return () => document.removeEventListener("visibilitychange", listener);
 };
+
+export const pageFocused = (): boolean => typeof document === "undefined" || typeof document.hasFocus !== "function" || document.hasFocus();
+
+export const onPageFocus = (listener: () => void): (() => void) => {
+  if (typeof window === "undefined") return () => undefined;
+  window.addEventListener("focus", listener);
+  window.addEventListener("blur", listener);
+  return () => { window.removeEventListener("focus", listener); window.removeEventListener("blur", listener); };
+};

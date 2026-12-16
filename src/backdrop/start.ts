@@ -1,7 +1,7 @@
 import type { RuntimeManager } from "@runtime/runtimeManager";
 import {
-  backdropReducedMotion, chatColumnRect, chatTextLuminance, hostIsGenerating, mountBackdropRoot, onPageVisibility, pageHidden, readBackdropStill, setBackdropFlags,
-  unmountBackdropRoot, watchBackdropStill,
+  backdropReducedMotion, chatColumnRect, chatTextLuminance, hostIsGenerating, mountBackdropRoot, onPageFocus, onPageVisibility, pageFocused, pageHidden, readBackdropStill,
+  setBackdropFlags, unmountBackdropRoot, watchBackdropStill,
 } from "@services/stHost/backdrop";
 import { BackdropController, type BackdropHost, type BackdropOverride, type BackdropSources } from "./stage/controller";
 import { BackdropRenderer } from "./stage/renderer";
@@ -64,6 +64,8 @@ const browserHost: BackdropHost = {
   reducedMotion: backdropReducedMotion,
   hidden: pageHidden,
   onVisibility: onPageVisibility,
+  focused: pageFocused,
+  onFocus: onPageFocus,
   chatColumn: chatColumnRect,
   sampleColumn: (source, column) => {
     if (!(source instanceof HTMLImageElement) || !source.naturalWidth) return null;

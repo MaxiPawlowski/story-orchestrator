@@ -8,6 +8,7 @@ export interface BackdropBase {
   kind: BackdropBaseKind;
   url: string;
   key: string;
+  fps?: number;
   width?: number;
   height?: number;
 }
@@ -30,6 +31,7 @@ export interface BackdropAssets {
   depthUrl?: string;
   maskUrl?: string;
   loopUrl?: string;
+  loopFps?: number;
 }
 
 export const BACKDROP_LOOP_TIERS = ["off", "cinemagraph", "lite", "full"] as const;

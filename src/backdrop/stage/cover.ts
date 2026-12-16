@@ -30,4 +30,6 @@ export const gradeFor = (time: string | null, weather: string | null): Grade => 
   return [light.saturation * sky.saturation, sky.contrast, light.keep];
 };
 
-export const renderScale = (dpr: number): number => Math.min(Math.max(dpr, 1), 1.5);
+export const RENDER_SCALE_CAP = 1;
+
+export const renderScale = (dpr: number, cap = RENDER_SCALE_CAP): number => Math.min(Math.max(dpr, 1), Math.max(1, cap));

@@ -317,6 +317,29 @@ Not done / NOT green:
 - Install switch `display.backdrop.loops` = lite for the playtest. Afterwards: back to off, or `backdrop_defaults.loop: false` on
   every other story, or their places render loops mid-game.
 
+## Backdrop GPU fix 2026-12-16 (owner: "el background animado activo esta consumiendo mucha gpu"; branch v3.0-backdrop-perf)
+
+As built (stage only; settings defaults and loop tiers unchanged):
+- Video base draws at the loop's own rate: the loops provider returns `loopFps` (the shape's fps, lite 12 / full 24), the
+  controller puts it on the video base (`BackdropBase.fps`); unknown rate = 24 (`stats.ts` `VIDEO_FPS`; the element exposes no
+  reliable rate). With no effect layer and no transition a frame is drawn only when the video's `currentTime` moved
+  (`renderer.videoFrameDue`). Was 60 whenever a video was present.
+- Effect layers: undeclared `fps` = 30 (`LAYER_FPS`, was 60); declared rates kept (rain/snow/embers/dust/fireflies particles and shimmer
+  still declare 60). Parallax 60 -> 30, smoothness kept by a pointer boost: 60 for 300 ms after the pointer moves
+  (`POINTER_BOOST_MS`). Crossfades and tint/intensity easing still draw at 60 while they run.
+- Render scale cap 1.5x -> 1.0x dpr (`cover.ts` `renderScale`, `RENDER_SCALE_CAP`); no test pinned 1.5.
+- Pause on window blur: host seam `focused()`/`onFocus()` (`stHost/backdrop.ts` `pageFocused`/`onPageFocus`, window
+  focus/blur), the frame loop stops with the last frame on screen and the video pauses; resumes on focus.
+- `storyOrchestratorBackdrop.stats()` adds `drawnPerSecond` (draws over the last 5 s) and `targetFps` (0 when the loop is idle).
+- Expected frames drawn per second: video only 60 -> 12 (lite) / 24 (full); video + undeclared/30 fps layers 60 -> 30;
+  still + drift/fog/flicker/cinemagraph 60 or 30 -> 30; any window without focus -> 0. Pixels per frame on a 2x display
+  -2.25x (1.5^2). Not yet measured live (no ST/GPU use from this session).
+- Tests: `stage/stats.test.ts` (new), `stage/controller.test.ts` (3 pacing/focus cases), `stHost/typedResults.test.ts`
+  (allow-list `pageFocused`).
+- Gate record 2026-12-16: `npm run gates:quick` green (typecheck, typecheck:test, lint, jest affected, storybook affected,
+  replay --cached); `npm run gates` -> `gates: all green (affected) in 411.1s` (no --resume). Not merged, not staged; live
+  measurement of `stats().drawnPerSecond` on a lane is owed.
+
 ## Unresolved questions
 
 1. AGENTS.md says never use Astra; the owner now proposes GPT-6.3 Astra for video critique (and maybe image QA). Allow it for those

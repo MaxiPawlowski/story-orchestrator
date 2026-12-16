@@ -1,5 +1,6 @@
 import { BASE_MISS_MS, BackdropController, effectFor, type BackdropHost, type BackdropSources } from "./controller";
 import type { BackdropRenderer } from "./renderer";
+import { videoRate } from "./stats";
 import { registerBuiltInLayers } from "./layers";
 import { registerAssetProvider } from "../assets";
 import { registerLayer } from "./registry";
@@ -9,8 +10,8 @@ import type { NormalizedStory } from "@engine/index";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-const fakeRenderer = () => {
-  const calls = { bases: [] as BackdropBase[], layers: [] as string[][], draws: 0, disposed: 0 };
+const fakeRenderer = (layerFps: number | null = 30) => {
+  const calls = { bases: [] as BackdropBase[], layers: [] as string[][], draws: 0, disposed: 0, playing: [] as boolean[] };
   let shown: BackdropBase | null = null, kinds: string[] = [];
   const renderer = {
     width: 0, height: 0,
@@ -20,8 +21,10 @@ const fakeRenderer = () => {
     layerKinds: () => kinds,
     resize: (width: number, height: number) => { renderer.width = width; renderer.height = height; },
     fading: () => false,
-    frameRate: () => 60,
-    setPlaying: () => undefined,
+    videoFps: () => videoRate([shown]),
+    layerFps: () => (kinds.length ? layerFps : null),
+    videoFrameDue: () => true,
+    setPlaying: (playing: boolean) => { calls.playing.push(playing); },
     markLost: () => undefined,
     settle: () => undefined,
     hasVideo: () => shown?.kind === "video",
@@ -31,10 +34,14 @@ const fakeRenderer = () => {
   return { renderer: renderer as unknown as BackdropRenderer, calls };
 };
 
-const setup = (options: { still?: string | null; reduced?: boolean; settings?: Partial<BackdropSettings>; values?: Record<string, unknown>; story?: NormalizedStory | null; noGl?: boolean; sample?: number; missingImage?: boolean } = {}) => {
+const setup = (options: { still?: string | null; reduced?: boolean; settings?: Partial<BackdropSettings>; values?: Record<string, unknown>; story?: NormalizedStory | null; noGl?: boolean; sample?: number; missingImage?: boolean; layerFps?: number | null } = {}) => {
   const clock = { now: 1000, imageLoads: 0 };
   let listener: () => void = () => undefined;
   const frames: Array<(now: number) => void> = [];
+  const pending = new Map<number, (now: number) => void>();
+  let pointer: (x: number, y: number) => void = () => undefined;
+  let focusChanged: () => void = () => undefined;
+  let focused = true;
   const flags: Array<{ active: boolean; dim: boolean }> = [];
   const shown: boolean[] = [];
   let settings: BackdropSettings = { ...defaultBackdropSettings(), ...options.settings };
@@ -47,31 +54,46 @@ const setup = (options: { still?: string | null; reduced?: boolean; settings?: P
     reducedMotion: () => reduced,
     hidden: () => false,
     onVisibility: () => () => undefined,
+    focused: () => focused,
+    onFocus: (next) => { focusChanged = next; return () => undefined; },
     chatColumn: () => ({ left: 500, right: 1400 }),
     sampleColumn: () => options.sample ?? 0.6,
     textLuminance: () => 0.9,
     setFlags: (next) => { flags.push(next); },
     viewport: () => ({ width: 1920, height: 1080, dpr: 1 }),
     onResize: () => () => undefined,
-    onPointer: () => () => undefined,
+    onPointer: (next) => { pointer = next; return () => undefined; },
     loadImage: async () => {
       clock.imageLoads += 1;
       if (options.missingImage) throw new Error("404");
       return {} as HTMLImageElement;
     },
     loadVideo: async () => ({ pause: () => undefined }) as unknown as HTMLVideoElement,
-    requestFrame: (callback) => { frames.push(callback); return frames.length; },
-    cancelFrame: () => undefined,
+    requestFrame: (callback) => { frames.push(callback); pending.set(frames.length, callback); return frames.length; },
+    cancelFrame: (handle) => { pending.delete(handle); },
     now: () => clock.now,
   };
   const sources: BackdropSources = {
     settings: () => settings, story: () => options.story ?? null, checkpointId: () => "start", values: () => values,
     subscribe: (next) => { listener = next; return () => undefined; },
   };
-  const fake = fakeRenderer();
+  const fake = fakeRenderer(options.layerFps === undefined ? 30 : options.layerFps);
   const controller = new BackdropController(host, sources, () => { if (options.noGl) throw new Error("no webgl"); return fake.renderer; }, (on) => shown.push(on));
   return {
     controller, calls: fake.calls, flags, shown, frames, clock,
+    pending: () => pending.size,
+    pump: (ms: number) => {
+      const start = fake.calls.draws;
+      for (let elapsed = 0; elapsed < ms; elapsed += 1000 / 60) {
+        clock.now += 1000 / 60;
+        const due = [...pending.values()];
+        pending.clear();
+        due.forEach((callback) => callback(clock.now));
+      }
+      return fake.calls.draws - start;
+    },
+    point: (x: number, y: number) => pointer(x, y),
+    focus: (next: boolean) => { focused = next; focusChanged(); },
     set: (patch: { settings?: Partial<BackdropSettings>; values?: Record<string, unknown>; reduced?: boolean }) => {
       if (patch.settings) settings = { ...settings, ...patch.settings };
       if (patch.values) values = patch.values;
@@ -187,6 +209,55 @@ describe("v3.0 45 A: backdrop controller", () => {
     still.controller.start();
     await flush();
     expect(still.calls.layers.at(-1) ?? []).not.toContain("test-cinemagraph");
+    off();
+  });
+
+  it("perf: a 12 fps video loop draws about 12 frames a second, not 60", async () => {
+    const off = registerAssetProvider({ id: "test-loop-fps", lookup: (base) => ({ loopUrl: `loops/${base.key}.webm`, loopFps: 12 }) });
+    const run = setup({ settings: { loops: "full" }, layerFps: null });
+    run.controller.start();
+    await flush(); await flush();
+    expect(run.calls.bases.at(-1)).toMatchObject({ kind: "video", fps: 12 });
+    run.pump(500);
+    const drawn = run.pump(2000);
+    expect(drawn).toBeGreaterThanOrEqual(22);
+    expect(drawn).toBeLessThanOrEqual(26);
+    expect(run.controller.frameStats()).toMatchObject({ targetFps: 12 });
+    expect(run.controller.frameStats().drawnPerSecond).toBeGreaterThan(10);
+    expect(run.controller.frameStats().drawnPerSecond).toBeLessThan(14);
+    off();
+  });
+
+  it("perf: effect layers draw at 30, and at 60 for a short window after the pointer moves", async () => {
+    const run = setup({ values: { weather: "rain" } });
+    run.controller.start();
+    await flush();
+    run.pump(500);
+    const calm = run.pump(1000);
+    expect(calm).toBeGreaterThanOrEqual(28);
+    expect(calm).toBeLessThanOrEqual(31);
+    run.point(0.5, 0.2);
+    expect(run.pump(250)).toBeGreaterThanOrEqual(14);
+    run.pump(200);
+    const after = run.pump(1000);
+    expect(after).toBeLessThanOrEqual(31);
+  });
+
+  it("perf: a window without focus keeps its last frame and draws nothing until focus returns", async () => {
+    const off = registerAssetProvider({ id: "test-loop-focus", lookup: (base) => ({ loopUrl: `loops/${base.key}.webm`, loopFps: 12 }) });
+    const run = setup({ values: { weather: "rain" }, settings: { loops: "full" } });
+    run.controller.start();
+    await flush(); await flush();
+    run.pump(500);
+    run.focus(false);
+    expect(run.calls.playing.at(-1)).toBe(false);
+    expect(run.pending()).toBe(0);
+    expect(run.pump(1000)).toBe(0);
+    expect(run.controller.view()).toMatchObject({ active: true, running: false });
+    expect(run.shown.at(-1)).toBe(true);
+    run.focus(true);
+    expect(run.calls.playing.at(-1)).toBe(true);
+    expect(run.pump(1000)).toBeGreaterThan(20);
     off();
   });
 

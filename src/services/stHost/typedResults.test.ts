@@ -63,6 +63,7 @@ const READS: Record<string, string> = {
   spriteReducedMotion: "a question about the user's reduced-motion setting",
   backdropReducedMotion: "a question about the user's reduced-motion setting, ST's or the system's (v3.0 45)",
   pageHidden: "a question about the page: is the tab hidden (v3.0 45)",
+  pageFocused: "a question about the page: does the window have focus (backdrop pauses without it)",
   hostIsGenerating: "a question about ST's own body[data-generating] flag (v3.0 45 boot hooks)",
   hostChatSaving: "a question about ST's own isChatSaving flag: is a chat save in flight (plan 86)",
   spriteBuiltInExpressionsActive: "a question about the page: is ST's own Character Expressions stage mounted",

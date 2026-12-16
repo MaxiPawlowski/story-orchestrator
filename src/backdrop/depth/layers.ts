@@ -23,7 +23,7 @@ export function parallaxLayer(context: BackdropLayerContext, spec: BackdropLayer
   return {
     kind: "parallax",
     order: PARALLAX_ORDER,
-    fps: 60,
+    fps: 30,
     usesAssets: true,
     update(next) { strength = clampStrength(num(next, "strength", PARALLAX.strength)); },
     modifyBase(frame: BackdropFrame): BackdropBaseModifier | null {

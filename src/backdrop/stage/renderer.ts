@@ -3,6 +3,7 @@ import { registeredLayer } from "./registry";
 import { BASE_FS, DIM_FS, QUAD_VS } from "./shaders";
 import { coverTransform, type Cover } from "./cover";
 import { BACKDROP_VERTEX_SHADER } from "./vertex";
+import { layerRate, videoRate } from "./stats";
 import { log } from "@utils/log";
 
 export type BaseSource = HTMLImageElement | HTMLVideoElement;
@@ -232,10 +233,13 @@ export class BackdropRenderer {
     this.previous = null;
   }
 
-  frameRate(): number {
-    if (this.hasVideo()) return 60;
-    const rates = this.layers.map((entry) => entry.layer.fps ?? 60);
-    return rates.length ? Math.max(...rates) : 60;
+  videoFps(): number | null { return videoRate([this.current?.base, this.previous?.base]); }
+
+  layerFps(): number | null { return layerRate(this.layers.map((entry) => entry.layer)); }
+
+  videoFrameDue(): boolean {
+    const video = this.current?.source;
+    return video instanceof HTMLVideoElement && video.readyState >= 2 && video.currentTime !== this.lastVideoUpload;
   }
 
   camera(frame: BackdropFrame): BackdropCamera {

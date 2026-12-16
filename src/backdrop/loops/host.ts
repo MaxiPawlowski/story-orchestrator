@@ -205,7 +205,7 @@ export function startBackdropLoops(input: LoopHostInput): () => void {
       if (!wanted || base.kind !== "image") return null;
       const still = await stillKey(base.url, wanted);
       const url = still ? published.get(still.key) : undefined;
-      return url ? { loopUrl: url } : null;
+      return still && url ? { loopUrl: url, loopFps: still.shape.fps } : null;
     },
   });
   const offLayer = registerLayer(CINEMAGRAPH_KIND, (context) => cinemagraphLayer(context), { gate: "loops", auto: cinemagraphAuto });

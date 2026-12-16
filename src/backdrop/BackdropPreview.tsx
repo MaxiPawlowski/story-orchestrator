@@ -41,6 +41,8 @@ export const BackdropPreview = ({ values, effect, settings, reducedMotion = fals
       reducedMotion: () => live.current.reducedMotion,
       hidden: () => false,
       onVisibility: () => () => undefined,
+      focused: () => true,
+      onFocus: () => () => undefined,
       chatColumn: () => ({ left: element.clientWidth * 0.3, right: element.clientWidth * 0.7 }),
       setFlags: () => undefined,
       sampleColumn: () => null,

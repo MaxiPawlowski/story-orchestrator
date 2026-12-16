@@ -4,7 +4,7 @@ import { lookupAssets, noteBaseShown, onAssetsChanged } from "../assets";
 import { mergeEffect, pickBackdrop, type Values } from "../select";
 import { autoLayers, gateOpen, onLayersChanged, registeredLayer } from "./registry";
 import { gradeFor, renderScale, tintFor, type Grade } from "./cover";
-import { FrameStats, shouldDraw } from "./stats";
+import { FrameStats, POINTER_BOOST_MS, shouldDraw, targetFps } from "./stats";
 import { dimForContrast, relativeLuminance } from "./contrast";
 import type { BackdropRenderer, BaseSource } from "./renderer";
 import { easeFactor } from "./layers";
@@ -16,6 +16,8 @@ export interface BackdropHost {
   reducedMotion(): boolean;
   hidden(): boolean;
   onVisibility(listener: () => void): () => void;
+  focused(): boolean;
+  onFocus(listener: () => void): () => void;
   chatColumn(): { left: number; right: number } | null;
   sampleColumn(source: BaseSource, column: { left: number; right: number } | null): number | null;
   textLuminance(): number | null;
@@ -89,6 +91,8 @@ export class BackdropController {
   private shownTint: [number, number, number] | null = null;
   private shownGrade: Grade | null = null;
   private pointer = { x: 0, y: 0 };
+  private pointerAt = -Infinity;
+  private rate = 0;
   private base: BackdropBase | null = null;
   private loadingKey = "";
   private loadingBase = "";
@@ -117,9 +121,10 @@ export class BackdropController {
     this.stops.push(
       this.sources.subscribe(() => this.refresh()),
       this.host.watchStill(() => this.refresh()),
-      this.host.onVisibility(() => { this.lastDraw = 0; this.renderer?.setPlaying(!this.host.hidden()); this.schedule(); }),
+      this.host.onVisibility(() => this.playingChanged()),
+      this.host.onFocus(() => this.playingChanged()),
       this.host.onResize(() => { this.resize(); this.drawOnce(); }),
-      this.host.onPointer((x, y) => { this.pointer = { x, y }; }),
+      this.host.onPointer((x, y) => { if (x !== this.pointer.x || y !== this.pointer.y) this.pointerAt = this.host.now(); this.pointer = { x, y }; }),
       onAssetsChanged((key) => { if (!key || key === this.base?.key || key === this.assetsKey) { this.assetsKey = ""; this.pendingAssets = ""; this.refresh(); } }),
       onLayersChanged(() => this.refresh(true)),
     );
@@ -162,7 +167,18 @@ export class BackdropController {
     this.refresh(true);
   }
 
-  frameStats() { return { ...this.stats.view(), ...this.host.viewport(), canvas: this.renderer ? { width: this.renderer.width, height: this.renderer.height } : null }; }
+  frameStats() {
+    return { ...this.stats.view(this.host.now()), targetFps: this.frame ? this.rate : 0, ...this.host.viewport(),
+      canvas: this.renderer ? { width: this.renderer.width, height: this.renderer.height } : null };
+  }
+
+  private playing(): boolean { return !this.host.hidden() && this.host.focused(); }
+
+  private playingChanged(): void {
+    this.lastDraw = 0;
+    this.renderer?.setPlaying(this.playing());
+    this.schedule();
+  }
 
   private still(): BackdropBase | null {
     const still = this.host.readStill();
@@ -173,7 +189,7 @@ export class BackdropController {
     if (!still) return null;
     const loop = this.assets.loopUrl;
     if (settings.loops !== "off" && loop && !this.missed("video", loop) && effect?.loop !== false && !this.reduced && this.assetsKey === still.key) {
-      return { kind: "video", url: loop, key: still.key };
+      return { kind: "video", url: loop, key: still.key, ...(this.assets.loopFps ? { fps: this.assets.loopFps } : {}) };
     }
     return still;
   }
@@ -276,7 +292,7 @@ export class BackdropController {
     if (this.stopped || this.loadingKey !== ticket || !this.renderer) { if (base.kind === "video") (source as HTMLVideoElement).pause(); return; }
     this.loadingBase = "";
     this.misses.delete(wanted);
-    if (base.kind === "video" && this.host.hidden()) (source as HTMLVideoElement).pause();
+    if (base.kind === "video" && !this.playing()) (source as HTMLVideoElement).pause();
     this.renderer.setBase(base, source, this.host.now(), this.reduced);
     if (base.kind === "image") { this.sample = this.host.sampleColumn(source, this.host.chatColumn()); this.updateDim(); }
     this.base = base;
@@ -303,7 +319,7 @@ export class BackdropController {
   }
 
   private animated(now: number): boolean {
-    if (!this.renderer || !this.active || this.reduced || this.host.hidden()) return false;
+    if (!this.renderer || !this.active || this.reduced || !this.playing()) return false;
     return this.specs.length > 0 || this.renderer.fading(now) || this.renderer.hasVideo() || this.easing();
   }
 
@@ -328,8 +344,13 @@ export class BackdropController {
 
   private tick(now: number): void {
     this.frame = 0;
-    if (!this.animated(now)) { this.schedule(); return; }
-    if (shouldDraw(now, this.lastDraw, this.renderer?.frameRate() ?? 60)) this.draw(now);
+    const renderer = this.renderer;
+    if (!renderer || !this.animated(now)) { this.schedule(); return; }
+    const transition = renderer.fading(now) || this.easing();
+    const layers = renderer.layerFps(), video = renderer.videoFps();
+    this.rate = targetFps({ video, layers, transition, pointerMoved: now - this.pointerAt < POINTER_BOOST_MS });
+    const videoOnly = video !== null && layers === null && !transition;
+    if (shouldDraw(now, this.lastDraw, this.rate) && (!videoOnly || renderer.videoFrameDue())) this.draw(now);
     this.frame = this.host.requestFrame((time) => this.tick(time));
   }
 

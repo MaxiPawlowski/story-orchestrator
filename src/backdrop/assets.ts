@@ -21,7 +21,8 @@ export const lookupAssets = async (base: BackdropBase): Promise<BackdropAssets> 
     try { return (await provider.lookup(base)) ?? {}; }
     catch (error) { log.warn(`Backdrop asset provider ${provider.id} failed`, error); return {}; }
   }));
-  return found.reduce<BackdropAssets>((merged, part) => ({ ...merged, ...Object.fromEntries(Object.entries(part).filter(([, value]) => typeof value === "string" && value)) }), {});
+  const kept = (value: unknown): boolean => (typeof value === "string" && value !== "") || (typeof value === "number" && Number.isFinite(value) && value > 0);
+  return found.reduce<BackdropAssets>((merged, part) => ({ ...merged, ...Object.fromEntries(Object.entries(part).filter(([, value]) => kept(value))) }), {});
 };
 
 export const notifyAssetsChanged = (key: string | null): void => {
